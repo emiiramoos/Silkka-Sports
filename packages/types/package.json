@@ -1,0 +1,10 @@
+{
+  "name": "@silkka/types",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/database.ts",
+  "types": "./src/database.ts",
+  "exports": { ".": "./src/database.ts" },
+  "scripts": { "generate": "supabase gen types typescript --local --schema public > src/database.ts", "typecheck": "tsc --noEmit" }
+}

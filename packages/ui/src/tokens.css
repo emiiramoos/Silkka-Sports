@@ -1,0 +1,106 @@
+/*
+ * Silkka Sports — Design tokens v0 (PROVISIONALES)
+ * Identidad visual provisional, pendiente de:
+ *   1) archivos oficiales del logotipo Silkka (propietario), y
+ *   2) propuesta de identidad de ChatGPT (ver docs/DESIGN_SYSTEM.md).
+ * Concepto: "noche de estadio" — tinta profunda, verde cancha, acento lima de
+ * alta visibilidad (legible bajo sol en canchas), cal blanca para líneas.
+ */
+:root {
+  /* Color — marca */
+  --sk-ink-950: #07090c;
+  --sk-ink-900: #0e1116;
+  --sk-ink-800: #161b22;
+  --sk-ink-700: #222a33;
+  --sk-ink-500: #5b6675;
+  --sk-ink-300: #a9b3bf;
+  --sk-chalk-50: #f5f7f2;
+  --sk-chalk-100: #eaeee5;
+  --sk-pitch-900: #062a1f;
+  --sk-pitch-700: #0b3d2e;
+  --sk-pitch-500: #13704f;
+  --sk-volt-400: #c8f31d; /* acento principal */
+  --sk-volt-300: #dbff5c;
+
+  /* Color — semánticos (contraste AA verificado sobre su fondo previsto) */
+  --sk-success: #1f9d55;
+  --sk-warning: #e0a100;
+  --sk-danger: #d92d3a;
+  --sk-info: #2f6fde;
+
+  /* Superficies (tema claro por defecto) */
+  --sk-bg: var(--sk-chalk-50);
+  --sk-surface: #ffffff;
+  --sk-surface-2: var(--sk-chalk-100);
+  --sk-border: #d9dfd3;
+  --sk-text: var(--sk-ink-900);
+  --sk-text-muted: #4a5462;
+  --sk-primary: var(--sk-pitch-700);
+  --sk-primary-contrast: #ffffff;
+  --sk-accent: var(--sk-volt-400);
+  --sk-accent-contrast: var(--sk-ink-900);
+  --sk-focus: #2f6fde;
+
+  /* Marca del organizador (sobrescrita por portal) */
+  --org-primary: var(--sk-primary);
+  --org-accent: var(--sk-accent);
+
+  /* Tipografía — pila de sistema (sin CDN externo: rendimiento y privacidad) */
+  --sk-font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sk-font-display: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", var(--sk-font-sans);
+  --sk-font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
+  --sk-text-xs: 0.75rem;
+  --sk-text-sm: 0.875rem;
+  --sk-text-md: 1rem;
+  --sk-text-lg: 1.125rem;
+  --sk-text-xl: 1.375rem;
+  --sk-text-2xl: 1.75rem;
+  --sk-text-3xl: 2.25rem;
+  --sk-text-hero: clamp(2.5rem, 6vw, 4.5rem);
+
+  /* Espaciado (escala de 4px) */
+  --sk-space-1: 0.25rem;
+  --sk-space-2: 0.5rem;
+  --sk-space-3: 0.75rem;
+  --sk-space-4: 1rem;
+  --sk-space-5: 1.5rem;
+  --sk-space-6: 2rem;
+  --sk-space-7: 3rem;
+  --sk-space-8: 4rem;
+
+  /* Forma y elevación */
+  --sk-radius-sm: 6px;
+  --sk-radius-md: 10px;
+  --sk-radius-lg: 16px;
+  --sk-radius-pill: 999px;
+  --sk-shadow-1: 0 1px 2px rgb(7 9 12 / 0.06), 0 1px 1px rgb(7 9 12 / 0.04);
+  --sk-shadow-2: 0 8px 24px rgb(7 9 12 / 0.10);
+
+  /* Movimiento discreto */
+  --sk-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --sk-dur-fast: 120ms;
+  --sk-dur: 200ms;
+
+  /* Objetivos táctiles móviles (árbitros con prisa, sol, guantes) */
+  --sk-touch: 48px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sk-bg: var(--sk-ink-950);
+    --sk-surface: var(--sk-ink-900);
+    --sk-surface-2: var(--sk-ink-800);
+    --sk-border: var(--sk-ink-700);
+    --sk-text: var(--sk-chalk-50);
+    --sk-text-muted: var(--sk-ink-300);
+    --sk-primary: var(--sk-volt-400);
+    --sk-primary-contrast: var(--sk-ink-900);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sk-dur-fast: 0ms;
+    --sk-dur: 0ms;
+  }
+}

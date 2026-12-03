@@ -1,0 +1,63 @@
+/* Estilos de la aplicación (layout y páginas). Componentes base en @silkka/ui. */
+.app-header { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--sk-ink-900) 92%, transparent); backdrop-filter: blur(10px); color: var(--sk-chalk-50); border-bottom: 1px solid var(--sk-ink-700); }
+.app-header__inner { display: flex; align-items: center; gap: var(--sk-space-3); min-height: 64px; flex-wrap: wrap; }
+.app-header .sk-btn--ghost { color: var(--sk-chalk-50); border-color: var(--sk-ink-700); }
+.app-nav { margin-left: auto; display: flex; align-items: center; gap: var(--sk-space-4); flex-wrap: wrap; }
+.app-nav a { text-decoration: none; font-weight: 600; font-size: var(--sk-text-sm); color: var(--sk-ink-300); }
+.app-nav a.active, .app-nav a:hover { color: var(--sk-chalk-50); }
+.app-nav .sk-btn--accent { color: var(--sk-ink-900); }
+.app-main { min-height: 70vh; }
+.app-footer { border-top: 1px solid var(--sk-border); padding: var(--sk-space-5) 0; margin-top: var(--sk-space-8); font-size: var(--sk-text-sm); }
+.section { padding-block: var(--sk-space-7); }
+
+/* Hero: líneas de cal sobre césped nocturno (CSS puro, sin imágenes) */
+.hero { color: var(--sk-chalk-50); background:
+  radial-gradient(circle at 78% 40%, transparent 0 118px, rgb(255 255 255 / 0.08) 119px 121px, transparent 122px),
+  linear-gradient(90deg, transparent calc(78% - 1px), rgb(255 255 255 / 0.08) calc(78% - 1px) calc(78% + 1px), transparent calc(78% + 1px)),
+  repeating-linear-gradient(90deg, var(--sk-pitch-900) 0 80px, #07301f 80px 160px);
+}
+.hero__inner { padding-block: clamp(4rem, 12vw, 8rem); max-width: 860px; margin-left: max(var(--sk-space-4), calc((100% - 1180px) / 2)); }
+.hero__eyebrow { color: var(--sk-volt-400); }
+.hero__title { font-size: var(--sk-text-hero); margin: var(--sk-space-3) 0 var(--sk-space-5); }
+.hero__lead { font-size: var(--sk-text-lg); max-width: 56ch; color: var(--sk-chalk-100); margin-bottom: var(--sk-space-6); }
+.hero__ghost { color: var(--sk-chalk-50); border-color: rgb(255 255 255 / 0.3); }
+.feature { border-top: 4px solid var(--sk-accent); }
+
+.plan__price { font-size: var(--sk-text-2xl); margin: 0; }
+.plan__list { padding-left: 1.1rem; margin: var(--sk-space-4) 0 var(--sk-space-5); display: grid; gap: 6px; font-size: var(--sk-text-sm); }
+.plan--featured { border: 2px solid var(--sk-primary); position: relative; }
+.plan--featured::before { content: "Más elegido"; position: absolute; top: -12px; right: 16px; background: var(--sk-accent); color: var(--sk-ink-900); font-size: var(--sk-text-xs); font-weight: 800; padding: 2px 10px; border-radius: 999px; }
+
+.auth { max-width: 480px; padding-block: var(--sk-space-7); }
+.link-btn { background: none; border: 0; padding: 0; color: var(--sk-primary); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+.plan-picker { border: 0; padding: 0; margin: 0; }
+.plan-option { display: flex; gap: var(--sk-space-3); align-items: center; padding: var(--sk-space-3) var(--sk-space-4); cursor: pointer; }
+
+.portal-hero { color: #fff; background: linear-gradient(135deg, var(--org-primary), color-mix(in srgb, var(--org-primary) 60%, #000)); padding-block: var(--sk-space-7); border-bottom: 6px solid var(--org-accent); }
+.portal-hero__eyebrow { color: var(--org-accent); }
+.portal-hero__title { font-size: clamp(2rem, 5vw, 3.5rem); margin: var(--sk-space-2) 0 var(--sk-space-4); }
+.portal-hero .sk-badge { background: rgb(255 255 255 / 0.14); color: #fff; }
+.portal-share { color: #fff; border-color: rgb(255 255 255 / 0.4); min-height: 32px; }
+
+.tabs { display: flex; gap: var(--sk-space-2); overflow-x: auto; border-bottom: 1px solid var(--sk-border); }
+.tab { background: none; border: 0; padding: var(--sk-space-3) var(--sk-space-4); font: 700 var(--sk-text-sm) var(--sk-font-sans); color: var(--sk-text-muted); border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; min-height: 44px; }
+.tab--active { color: var(--sk-text); border-bottom-color: var(--org-accent, var(--sk-accent)); }
+
+.match-card { padding: var(--sk-space-4); }
+.match-card__team { font-weight: 700; }
+.match-card__team--away { text-align: right; }
+.team-dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+.plain-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sk-space-2); }
+.card-link { text-decoration: none; display: block; transition: transform var(--sk-dur) var(--sk-ease); }
+.card-link:hover { transform: translateY(-2px); box-shadow: var(--sk-shadow-2); }
+
+.kpis { display: grid; gap: var(--sk-space-3); grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); }
+.kpi { background: var(--sk-surface); border: 1px solid var(--sk-border); border-radius: var(--sk-radius-md); padding: var(--sk-space-4); display: flex; flex-direction: column; gap: 2px; }
+.kpi__value { font-family: var(--sk-font-display); font-weight: 800; font-size: var(--sk-text-2xl); font-variant-numeric: tabular-nums; }
+
+/* Panel arbitral: mobile-first, objetivos táctiles grandes */
+.referee { max-width: 720px; }
+.capture-grid { display: grid; gap: var(--sk-space-4); }
+.roster__row { display: flex; justify-content: space-between; align-items: center; gap: var(--sk-space-2); padding: var(--sk-space-2) 0; border-bottom: 1px solid var(--sk-border); }
+.roster__btn { min-height: var(--sk-touch); min-width: var(--sk-touch); padding: 0 10px; font-size: 1.1rem; }
+@media (min-width: 900px) { .capture-grid { grid-template-columns: 1fr 1fr; } .referee { max-width: 1100px; } }

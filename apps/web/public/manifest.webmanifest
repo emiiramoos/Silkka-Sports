@@ -1,0 +1,19 @@
+{
+  "name": "Silkka Sports",
+  "short_name": "Silkka",
+  "description": "Organiza y sigue ligas de fútbol.",
+  "lang": "es-MX",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07090c",
+  "theme_color": "#0b3d2e",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Panel arbitral", "url": "/arbitro" },
+    { "name": "Ligas", "url": "/ligas" }
+  ]
+}

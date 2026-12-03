@@ -1,0 +1,126 @@
+import { Link, Navigate, useParams } from "react-router";
+import { ROLE_LABELS, can, formatMXN, isWritable, type SubscriptionStatus } from "@silkka/shared";
+import { Alert, Badge, Card, EmptyState, Skeleton } from "@silkka/ui";
+import { supabase } from "../lib/supabase.ts";
+import { useSession } from "../lib/session.tsx";
+import { must, useAsync } from "../lib/useAsync.ts";
+
+const STATUS_LABEL: Record<SubscriptionStatus, string> = {
+  trialing: "Periodo de prueba", active: "Activa", past_due: "Pago pendiente", grace: "Periodo de gracia", suspended: "Suspendida (solo lectura)", canceled: "Cancelada",
+};
+
+export function DashboardIndex() {
+  const { memberships, loading } = useSession();
+  if (loading) return <div className="sk-container section"><Skeleton /></div>;
+  if (memberships.length === 1) return <Navigate to={`/panel/${memberships[0]?.organizationId}`} replace />;
+  return (
+    <div className="sk-container section sk-stack">
+      <h1>Mis organizaciones</h1>
+      {memberships.length === 0 ? (
+        <EmptyState title="Aún no perteneces a ninguna organización"><Link to="/onboarding" className="sk-btn sk-btn--primary">Crear organización</Link></EmptyState>
+      ) : (
+        <div className="sk-grid">
+          {memberships.map((m) => (
+            <Link key={m.organizationId} to={`/panel/${m.organizationId}`} className="sk-card card-link">
+              <strong>{m.organizationName}</strong>
+              <div className="sk-row" style={{ marginTop: 8 }}>{m.roles.map((r) => <Badge key={r}>{ROLE_LABELS[r]}</Badge>)}</div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function OrgDashboard() {
+  const { orgId = "" } = useParams();
+  const { memberships } = useSession();
+  const roles = memberships.find((m) => m.organizationId === orgId)?.roles ?? [];
+  const showFinance = can(roles, "finance.view");
+
+  const state = useAsync(async () => {
+    const [org, sub, leagues, teams, players, pending, finance] = await Promise.all([
+      supabase.from("organizations").select("*").eq("id", orgId).single(),
+      supabase.from("subscriptions").select("status, trial_ends_at, current_period_end, plans(name, max_active_leagues, max_teams, max_players)").eq("organization_id", orgId).maybeSingle(),
+      supabase.from("leagues").select("id, slug, name, status, is_public").eq("organization_id", orgId),
+      supabase.from("teams").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
+      supabase.from("players").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
+      supabase.from("matches").select("id", { count: "exact", head: true }).eq("organization_id", orgId).eq("status", "submitted"),
+      showFinance ? supabase.from("finance_entries").select("kind, status, amount_cents").eq("organization_id", orgId) : Promise.resolve({ data: [], error: null }),
+    ]);
+    const fin = must(finance) ?? [];
+    const sum = (k: string, s: string) => fin.filter((f) => f.kind === k && f.status === s).reduce((a, f) => a + Number(f.amount_cents), 0);
+    return {
+      org: must(org),
+      sub: sub.data,
+      leagues: must(leagues),
+      teams: teams.count ?? 0,
+      players: players.count ?? 0,
+      pending: pending.count ?? 0,
+      finance: { incomePaid: sum("income", "paid"), incomePending: sum("income", "pending"), expensePaid: sum("expense", "paid"), expensePending: sum("expense", "pending") },
+    };
+  }, [orgId, showFinance]);
+
+  if (state.loading) return <div className="sk-container section"><Skeleton lines={6} /></div>;
+  if (state.error || !state.data) return <div className="sk-container section"><Alert tone="danger">{state.error}</Alert></div>;
+  const d = state.data;
+  const plan = d.sub?.plans as unknown as { name: string; max_active_leagues: number; max_teams: number; max_players: number } | null;
+  const status = d.sub?.status as SubscriptionStatus | undefined;
+
+  return (
+    <div className="sk-container section sk-stack">
+      <div className="sk-row" style={{ justifyContent: "space-between" }}>
+        <div>
+          <p className="sk-eyebrow" style={{ margin: 0 }}>{roles.map((r) => ROLE_LABELS[r]).join(" · ")}</p>
+          <h1 style={{ margin: 0 }}>{d.org.name}</h1>
+        </div>
+        {status && <Badge tone={isWritable(status) ? (status === "active" ? "success" : "warning") : "danger"}>{plan?.name} · {STATUS_LABEL[status]}</Badge>}
+      </div>
+      {status && !isWritable(status) && <Alert tone="danger">Tu suscripción está {STATUS_LABEL[status].toLowerCase()}. Tus datos están a salvo: puedes consultarlos y exportarlos.</Alert>}
+
+      <div className="kpis">
+        <Kpi label="Ligas activas" value={d.leagues.filter((l) => l.status === "active").length} max={plan?.max_active_leagues} />
+        <Kpi label="Equipos" value={d.teams} max={plan?.max_teams} />
+        <Kpi label="Jugadores" value={d.players} max={plan?.max_players} />
+        <Kpi label="Resultados por aprobar" value={d.pending} />
+      </div>
+
+      {showFinance && (
+        <Card title="Finanzas de la organización">
+          <div className="kpis">
+            <Kpi label="Ingresos cobrados" value={formatMXN(d.finance.incomePaid)} />
+            <Kpi label="Por cobrar (adeudos)" value={formatMXN(d.finance.incomePending)} />
+            <Kpi label="Gastos pagados" value={formatMXN(d.finance.expensePaid)} />
+            <Kpi label="Balance" value={formatMXN(d.finance.incomePaid - d.finance.expensePaid)} />
+          </div>
+          <p className="sk-help">Registro de pagos realizados externamente. Silkka no custodia fondos.</p>
+        </Card>
+      )}
+
+      <Card title="Ligas">
+        {d.leagues.length === 0 ? <EmptyState title="Crea tu primera liga" /> : (
+          <ul className="plain-list">
+            {d.leagues.map((l) => (
+              <li key={l.id} className="sk-row" style={{ justifyContent: "space-between" }}>
+                <strong>{l.name}</strong>
+                <span className="sk-row">
+                  {l.is_public && <Link className="sk-btn sk-btn--ghost" to={`/l/${d.org.slug}/${l.slug}`}>Portal público</Link>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function Kpi({ label, value, max }: { label: string; value: number | string; max?: number }) {
+  return (
+    <div className="kpi">
+      <span className="sk-eyebrow">{label}</span>
+      <span className="kpi__value">{typeof value === "number" ? value.toLocaleString("es-MX") : value}</span>
+      {max !== undefined && <span className="sk-help">de {max.toLocaleString("es-MX")} en tu plan</span>}
+    </div>
+  );
+}

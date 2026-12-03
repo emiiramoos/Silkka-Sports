@@ -1,0 +1,95 @@
+/* Componentes base Silkka (v0). Clases con prefijo sk- para no chocar. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--sk-font-sans);
+  font-size: var(--sk-text-md);
+  line-height: 1.5;
+  color: var(--sk-text);
+  background: var(--sk-bg);
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 3px solid var(--sk-focus); outline-offset: 2px; }
+a { color: inherit; }
+img { max-width: 100%; display: block; }
+.sk-visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.sk-container { width: min(1180px, 100% - 2 * var(--sk-space-4)); margin-inline: auto; }
+.sk-stack { display: flex; flex-direction: column; gap: var(--sk-space-4); }
+.sk-row { display: flex; gap: var(--sk-space-3); align-items: center; flex-wrap: wrap; }
+.sk-grid { display: grid; gap: var(--sk-space-4); grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+
+.sk-display { font-family: var(--sk-font-display); font-weight: 800; letter-spacing: -0.01em; text-transform: uppercase; line-height: 0.95; }
+.sk-eyebrow { font-size: var(--sk-text-xs); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sk-text-muted); }
+.sk-muted { color: var(--sk-text-muted); }
+
+/* Botones */
+.sk-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sk-space-2);
+  min-height: 44px; padding: 0 var(--sk-space-5);
+  border-radius: var(--sk-radius-pill); border: 1px solid transparent;
+  font: 700 var(--sk-text-sm) / 1 var(--sk-font-sans); letter-spacing: 0.02em;
+  cursor: pointer; text-decoration: none;
+  transition: transform var(--sk-dur-fast) var(--sk-ease), background var(--sk-dur) var(--sk-ease);
+}
+.sk-btn:active { transform: translateY(1px) scale(0.99); }
+.sk-btn[disabled], .sk-btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+.sk-btn--primary { background: var(--sk-primary); color: var(--sk-primary-contrast); }
+.sk-btn--accent { background: var(--sk-accent); color: var(--sk-accent-contrast); }
+.sk-btn--ghost { background: transparent; color: var(--sk-text); border-color: var(--sk-border); }
+.sk-btn--danger { background: var(--sk-danger); color: #fff; }
+.sk-btn--lg { min-height: var(--sk-touch); padding: 0 var(--sk-space-6); font-size: var(--sk-text-md); }
+.sk-btn--block { width: 100%; }
+
+/* Tarjetas */
+.sk-card { background: var(--sk-surface); border: 1px solid var(--sk-border); border-radius: var(--sk-radius-lg); padding: var(--sk-space-5); box-shadow: var(--sk-shadow-1); }
+.sk-card--flush { padding: 0; overflow: hidden; }
+.sk-card__title { margin: 0 0 var(--sk-space-3); font-size: var(--sk-text-lg); }
+
+/* Insignias */
+.sk-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: var(--sk-radius-pill); font-size: var(--sk-text-xs); font-weight: 700; background: var(--sk-surface-2); color: var(--sk-text); }
+.sk-badge--success { background: color-mix(in srgb, var(--sk-success) 18%, transparent); color: var(--sk-success); }
+.sk-badge--warning { background: color-mix(in srgb, var(--sk-warning) 22%, transparent); color: #8a6200; }
+.sk-badge--danger { background: color-mix(in srgb, var(--sk-danger) 16%, transparent); color: var(--sk-danger); }
+.sk-badge--provisional { background: repeating-linear-gradient(45deg, #ffe58a, #ffe58a 6px, #fff3c4 6px, #fff3c4 12px); color: #5a4300; }
+
+/* Formularios */
+.sk-field { display: flex; flex-direction: column; gap: var(--sk-space-1); }
+.sk-label { font-size: var(--sk-text-sm); font-weight: 600; }
+.sk-input, .sk-select {
+  min-height: 44px; padding: 0 var(--sk-space-3);
+  border: 1px solid var(--sk-border); border-radius: var(--sk-radius-md);
+  background: var(--sk-surface); color: var(--sk-text); font: inherit;
+}
+.sk-input:focus { border-color: var(--sk-focus); }
+.sk-help { font-size: var(--sk-text-xs); color: var(--sk-text-muted); }
+.sk-error { font-size: var(--sk-text-sm); color: var(--sk-danger); }
+
+/* Tablas */
+.sk-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.sk-table { width: 100%; border-collapse: collapse; font-size: var(--sk-text-sm); font-variant-numeric: tabular-nums; }
+.sk-table th { text-align: left; font-size: var(--sk-text-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--sk-text-muted); padding: var(--sk-space-2) var(--sk-space-3); border-bottom: 1px solid var(--sk-border); white-space: nowrap; }
+.sk-table td { padding: var(--sk-space-3); border-bottom: 1px solid var(--sk-border); }
+.sk-table tbody tr:hover { background: var(--sk-surface-2); }
+.sk-table .num { text-align: right; }
+.sk-table .pos { width: 2.5rem; font-weight: 800; }
+.sk-table .zone-top { box-shadow: inset 4px 0 0 var(--org-accent, var(--sk-accent)); }
+
+/* Estados */
+.sk-empty { text-align: center; padding: var(--sk-space-7) var(--sk-space-4); color: var(--sk-text-muted); }
+.sk-empty__icon { font-size: 2rem; margin-bottom: var(--sk-space-2); }
+.sk-skeleton { background: linear-gradient(90deg, var(--sk-surface-2), var(--sk-border), var(--sk-surface-2)); background-size: 200% 100%; animation: sk-shimmer 1.2s infinite linear; border-radius: var(--sk-radius-sm); min-height: 1rem; }
+@keyframes sk-shimmer { to { background-position: -200% 0; } }
+.sk-alert { padding: var(--sk-space-3) var(--sk-space-4); border-radius: var(--sk-radius-md); border: 1px solid var(--sk-border); background: var(--sk-surface-2); }
+.sk-alert--danger { border-color: var(--sk-danger); color: var(--sk-danger); }
+.sk-alert--warning { border-color: var(--sk-warning); }
+
+/* Marca provisional */
+.sk-brand { display: inline-flex; align-items: center; gap: var(--sk-space-2); font-family: var(--sk-font-display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; text-decoration: none; }
+.sk-brand__mark { width: 28px; height: 28px; border-radius: 8px; background: var(--sk-accent); color: var(--sk-ink-900); display: grid; place-items: center; font-size: 15px; }
+
+/* Marcador (partido) */
+.sk-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--sk-space-3); }
+.sk-score__value { font-family: var(--sk-font-display); font-size: var(--sk-text-2xl); font-weight: 800; font-variant-numeric: tabular-nums; }
+.sk-table tbody th { text-align: left; text-transform: none; letter-spacing: normal; font-size: inherit; color: inherit; padding: var(--sk-space-3); border-bottom: 1px solid var(--sk-border); white-space: normal; }

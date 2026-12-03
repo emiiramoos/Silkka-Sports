@@ -1,0 +1,48 @@
+import { StrictMode, Suspense, lazy } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter, Route, Routes } from "react-router";
+import "@silkka/ui/tokens.css";
+import "@silkka/ui/components.css";
+import "./app.css";
+import { Layout, RequireAuth } from "./components/Layout.tsx";
+import { SessionProvider } from "./lib/session.tsx";
+import { Auth } from "./pages/Auth.tsx";
+import { Landing } from "./pages/Landing.tsx";
+import { Directory, LeaguePortal } from "./pages/LeaguePortal.tsx";
+import { Onboarding } from "./pages/Onboarding.tsx";
+// Divididos por ruta: el portal público y la landing cargan lo mínimo.
+const Admin = lazy(() => import("./pages/Admin.tsx").then((m) => ({ default: m.Admin })));
+const DashboardIndex = lazy(() => import("./pages/Dashboard.tsx").then((m) => ({ default: m.DashboardIndex })));
+const OrgDashboard = lazy(() => import("./pages/Dashboard.tsx").then((m) => ({ default: m.OrgDashboard })));
+const RefereeHome = lazy(() => import("./pages/Referee.tsx").then((m) => ({ default: m.RefereeHome })));
+const MatchCapture = lazy(() => import("./pages/Referee.tsx").then((m) => ({ default: m.MatchCapture })));
+
+createRoot(document.getElementById("root") as HTMLElement).render(
+  <StrictMode>
+    <SessionProvider>
+      <BrowserRouter>
+        <Suspense fallback={<div className="sk-container section sk-muted">Cargando…</div>}>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Landing />} />
+            <Route path="entrar" element={<Auth />} />
+            <Route path="ligas" element={<Directory />} />
+            <Route path="l/:org/:league" element={<LeaguePortal />} />
+            <Route path="onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
+            <Route path="panel" element={<RequireAuth><DashboardIndex /></RequireAuth>} />
+            <Route path="panel/:orgId" element={<RequireAuth><OrgDashboard /></RequireAuth>} />
+            <Route path="arbitro" element={<RequireAuth><RefereeHome /></RequireAuth>} />
+            <Route path="arbitro/partido/:matchId" element={<RequireAuth><MatchCapture /></RequireAuth>} />
+            <Route path="admin" element={<RequireAuth><Admin /></RequireAuth>} />
+            <Route path="*" element={<div className="sk-container section"><h1>Página no encontrada</h1></div>} />
+          </Route>
+        </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </SessionProvider>
+  </StrictMode>,
+);
+
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js"));
+}

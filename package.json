@@ -2,7 +2,7 @@
   "name": "silkka-sports",
   "private": true,
   "version": "0.1.0",
-  "description": "Silkka Sports — plataforma SaaS multi-tenant para ligas de fútbol",
+  "description": "Silkka Sports \u2014 plataforma SaaS multi-tenant para ligas de f\u00fatbol",
   "license": "UNLICENSED",
   "packageManager": "pnpm@10.12.1",
   "engines": {
@@ -11,18 +11,20 @@
   "scripts": {
     "dev": "pnpm --filter @silkka/web dev",
     "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r --filter '!@silkka/db-tests' typecheck && pnpm --filter @silkka/db-tests typecheck",
     "lint": "pnpm -r lint",
-    "test": "pnpm -r test",
+    "test": "pnpm --filter @silkka/shared test",
     "test:db": "pnpm --filter @silkka/db-tests test",
     "seed:generate": "pnpm --filter @silkka/shared exec tsx ../../scripts/generate-seed.ts",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
-    "db:stop": "supabase stop"
+    "db:stop": "supabase stop",
+    "types:generate": "supabase gen types typescript --local --schema public > packages/types/src/database.ts",
+    "test:e2e": "node tests/e2e/smoke.mjs"
   },
   "devDependencies": {
     "supabase": "^3.5.0",
-    "typescript": "^5.6.0"
+    "typescript": "^7.0.2"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

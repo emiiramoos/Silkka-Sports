@@ -1,0 +1,29 @@
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@silkka/types";
+
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+
+export const supabaseConfigured = Boolean(url && anonKey);
+
+/**
+ * Cliente con la llave PÚBLICA (anon). Toda la seguridad se aplica en la base de
+ * datos con RLS. Nunca usar service_role en el frontend.
+ */
+export const supabase = createClient<Database>(url ?? "http://127.0.0.1:54321", anonKey ?? "missing-anon-key", {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+});
+
+export type Tables<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][T]["Row"];
+export type Views<T extends keyof Database["public"]["Views"]> = Database["public"]["Views"][T]["Row"];
+
+/** Traduce errores de Postgres/RLS a mensajes comprensibles. */
+export function friendlyError(err: { code?: string; message?: string; hint?: string } | null | undefined): string | null {
+  if (!err) return null;
+  if (err.hint === "subscription_not_writable") return "Tu suscripción está suspendida: puedes consultar y exportar tu información, pero no hacer cambios.";
+  if (err.hint?.startsWith("plan_limit")) return `${err.message}. Cambia de plan para ampliar el límite.`;
+  if (err.code === "42501") return "No tienes permiso para realizar esta acción.";
+  if (err.code === "23505") return "Ya existe un registro con esos datos.";
+  if (err.message?.includes("Invalid login credentials")) return "Correo o contraseña incorrectos.";
+  return err.message ?? "Ocurrió un error inesperado.";
+}

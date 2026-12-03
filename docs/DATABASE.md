@@ -1,0 +1,48 @@
+# Base de datos
+
+PostgreSQL 17 (Supabase). Las migraciones en `supabase/migrations/` son la fuente de verdad. Los tipos de TypeScript se generan con `pnpm types:generate`.
+
+## Migraciones
+| Archivo | Contenido |
+|---|---|
+| `20261203000100_core_tenancy.sql` | Tipos, perfiles, superadmins, planes, organizaciones, suscripciones, membresías, auditoría, helpers de seguridad, `create_organization()` |
+| `20261203000200_sports_domain.sql` | Ligas, temporadas, competiciones, sedes, equipos, atletas, jugadores, historial, árbitros, partidos, eventos, sanciones, comunicados, patrocinadores, finanzas, límites de plan, vistas públicas, RPC de partido y credencial |
+| `20261203000300_plans_and_platform.sql` | Planes iniciales, configuración global, gastos de plataforma, soporte, `platform_metrics()`, `admin_set_subscription_status()` |
+
+## Entidades principales
+
+```text
+organizations 1─* memberships *─1 auth.users
+organizations 1─1 subscriptions *─1 plans
+organizations 1─* leagues 1─* seasons 1─* competitions 1─* matches 1─* match_events
+leagues 1─* teams 1─* players *─1 athletes (identidad deportiva global, sin PII)
+organizations 1─* referees ─(user_id)→ auth.users
+organizations 1─* venues, sanctions, announcements, sponsors, finance_entries, audit_log
+```
+
+## Decisiones de modelado
+- **Importes en centavos** (`integer` o `bigint`) y moneda `char(3)`.
+- **`athletes` vs `players`:** `athletes` guarda solo el `sport_code` (SLK-XXXXXXXXXX), el vínculo opcional con la cuenta del jugador y su consentimiento de perfil público. Los datos personales (nombre, nacimiento, contacto, tutor) están en `players`, por organización. El historial deportivo se conserva al cambiar de equipo (`player_team_history`) o de liga.
+- **Credencial QR:** `players.credential_token` es un token aleatorio opaco (18 bytes) y rotable. El QR contiene solo el token. `verify_credential()` responde únicamente a staff o árbitros de la misma organización.
+- **Eventos idempotentes:** `UNIQUE (match_id, client_event_id)`.
+- **Configuración flexible:** `leagues.settings` y `competitions.rules` en JSONB (puntos, desempates, aprobación de resultados, amarillas para suspensión).
+- **Borrado:** las organizaciones no se borran por impago; los registros deportivos se archivan (`status = 'archived'`).
+
+## Vistas públicas (sin datos sensibles)
+- `public_organizations`: organizaciones activas con ligas públicas.
+- `public_players`: nombre deportivo o abreviado, número, posición y equipo. A los **menores sin consentimiento del tutor** se les muestran solo iniciales y nunca foto.
+- `public_sponsors`: sin importes.
+
+## RPC
+| Función | Quién | Qué hace |
+|---|---|---|
+| `create_organization(name, slug, plan)` | autenticado | Crea org + owner + suscripción en prueba (máx. 5 por usuario) |
+| `submit_match_result(match, home, away, note)` | árbitro asignado o staff | Captura el resultado; aprobación según configuración |
+| `approve_match_result(match)` | staff | Aprueba el resultado capturado |
+| `verify_credential(token)` | staff o árbitro de la org | Valida la credencial QR y la sanción vigente |
+| `platform_metrics()` | superadmin | MRR, ARR, totales y estados |
+| `admin_set_subscription_status(org, status, motivo)` | superadmin | Cambio auditado, con motivo obligatorio |
+
+## Respaldos y restauración
+- **Local:** `supabase db dump` (esquema y datos).
+- **Producción (pendiente):** el plan Pro de Supabase incluye respaldos diarios. Además, un dump lógico diario cifrado hacia Cloudflare R2 mediante un Worker con cron, y una prueba de restauración mensual documentada en `DEPLOYMENT.md`. No se activa hasta que exista producción.
