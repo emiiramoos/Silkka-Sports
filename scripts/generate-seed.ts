@@ -1,0 +1,169 @@
+/**
+ * Genera supabase/seed/seed.sql con datos 100% FICTICIOS y deterministas.
+ *   pnpm seed:generate
+ *
+ * Dimensionamiento inicial (ver docs/PRODUCT.md §Capacidad):
+ *   3 organizaciones × 1 liga × 20 equipos × 18 jugadores = 1,080 jugadores
+ *   30 árbitros, 190 partidos por liga (round-robin), primeras jornadas jugadas.
+ *
+ * Cuentas de prueba (SOLO LOCAL): ver docs/TESTING.md. Contraseña local común.
+ * Ningún nombre corresponde a una persona real: se combinan listas genéricas.
+ */
+import { writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { assignSlots, mulberry32, roundRobin } from "../packages/shared/src/index.ts";
+
+const rnd = mulberry32(20261203);
+const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)] as T;
+const int = (min: number, max: number) => min + Math.floor(rnd() * (max - min + 1));
+
+/** UUID determinista (formato v4) a partir del PRNG. */
+function uuid(): string {
+  const h = Array.from({ length: 32 }, () => Math.floor(rnd() * 16).toString(16)).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${((parseInt(h[16] as string, 16) & 0x3) | 0x8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+const q = (s: string | null | undefined) => (s == null ? "null" : `'${s.replace(/'/g, "''")}'`);
+
+const FIRST = ["Diego", "Luis", "Carlos", "Jorge", "Andrés", "Mateo", "Santiago", "Emiliano", "Rodrigo", "Iván", "Raúl", "Hugo", "Óscar", "Pablo", "Tomás", "Adrián", "Bruno", "Gael", "Leonel", "Marco", "Ana", "Sofía", "Valeria", "Camila", "Renata", "Ximena", "Daniela", "Lucía", "Paola", "Fernanda"];
+const LAST = ["García", "Hernández", "López", "Martínez", "González", "Pérez", "Rodríguez", "Sánchez", "Ramírez", "Cruz", "Flores", "Gómez", "Morales", "Vázquez", "Reyes", "Jiménez", "Torres", "Díaz", "Ruiz", "Mendoza", "Aguilar", "Ortiz", "Castillo", "Romero", "Herrera", "Medina", "Vargas", "Castro", "Ríos", "Navarro"];
+const TEAM_A = ["Atlético", "Deportivo", "Real", "Club", "Unión", "Racing", "Sporting", "Juventud", "Halcones", "Leones", "Toros", "Pumas", "Lobos", "Águilas", "Titanes"];
+const TEAM_B = ["Norte", "Sur", "Centro", "Oriente", "Poniente", "Lomas", "Valle", "Colinas", "Bosque", "Río", "Laguna", "Sierra", "Pradera", "Arboleda", "Mirador", "Cumbres", "Jardines", "Alameda", "Fuentes", "Olivos"];
+const POS = ["POR", "DEF", "DEF", "DEF", "MED", "MED", "MED", "DEL", "DEL"] as const;
+const PASSWORD = "SilkkaDemo2026"; // SOLO entorno local. Nunca usar en producción.
+
+const sql: string[] = [
+  "-- =====================================================================",
+  "-- SEED GENERADO AUTOMÁTICAMENTE por scripts/generate-seed.ts — NO EDITAR",
+  "-- Datos ficticios para desarrollo local. Sin información de personas reales.",
+  "-- =====================================================================",
+  "begin;",
+];
+
+const users: { id: string; email: string; name: string }[] = [];
+function user(email: string, name: string): string {
+  const id = uuid();
+  users.push({ id, email, name });
+  return id;
+}
+
+const superadmin = user("superadmin@demo.silkka.test", "Superadmin Silkka");
+
+interface OrgSpec { slug: string; name: string; plan: string; city: string; color: string; accent: string; league: { slug: string; name: string; modality: "f7" | "f11"; gender: "varonil" | "femenil" | "mixto"; approval: "required" | "auto" } }
+const ORGS: OrgSpec[] = [
+  { slug: "liga-del-valle", name: "Liga del Valle (DEMO)", plan: "organizador", city: "Ciudad Demo Norte", color: "#0B3D2E", accent: "#C8F31D", league: { slug: "libre-varonil", name: "Libre Varonil F7", modality: "f7", gender: "varonil", approval: "required" } },
+  { slug: "academia-cumbres", name: "Academia Cumbres (DEMO)", plan: "profesional", city: "Ciudad Demo Centro", color: "#1B2A6B", accent: "#F2B705", league: { slug: "femenil-f11", name: "Femenil F11", modality: "f11", gender: "femenil", approval: "auto" } },
+  { slug: "complejo-alameda", name: "Complejo Alameda (DEMO)", plan: "empresarial", city: "Ciudad Demo Sur", color: "#5B0E2D", accent: "#3DDC97", league: { slug: "mixta-sabatina", name: "Mixta Sabatina F7", modality: "f7", gender: "mixto", approval: "required" } },
+];
+
+const orgSql: string[] = [];
+ORGS.forEach((o, oi) => {
+  const orgId = uuid();
+  const owner = user(`owner.${o.slug}@demo.silkka.test`, `Propietario ${oi + 1} Demo`);
+  const coordinator = user(`coordinador.${o.slug}@demo.silkka.test`, `Coordinador ${oi + 1} Demo`);
+  const coach = user(`entrenador.${o.slug}@demo.silkka.test`, `Entrenador ${oi + 1} Demo`);
+  const refUser = user(`arbitro.${o.slug}@demo.silkka.test`, `Árbitro ${oi + 1} Demo`);
+
+  orgSql.push(`\n-- ---------------- ${o.name} ----------------`);
+  orgSql.push(`insert into public.organizations (id, slug, name, primary_color, secondary_color, city, contact_email, created_by) values (${q(orgId)}, ${q(o.slug)}, ${q(o.name)}, ${q(o.color)}, ${q(o.accent)}, ${q(o.city)}, ${q(`contacto@${o.slug}.demo.silkka.test`)}, ${q(owner)});`);
+  orgSql.push(`insert into public.subscriptions (organization_id, plan_id, status, current_period_start, current_period_end) values (${q(orgId)}, ${q(o.plan)}, 'active', now() - interval '10 days', now() + interval '20 days');`);
+
+  const leagueId = uuid();
+  const seasonId = uuid();
+  const compId = uuid();
+  orgSql.push(`insert into public.leagues (id, organization_id, slug, name, modality, gender, description, settings) values (${q(leagueId)}, ${q(orgId)}, ${q(o.league.slug)}, ${q(o.league.name)}, '${o.league.modality}', '${o.league.gender}', 'Liga ficticia de demostración.', jsonb_set('{"points":{"win":3,"draw":1,"loss":0},"tiebreakers":["points","goal_difference","goals_for","head_to_head"],"yellow_cards_for_suspension":5}'::jsonb, '{result_approval}', '"${o.league.approval}"'));`);
+  orgSql.push(`insert into public.seasons (id, organization_id, league_id, name, starts_on, ends_on) values (${q(seasonId)}, ${q(orgId)}, ${q(leagueId)}, 'Temporada 2027-I', '2027-01-09', '2027-06-30');`);
+  orgSql.push(`insert into public.competitions (id, organization_id, season_id, name, category, format) values (${q(compId)}, ${q(orgId)}, ${q(seasonId)}, 'Torneo Regular', 'Libre', 'round_robin');`);
+
+  const venues = [uuid(), uuid()];
+  venues.forEach((v, i) => orgSql.push(`insert into public.venues (id, organization_id, name, address, fields_count) values (${q(v)}, ${q(orgId)}, ${q(`Cancha ${i + 1} — ${o.city}`)}, 'Dirección ficticia', 1);`));
+
+  const referees: string[] = [];
+  for (let r = 0; r < 10; r++) {
+    const rid = uuid();
+    referees.push(rid);
+    orgSql.push(`insert into public.referees (id, organization_id, user_id, display_name) values (${q(rid)}, ${q(orgId)}, ${r === 0 ? q(refUser) : "null"}, ${q(`${pick(FIRST)} ${pick(LAST)}`)});`);
+  }
+
+  const teamIds: string[] = [];
+  const usedNames = new Set<string>();
+  const roster = new Map<string, string[]>();
+  for (let t = 0; t < 20; t++) {
+    let name = "";
+    do name = `${pick(TEAM_A)} ${pick(TEAM_B)}`; while (usedNames.has(name));
+    usedNames.add(name);
+    const tid = uuid();
+    teamIds.push(tid);
+    orgSql.push(`insert into public.teams (id, organization_id, league_id, name, short_name, primary_color) values (${q(tid)}, ${q(orgId)}, ${q(leagueId)}, ${q(name)}, ${q(name.split(" ").map((w) => w[0]).join("").slice(0, 3).toUpperCase())}, ${q(`#${Math.floor(rnd() * 0xffffff).toString(16).padStart(6, "0")}`)});`);
+    const players: string[] = [];
+    for (let p = 0; p < 18; p++) {
+      const pid = uuid();
+      players.push(pid);
+      const female = o.league.gender === "femenil" || (o.league.gender === "mixto" && p % 2 === 1);
+      const first = female ? pick(FIRST.slice(20)) : pick(FIRST.slice(0, 20));
+      const minor = rnd() < 0.05;
+      const year = minor ? 2010 : int(1980, 2006);
+      const bd = `${year}-${String(int(1, 12)).padStart(2, "0")}-${String(int(1, 28)).padStart(2, "0")}`;
+      orgSql.push(`insert into public.players (id, organization_id, team_id, first_name, last_name, birthdate, email, sport_name, jersey_number, position, guardian_name) values (${q(pid)}, ${q(orgId)}, ${q(tid)}, ${q(first)}, ${q(`${pick(LAST)} ${pick(LAST)}`)}, '${bd}', ${q(`jugador${oi}${t}${p}@demo.silkka.test`)}, null, ${p + 1}, '${p === 0 ? "POR" : pick(POS)}', ${minor ? q("Tutor Ficticio") : "null"});`);
+    }
+    roster.set(tid, players);
+  }
+
+  orgSql.push(`insert into public.memberships (organization_id, user_id, role) values (${q(orgId)}, ${q(owner)}, 'owner'), (${q(orgId)}, ${q(coordinator)}, 'coordinator'), (${q(orgId)}, ${q(refUser)}, 'referee');`);
+  orgSql.push(`insert into public.memberships (organization_id, user_id, role, team_id) values (${q(orgId)}, ${q(coach)}, 'coach', ${q(teamIds[0])});`);
+
+  // Calendario: 190 partidos; 5 jornadas jugadas (aprobadas), la 6 capturada.
+  const fixtures = assignSlots(roundRobin(teamIds, { seed: 100 + oi }), {
+    firstDate: "2027-01-09",
+    kickoffTimes: ["08:00", "10:00", "12:00", "14:00", "16:00"],
+    venues: ["0", "1"],
+  });
+  for (const f of fixtures) {
+    const mid = uuid();
+    const played = f.round <= 5;
+    const submitted = f.round === 6;
+    const hs = played || submitted ? int(0, 4) : null;
+    const as = played || submitted ? int(0, 3) : null;
+    const status = played ? "approved" : submitted ? (o.league.approval === "auto" ? "approved" : "submitted") : "scheduled";
+    const ref = referees[(f.round + teamIds.indexOf(f.home)) % referees.length] as string;
+    orgSql.push(`insert into public.matches (id, organization_id, competition_id, round, home_team_id, away_team_id, venue_id, referee_id, scheduled_at, status, home_score, away_score, submitted_at, approved_at) values (${q(mid)}, ${q(orgId)}, ${q(compId)}, ${f.round}, ${q(f.home)}, ${q(f.away)}, ${q(venues[Number(f.venue)])}, ${q(ref)}, '${f.scheduledAt}', '${status}', ${hs ?? "null"}, ${as ?? "null"}, ${hs === null ? "null" : `'${f.scheduledAt}'::timestamptz + interval '2 hours'`}, ${status === "approved" ? `'${f.scheduledAt}'::timestamptz + interval '3 hours'` : "null"});`);
+    if (hs !== null && as !== null) {
+      const ev: string[] = [];
+      const addGoals = (n: number, team: string) => {
+        const ps = roster.get(team) as string[];
+        for (let g = 0; g < n; g++) {
+          const scorer = ps[int(1, 17)] as string;
+          const assist = rnd() < 0.6 ? (ps[int(1, 17)] as string) : null;
+          ev.push(`(${q(orgId)}, ${q(mid)}, ${q(uuid())}, 'goal', ${q(team)}, ${q(scorer)}, ${assist && assist !== scorer ? q(assist) : "null"}, ${int(1, 90)})`);
+        }
+        if (rnd() < 0.5) ev.push(`(${q(orgId)}, ${q(mid)}, ${q(uuid())}, 'yellow_card', ${q(team)}, ${q(ps[int(1, 17)])}, null, ${int(1, 90)})`);
+      };
+      addGoals(hs, f.home);
+      addGoals(as, f.away);
+      if (ev.length) orgSql.push(`insert into public.match_events (organization_id, match_id, client_event_id, type, team_id, player_id, related_player_id, minute) values\n  ${ev.join(",\n  ")};`);
+    }
+  }
+
+  // Finanzas ficticias del organizador.
+  teamIds.forEach((tid, i) => {
+    const paid = i % 3 !== 0;
+    orgSql.push(`insert into public.finance_entries (organization_id, league_id, kind, category, description, amount_cents, team_id, due_on, status, paid_at, payment_method) values (${q(orgId)}, ${q(leagueId)}, 'income', 'team_registration', 'Inscripción Temporada 2027-I', 350000, ${q(tid)}, '2027-01-05', '${paid ? "paid" : "pending"}', ${paid ? "'2027-01-03'" : "null"}, ${paid ? "'transfer'" : "null"});`);
+  });
+  orgSql.push(`insert into public.finance_entries (organization_id, league_id, kind, category, description, amount_cents, due_on, status, paid_at, payment_method) values (${q(orgId)}, ${q(leagueId)}, 'expense', 'venue_rental', 'Renta de cancha — enero', 1200000, '2027-01-31', 'paid', '2027-01-31', 'transfer'), (${q(orgId)}, ${q(leagueId)}, 'expense', 'referee_fee', 'Arbitrajes — enero', 900000, '2027-01-31', 'pending', null, null);`);
+  orgSql.push(`insert into public.sponsors (organization_id, league_id, name, website_url, tier, amount_cents) values (${q(orgId)}, ${q(leagueId)}, 'Patrocinador Ficticio ${oi + 1}', null, 'gold', 1500000);`);
+  orgSql.push(`insert into public.announcements (organization_id, league_id, title, body, published_at) values (${q(orgId)}, ${q(leagueId)}, '¡Arranca la Temporada 2027-I!', 'Consulta el calendario completo y la tabla de posiciones en el portal de la liga. (Comunicado de demostración)', now() - interval '3 days');`);
+});
+
+// auth.users + identities (solo local).
+sql.push("\n-- Usuarios de prueba (contraseña local documentada en docs/TESTING.md)");
+for (const u of users) {
+  sql.push(`insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change) values ('00000000-0000-0000-0000-000000000000', ${q(u.id)}, 'authenticated', 'authenticated', ${q(u.email)}, extensions.crypt(${q(PASSWORD)}, extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', ${q(JSON.stringify({ display_name: u.name }))}, now(), now(), '', '', '', '');`);
+  sql.push(`insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at) values (gen_random_uuid(), ${q(u.id)}, ${q(u.id)}, jsonb_build_object('sub', ${q(u.id)}, 'email', ${q(u.email)}, 'email_verified', true), 'email', now(), now(), now());`);
+}
+sql.push(`insert into public.platform_admins (user_id) values (${q(superadmin)});`);
+sql.push(...orgSql);
+sql.push(`insert into public.platform_expenses (month, category, description, amount_cents, is_cash_out) values ('2027-01-01', 'infraestructura', 'Supabase/Cloudflare (estimado, aún no contratado)', 0, true);`);
+sql.push("commit;\n");
+
+const out = resolve(import.meta.dirname, "../supabase/seed/seed.sql");
+writeFileSync(out, sql.join("\n"));
+console.log(`seed.sql generado: ${users.length} usuarios, ${ORGS.length} organizaciones → ${out}`);

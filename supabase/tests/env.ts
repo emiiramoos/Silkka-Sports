@@ -1,0 +1,43 @@
+/**
+ * Lee las credenciales del Supabase LOCAL vía `supabase status -o env`.
+ * Nunca se versionan llaves; en CI se obtienen igual tras `supabase start`.
+ */
+import { execSync } from "node:child_process";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+function loadEnv(): Record<string, string> {
+  if (process.env.SUPABASE_API_URL && process.env.SUPABASE_ANON_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return { API_URL: process.env.SUPABASE_API_URL, ANON_KEY: process.env.SUPABASE_ANON_KEY, SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY };
+  }
+  const out = execSync("npx supabase status -o env", { cwd: new URL("../..", import.meta.url).pathname, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  return Object.fromEntries(
+    out.split("\n").filter((l) => l.includes("=")).map((l) => {
+      const i = l.indexOf("=");
+      return [l.slice(0, i), l.slice(i + 1).replace(/^"|"$/g, "")];
+    }),
+  );
+}
+
+const env = loadEnv();
+export const API_URL = env.API_URL as string;
+export const ANON_KEY = env.ANON_KEY as string;
+const SERVICE_ROLE_KEY = env.SERVICE_ROLE_KEY as string;
+if (!API_URL.startsWith("http://127.0.0.1") && !API_URL.startsWith("http://localhost")) {
+  throw new Error("Las pruebas de BD solo se ejecutan contra Supabase LOCAL");
+}
+
+const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+export const anon = (): SupabaseClient => createClient(API_URL, ANON_KEY, opts);
+/** Solo para preparar/inspeccionar escenarios. Nunca existe en el frontend. */
+export const service = (): SupabaseClient => createClient(API_URL, SERVICE_ROLE_KEY, opts);
+
+export const PASSWORD = "SilkkaDemo2026";
+export async function signIn(email: string): Promise<SupabaseClient> {
+  const c = anon();
+  const { error } = await c.auth.signInWithPassword({ email, password: PASSWORD });
+  if (error) throw new Error(`login ${email}: ${error.message}`);
+  return c;
+}
+
+export const ORG = { valle: "liga-del-valle", cumbres: "academia-cumbres", alameda: "complejo-alameda" } as const;
+export const email = (role: "owner" | "coordinador" | "entrenador" | "arbitro", org: string) => `${role}.${org}@demo.silkka.test`;

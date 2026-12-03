@@ -1,0 +1,27 @@
+# Dependencias y builds
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.vite/
+playwright-report/
+test-results/
+
+# Entorno y secretos — NUNCA versionar
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+supabase/.branches
+supabase/.temp
+supabase/signing_keys.json
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
