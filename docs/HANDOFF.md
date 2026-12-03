@@ -6,7 +6,7 @@
 - Repositorio `emiiramoos/Silkka-Sports`: estaba **vacío** (sin commits) al iniciar, así que no había trabajo previo que preservar. Es **público** (ADR-0009).
 - Supabase local funcionando (Docker), con 3 migraciones aplicadas y seed ficticio cargado.
 - App web funcional y conectada al backend local real (sin datos estáticos).
-- Pruebas reales: 36 unitarias ✔, 27 de aislamiento ✔, 6 pasos E2E ✔, lint de BD sin hallazgos.
+- Pruebas reales: 36 unitarias ✔, 27 de aislamiento ✔, 6 pasos E2E ✔, lint de BD sin hallazgos. CI de GitHub en verde (commit `23cbe99`), tras corregir el arranque del preview en el job E2E.
 - Gasto: **$0**.
 
 ## Integración con ChatGPT (estado real)
@@ -15,7 +15,7 @@
 | Plugin instalado en Claude Code | ✅ Plugin **Codex** (`/codex:review`, `/codex:rescue`, `/codex:setup`, `codex-dispatch`) |
 | CLI de Codex en el contenedor | ❌ No estaba instalado → ✅ instalado (`@openai/codex` 0.173.0, gratis) |
 | Red | ❌ El entorno Default bloqueaba `auth.openai.com` → ✅ entorno nuevo `silkka-sports` con hosts de OpenAI (aprobado por el propietario) |
-| Autenticación | ⛔ **Pendiente.** Se generó un código de dispositivo, pero el login no se completó antes de que venciera (15 min). Sin login, Codex no puede ejecutarse. |
+| Autenticación | ⛔ **Pendiente.** Intento 1: el código de dispositivo venció a los 15 min sin completarse. Intento 2 (22:36 UTC): el servidor de OpenAI respondió `503 Service Unavailable`. Sin login, Codex no puede ejecutarse. |
 | Comunicaciones con ChatGPT | **Ninguna todavía.** No se ha enviado ni recibido nada; este documento no contiene respuestas de ChatGPT. |
 
 **Capacidades reales una vez autenticado** (según el plugin): revisión de diffs (`/codex:review`), tareas delegadas de investigación o implementación en el mismo repositorio (`/codex:rescue`) y revisión de planes. Usa el **plan de ChatGPT del propietario** (login con cuenta, no API key: sin costo adicional por API).
