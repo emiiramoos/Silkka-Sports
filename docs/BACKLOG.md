@@ -48,6 +48,7 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 
 ## Beneficios y tienda (2026-12-04)
 - 🔲 **C-01** Cargar programas y categorías de producción por migración o por el panel antes de producción (hoy viven solo en el seed de desarrollo).
-- 🔲 **C-02** Cobro de Player Plus ($149): definir mensual o anual (la comisión de un cobro de $149 supera la reserva del 5%) y la cuenta de jugador.
+- 🔲 **C-02** Cobro de Player Plus ($299): definir mensual o anual y la cuenta de jugador.
+- 🔲 **C-05** Player Plus: plan semanal de entrenamiento y alimentación ajustado al calendario de partidos (propuesta en espera de aprobación del propietario).
 - 🔲 **C-03** Anualidades y complementos de los planes (mencionados por el propietario; aún no modelados).
 - 🔲 **C-04** Pedidos (órdenes) a partir de cotizaciones aceptadas; hoy solo existen solicitudes de cotización.

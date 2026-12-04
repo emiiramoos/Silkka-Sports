@@ -7,7 +7,7 @@
 - Administración de programas, categorías, asignaciones, productos, costos, margen mínimo y convenios. Las excepciones de cotización requieren un motivo.
 - Seed ficticio, pruebas de permisos y precios, y pasos E2E de apertura y cierre de beneficios.
 ### Cambiado (propietario)
-- Planes Starter $699, Pro $1,299 y Elite $2,099 (antes Organizador, Profesional y Empresarial); Player Plus $149. Starter sin Beneficios Silkka (se activan desde Pro); Pro 10% y Elite 15%.
+- Planes Starter $699, Pro $1,299 y Elite $2,099 (antes Organizador, Profesional y Empresarial); Player Plus $299. Starter sin Beneficios Silkka (se activan desde Pro); Pro 10% y Elite 15%.
 - "Sports" en Chakra Petch 400 verde junto a las letras del logo.
 - Corregidos desbordes horizontales a 360 px.
 

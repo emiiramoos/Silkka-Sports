@@ -106,7 +106,7 @@ describe("[002-M4, M9] solo lectura por suscripción", () => {
     expect((await c.auth.signUp({ email: mail, password: "ClaveSegura2027" })).error).toBeNull();
     const { data: newOrg, error } = await c.rpc("create_organization", { p_name: "Fechas Ficticias", p_slug: `fechas-${Date.now()}`, p_plan_id: "organizador" });
     expect(error).toBeNull();
-    const ok = await c.from("leagues").insert({ organization_id: newOrg, name: "Liga en prueba", slug: "liga-en-prueba" });
+    const ok = await c.from("leagues").insert({ organization_id: newOrg, name: "Liga en prueba", slug: "liga-en-prueba", is_public: false });
     expect(ok.error).toBeNull();
     await svc.from("subscriptions").update({ trial_ends_at: null }).eq("organization_id", newOrg);
     expect((await c.from("venues").insert({ organization_id: newOrg, name: "Cancha" })).error?.message).toMatch(/no permite cambios/);

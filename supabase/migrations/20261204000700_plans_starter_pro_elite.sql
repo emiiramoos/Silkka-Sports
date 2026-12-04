@@ -4,7 +4,7 @@
 -- suscripciones, programas de beneficios y pruebas los referencian; cambian el
 -- nombre comercial y el precio. Límites y funcionalidades se mantienen.
 -- Precios: Starter $699, Pro $1,299, Elite $2,099 (+IVA). Starter no incluye
--- Beneficios Silkka (se activan desde Pro). Player Plus ($149 MXN/mes) es una membresía para jugadores: su precio vive en
+-- Beneficios Silkka (se activan desde Pro). Player Plus ($299 MXN/mes; antes $149) es una membresía para jugadores: su precio vive en
 -- benefit_programs.membership_price_cents (aún no se vende ni se cobra).
 -- =============================================================================
 

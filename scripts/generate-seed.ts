@@ -169,7 +169,7 @@ const programs = [
   ["player_plus", null, "player", "Player Plus", 5, "5% en productos y servicios elegibles de Silkka para uso personal. No incluye producción empresarial, pedidos colectivos ni proyectos especiales."],
 ] as const;
 programs.forEach(([id, plan, audience, name, discount, summary], index) => {
-  sql.push(`insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, summary, is_active, sort_order, membership_price_cents) values (${q(id)}, ${q(plan)}, ${q(audience)}, ${q(name)}, ${discount}, ${q(summary)}, ${plan !== null}, ${index + 1}, ${plan === null ? 14900 : 'null'});`);
+  sql.push(`insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, summary, is_active, sort_order, membership_price_cents) values (${q(id)}, ${q(plan)}, ${q(audience)}, ${q(name)}, ${discount}, ${q(summary)}, ${plan !== null}, ${index + 1}, ${plan === null ? 29900 : 'null'});`);
 });
 
 const categories = [

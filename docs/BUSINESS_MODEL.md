@@ -13,9 +13,9 @@
 | Starter (id `organizador`) | $699 | 1 | 20 | 400 |
 | Pro (id `profesional`) | $1,299 | 3 | 60 | 1,200 |
 | Elite (id `empresarial`) | $2,099 | 10 | 200 | 4,000 |
-| Player Plus (membresía de jugador, aún no se cobra) | $149 | — | — | — |
+| Player Plus (membresía de jugador, aún no se cobra) | $299 | — | — | — |
 
-**Cambio de precios (propietario, 2026-12-04, migración 0700):** de $2,499/$4,499/$6,999 a $599/$1,099/$1,799, y luego a **$699 / $1,299 / $2,099** (Starter +$100; Pro y Elite subidos en la misma proporción, ×1.167, redondeados a terminación 99). Player Plus pasa de $49 a **$149**.
+**Cambio de precios (propietario, 2026-12-04, migración 0700):** de $2,499/$4,499/$6,999 a $599/$1,099/$1,799, y luego a **$699 / $1,299 / $2,099** (Starter +$100; Pro y Elite subidos en la misma proporción, ×1.167, redondeados a terminación 99). Player Plus pasa de $49 a $149 y luego a **$299** (propietario, 2026-12-04).
 
 ### Clientes necesarios con los precios vigentes
 Calculado con las fórmulas de `packages/shared/src/billing.ts`. Clientes = ⌈ gasto fijo / (precio × (1 − %comisión − 30%)) ⌉.
@@ -26,7 +26,7 @@ Calculado con las fórmulas de `packages/shared/src/billing.ts`. Clientes = ⌈ 
 | Elite $2,099 | 9 | 11 |
 
 **Lectura:** se necesitan unas 3 veces más organizaciones que con los precios originales. Las tablas siguientes de esta sección (escenario de $5,999 promedio) quedan como **histórico** de los precios anteriores.
-**Player Plus ($149):** la comisión estimada de Stripe (3.6% + $3 MXN, más IVA sobre la comisión) es ≈ 6.5% en un cobro de $149, por encima de la reserva del 5%. Conviene cobrarlo anual o subir la reserva para este producto (pendiente del propietario).
+**Player Plus ($299):** la comisión estimada de Stripe (3.6% + $3 MXN, más IVA sobre la comisión) es ≈ 5.4% en un cobro de $299, apenas arriba de la reserva del 5%; cobrarlo anual la baja a ≈ 4.3%.
 
 Prueba gratis de 14 días y periodo de gracia de 7 días, ambos configurables por plan.
 
