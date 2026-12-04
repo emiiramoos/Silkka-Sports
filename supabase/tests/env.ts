@@ -41,3 +41,12 @@ export async function signIn(email: string): Promise<SupabaseClient> {
 
 export const ORG = { valle: "liga-del-valle", cumbres: "academia-cumbres", alameda: "complejo-alameda" } as const;
 export const email = (role: "owner" | "coordinador" | "entrenador" | "arbitro", org: string) => `${role}.${org}@demo.silkka.test`;
+
+/** Prepara una cuenta confirmada ficticia para pruebas que empiezan después de Auth. */
+export async function confirmedFixture(address: string, displayName = "Cuenta ficticia") {
+  const { data, error } = await service().auth.admin.createUser({
+    email: address, password: PASSWORD, email_confirm: true, user_metadata: { display_name: displayName },
+  });
+  if (error || !data.user) throw new Error(error?.message ?? "Falta la cuenta ficticia");
+  return { id: data.user.id, client: await signIn(address) };
+}

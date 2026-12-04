@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { ROLE_LABELS, can, formatMXN, isWritable, type SubscriptionStatus } from "@silkka/shared";
 import { Alert, Badge, Button, Card, EmptyState, Skeleton } from "@silkka/ui";
+import { WorkTeam } from "../components/WorkTeam.tsx";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { useSession } from "../lib/session.tsx";
 import { must, useAsync } from "../lib/useAsync.ts";
@@ -36,7 +37,12 @@ export function DashboardIndex() {
 export function OrgDashboard() {
   const { orgId = "" } = useParams();
   const { memberships } = useSession();
-  const roles = memberships.find((m) => m.organizationId === orgId)?.roles ?? [];
+  const membership = memberships.find((m) => m.organizationId === orgId);
+  const roles = membership?.roles ?? [];
+  const orgRoles = membership?.organizationRoles ?? [];
+  const manageTeam = can(roles, "org.manage_members");
+  const scopedTeam = manageTeam && !can(orgRoles, "org.manage_members");
+  const teamAccess = useAsync(async () => manageTeam ? must(await supabase.rpc("can_manage_team", { p_org: orgId })) : false, [orgId, manageTeam]);
   const showFinance = can(roles, "finance.view");
 
   const state = useAsync(async () => {
@@ -63,6 +69,13 @@ export function OrgDashboard() {
   }, [orgId, showFinance]);
 
   if (state.loading) return <div className="sk-container section"><Skeleton lines={6} /></div>;
+  if (membership && !orgRoles.length && (state.error || !state.data)) return <section className="sk-container section sk-stack">
+    <h1>{membership.organizationName}</h1>
+    <p>{roles.map((role) => ROLE_LABELS[role]).join(" · ")}</p>
+    {scopedTeam ? <WorkTeam key={orgId} orgId={orgId} owner={false} scoped writable={teamAccess.data === true} />
+      : <p>Las herramientas de tu liga o equipo estarán disponibles próximamente.</p>}
+    <Link to="/inicio">Volver a inicio</Link>
+  </section>;
   if (state.error || !state.data) return <div className="sk-container section"><Alert tone="danger">{state.error}</Alert></div>;
   const d = state.data;
   const plan = d.sub?.plans as unknown as { name: string; max_active_leagues: number; max_teams: number; max_players: number } | null;
@@ -113,6 +126,7 @@ export function OrgDashboard() {
           </ul>
         )}
       </Card>
+      {manageTeam && <WorkTeam key={orgId} orgId={orgId} owner={orgRoles.includes("owner")} scoped={scopedTeam} writable={teamAccess.data === true} />}
     </div>
   );
 }

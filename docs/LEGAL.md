@@ -19,10 +19,10 @@ Esta división define qué aviso de privacidad aplica, quién contesta las solic
 
 | # | Pieza | Para quién | Estado |
 |---|---|---|---|
-| L-01 | **Aviso de privacidad integral y simplificado** de Silkka | Todos | ❌ Borrador por redactar |
-| L-02 | **Términos y condiciones para organizadores** (contrato de suscripción B2B: planes, pagos, prueba, suspensión, límites, disponibilidad, respaldos, limitación de responsabilidad, Silkka no organiza partidos ni custodia fondos, terminación y exportación de datos, ley y tribunales aplicables) | Dueños | ❌ |
+| L-01 | **Aviso de privacidad integral y simplificado** de Silkka | Todos | 🟡 Borrador v1 publicado en desarrollo. Falta revisión legal y datos de la persona moral. |
+| L-02 | **Términos y condiciones para organizadores** (contrato de suscripción B2B: planes, pagos, prueba, suspensión, límites, disponibilidad, respaldos, limitación de responsabilidad, Silkka no organiza partidos ni custodia fondos, terminación y exportación de datos, ley y tribunales aplicables) | Dueños | 🟡 Borrador v1 publicado en desarrollo. Falta revisión legal y jurisdicción. |
 | L-03 | **Contrato de encargo de tratamiento** (el organizador instruye; Silkka trata sus datos solo para el servicio, con seguridad, confidencialidad, subencargados, aviso de vulneraciones y devolución o borrado al terminar) | Dueños | ❌ |
-| L-04 | **Términos de uso para usuarios** (staff, árbitros, entrenadores y jugadores: uso correcto, cuentas personales, contenido que suben, conducta, actas) | Usuarios invitados | ❌ |
+| L-04 | **Términos de uso para usuarios** (staff, árbitros, entrenadores y jugadores: uso correcto, cuentas personales, contenido que suben, conducta, actas) | Usuarios invitados | 🟡 Borrador v1 publicado en desarrollo. Falta revisión legal. |
 | L-05 | **Menores de edad**: consentimiento del tutor por versión y revocable, datos mínimos, iniciales y sin foto en público, sin Player Plus | Organizadores y tutores | 🟡 Regla pública aplicada en BD; falta el flujo |
 | L-06 | **Términos de Player Plus** (responsabilidad, contenido informativo, sin diagnóstico; datos de aptitud mínimos) + **condiciones de consumidor** (precio final, renovación, cancelación sencilla, reembolsos) | Jugadores adultos | 🟡 Borrador v1 de responsabilidad en BD |
 | L-07 | **Derechos de los titulares**: solicitud desde "Mi cuenta", plazos, exportar mis datos, borrar cuenta; bitácora de solicitudes | Todos | ❌ |
@@ -33,9 +33,9 @@ Esta división define qué aviso de privacidad aplica, quién contesta las solic
 
 ## 3. Parte técnica (la construimos nosotros, sin costo)
 
-1. Tabla genérica de documentos legales versionados (generaliza `wellness_documents`), con aceptaciones por usuario y versión, inmutables y auditables.
-2. Aceptación obligatoria al registrarse y al ser invitado; nueva aceptación cuando cambie una versión.
-3. Enlaces permanentes a cada documento en el pie de página y en el registro.
+1. Implementado en 1000. Tabla genérica de documentos legales versionados (generaliza `wellness_documents`), con aceptaciones por usuario y versión, inmutables y auditables.
+2. Implementado. El registro pide conformidad y la cuenta confirmada registra recibos al entrar. La invitación y la creación de organizaciones verifican las versiones requeridas en la BD. Una versión nueva vuelve a pedir aceptación.
+3. Implementado. Enlaces permanentes en el pie de página, en el registro y en Mi cuenta. Los textos publicados se sirven desde la BD.
 4. Consentimiento del tutor (L-05) ligado a la ficha del menor.
 5. "Mi cuenta": exportar datos, solicitar corrección o borrado, revocar consentimientos (L-07).
 6. Exportación de datos de la organización (prometida en el aviso de suspensión).

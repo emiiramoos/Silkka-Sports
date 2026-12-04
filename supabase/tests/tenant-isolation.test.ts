@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ORG, anon, email, service, signIn } from "./env.ts";
+import { ORG, anon, confirmedFixture, email, service, signIn } from "./env.ts";
 
 const svc = service();
 const orgId: Record<string, string> = {};
@@ -249,10 +249,9 @@ describe("superadministración", () => {
 
 describe("autoservicio: registro y creación de organización", () => {
   it("un usuario nuevo crea su organización y queda como propietario en periodo de prueba", async () => {
-    const c = anon();
     const mail = `nuevo.${Date.now()}@demo.silkka.test`;
-    const { error: e1 } = await c.auth.signUp({ email: mail, password: "ClaveSegura2027", options: { data: { display_name: "Nuevo Organizador" } } });
-    expect(e1).toBeNull();
+    const { client: c } = await confirmedFixture(mail, "Nuevo organizador ficticio");
+    expect((await c.rpc("accept_current_legal", { p_organizer: true })).error).toBeNull();
     const slug = `org-${Date.now()}`;
     const { data: newOrg, error } = await c.rpc("create_organization", { p_name: "Organización Nueva", p_slug: slug, p_plan_id: "organizador" });
     expect(error).toBeNull();

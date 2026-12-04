@@ -21,12 +21,12 @@ Leyenda: ✅ listo y probado · 🟡 parcial (BD lista o UI de solo lectura) · 
 |---|---|---|---|---|
 | Visitante / aficionado | Sin cuenta | — | Directorio de ligas y portal público | ✅ |
 | Dueño (owner) | Registro + plan + crear organización | Él mismo | Panel de su organización con siguiente paso | 🟡 panel de solo lectura |
-| Administrador de liga | Invitación del dueño | Dueño | Panel de su liga | ❌ no hay invitación; acotado a liga pendiente (T-16) |
-| Coordinador | Invitación | Dueño o admin. | Partidos por aprobar, calendario | ❌ invitación · ❌ UI |
-| Finanzas | Invitación | Dueño | Ingresos, adeudos, cotizaciones | ❌ invitación · 🟡 resumen |
-| Árbitro | Invitación + alta en `referees` | Dueño o admin. | Sus partidos asignados | 🟡 captura offline ✅; alta y asignación ❌ |
-| Entrenador / delegado | Invitación ligada a su equipo | Admin. o coordinador | Su equipo: plantilla, calendario, sanciones | ❌ |
-| Jugador | Lo da de alta el equipo; él **reclama** su perfil | Staff + él | Su perfil, partidos, credencial QR, estadísticas | ❌ (solo el seed liga `athletes.user_id`) |
+| Administrador de liga | Invitación del dueño | Dueño | Panel de su liga | 🟡 invitación y equipo de trabajo de su liga. Operación deportiva pendiente (T-16) |
+| Coordinador | Invitación | Dueño o admin. | Partidos por aprobar, calendario | 🟡 invitación disponible. Operación deportiva pendiente. |
+| Finanzas | Invitación | Dueño | Ingresos, adeudos, cotizaciones | 🟡 invitación y destino al panel disponibles. |
+| Árbitro | Invitación + alta en `referees` | Dueño o admin. | Sus partidos asignados | 🟡 invitación y captura offline disponibles. Asignación desde panel pendiente. |
+| Entrenador / delegado | Invitación ligada a su equipo | Dueño o admin. | Su equipo: plantilla, calendario, sanciones | 🟡 invitación por equipo disponible. Herramientas pendientes. |
+| Jugador | Lo da de alta el equipo; él **reclama** su perfil | Staff + él | Su perfil, partidos, credencial QR, estadísticas | 🟡 reclamo de perfil adulto disponible. Mi perfil pendiente. |
 | Jugador Player Plus | Jugador adulto que activa la membresía | Él mismo | Su plan semanal | ✅ (simulado) |
 | Superadmin Silkka | Alta manual en `platform_admins` | Propietario | Métricas, clientes, planes, tienda, Player Plus | 🟡 lectura y tienda; edición de planes ❌ |
 | Soporte Silkka | Propuesto | Superadmin | Tickets y vista de cliente sin datos sensibles | ❌ (tabla `support_tickets` sin UI) |
@@ -36,16 +36,16 @@ Leyenda: ✅ listo y probado · 🟡 parcial (BD lista o UI de solo lectura) · 
 
 | Proceso | Qué debe pasar | Hoy | Nota |
 |---|---|---|---|
-| Registro | Nombre, correo, contraseña; elegir **para qué** viene (organizar, me invitaron, soy jugador) | 🟡 | Todo registro termina en "crear organización": un árbitro o jugador que se registra solo cae en el flujo de organizador |
-| Confirmar correo | Correo de confirmación y pantalla "revisa tu correo" | ❌ | Depende de la configuración de Auth; la UI no lo contempla |
-| Iniciar sesión | Correo y contraseña; destino según rol | 🟡 | Siempre manda a `/panel`; el árbitro tiene que saber ir a `/arbitro` |
-| Olvidé mi contraseña | Correo de recuperación y pantalla para nueva contraseña | ❌ | Crítico: sin esto cada olvido es un ticket |
-| Invitaciones | Enlace de un solo uso con expiración, rol y alcance (liga o equipo); aceptar con cuenta nueva o existente | ❌ | T-08. **Bloquea** a árbitros, staff, entrenadores y jugadores |
-| Reclamar perfil de jugador | El jugador vincula su cuenta a su ficha (código o invitación) | ❌ | Necesario para credencial, estadísticas y Player Plus reales |
-| Selector de organización y rol | Cambiar de liga u organización sin salir | 🟡 | Existe lista de organizaciones; no hay cambio de rol |
-| Mi cuenta | Nombre, foto, correo, contraseña, sesiones abiertas | ❌ | |
-| Cerrar sesión | En este y en todos los dispositivos | 🟡 | Solo en el actual |
-| Aviso de privacidad y términos | Visibles en registro y pie; aceptación versionada | ❌ | Obligatorio en México antes de lanzar (requiere revisión legal: gasto a aprobar) |
+| Registro | Nombre, correo, contraseña; elegir **para qué** viene (organizar, me invitaron, soy jugador) | 🟡 | REQUEST-006 implementado. Falta verificar en navegador. |
+| Confirmar correo | Correo de confirmación y pantalla "revisa tu correo" | 🟡 | Implementado con reenvío. Mailpit pendiente de prueba. |
+| Iniciar sesión | Correo y contraseña; destino según rol | 🟡 | `/inicio` resuelve por rol o muestra una elección. |
+| Olvidé mi contraseña | Correo de recuperación y pantalla para nueva contraseña | 🟡 | Implementado. Mailpit pendiente de prueba. |
+| Invitaciones | Enlace de un solo uso con expiración, rol y alcance (liga o equipo); aceptar con cuenta nueva o existente | 🟡 | Enlace copiable y WhatsApp implementados. Correo transaccional pendiente. |
+| Reclamar perfil de jugador | El jugador vincula su cuenta a su ficha (código o invitación) | 🟡 | Vinculación por invitación para perfiles adultos implementada. Tutor pendiente. |
+| Selector de organización y rol | Cambiar de liga u organización sin salir | 🟡 | Selector disponible en Inicio si hay varias opciones. |
+| Mi cuenta | Nombre, correo, contraseña e historial de aceptación | 🟡 | Mi cuenta implementada. Derechos ARCO y exportación pendientes.
+| Cerrar sesión | En este y en todos los dispositivos | 🟡 | Cierre local desde la navegación y global desde Mi cuenta. |
+| Aviso de privacidad y términos | Visibles en registro y pie, con aceptación versionada | 🟡 | Borradores públicos v1. Falta revisión legal y prueba E2E. |
 | Menores en plantillas | Consentimiento del tutor, datos mínimos, iniciales sin foto en público | 🟡 | La regla pública existe (nota 7 de PERMISSIONS); falta el flujo del consentimiento |
 | Borrar cuenta y derechos de acceso, rectificación, cancelación y oposición | Solicitud desde "Mi cuenta"; exportar mis datos | ❌ | |
 | Notificaciones | Correo (y después push) para invitación, partido asignado, resultado aprobado, sanción | ❌ | El correo transaccional tiene costo a partir de cierto volumen: se pedirá con formato de BUDGET |
@@ -59,7 +59,7 @@ Leyenda: ✅ listo y probado · 🟡 parcial (BD lista o UI de solo lectura) · 
 | Se registra, elige plan y crea la organización | ✅ | Starter con 30 días de prueba; Pro y Elite con pago (simulado) |
 | Identidad: logo, colores, ciudad, zona horaria | ❌ | Storage de logos (T-09) y `organizations.timezone` (REQUEST-005) |
 | Arma su primera liga (liga → temporada → competición → sedes → equipos → calendario) | ❌ | **REQUEST-005, armador de ligas** |
-| Invita a su staff y árbitros | ❌ | **Invitaciones (T-08)** |
+| Invita a su staff y árbitros | 🟡 | Enlace para copiar o compartir por WhatsApp. Correo transaccional pendiente (T-08). |
 | Da de alta jugadores (uno por uno o lista) | ❌ | T-02, con límite del plan visible |
 | Opera la jornada: aprueba resultados, reprograma, suspende | ❌ | T-04 y UI de aprobación |
 | Sanciones (manuales y por acumulación de tarjetas) | 🟡 | BD; T-05 y UI |
@@ -73,7 +73,7 @@ Leyenda: ✅ listo y probado · 🟡 parcial (BD lista o UI de solo lectura) · 
 ### 4.2 Administrador de liga y coordinador
 | Etapa | Hoy | Falta |
 |---|---|---|
-| Recibe invitación y entra | ❌ | T-08 |
+| Recibe invitación y entra | 🟡 | Enlace implementado. |
 | Ve solo su liga (si es acotado) | ❌ | T-16 (hoy falla cerrado: seguro, pero no puede trabajar) |
 | Calendario, aprobación de resultados, sanciones y comunicados | ❌ | UI |
 | El coordinador **no** crea ligas | ✅ | BD |
@@ -81,7 +81,7 @@ Leyenda: ✅ listo y probado · 🟡 parcial (BD lista o UI de solo lectura) · 
 ### 4.3 Árbitro
 | Etapa | Hoy | Falta |
 |---|---|---|
-| Invitación, cuenta y alta como árbitro de la organización | ❌ | T-08 |
+| Invitación, cuenta y alta como árbitro de la organización | 🟡 | Implementado. Falta probar alta y confirmación en Mailpit. |
 | Ve sus partidos asignados (hoy, próximos) | ✅ | Aviso cuando le asignan uno |
 | Antes del partido: plantillas con foto y número, validación de credencial QR | 🟡 | T-06 (plantilla en ligas privadas) y T-07 (escáner) |
 | Captura en vivo sin conexión: goles, tarjetas, cambios, incidencias | ✅ | Probado en E2E con resincronización sin duplicados |
@@ -92,7 +92,7 @@ Leyenda: ✅ listo y probado · 🟡 parcial (BD lista o UI de solo lectura) · 
 ### 4.4 Entrenador / delegado
 | Etapa | Hoy | Falta |
 |---|---|---|
-| Invitación ligada a su equipo | ❌ | T-08 + T-16 |
+| Invitación ligada a su equipo | 🟡 | Enlace implementado. Herramientas del equipo pendientes (T-16). |
 | Plantilla: alta de jugadores (con límite), números, fotos y documentos | ❌ | |
 | Calendario, resultados y sanciones de su equipo | ❌ | |
 | Pagos pendientes del equipo (inscripción, arbitraje) | ❌ | |
@@ -101,7 +101,7 @@ Leyenda: ✅ listo y probado · 🟡 parcial (BD lista o UI de solo lectura) · 
 ### 4.5 Jugador (y Player Plus)
 | Etapa | Hoy | Falta |
 |---|---|---|
-| Recibe invitación o código y reclama su perfil | ❌ | **Crítico**: sin esto, Player Plus solo funciona con cuentas del seed |
+| Recibe invitación y reclama su perfil | 🟡 | Disponible para adultos. Falta prueba integrada. |
 | Mi perfil: equipo, número, estadísticas, tarjetas, suspensiones | ❌ | |
 | Credencial digital QR | 🟡 | BD; falta mostrarla |
 | Calendario de su equipo | 🟡 | Solo dentro de Player Plus |
@@ -131,11 +131,11 @@ Leyenda: ✅ listo y probado · 🟡 parcial (BD lista o UI de solo lectura) · 
 
 ## 5. Hallazgos críticos (en orden)
 
-1. **No hay invitaciones ni forma de reclamar el perfil de jugador.** Sin esto, solo el dueño puede usar la app. Bloquea a todas las demás cuentas.
+1. **Invitaciones y reclamo de perfil adulto implementados** en REQUEST-006. Falta verificar el recorrido completo.
 2. **El panel del organizador es de solo lectura.** La BD permite crear y operar todo, pero no hay pantallas: el organizador no puede armar ni operar su liga (REQUEST-005 + T-02/T-04).
-3. **No hay recuperación de contraseña ni confirmación de correo** en la UI.
-4. **Destino al entrar:** todos llegan al panel de organizador; el registro sin invitación siempre empuja a crear organización.
-5. **Aviso de privacidad, términos y consentimiento de tutores** no existen y son obligatorios antes del piloto con datos reales (incluye menores en plantillas). Requiere revisión legal: es un gasto que debe aprobar el propietario.
+3. **Confirmación y recuperación implementadas** en la UI. Falta verificar con Mailpit.
+4. **Destino según rol implementado.** Sin rol, Inicio pregunta la intención.
+5. **Aviso de privacidad y términos** publicados como borradores v1, con recibos versionados. Consentimiento de tutores y revisión legal pendientes.
 6. **Roles acotados a liga o equipo (T-16)** fallan cerrado: es seguro, pero esas cuentas no pueden trabajar todavía.
 7. **Equipo Silkka sin herramientas de soporte ni mantenimiento.**
 

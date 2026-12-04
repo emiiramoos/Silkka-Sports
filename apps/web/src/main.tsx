@@ -9,7 +9,9 @@ import "@silkka/ui/components.css";
 import "./app.css";
 import { Layout, RequireAuth } from "./components/Layout.tsx";
 import { SessionProvider } from "./lib/session.tsx";
-import { Auth } from "./pages/Auth.tsx";
+import { Auth, RecoverPassword } from "./pages/Auth.tsx";
+import { AccountHome, Invitation, MyAccount, ResetPassword } from "./pages/Account.tsx";
+import { LegalGate, LegalPage } from "./pages/Legal.tsx";
 import { Landing } from "./pages/Landing.tsx";
 import { Directory, LeaguePortal } from "./pages/LeaguePortal.tsx";
 import { Onboarding } from "./pages/Onboarding.tsx";
@@ -32,11 +34,19 @@ createRoot(document.getElementById("root") as HTMLElement).render(
           <Route element={<Layout />}>
             <Route index element={<Landing />} />
             <Route path="entrar" element={<Auth />} />
+            <Route path="inicio" element={<RequireAuth><AccountHome /></RequireAuth>} />
+            <Route path="cuenta" element={<RequireAuth><MyAccount /></RequireAuth>} />
+            <Route path="invitacion" element={<Invitation />} />
+            <Route path="recuperar" element={<RecoverPassword />} />
+            <Route path="restablecer" element={<ResetPassword />} />
+            <Route path="legal/privacidad" element={<LegalPage kind="privacy_notice" />} />
+            <Route path="legal/terminos" element={<LegalPage kind="terms_organizer" />} />
+            <Route path="legal/terminos-usuarios" element={<LegalPage kind="terms_user" />} />
             <Route path="ligas" element={<Directory />} />
-            <Route path="player-plus" element={<PlayerPlus />} />
-            <Route path="tienda" element={<Store />} />
+            <Route path="player-plus" element={<LegalGate><PlayerPlus /></LegalGate>} />
+            <Route path="tienda" element={<LegalGate><Store /></LegalGate>} />
             <Route path="l/:org/:league" element={<LeaguePortal />} />
-            <Route path="onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
+            <Route path="onboarding" element={<RequireAuth organizer><Onboarding /></RequireAuth>} />
             <Route path="panel" element={<RequireAuth><DashboardIndex /></RequireAuth>} />
             <Route path="panel/:orgId" element={<RequireAuth><OrgDashboard /></RequireAuth>} />
             <Route path="arbitro" element={<RequireAuth><RefereeHome /></RequireAuth>} />

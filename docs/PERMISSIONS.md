@@ -30,16 +30,16 @@ Leyenda: ✅ permitido · 👁 solo lectura · ⛔ denegado · 🔸 con alcance 
 
 Notas:
 1. Las intervenciones del superadmin sobre clientes se hacen por RPC con motivo obligatorio y quedan auditadas (`actor_is_platform_admin = true`). El superadmin **no** tiene escritura directa sobre datos deportivos de clientes.
-2. El administrador de liga no puede crear ni eliminar propietarios. Tampoco se puede eliminar al último propietario (trigger).
+2. El administrador de liga puede gestionar coordinadores, árbitros, entrenadores y jugadores dentro de su propio alcance. El trigger de baja conserva al último propietario.
 3. El cambio de plan por el cliente se hará vía Stripe Checkout/Portal (webhook → backend con service role). Hoy está simulado.
 4. El árbitro no lee la tabla `players`: valida con `verify_credential()` y ve plantillas mediante la vista pública (pendiente: RPC de plantilla para ligas privadas).
 5. Solo su equipo (`memberships.team_id`).
 6. Solo su propio registro, cuando reclama su perfil (`athletes.user_id`).
 7. Los menores sin consentimiento del tutor aparecen solo con iniciales y sin foto.
 8. Solo en partidos asignados y mientras estén `scheduled` o `in_progress`. Una vez enviado (`submitted`), solo el staff recaptura o corrige. Nadie escribe el resultado directamente: todo pasa por RPC.
-9. Solo credenciales de jugadores de la misma organización.
+9. Solo credenciales de jugadores de la misma organización y, si el árbitro tiene un alcance de liga, de sus ligas asignadas.
 
-10. **Roles acotados (desde la migración 0400):** una membresía de administrador de liga, coordinador o árbitro con `league_id`, o de entrenador o jugador con `team_id`, **no** concede permisos de toda la organización; hoy falla cerrado, incluso para la **lectura** interna (partidos, eventos, sanciones, historial e incluso la organización; migración 0500). Los permisos propios de su liga se implementarán en T-16. El propietario nunca se acota.
+10. **Roles acotados:** las membresías con liga o equipo usan permisos específicos. El bloque A habilita la gestión de equipo de trabajo en la liga asignada y el acceso del árbitro a sus asignaciones. El resto de las herramientas internas acotadas continúa en T-16. El propietario tiene alcance organizacional.
 11. Los importes de patrocinio solo los ven finanzas (propietario y administrador de liga), mediante `sponsor_contracts`.
 12. El propietario edita solo nombre, logo, colores, contacto y ciudad de su organización (grant por columna). `created_by` y `status` no son editables.
 
@@ -71,3 +71,14 @@ El rol administrativo usa `league_admin` con alcance de organización. `finance`
 | Administrar contenido y términos | — | — | Sí |
 
 Los permisos personales aplican también a quien sea jugador y tenga otro rol. El staff y el superadmin carecen de acceso a declaraciones y consentimientos ajenos. Las mutaciones de membresías están reservadas a las RPC.
+
+## Equipo de trabajo y documentos legales
+
+| Actor | Puede invitar, revocar o quitar |
+|---|---|
+| Propietario | Todos los roles de su organización. La BD exige conservar el último propietario. |
+| Administrador con alcance de organización | Coordinación, arbitraje, entrenadores y jugadores de su organización. |
+| Administrador con alcance de liga | Coordinación y arbitraje de sus ligas, y entrenadores y jugadores de sus equipos. |
+| Otros roles, incluido superadmin de plataforma | Sin permisos de equipo de trabajo derivados de esos roles. |
+
+Las altas de membresías de la API pasan por la invitación o la creación de una organización. Las operaciones de cambio exigen una suscripción que permita escritura. El público lee documentos publicados. Superadmin puede gestionar borradores y publicar versiones. Los recibos se insertan vía RPC y los ven la cuenta que aceptó y el superadmin.

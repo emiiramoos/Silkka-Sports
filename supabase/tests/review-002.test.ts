@@ -4,7 +4,7 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ORG, anon, email, service, signIn } from "./env.ts";
+import { ORG, confirmedFixture, email, service, signIn } from "./env.ts";
 
 const svc = service();
 let org: string;
@@ -101,9 +101,8 @@ describe("[002-M4, M9] solo lectura por suscripción", () => {
     }
   });
   it("fechas ausentes o past_due vencido bloquean la escritura", async () => {
-    const c = anon();
-    const mail = `fechas.${Date.now()}@demo.silkka.test`;
-    expect((await c.auth.signUp({ email: mail, password: "ClaveSegura2027" })).error).toBeNull();
+    const { client: c } = await confirmedFixture(`fechas.${Date.now()}@demo.silkka.test`);
+    expect((await c.rpc("accept_current_legal", { p_organizer: true })).error).toBeNull();
     const { data: newOrg, error } = await c.rpc("create_organization", { p_name: "Fechas Ficticias", p_slug: `fechas-${Date.now()}`, p_plan_id: "organizador" });
     expect(error).toBeNull();
     const ok = await c.from("leagues").insert({ organization_id: newOrg, name: "Liga en prueba", slug: "liga-en-prueba", is_public: false });

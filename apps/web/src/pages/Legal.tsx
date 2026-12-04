@@ -1,0 +1,86 @@
+import { useState, type ReactNode } from "react";
+import { Link } from "react-router";
+import { Alert, Button, Card } from "@silkka/ui";
+import { useSession } from "../lib/session.tsx";
+import { supabase, type Tables } from "../lib/supabase.ts";
+import { must, useAsync } from "../lib/useAsync.ts";
+
+export const legalPages = {
+  privacy_notice: { path: "/legal/privacidad", label: "Aviso de privacidad" },
+  terms_organizer: { path: "/legal/terminos", label: "Términos para organizadores" },
+  terms_user: { path: "/legal/terminos-usuarios", label: "Términos de uso" },
+};
+
+export const accountDate = (value: string) =>
+  new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeZone: "America/Mexico_City" }).format(new Date(value));
+
+export function LegalLinks() {
+  return <nav aria-label="Documentos legales" className="account-links">
+    {Object.values(legalPages).map(({ path, label }) => <Link key={path} to={path}>{label}</Link>)}
+  </nav>;
+}
+
+function DocumentBody({ body }: { body: string }) {
+  return <div className="legal-body">
+    {body.split(/\n\s*\n/).flatMap((block, index) => {
+      if (!block.startsWith("## ")) return <p key={index}>{block}</p>;
+      const [heading, ...paragraph] = block.slice(3).split("\n");
+      return [<h3 key={`${index}-title`}>{heading}</h3>, <p key={index}>{paragraph.join("\n")}</p>];
+    })}
+  </div>;
+}
+
+function Version({ document }: { document: Tables<"legal_documents"> }) {
+  return <p className="sk-muted">Versión {document.version}{document.published_at && ` · ${accountDate(document.published_at)}`}</p>;
+}
+
+export function LegalPage({ kind }: { kind: keyof typeof legalPages }) {
+  const doc = useAsync(async () => must(await supabase.from("legal_documents").select("*").eq("kind", kind)
+    .lte("published_at", new Date().toISOString()).order("version", { ascending: false }).limit(1).single()), [kind]);
+  return <section className="sk-container section legal-page">
+    <h1>{doc.data?.kind === kind ? doc.data.title : legalPages[kind].label}</h1>
+    {doc.loading ? <p role="status">Cargando documento…</p>
+      : doc.error || !doc.data ? <Alert tone="danger">No pudimos abrir el documento. Intenta de nuevo.</Alert>
+        : <><Version document={doc.data} /><DocumentBody body={doc.data.body} /></>}
+  </section>;
+}
+
+export function LegalGate({ children, organizer = false }: { children: ReactNode; organizer?: boolean }) {
+  const { session } = useSession();
+  if (!session) return children;
+  return <SignedInLegalGate key={`${session.user.id}:${organizer}`} organizer={organizer}>{children}</SignedInLegalGate>;
+}
+
+function SignedInLegalGate({ children, organizer }: { children: ReactNode; organizer: boolean }) {
+  const pending = useAsync(async () => must(await supabase.rpc("my_pending_legal", { p_organizer: organizer })), [organizer]);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function accept() {
+    if (!pending.data || busy) return;
+    setBusy(true);
+    setMessage("");
+    const { error } = await supabase.rpc("accept_current_legal", {
+      p_organizer: organizer, p_document_ids: pending.data.map(({ id }) => id),
+    });
+    setBusy(false);
+    if (error) setMessage(error.message);
+    pending.reload();
+  }
+
+  if (pending.loading) return <p className="sk-container section" role="status">Consultando documentos…</p>;
+  if (pending.error) return <div className="sk-container auth"><Alert tone="danger">No pudimos consultar los documentos.</Alert><Button onClick={pending.reload}>Reintentar</Button></div>;
+  if (!pending.data?.length) return children;
+  return <div className="account-theme"><section className="sk-container section legal-page">
+    <h1>Revisa y acepta los documentos</h1>
+    <p>Para continuar, acepta las versiones vigentes.</p>
+    <div className="sk-stack">
+      {pending.data.map((document) => <Card key={document.id} title={document.title}>
+        <Version document={document} />
+        <details><summary>Leer {document.title}</summary><DocumentBody body={document.body} /></details>
+      </Card>)}
+      {message && <Alert tone="danger">{message}</Alert>}
+      <Button size="lg" onClick={() => void accept()} disabled={busy}>Aceptar y continuar</Button>
+    </div>
+  </section></div>;
+}

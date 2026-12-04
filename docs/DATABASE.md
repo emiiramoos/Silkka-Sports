@@ -10,6 +10,7 @@ PostgreSQL 17 (Supabase). Las migraciones en `supabase/migrations/` son la fuent
 | `20261203000300_plans_and_platform.sql` | Planes iniciales, configuración global, gastos de plataforma, soporte, `platform_metrics()`, `admin_set_subscription_status()` |
 | `20261204000500_review_002_hardening.sql` | Re-revisión 002: lectura interna cerrada para roles acotados a liga; resultados oficiales protegidos (nota, equipos, competición, eventos y borrado, también en cascada); RPC con bloqueo y nueva verificación; `void_match_result`; edición de la organización solo si es escribible; fechas obligatorias y `past_due` con plazo; cupo de organizaciones serializado; auditoría de jugadores con campos permitidos; vistas de solo lectura; protección contra el cambio de padre en registros con dependencias |
 | `20261204000400_review_001_hardening.sql` | Endurecimiento por la revisión 001: vistas públicas de partidos/eventos/sedes, roles acotados que fallan cerrado, validación de equipos y eventos, `organization_id` inmutable, bloqueo por suscripción en todas las escrituras, cupos por reactivación y con candado, flujo de resultados solo por RPC, grants por columna, auditoría sin PII, `FORCE RLS` en todas las tablas |
+| `20261204001000_accounts_invitations_legal.sql` | Invitaciones con alcance y expiración, activación de membresías, documentos legales versionados, recibos inmutables y términos requeridos al crear una organización |
 
 ## Entidades principales
 
@@ -75,3 +76,10 @@ Desde la migración 0400 el visitante anónimo **no** lee las tablas base `match
 - wellness_readiness conserva una sola fecha de declaración por cuenta. player_plus_memberships conserva una fila por cuenta con el atleta vinculado, estado, precio en centavos y vencimiento en modo simulado.
 - wellness_content valida audiencia, posiciones, desfases y referencias numeradas de la lista cerrada. La aprobación requiere nombre, cédula y fecha de revisión.
 - activate_player_plus y cancel_player_plus serializan los cambios por cuenta. my_upcoming_matches y my_recent_player_plus_matches proyectan fecha y hora, rival, sede pública y posición de los equipos vinculados a la cuenta. Las declaraciones, los consentimientos y las membresías personales quedan fuera de la auditoría.
+
+## Cuentas, invitaciones y documentos (migración 1000)
+
+- `invitations` pertenece a una organización. Liga, equipo y ficha se vinculan mediante claves compuestas del tenant. La tabla queda cerrada a roles de API. `create_invitation` entrega el token una vez, `list_pending_invitations` muestra los pendientes autorizados y `revoke_invitation` los invalida. La vigencia es de 7 días y `platform_settings.invitations.max_pending` empieza en 50 pendientes por organización.
+- `accept_invitation` verifica el correo confirmado y la vigencia bajo bloqueo. Crea la membresía, activa la ficha arbitral o reclama la ficha adulta del jugador según el caso. Un reintento de la misma cuenta conserva el resultado original. `remove_team_member` usa el trigger del último propietario y archiva la ficha arbitral al retirar el último rol de árbitro de la organización.
+- `legal_documents` publica versiones inmutables con una fecha. La versión vigente de cada tipo es la publicada de mayor número. `legal_acceptances` registra usuario, documento y fecha una sola vez. Los tres documentos v1 se publican como borradores y las cuentas del seed tienen sus recibos ficticios.
+- `my_pending_legal` y `accept_current_legal` derivan la cuenta de la sesión. La aceptación desde la web incluye los identificadores de las versiones mostradas. `create_organization` y `accept_invitation` verifican los documentos requeridos en la BD.

@@ -2,14 +2,14 @@
  * Prueba gratis solo en Starter (migración 0900, decisión del propietario 2026-12-04).
  */
 import { describe, expect, it } from "vitest";
-import { anon, service } from "./env.ts";
+import { confirmedFixture, service } from "./env.ts";
 
 const svc = service();
 
 async function newOwner(tag: string) {
-  const c = anon();
   const mail = `${tag}.${Date.now()}.${Math.floor(Math.random() * 1e6)}@demo.silkka.test`;
-  expect((await c.auth.signUp({ email: mail, password: "ClaveSegura2027" })).error).toBeNull();
+  const { client: c } = await confirmedFixture(mail);
+  expect((await c.rpc("accept_current_legal", { p_organizer: true })).error).toBeNull();
   return c;
 }
 

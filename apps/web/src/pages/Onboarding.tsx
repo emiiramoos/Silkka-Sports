@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { formatMXN } from "@silkka/shared";
 import { Alert, Button, Card, Field } from "@silkka/ui";
 import { friendlyError, supabase } from "../lib/supabase.ts";
+import { clearPlan } from "../lib/account-flow.ts";
 import { useSession } from "../lib/session.tsx";
 import { must, useAsync } from "../lib/useAsync.ts";
 
@@ -15,6 +16,7 @@ const slugify = (s: string) =>
  */
 export function Onboarding() {
   const [params] = useSearchParams();
+  useEffect(clearPlan, []);
   const [name, setName] = useState("");
   const [plan, setPlan] = useState(params.get("plan") ?? "organizador");
   const [error, setError] = useState<string | null>(null);

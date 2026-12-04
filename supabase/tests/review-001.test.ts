@@ -6,7 +6,7 @@ import { execSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ORG, PASSWORD, anon, email, service, signIn } from "./env.ts";
+import { ORG, PASSWORD, anon, confirmedFixture, email, service, signIn } from "./env.ts";
 
 const svc = service();
 const orgId: Record<string, string> = {};
@@ -248,9 +248,8 @@ describe("[M7–M10] grants, auditoría y respuestas indistinguibles", () => {
     expect(noReason.error?.code).toBe("22023");
   });
   it("una prueba vencida (más allá de la gracia del plan) queda en solo lectura", async () => {
-    const c = anon();
-    const mail = `vencido.${Date.now()}@demo.silkka.test`;
-    await c.auth.signUp({ email: mail, password: "ClaveSegura2027" });
+    const { client: c } = await confirmedFixture(`vencido.${Date.now()}@demo.silkka.test`);
+    expect((await c.rpc("accept_current_legal", { p_organizer: true })).error).toBeNull();
     const { data: org } = await c.rpc("create_organization", { p_name: "Prueba Vencida", p_slug: `vencida-${Date.now()}`, p_plan_id: "organizador" });
     const past = new Date(Date.now() - 30 * 86_400_000).toISOString();
     await svc.from("subscriptions").update({ trial_ends_at: past }).eq("organization_id", org);

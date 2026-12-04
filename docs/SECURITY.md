@@ -5,7 +5,7 @@
 |---|---|---|
 | Aislamiento multi-tenant | RLS en todas las tablas de cliente, FK compuestas `(organization_id, id)` y `FORCE RLS` | `tenant-isolation.test.ts` (27) + `review-001.test.ts` (26) |
 | Mínimo privilegio | Se revocan los grants por defecto de Supabase y se otorgan por tabla y operación | idem |
-| Escalada de privilegios | Membresías: solo owner/league_admin; no se puede crear un owner desde league_admin; protección del último owner | "no puede auto-asignarse un rol" |
+| Escalada de privilegios | Altas por RPC y confirmación de correo para invitaciones. Roles delegables y último propietario protegidos en la BD | "no puede auto-asignarse un rol" |
 | Suscripción no editable por el cliente | Solo superadmin (RPC auditada) o backend con service role | "no puede cambiar su propia suscripción" |
 | Funciones privilegiadas seguras | `SECURITY DEFINER` + `set search_path = ''` + nombres calificados; `supabase db lint` sin hallazgos | CI |
 | Inyección SQL | Solo API parametrizada (PostgREST/RPC); sin SQL dinámico con datos de usuario | revisión |
@@ -50,3 +50,10 @@ Durante el desarrollo, reportar al propietario por un canal privado. No abrir is
 ## Player Plus
 
 Las cinco tablas nuevas tienen RLS habilitado y forzado. Las RPC con privilegios usan search_path vacío y derivan la identidad de auth.uid(). La elegibilidad se comprueba en todos los registros del atleta y la fecha desconocida se trata como menor. El acceso al plan exige una membresía individual sin vencer, una declaración y la aceptación de los términos vigentes. Los partidos se limitan a los equipos de los registros activos del atleta, en sus propias organizaciones, y la sede se obtiene de la vista pública. El navegador conserva las respuestas de aptitud solo en memoria. La BD registra únicamente la fecha de la declaración y la excluye de la auditoría, igual que el consentimiento y la membresía individual. La auditoría de contenido omite el nombre y la cédula del revisor.
+
+## Invitaciones y aceptación legal (migración 1000)
+
+- La BD genera 32 bytes aleatorios. Persiste SHA-256 y entrega el valor original solo al crear el enlace. El enlace pone el token en el fragmento `#t=`, que el navegador omite en la solicitud HTTP inicial y en el encabezado `Referer`. La app lo envía en el cuerpo de las RPC de consulta y aceptación. El navegador que inició el flujo conserva temporalmente el enlace para continuar al confirmar el correo y lo borra al aceptar o continuar sin invitación.
+- El enlace vigente permite mostrar el correo prellenado en el registro público. Una sesión con otro correo recibe un mensaje genérico. La aceptación valida el correo normalizado y confirmado directamente en Auth. Los perfiles de menores o de edad desconocida requieren un flujo de tutor que sigue pendiente.
+- La API carece de acceso a la tabla de invitaciones. La auditoría conserva el evento y su alcance y excluye el token, su hash y el correo. La fila se bloquea al aceptar y un candado de organización serializa la creación y el límite de pendientes.
+- Las tres tablas del bloque aplican RLS habilitado y forzado. Las aceptaciones legales solo se insertan por RPC. Los permisos y triggers protegen las versiones publicadas y los recibos. La configuración local activa la confirmación de correo y Mailpit recibe los mensajes de prueba.

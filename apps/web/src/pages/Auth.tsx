@@ -1,64 +1,152 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Mail } from "lucide-react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Alert, Button, Card, Field } from "@silkka/ui";
 import { friendlyError, supabase } from "../lib/supabase.ts";
-import { useSession } from "../lib/session.tsx";
+import { clearInvitation, clearPlan, rememberPlan } from "../lib/account-flow.ts";
+import { legalPages } from "./Legal.tsx";
+
+const passwordHelp = "Mínimo 10 caracteres, con letras y números.";
+const invalidPassword = (password: string) => password.length < 10 || !/[a-z]/i.test(password) || !/[0-9]/.test(password);
+const callbackUrl = (path: string) => new URL(path, window.location.origin).href;
 
 export function Auth() {
   const [params] = useSearchParams();
-  const [mode, setMode] = useState<"login" | "registro">(params.get("modo") === "registro" ? "registro" : "login");
+  const { state } = useLocation();
+  return <div className="sk-container auth sk-stack">
+    {state?.passwordReset && <p role="status">Contraseña actualizada. Entra con tu nueva contraseña.</p>}
+    <AuthForm key={params.toString()} initialMode={params.get("modo") === "registro" ? "registro" : "login"} plan={params.get("plan") ?? ""} playerIntent={params.get("destino") === "player-plus"} />
+  </div>;
+}
+
+export function AuthForm({ initialMode, prefill = "", plan = "", invited = false, organizer = false, playerIntent = false }: {
+  initialMode: "login" | "registro"; prefill?: string; plan?: string; invited?: boolean; organizer?: boolean; playerIntent?: boolean;
+}) {
+  const [mode, setMode] = useState(initialMode);
+  const [email, setEmail] = useState(prefill);
+  const [confirming, setConfirming] = useState(false);
+  const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const nav = useNavigate();
-  const { refresh } = useSession();
-  const plan = params.get("plan") ?? "organizador";
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const email = String(f.get("email") ?? "").trim();
     const password = String(f.get("password") ?? "");
+    if (mode === "registro" && invalidPassword(password)) return setError(passwordHelp);
+    if (!invited && (mode === "registro" || plan || playerIntent)) {
+      clearInvitation();
+      clearPlan();
+      if (plan) rememberPlan(plan);
+    }
     setBusy(true);
     setError(null);
-    const res =
-      mode === "login"
-        ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password, options: { data: { display_name: String(f.get("name") ?? "").trim() } } });
+    const result = mode === "login"
+      ? await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      : await supabase.auth.signUp({ email: email.trim(), password, options: {
+        emailRedirectTo: callbackUrl("/inicio"), data: { display_name: String(f.get("name") ?? "").trim() },
+      } });
     setBusy(false);
-    if (res.error) return setError(friendlyError(res.error));
-    await refresh();
-    if (mode === "login" && params.get("destino") === "player-plus") {
-      nav("/player-plus");
-    } else {
-      nav(mode === "registro" ? `/onboarding?plan=${plan}` : "/panel");
+    if (result.error) {
+      if (result.error.code === "email_not_confirmed") return setConfirming(true);
+      return setError(friendlyError(result.error));
     }
+    if (!result.data.session) return setConfirming(true);
+    if (!invited) nav(playerIntent ? "/inicio?destino=player-plus" : "/inicio", { replace: true });
   }
 
-  return (
-    <div className="sk-container auth">
-      <Card title={mode === "login" ? "Entrar a Silkka" : "Crea tu cuenta"}>
-        <form className="sk-stack" onSubmit={submit} noValidate={false}>
-          {mode === "registro" && (
-            <Field label="Nombre" htmlFor="name">
-              <input id="name" name="name" className="sk-input" required maxLength={120} autoComplete="name" />
-            </Field>
-          )}
-          <Field label="Correo electrónico" htmlFor="email">
-            <input id="email" name="email" type="email" className="sk-input" required autoComplete="email" />
-          </Field>
-          <Field label="Contraseña" htmlFor="password" help={mode === "registro" ? "Mínimo 10 caracteres, con letras y números." : undefined}>
-            <input id="password" name="password" type="password" className="sk-input" required minLength={mode === "registro" ? 10 : 1} autoComplete={mode === "login" ? "current-password" : "new-password"} />
-          </Field>
-          {error && <Alert tone="danger">{error}</Alert>}
-          <Button type="submit" size="lg" block disabled={busy}>{busy ? "Procesando…" : mode === "login" ? "Entrar" : "Crear cuenta"}</Button>
-        </form>
-        <p className="sk-muted" style={{ marginTop: 16 }}>
-          {mode === "login" ? "¿Aún no tienes cuenta? " : "¿Ya tienes cuenta? "}
-          <button className="link-btn" onClick={() => setMode(mode === "login" ? "registro" : "login")}>
-            {mode === "login" ? "Regístrate" : "Inicia sesión"}
-          </button>
-        </p>
-      </Card>
+  async function resend() {
+    setBusy(true);
+    setMessage("");
+    await supabase.auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: callbackUrl("/inicio") } });
+    setBusy(false);
+    setMessage("Si tu cuenta requiere confirmación, recibirás otro correo.");
+  }
+
+  if (confirming) return <Card title="Revisa tu correo para confirmar tu cuenta">
+    <div className="sk-stack">
+      <p className="sk-row"><Mail size={20} aria-hidden="true" /> Abre el enlace del correo para continuar.</p>
+      <Button onClick={() => void resend()} disabled={busy}>Reenviar correo</Button>
+      {message && <p role="status">{message}</p>}
+      <Button variant="ghost" onClick={() => { setConfirming(false); setMode("login"); }}>Volver a iniciar sesión</Button>
     </div>
-  );
+  </Card>;
+
+  return <Card title={mode === "login" ? "Entrar a Silkka" : "Crea tu cuenta"}>
+    <form className="sk-stack" onSubmit={submit}>
+      {mode === "registro" && <Field label="Nombre" htmlFor="name">
+        <input id="name" name="name" className="sk-input" required maxLength={120} autoComplete="name" />
+      </Field>}
+      <Field label="Correo electrónico" htmlFor="email">
+        <input id="email" type="email" className="sk-input" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+      </Field>
+      <Field label="Contraseña" htmlFor="password" help={mode === "registro" ? passwordHelp : undefined}>
+        <input id="password" name="password" type="password" className="sk-input" required
+          minLength={mode === "registro" ? 10 : 1} autoComplete={mode === "login" ? "current-password" : "new-password"} />
+      </Field>
+      {mode === "registro" && <div className="sk-stack">
+        <label className="account-check"><input type="checkbox" required />
+          <span>Acepto el <Link to={legalPages.privacy_notice.path} target="_blank">Aviso de privacidad</Link> y los <Link to={legalPages.terms_user.path} target="_blank">Términos de uso</Link></span>
+        </label>
+        {(plan || organizer) && <label className="account-check"><input type="checkbox" required />
+          <span>Acepto los <Link to={legalPages.terms_organizer.path} target="_blank">Términos para organizadores</Link></span>
+        </label>}
+      </div>}
+      {error && <Alert tone="danger">{error}</Alert>}
+      <Button type="submit" size="lg" block disabled={busy}>{busy ? "Procesando…" : mode === "login" ? "Entrar" : "Crear cuenta"}</Button>
+    </form>
+    <div className="account-links">
+      {mode === "login" && <Link to="/recuperar">¿Olvidaste tu contraseña?</Link>}
+      <button className="link-btn" onClick={() => { setError(null); setMode(mode === "login" ? "registro" : "login"); }}>
+        {mode === "login" ? "Crear cuenta" : "Ya tengo cuenta"}
+      </button>
+    </div>
+  </Card>;
+}
+
+export function RecoverPassword() {
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const email = String(new FormData(e.currentTarget).get("email")).trim();
+    setBusy(true);
+    await supabase.auth.resetPasswordForEmail(email, { redirectTo: callbackUrl("/restablecer") });
+    setBusy(false);
+    setSent(true);
+  }
+  return <div className="sk-container auth"><Card title="Recupera tu contraseña">
+    {sent ? <p role="status">Si hay una cuenta con ese correo, recibirás un enlace para restablecer tu contraseña.</p>
+      : <form className="sk-stack" onSubmit={submit}>
+        <Field label="Correo electrónico" htmlFor="email"><input id="email" name="email" type="email" className="sk-input" required autoComplete="email" /></Field>
+        <Button size="lg" type="submit" disabled={busy}>Enviar enlace</Button>
+      </form>}
+    <div className="account-links"><Link to="/entrar">Volver a entrar</Link></div>
+  </Card></div>;
+}
+
+export function PasswordForm({ onSaved }: { onSaved: () => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const password = String(new FormData(form).get("password"));
+    if (invalidPassword(password)) return setError(passwordHelp);
+    setError(null);
+    setBusy(true);
+    const result = await supabase.auth.updateUser({ password });
+    setBusy(false);
+    if (result.error) return setError(friendlyError(result.error));
+    form.reset();
+    onSaved();
+  }
+  return <form className="sk-stack" onSubmit={submit}>
+    <Field label="Nueva contraseña" htmlFor="new-password" help={passwordHelp}>
+      <input id="new-password" name="password" className="sk-input" type="password" minLength={10} required autoComplete="new-password" />
+    </Field>
+    {error && <Alert tone="danger">{error}</Alert>}
+    <Button type="submit" size="lg" disabled={busy}>Guardar contraseña</Button>
+  </form>;
 }

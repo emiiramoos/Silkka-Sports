@@ -1,5 +1,11 @@
 # Changelog
 
+## Sin publicar · REQUEST-006
+
+- Alta por invitación de un solo uso, por enlace o WhatsApp, con alcance por organización, liga o equipo. Equipo de trabajo permite invitar, revocar pendientes y quitar miembros.
+- Registro con confirmación de correo, recuperación de contraseña con Supabase Auth, inicio por rol y Mi cuenta con cierre de sesiones global.
+- Aviso de privacidad y términos como borradores v1. Aceptación por versión, historial personal y control en la BD para crear organizaciones o aceptar invitaciones.
+
 ## [0.2.2] — 2026-12-04
 ### Agregado (REQUEST-004)
 

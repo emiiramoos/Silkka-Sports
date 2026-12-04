@@ -1,0 +1,165 @@
+import { useState, type FormEvent } from "react";
+import { ROLE_LABELS, type OrgRole } from "@silkka/shared";
+import { Alert, Button, Card, Field } from "@silkka/ui";
+import { invitationPath } from "../lib/account-flow.ts";
+import { useSession } from "../lib/session.tsx";
+import { friendlyError, supabase } from "../lib/supabase.ts";
+import { must, useAsync } from "../lib/useAsync.ts";
+import { accountDate } from "../pages/Legal.tsx";
+
+const delegatedRoles: OrgRole[] = ["coordinator", "referee", "coach", "player"];
+const ownerRoles: OrgRole[] = ["owner", "league_admin", "finance", ...delegatedRoles];
+
+export function WorkTeam({ orgId, owner, scoped, writable }: { orgId: string; owner: boolean; scoped: boolean; writable: boolean }) {
+  const { refresh } = useSession();
+  const [role, setRole] = useState<OrgRole>("coordinator");
+  const [team, setTeam] = useState("");
+  const [created, setCreated] = useState<{ link: string; email: string }>();
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const roles = owner ? ownerRoles : delegatedRoles;
+  const teamRole = role === "coach" || role === "player";
+  const leagueRole = role === "league_admin" || role === "coordinator" || role === "referee";
+
+  const teamData = useAsync(async () => {
+    const [membershipResult, invitationResult, scopeResult] = await Promise.all([
+      supabase.rpc("work_team_members", { p_org: orgId }),
+      supabase.rpc("list_pending_invitations", { p_org: orgId }),
+      supabase.rpc("invitation_scopes", { p_org: orgId }),
+    ]);
+    const scopes = must(scopeResult);
+    const leagues = [...new Map(scopes.map((row) => [row.league_id, row.league_name])).entries()];
+    const teams = scopes.flatMap(({ team_id, team_name, league_name }) =>
+      team_id && team_name ? [{ id: team_id, name: team_name, leagueName: league_name }] : []);
+    return { members: must(membershipResult), pending: must(invitationResult), leagues, teams };
+  }, [orgId]);
+
+  const players = useAsync(async () => role === "player" && team
+    ? must(await supabase.rpc("invitation_players", { p_org: orgId, p_team: team }))
+    : [], [orgId, role, team]);
+
+  function scope(leagueId: string | null, teamId: string | null) {
+    if (teamId) return teamData.data?.teams.find(({ id }) => id === teamId)?.name ?? "Equipo";
+    if (leagueId) return teamData.data?.leagues.find(([id]) => id === leagueId)?.[1] ?? "Liga";
+    return "Toda la organización";
+  }
+
+  async function invite(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const fields = new FormData(form);
+    const email = String(fields.get("email") ?? "").trim().toLowerCase();
+    const league = String(fields.get("league") ?? "");
+    const player = String(fields.get("player") ?? "");
+    setBusy(true);
+    setError(null);
+    setMessage("");
+    const result = await supabase.rpc("create_invitation", {
+      p_org: orgId, p_role: role, p_email: email,
+      p_league: league || undefined, p_team: teamRole && team ? team : undefined, p_player: player || undefined,
+    });
+    setBusy(false);
+    if (result.error || !result.data) return setError(result.error?.message ?? "No pudimos crear la invitación.");
+    setCreated({ link: new URL(invitationPath(result.data), location.origin).href, email });
+    teamData.reload();
+    form.reset();
+    setRole("coordinator");
+    setTeam("");
+  }
+
+  async function change(action: "revoke" | "remove", id: string, email?: string) {
+    if (action === "remove" && !window.confirm("¿Quitar el acceso de este miembro?")) return;
+    setBusy(true);
+    setError(null);
+    setMessage("");
+    const result = action === "revoke"
+      ? await supabase.rpc("revoke_invitation", { p_id: id })
+      : await supabase.rpc("remove_team_member", { p_id: id, p_org: orgId });
+    setBusy(false);
+    if (result.error) return setError(friendlyError(result.error));
+    if (action === "remove") await refresh();
+    if (action === "revoke" && email === created?.email) setCreated(undefined);
+    setMessage(action === "revoke" ? "Invitación revocada." : "Acceso retirado.");
+    teamData.reload();
+  }
+
+  async function copy(link: string) {
+    try {
+      await navigator.clipboard.writeText(link);
+      setMessage("Enlace copiado.");
+    } catch {
+      setMessage("Selecciona el enlace y cópialo manualmente.");
+    }
+  }
+
+  return <section className="work-team sk-stack" aria-labelledby="work-team">
+    <h2 id="work-team">Equipo de trabajo</h2>
+    {teamData.loading && <p role="status">Cargando equipo…</p>}
+    {teamData.error && <Alert tone="danger">No pudimos cargar el equipo. <button className="link-btn" onClick={teamData.reload}>Reintentar</button></Alert>}
+    {writable && teamData.data && <Card title="Invitar a alguien">
+      <form className="sk-stack" onSubmit={invite}>
+        <Field label="Correo de la persona invitada" htmlFor="invite-email">
+          <input id="invite-email" name="email" type="email" className="sk-input" required maxLength={254} />
+        </Field>
+        <Field label="Rol" htmlFor="invite-role">
+          <select id="invite-role" className="sk-input" value={role} onChange={(e) => { setRole(e.target.value as OrgRole); setTeam(""); }}>
+            {roles.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+          </select>
+        </Field>
+        {leagueRole && <Field label="Liga" htmlFor="invite-league">
+          <select id="invite-league" name="league" className="sk-input" required={scoped}>
+            <option value="">{scoped ? "Elige una liga" : "Toda la organización"}</option>
+            {teamData.data.leagues.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </Field>}
+        {teamRole && <Field label="Equipo" htmlFor="invite-team">
+          <select id="invite-team" className="sk-input" value={team} onChange={(e) => setTeam(e.target.value)} required>
+            <option value="">Elige un equipo</option>
+            {teamData.data.teams.map(({ id, name, leagueName }) => <option key={id} value={id}>{name} · {leagueName}</option>)}
+          </select>
+        </Field>}
+        {role === "player" && team && <Field label="Perfil de jugador" htmlFor="invite-player">
+          <select key={team} id="invite-player" name="player" className="sk-input" disabled={players.loading || !!players.error}>
+            <option value="">Sin vincular un perfil</option>
+            {players.data?.map(({ id, first_name, last_name }) => <option key={id} value={id}>{first_name} {last_name}</option>)}
+          </select>
+        </Field>}
+        {role === "player" && team && players.error && <Alert tone="danger">No pudimos cargar los perfiles de este equipo.</Alert>}
+        <Button size="lg" type="submit" disabled={busy || (role === "player" && !!team && (players.loading || !!players.error))}>Crear enlace de invitación</Button>
+      </form>
+    </Card>}
+    {created && <Card title="Comparte la invitación">
+      <div className="sk-stack">
+        <Field label="Enlace de un solo uso" htmlFor="generated-invite">
+          <input id="generated-invite" readOnly value={created.link} className="sk-input" onFocus={(e) => e.currentTarget.select()} />
+        </Field>
+        <div className="account-links">
+          <Button onClick={() => void copy(created.link)}>Copiar</Button>
+          <a className="sk-btn sk-btn--ghost" href={`https://wa.me/?text=${encodeURIComponent(`Te invitaron a Silkka Sports: ${created.link}`)}`} target="_blank" rel="noreferrer">Compartir por WhatsApp</a>
+        </div>
+      </div>
+    </Card>}
+    {error && <Alert tone="danger">{error}</Alert>}
+    {message && <p role="status">{message}</p>}
+    {teamData.data && <div className="account-choices">
+      <Card title="Miembros">
+        <ul className="account-list">{teamData.data.members.map((m) => <li key={m.id}>
+          <strong>{m.display_name}</strong>
+          <span>{ROLE_LABELS[m.role]} · {scope(m.league_id, m.team_id)}</span>
+          {writable && m.removable
+            && <Button variant="ghost" disabled={busy} onClick={() => void change("remove", m.id)}>Quitar miembro</Button>}
+        </li>)}</ul>
+      </Card>
+      <Card title="Invitaciones pendientes">
+        {!teamData.data.pending.length ? <p>No hay invitaciones pendientes.</p>
+          : <ul className="account-list">{teamData.data.pending.map((i) => <li key={i.id}>
+            <strong>{i.email}</strong>
+            <span>{ROLE_LABELS[i.role]} · {scope(i.league_id, i.team_id)}</span>
+            <span>Caduca el {accountDate(i.expires_at)}</span>
+            {writable && <Button variant="ghost" disabled={busy} onClick={() => void change("revoke", i.id, i.email)}>Revocar</Button>}
+          </li>)}</ul>}
+      </Card>
+    </div>}
+  </section>;
+}

@@ -2,6 +2,21 @@
 
 **Última actualización:** 2026-12-04 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## REQUEST-006 · Entrega de Codex
+
+- Migración 1000 con invitaciones por enlace, roles y alcance, verificación del correo confirmado, reclamo de fichas adultas, alta arbitral y bajas con protección del último propietario. Equipo de trabajo disponible para propietarios y administradores, con gestión por liga cuando el rol está acotado. El permiso de operación deportiva por liga o equipo continúa en T-16.
+- Acceso con registro, confirmación y reenvío, recuperación, Inicio por rol, Mi cuenta y cierre global. Se publican tres borradores v1 con recibos inmutables. La BD vuelve a exigir los documentos vigentes al aceptar una invitación o crear una organización. Los usuarios del seed son ficticios y tienen aceptadas las versiones que les corresponden.
+- `pnpm typecheck` y build web completados. `pnpm test` aprobó 62 unitarias. En PostgreSQL 16 de modo individual con un esquema Auth de prueba, se aplicaron las migraciones y el seed y se comprobaron con SQL el alcance, la aceptación idempotente, la asignación arbitral, el reclamo adulto y Player Plus, la edad desconocida y el cambio de versión.
+- Pendiente de Claude: revisar auth, RLS y datos personales y ejecutar la suite de BD contra Supabase, Mailpit y E2E en 360 px y escritorio. Docker denegó el socket y Chromium falló al arrancar con `shutdown: Operation not permitted`. Quedan pendientes también la revisión legal y el flujo de tutores. Los tipos se actualizaron a mano siguiendo el formato del repositorio.
+- El montaje de `.git` en solo lectura impidió crear `codex/request-006`. Los cambios permanecen en el checkout de trabajo, sin commit.
+
+- **Auditoría de Claude (2026-12-04):** migración 1000 revisada.
+  - Lo bueno: token solo como hash SHA-256 y entregado una vez, en el fragmento de la URL; correo igual y **confirmado**; quién invita a quién, en la BD; menores rechazados; aceptaciones legales inmutables (también ante `service_role` y `truncate`); versiones publicadas inmutables. Las reescrituras de `is_assigned_referee`, `verify_credential` e `is_org_member` solo **endurecen** (alcance por liga; los roles de equipo ya no cuentan como miembros de toda la organización, lo que también cierra el descuento de tienda indebido).
+  - Correcciones en las pruebas, sin relajar ninguna aserción de aislamiento: el reclamo de perfil usa una organización desechable (dejaba jugadores en Liga del Valle y rompía los conteos 360/18); la liga extra del administrador acotado va archivada (cupo del plan); la lista del equipo de trabajo se verifica por alcance (su liga y equipos de su liga) en vez de por número exacto; y en el E2E de recuperación se espera la pantalla antes de escribir (carrera de navegación).
+  - Entorno: la confirmación de correo exige **recrear** los contenedores (`supabase stop && supabase start`).
+  - Resultados reales: typecheck sin errores, **62** unitarias ✔, **101** de BD ✔ (dos corridas seguidas), **15/15** E2E ✔.
+- **Nuevas indicaciones del propietario (2026-12-04, pendientes):** (1) sitio público tipo vitrina muy visual (qué es, cómo funciona, propuesta de valor), con menú Precios, Tienda, Nosotros y Contacto e "Iniciar sesión" en la esquina; (2) la app solo pide iniciar sesión y reconoce el rol; (3) el dueño delega hasta **3 administradores** y asigna permisos por función; (4) el panel y el árbitro deben usar el **mismo diseño oscuro** del sitio (hoy fondo claro, no le gusta); (5) la landing muestra solo los precios, sin leyenda de IVA (hecho).
+
 ## Revisión de punta a punta por usuario (2026-12-04, Claude)
 
 - El propietario decidió **solo futbol al lanzar** (~1 año; ADR-0013) y pidió revisar **cada tipo de cuenta y cada proceso**, además de un frente **legal** completo, "parte por parte", con guía de avance porque aún no puede ver la app.

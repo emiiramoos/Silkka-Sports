@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { can, type OrgRole } from "@silkka/shared";
 import { supabase } from "./supabase.ts";
@@ -8,6 +8,7 @@ export interface MembershipInfo {
   organizationName: string;
   organizationSlug: string;
   roles: OrgRole[];
+  organizationRoles: OrgRole[];
   canRequestStoreQuotes: boolean;
 }
 
@@ -17,6 +18,7 @@ interface SessionState {
   memberships: MembershipInfo[];
   isPlatformAdmin: boolean;
   isReferee: boolean;
+  recovery: boolean;
   refresh: () => Promise<void>;
 }
 
@@ -28,8 +30,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [memberships, setMemberships] = useState<MembershipInfo[]>([]);
   const [isPlatformAdmin, setAdmin] = useState(false);
   const [isReferee, setReferee] = useState(false);
+  const [recovery, setRecovery] = useState(false);
+  const request = useRef(0);
 
   async function loadProfile(s: Session | null) {
+    const current = ++request.current;
     if (!s) {
       setMemberships([]);
       setAdmin(false);
@@ -37,21 +42,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return;
     }
     const [mem, admin, refs] = await Promise.all([
-      supabase.from("memberships").select("role, organization_id, league_id, team_id, organizations(name, slug)").eq("user_id", s.user.id),
+      supabase.rpc("my_organization_roles"),
       supabase.from("platform_admins").select("user_id").eq("user_id", s.user.id).maybeSingle(),
-      supabase.from("referees").select("id").eq("user_id", s.user.id).limit(1),
+      supabase.from("referees").select("id").eq("user_id", s.user.id).eq("status", "active").limit(1),
     ]);
+    if (request.current !== current) return;
     const byOrg = new Map<string, MembershipInfo>();
     for (const m of mem.data ?? []) {
-      const org = m.organizations as unknown as { name: string; slug: string } | null;
       const cur = byOrg.get(m.organization_id) ?? {
         organizationId: m.organization_id,
-        organizationName: org?.name ?? "",
-        organizationSlug: org?.slug ?? "",
+        organizationName: m.name,
+        organizationSlug: m.slug,
         roles: [],
+        organizationRoles: [],
         canRequestStoreQuotes: false,
       };
-      cur.roles.push(m.role);
+      if (!cur.roles.includes(m.role)) cur.roles.push(m.role);
+      if (!m.league_id && !m.team_id) cur.organizationRoles.push(m.role);
       if (!m.league_id && !m.team_id && can([m.role], "store.request_quote")) cur.canRequestStoreQuotes = true;
       byOrg.set(m.organization_id, cur);
     }
@@ -61,21 +68,32 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data }) => {
-      setSession(data.session);
-      await loadProfile(data.session);
-      setLoading(false);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
+    let timer: ReturnType<typeof setTimeout>;
+    let activeUser: string | undefined;
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
+      if (event === "PASSWORD_RECOVERY") setRecovery(true);
+      if (!s) setRecovery(false);
+      if (event !== "INITIAL_SESSION" && activeUser === s?.user.id) return;
+      activeUser = s?.user.id;
+      setLoading(true);
       // Diferido para no bloquear el callback de auth.
-      setTimeout(() => void loadProfile(s), 0);
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        void loadProfile(s).then(() => {
+          if (activeUser === s?.user.id) setLoading(false);
+        });
+      }, 0);
     });
-    return () => sub.subscription.unsubscribe();
+    return () => {
+      ++request.current;
+      clearTimeout(timer);
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   return (
-    <Ctx.Provider value={{ session, loading, memberships, isPlatformAdmin, isReferee, refresh: () => loadProfile(session) }}>
+    <Ctx.Provider value={{ session, loading, memberships, isPlatformAdmin, isReferee, recovery, refresh: async () => loadProfile((await supabase.auth.getSession()).data.session) }}>
       {children}
     </Ctx.Provider>
   );

@@ -7,6 +7,8 @@
  * panel arbitral con captura OFFLINE y resincronización idempotente,
  * panel del organizador y superadmin. Móvil y escritorio.
  */
+import { randomUUID } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 // Resuelve playwright del proyecto o, si no está, el preinstalado (NODE_PATH).
@@ -28,12 +30,12 @@ async function step(name, fn) {
 }
 const shot = async (page, name) => SHOTS && page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: false });
 
-async function login(page, email) {
+async function login(page, email, destination) {
   await page.goto(`${BASE}/entrar`);
   await page.getByLabel("Correo electrónico").fill(email);
   await page.getByLabel("Contraseña").fill(PASSWORD);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await page.waitForURL(/\/panel/);
+  await page.waitForURL(destination);
 }
 
 const browser = await chromium.launch();
@@ -107,7 +109,7 @@ async function checkBenefits(page) {
   });
 
   await step("organizador ve su panel con límites del plan y finanzas", async () => {
-    await login(page, "owner.liga-del-valle@demo.silkka.test");
+    await login(page, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
     await page.getByRole("heading", { name: "Liga del Valle (DEMO)" }).waitFor();
     await page.getByText("de 400 en tu plan").waitFor();
     await page.getByText("Por cobrar (adeudos)").waitFor();
@@ -120,8 +122,7 @@ async function checkBenefits(page) {
     await page.getByLabel("Correo electrónico").fill("superadmin@demo.silkka.test");
     await page.getByLabel("Contraseña").fill(PASSWORD);
     await page.getByRole("button", { name: "Entrar" }).click();
-    await page.waitForURL(/\/panel/);
-    await page.goto(`${BASE}/admin`);
+    await page.waitForURL(/\/admin$/);
     await page.getByRole("heading", { name: "Negocio" }).waitFor();
     await page.locator(".kpi", { hasText: "MRR" }).first().waitFor();
     await shot(page, "05-superadmin");
@@ -150,7 +151,7 @@ await step("beneficios en móvil y tablet (360, 390 y 768 px)", async () => {
   const ctx = await browser.newContext({ ...devices["Pixel 7"] });
   const page = await ctx.newPage();
   await step("árbitro: captura sin conexión y resincroniza sin duplicar", async () => {
-    await login(page, "arbitro.liga-del-valle@demo.silkka.test");
+    await login(page, "arbitro.liga-del-valle@demo.silkka.test", /\/arbitro$/);
     await page.goto(`${BASE}/arbitro`);
     await page.locator("a.card-link").first().click();
     await page.getByText("En línea").waitFor();
@@ -222,7 +223,7 @@ for (const width of [360, 1366]) {
 await step("Player Plus: aviso de edad para un menor", async () => {
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
   try {
-    await login(page, "player-plus-menor@demo.silkka.test");
+    await login(page, "player-plus-menor@demo.silkka.test", /\/inicio$/);
     await page.goto(`${BASE}/player-plus`);
     await page.getByText(/Player Plus está disponible para mayores de 18 años/).waitFor();
     if (await page.getByRole("button", { name: "Activar Player Plus" }).count()) throw new Error("El menor no debe poder activar");
@@ -230,6 +231,109 @@ await step("Player Plus: aviso de edad para un menor", async () => {
     await page.close();
   }
 });
+
+const MAILPIT = "http://127.0.0.1:54324";
+
+async function authMailLink(address, type) {
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    const response = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${address}`)}`);
+    if (!response.ok) throw new Error(`No se pudo consultar Mailpit (${response.status})`);
+    const { messages = [] } = await response.json();
+    for (const { ID } of messages) {
+      const mail = await fetch(`${MAILPIT}/api/v1/message/${encodeURIComponent(ID)}`);
+      if (!mail.ok) throw new Error("No se pudo abrir el mensaje de Mailpit");
+      const { Text, HTML } = await mail.json();
+      for (const link of `${Text ?? ""} ${HTML ?? ""}`.match(/https?:\/\/[^\s<>"')]+/g) ?? []) {
+        const url = new URL(link.replaceAll("&amp;", "&"));
+        if (["127.0.0.1", "localhost"].includes(url.hostname)
+          && url.port === "54321" && url.pathname === "/auth/v1/verify"
+          && url.searchParams.get("type") === type) return url.href;
+      }
+    }
+    await delay(250);
+  }
+  throw new Error(`Mailpit no recibió el mensaje de ${type}`);
+}
+
+async function withinViewport(page) {
+  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) {
+    throw new Error("La pantalla desborda el ancho disponible");
+  }
+}
+
+for (const width of [360, 1366]) {
+  const address = `arbitro.e2e.${randomUUID()}@demo.silkka.test`;
+  const options = { viewport: { width, height: 900 } };
+  await step(`Invitación, confirmación y aceptación legal de árbitro a ${width} px`, async () => {
+    const owner = await browser.newPage(options);
+    const invited = await browser.newContext(options);
+    const page = await invited.newPage();
+    try {
+      await login(owner, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
+      await owner.getByLabel("Correo de la persona invitada").fill(address);
+      await owner.getByLabel("Rol", { exact: true }).selectOption("referee");
+      await owner.getByRole("button", { name: "Crear enlace de invitación" }).click();
+      const input = owner.getByLabel("Enlace de un solo uso");
+      await input.waitFor();
+      const link = await input.inputValue();
+      if (!/\/invitacion#t=[a-f0-9]{64}$/.test(link)) throw new Error("Falta el token en el fragmento");
+      await withinViewport(owner);
+      await page.goto(link);
+      await page.getByRole("button", { name: "Crear cuenta" }).click();
+      if (await page.getByLabel("Correo electrónico").inputValue() !== address) throw new Error("Falta el correo prellenado");
+      await page.getByLabel("Nombre", { exact: true }).fill("Árbitro ficticio E2E");
+      await page.getByLabel("Contraseña").fill(PASSWORD);
+      await page.getByRole("checkbox", { name: /Acepto el Aviso de privacidad/ }).check();
+      await page.getByRole("button", { name: "Crear cuenta" }).click();
+      await page.getByRole("heading", { name: "Revisa tu correo para confirmar tu cuenta" }).waitFor();
+      const confirmation = await invited.newPage();
+      await confirmation.goto(await authMailLink(address, "signup"));
+      await confirmation.getByRole("heading", { name: "Revisa y acepta los documentos" }).waitFor();
+      await withinViewport(confirmation);
+      await shot(confirmation, `aceptacion-legal-${width}`);
+      await confirmation.getByRole("button", { name: "Aceptar y continuar" }).click();
+      await confirmation.getByRole("button", { name: "Aceptar invitación" }).click();
+      await confirmation.waitForURL(/\/arbitro$/);
+      await confirmation.getByRole("heading", { name: "Mis partidos" }).waitFor();
+      await withinViewport(confirmation);
+      await confirmation.getByRole("link", { name: "Mi cuenta" }).click();
+      await confirmation.getByText(/Aviso de privacidad integral · Versión 1/).waitFor();
+      await withinViewport(confirmation);
+    } finally {
+      await owner.close();
+      await invited.close();
+    }
+  });
+
+  await step(`Recuperación de contraseña con Mailpit a ${width} px`, async () => {
+    const page = await browser.newPage(options);
+    try {
+      await page.goto(`${BASE}/entrar`);
+      await page.getByRole("link", { name: "¿Olvidaste tu contraseña?" }).click();
+      await page.waitForURL(/\/recuperar$/);
+      await page.getByRole("heading", { name: "Recupera tu contraseña" }).waitFor();
+      await page.getByLabel("Correo electrónico").fill(address);
+      await page.getByRole("button", { name: "Enviar enlace" }).click();
+      await page.getByText(/Si hay una cuenta/).waitFor();
+      await withinViewport(page);
+      await page.goto(await authMailLink(address, "recovery"));
+      await page.getByLabel("Nueva contraseña").fill("SilkkaDemoNueva2027");
+      await page.getByRole("button", { name: "Guardar contraseña" }).click();
+      await page.getByText(/Contraseña actualizada/).waitFor();
+      await page.getByLabel("Correo electrónico").fill(address);
+      await page.getByLabel("Contraseña").fill("SilkkaDemoNueva2027");
+      await page.getByRole("button", { name: "Entrar" }).click();
+      await page.waitForURL(/\/arbitro$/);
+      await withinViewport(page);
+      await page.getByRole("link", { name: "Aviso de privacidad", exact: true }).click();
+      await page.getByRole("heading", { name: "Aviso de privacidad integral" }).waitFor();
+      await withinViewport(page);
+    } finally {
+      await page.close();
+    }
+  });
+}
 
 await browser.close();
 for (const r of results) console.log(r.join("  "));

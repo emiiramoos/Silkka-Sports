@@ -231,6 +231,56 @@ isOneToOne: false
       referencedColumns: ["organization_id","id"]
     }
                   ]
+                },"invitations": {
+                  Row: {
+                    "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"league_id": string | null,"organization_id": string,"player_id": string | null,"revoked_at": string | null,"role": Database["public"]['Enums']["org_role"],"team_id": string | null,"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email": string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"league_id"?: string | null,"organization_id": string,"player_id"?: string | null,"revoked_at"?: string | null,"role": Database["public"]['Enums']["org_role"],"team_id"?: string | null,"token_hash": string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"league_id"?: string | null,"organization_id"?: string,"player_id"?: string | null,"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["org_role"],"team_id"?: string | null,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invitations_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invitations_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "public_organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invitations_organization_id_league_id_fkey"
+      columns: ["organization_id","league_id"]
+isOneToOne: false
+      referencedRelation: "leagues"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "invitations_organization_id_player_id_fkey"
+      columns: ["organization_id","player_id"]
+isOneToOne: false
+      referencedRelation: "players"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "invitations_organization_id_player_id_fkey"
+      columns: ["organization_id","player_id"]
+isOneToOne: false
+      referencedRelation: "public_players"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "invitations_organization_id_team_id_fkey"
+      columns: ["organization_id","team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["organization_id","id"]
+    }
+                  ]
                 },"leagues": {
                   Row: {
                     "created_at": string,"description": string | null,"gender": Database["public"]['Enums']["gender_branch"],"id": string,"is_public": boolean,"modality": Database["public"]['Enums']["modality"],"name": string,"organization_id": string,"settings": NonNullable<Json>,"slug": string,"status": Database["public"]['Enums']["record_status"],"updated_at": string
@@ -256,6 +306,40 @@ isOneToOne: false
       referencedRelation: "public_organizations"
       referencedColumns: ["id"]
     }
+                  ]
+                },"legal_acceptances": {
+                  Row: {
+                    "accepted_at": string,"document_id": string,"id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string,"document_id": string,"id"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "accepted_at"?: string,"document_id"?: string,"id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "legal_acceptances_document_id_fkey"
+      columns: ["document_id"]
+isOneToOne: false
+      referencedRelation: "legal_documents"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"legal_documents": {
+                  Row: {
+                    "body": string,"id": string,"kind": string,"legal_review_pending": boolean,"published_at": string | null,"status": string,"title": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"id"?: string,"kind": string,"legal_review_pending"?: boolean,"published_at"?: string | null,"status"?: string,"title": string,"updated_at"?: string,"version": number
+                  }
+                  Update: {
+                    "body"?: string,"id"?: string,"kind"?: string,"legal_review_pending"?: boolean,"published_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    
                   ]
                 },"match_events": {
                   Row: {
@@ -1285,7 +1369,15 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "activate_player_plus":
+            "accept_current_legal":
+{ Args: { "p_document_ids"?: (string)[],"p_organizer"?: boolean }; Returns: undefined
+                           },
+"accept_invitation":
+{ Args: { "p_token": string }; Returns: {
+              "organization_id": string,"role": Database["public"]['Enums']["org_role"]
+            }[]
+                           },
+"activate_player_plus":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "admin_set_subscription_status":
@@ -1297,11 +1389,17 @@ isOneToOne: false
 "approve_quote_exception":
 { Args: { "p_reason": string,"p_request": string }; Returns: undefined
                            },
+"can_manage_team":
+{ Args: { "p_org": string }; Returns: boolean
+                           },
 "cancel_player_plus":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "correct_match_result":
 { Args: { "p_administrative": boolean,"p_away": number,"p_home": number,"p_match": string,"p_reason": string }; Returns: undefined
+                           },
+"create_invitation":
+{ Args: { "p_email": string,"p_league"?: string,"p_org": string,"p_player"?: string,"p_role": Database["public"]['Enums']["org_role"],"p_team"?: string }; Returns: string
                            },
 "create_organization":
 { Args: { "p_name": string,"p_plan_id": string,"p_slug": string }; Returns: string
@@ -1309,6 +1407,44 @@ isOneToOne: false
 "create_quote_request":
 { Args: { "p_category": string,"p_notes"?: string,"p_org": string,"p_product"?: string,"p_quantity": number }; Returns: string
                            },
+"invitation_players":
+{ Args: { "p_org": string,"p_team": string }; Returns: {
+              "first_name": string,"id": string,"last_name": string
+            }[]
+                           },
+"invitation_scopes":
+{ Args: { "p_org": string }; Returns: {
+              "league_id": string,"league_name": string,"team_id": string,"team_name": string
+            }[]
+                           },
+"list_pending_invitations":
+{ Args: { "p_org": string }; Returns: {
+              "email": string,"expires_at": string,"id": string,"league_id": string,"player_id": string,"role": Database["public"]['Enums']["org_role"],"team_id": string
+            }[]
+                           },
+"my_organization_roles":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "league_id": string,"name": string,"organization_id": string,"role": Database["public"]['Enums']["org_role"],"slug": string,"team_id": string
+            }[]
+                           },
+"my_pending_legal":
+{ Args: { "p_organizer"?: boolean }; Returns: {
+              "body": string,
+"id": string,
+"kind": string,
+"legal_review_pending": boolean,
+"published_at": string | null,
+"status": string,
+"title": string,
+"updated_at": string,
+"version": number
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "legal_documents"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "my_player_plus_profile":
 { Args: Record<PropertyKey, never>; Returns: {
               "can_view_plan": boolean,"document_id": string,"eligible": boolean,"membership_active": boolean,"position": string
@@ -1326,6 +1462,17 @@ isOneToOne: false
                            },
 "platform_metrics":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"preview_invitation":
+{ Args: { "p_token": string }; Returns: {
+              "email": string,"email_matches": boolean,"guardian_required": boolean,"organization_name": string,"role": Database["public"]['Enums']["org_role"],"scope_name": string
+            }[]
+                           },
+"remove_team_member":
+{ Args: { "p_id": string,"p_org": string }; Returns: undefined
+                           },
+"revoke_invitation":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "set_match_status":
 { Args: { "p_match": string,"p_reason": string,"p_status": Database["public"]['Enums']["match_status"] }; Returns: undefined
@@ -1348,6 +1495,11 @@ isOneToOne: false
                            },
 "void_match_result":
 { Args: { "p_match": string,"p_reason": string }; Returns: undefined
+                           },
+"work_team_members":
+{ Args: { "p_org": string }; Returns: {
+              "display_name": string,"id": string,"league_id": string,"removable": boolean,"role": Database["public"]['Enums']["org_role"],"team_id": string
+            }[]
                            }
           }
           Enums: {

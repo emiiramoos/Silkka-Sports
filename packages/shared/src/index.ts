@@ -6,3 +6,4 @@ export * from "./offline-queue.ts";
 export * from "./billing.ts";
 export * from "./permissions.ts";
 export * from "./wellness.ts";
+export * from "./account-destination.ts";

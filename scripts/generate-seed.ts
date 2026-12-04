@@ -280,6 +280,13 @@ for (const [slug, category, from, to, positions, title, instructions, rationale,
     ${q(JSON.stringify(references))}, 'Ajusta a tu situación con un profesional. Suspende la actividad y consulta ante dolor o malestar.');`);
 }
 
+// Las cuentas ficticias ya aceptaron los documentos de la demostración.
+sql.push(`insert into public.legal_acceptances (user_id, document_id)
+select u.id, d.id from auth.users u cross join public.legal_documents d
+where u.email like '%@demo.silkka.test' and d.version = 1 and d.published_at <= now()
+  and (d.kind <> 'terms_organizer' or exists (
+    select 1 from public.memberships m where m.user_id = u.id and m.role = 'owner'
+  ));`);
 sql.push("commit;\n");
 
 const out = resolve(import.meta.dirname, "../supabase/seed/seed.sql");

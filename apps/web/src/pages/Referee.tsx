@@ -40,7 +40,7 @@ function useOnline() {
 export function RefereeHome() {
   const { session } = useSession();
   const state = useAsync(async () => {
-    const refs = must(await supabase.from("referees").select("id, organization_id").eq("user_id", session?.user.id ?? ""));
+    const refs = must(await supabase.from("referees").select("id, organization_id").eq("user_id", session?.user.id ?? "").eq("status", "active"));
     if (!refs.length) return [];
     return must(
       await supabase.from("matches").select("id, round, scheduled_at, status, home:teams!matches_organization_id_home_team_id_fkey(name), away:teams!matches_organization_id_away_team_id_fkey(name)")
@@ -55,7 +55,7 @@ export function RefereeHome() {
         state.data.map((m) => (
           <Link key={m.id} to={`/arbitro/partido/${m.id}`} className="sk-card card-link">
             <p className="sk-eyebrow" style={{ margin: 0 }}>Jornada {m.round} · {fmtDate(m.scheduled_at)}</p>
-            <strong>{(m.home as unknown as { name: string })?.name} vs {(m.away as unknown as { name: string })?.name}</strong>
+            <strong>{(m.home as unknown as { name: string })?.name ?? "Local"} vs {(m.away as unknown as { name: string })?.name ?? "Visitante"}</strong>
             <div><Badge tone={m.status === "submitted" ? "warning" : undefined}>{m.status === "submitted" ? "Acta enviada" : "Por jugar"}</Badge></div>
           </Link>
         ))
