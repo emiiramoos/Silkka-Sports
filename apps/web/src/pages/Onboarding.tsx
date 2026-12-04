@@ -46,13 +46,13 @@ export function Onboarding() {
             {plans.data?.map((p) => (
               <label key={p.id} className="sk-card plan-option">
                 <input type="radio" name="plan" value={p.id} checked={plan === p.id} onChange={() => setPlan(p.id)} />
-                <span><strong>{p.name}</strong> · {formatMXN(p.price_cents)}/mes · {p.trial_days} días de prueba</span>
+                <span><strong>{p.name}</strong> · {formatMXN(p.price_cents)}/mes · {p.trial_days > 0 ? `${p.trial_days} días de prueba gratis` : "sin periodo de prueba"}</span>
               </label>
             ))}
           </fieldset>
           <Alert tone="warning">Modo de desarrollo: no se realiza ningún cobro. La facturación con Stripe se activará solo con aprobación del propietario.</Alert>
           {error && <Alert tone="danger">{error}</Alert>}
-          <Button type="submit" size="lg" block disabled={busy || name.trim().length < 2}>{busy ? "Creando…" : "Comenzar prueba"}</Button>
+          <Button type="submit" size="lg" block disabled={busy || name.trim().length < 2}>{busy ? "Creando…" : (plans.data?.find((p) => p.id === plan)?.trial_days ?? 0) > 0 ? "Comenzar prueba gratis" : "Crear organización"}</Button>
         </form>
       </Card>
     </div>

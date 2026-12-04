@@ -3,7 +3,7 @@
  * Todos los importes en CENTAVOS para evitar errores de punto flotante.
  */
 
-export type SubscriptionStatus = "trialing" | "active" | "past_due" | "grace" | "suspended" | "canceled";
+export type SubscriptionStatus = "trialing" | "active" | "past_due" | "grace" | "suspended" | "canceled" | "incomplete";
 
 export interface PlanLimits {
   maxActiveLeagues: number;
@@ -50,6 +50,8 @@ export interface SubscriptionClock {
  */
 export function nextStatus(s: SubscriptionClock, now: Date, graceDays = 7): { status: SubscriptionStatus; graceEndsAt?: Date } {
   if (s.status === "canceled") return { status: "canceled" };
+  // Planes sin prueba: pendiente del primer pago hasta que se cobre (sin vencimiento automático).
+  if (s.status === "incomplete") return s.paid ? { status: "active" } : { status: "incomplete" };
   if (s.paid && s.status !== "suspended") {
     if (s.currentPeriodEnd && now > s.currentPeriodEnd) return { status: "past_due" };
     return { status: "active" };

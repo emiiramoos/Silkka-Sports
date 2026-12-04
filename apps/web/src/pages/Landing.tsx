@@ -59,7 +59,7 @@ const BENEFITS = [
 
 const FACTS = [
   { icon: Gift, value: "$0", label: "Costo de implementación" },
-  { icon: CalendarDays, value: "14 días", label: "De prueba gratis" },
+  { icon: CalendarDays, value: "30 días", label: "De prueba gratis en Starter" },
   { icon: WifiOff, value: "Sin señal", label: "El árbitro captura y sincroniza después" },
   { icon: ShieldCheck, value: "Aislado", label: "Los datos de cada liga, separados" },
   { icon: Users, value: "Gratis", label: "Para jugadores, árbitros y aficionados" },
@@ -159,7 +159,7 @@ export function Landing() {
                       {feats.map(([k]) => <li key={k}><Check size={16} aria-hidden /> {FEATURE_LABELS[k] ?? k}</li>)}
                     </ul>
                     <Link to={`/entrar?modo=registro&plan=${p.id}`} className={`sk-btn sk-btn--block ${featured ? "sk-btn--accent" : "lp-btn-outline"}`}>
-                      Probar {p.trial_days} días gratis
+                      {p.trial_days > 0 ? `Probar ${p.trial_days} días gratis` : `Contratar ${p.name}`}
                     </Link>
                     {!program && upsell && (
                       <div className="lp-benefits lp-benefits--locked">

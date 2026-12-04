@@ -77,6 +77,10 @@ describe("suscripciones y límites", () => {
     expect(isWritable("grace")).toBe(true);
     expect(isWritable("suspended")).toBe(false);
     expect(isWritable("canceled")).toBe(false);
+    expect(isWritable("incomplete")).toBe(false);
+    const now = new Date("2027-01-10T00:00:00Z");
+    expect(nextStatus({ status: "incomplete", paid: false }, now)).toEqual({ status: "incomplete" });
+    expect(nextStatus({ status: "incomplete", paid: true }, now)).toEqual({ status: "active" });
   });
 
   it("ciclo de impago: trial vencido → past_due → grace → suspended; pago → active", () => {
