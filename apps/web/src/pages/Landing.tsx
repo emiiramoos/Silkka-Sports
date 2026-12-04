@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { PageLink } from "../components/PageLink.tsx";
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, CalendarDays, ChartColumnIncreasing, CircleCheck, Coins,
   Flag, Gift, Globe, ListChecks, MessageCircle, QrCode, Trophy, Users, WifiOff,
@@ -8,6 +8,7 @@ import { formatMXN } from "@silkka/shared";
 import { Disclosure, GradientMeter, NeonCard, NeonLine, Skeleton } from "@silkka/ui";
 import { usePlans } from "../lib/usePlans.ts";
 import "./landing.css";
+import { MatchJourney, ProductOrbit, ResultsRibbon, RoleCoverflow, RoleGallery, StadiumHero, StadiumScore, followPointer, resetPointer, useMotion } from "./Cinematic.tsx";
 
 const FEATURES = [
   [CalendarDays, "Calendario automático", "Genera jornadas balanceadas y organiza los encuentros de tu torneo.", "/como-funciona#organizador"],
@@ -17,7 +18,10 @@ const FEATURES = [
   [Globe, "Portal público de la liga", "Comparte calendario, resultados oficiales y novedades con la afición.", "/ligas"],
   [Coins, "Finanzas de la liga", "Consulta inscripciones, pagos y adeudos registrados por tu organización.", "/como-funciona#organizador"],
   [MessageCircle, "Invitaciones por WhatsApp", "Comparte un enlace de invitación para que cada integrante active su acceso.", "/como-funciona#entrenador"],
-  [Gift, "Beneficios Silkka", "Consulta los beneficios de tu plan en uniformes y productos participantes.", "/tienda"],
+  [Trophy, "Goleadores", "Sigue a los máximos anotadores de la temporada.", "/como-funciona#aficionado"],
+  [Flag, "Sanciones", "Consulta el estado disciplinario al verificar una credencial.", "/como-funciona#jugador"],
+  [Users, "Player Plus", "Consulta un plan semanal organizado alrededor de tus partidos.", "/player-plus"],
+  [Gift, "Tienda Silkka", "Consulta los beneficios de tu plan en uniformes y productos participantes.", "/tienda"],
 ] as const;
 
 const ROLES = [
@@ -77,6 +81,12 @@ const STEPS = [
 
 type PreviewKind = typeof ROLES[number]["visual"];
 
+const HERO_TITLES = [
+  ["Tu liga, de la cancha", "a la pantalla."],
+  ["El partido empieza", "con tu silbatazo."],
+  ["La próxima jornada", "se juega contigo."],
+] as const;
+
 function ExampleCount({ value }: { value: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [count, setCount] = useState(value);
@@ -116,16 +126,22 @@ function Wave() {
   </div>;
 }
 
-function Preview({ kind }: { kind: PreviewKind }) {
-  switch (kind) {
-    case "phone": return <div className="lp-phone">
-      <div className="lp-phone__notch" aria-hidden />
+function MatchScreen() {
+  return <>
       <div className="lp-demo-line"><CalendarDays size={16} aria-hidden /> Jornada 06 <span>Ejemplo</span></div>
       <div className="lp-pitch">
         <span>Resultado oficial</span>
         <div className="lp-demo-score"><span>Club Cima</span><strong>2 : 1</strong><span>Club Brisa</span></div>
       </div>
       <div className="lp-phone__next"><small>Próximo partido</small><b>Club Alba vs. Club Sur</b><span>Sábado · 17:00</span></div>
+  </>;
+}
+
+function Preview({ kind }: { kind: PreviewKind }) {
+  switch (kind) {
+    case "phone": return <div className="lp-phone">
+      <div className="lp-phone__notch" aria-hidden />
+      <MatchScreen />
       <div className="lp-phone__tabs" aria-hidden><CalendarDays /><Trophy /><Users /></div>
     </div>;
     case "standings": return <div className="lp-demo">
@@ -157,7 +173,7 @@ function Reveal({ children }: { children: ReactNode }) {
 }
 
 function Action({ to, children }: { to: string; children: ReactNode }) {
-  return <Link className="sk-btn sk-btn--accent lp-action" to={to} onPointerMove={followPointer} onPointerLeave={resetPointer}>{children}<span><ArrowRight size={19} aria-hidden /></span></Link>;
+  return <PageLink className="sk-btn sk-btn--accent lp-action" to={to} onPointerMove={followPointer} onPointerLeave={resetPointer}>{children}<span><ArrowRight size={19} aria-hidden /></span></PageLink>;
 }
 
 function Steps() {
@@ -166,34 +182,6 @@ function Steps() {
       <span className="lp-step">Paso {index + 1}</span><h3>{title}</h3><p>{description}</p>
     </li>)}
   </ol>;
-}
-
-function followPointer(event: PointerEvent<HTMLElement>) {
-  if (!matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches || event.pointerType === "touch") return;
-  const { currentTarget, clientX, clientY } = event;
-  const bounds = currentTarget.getBoundingClientRect();
-  const x = clientX - bounds.left;
-  const y = clientY - bounds.top;
-  currentTarget.style.setProperty("--sk-light-x", `${x}px`);
-  currentTarget.style.setProperty("--sk-light-y", `${y}px`);
-  if (currentTarget.matches(".lp-action")) {
-    currentTarget.style.setProperty("--lp-magnet-x", `${(x - bounds.width / 2) * .035}px`);
-    currentTarget.style.setProperty("--lp-magnet-y", `${(y - bounds.height / 2) * .14}px`);
-  }
-}
-
-function resetPointer(event: PointerEvent<HTMLElement>) {
-  for (const name of ["--sk-light-x", "--sk-light-y", "--lp-magnet-x", "--lp-magnet-y"]) {
-    event.currentTarget.style.removeProperty(name);
-  }
-}
-
-function Photo({ slot, children }: { slot: "hero" | "carousel"; children?: ReactNode }) {
-  return <div className={`lp-photo lp-photo--${slot}`}>
-    {slot === "hero" ? <img src={`${import.meta.env.BASE_URL}brand/hero-cancha.webp`}
-      srcSet={`${import.meta.env.BASE_URL}brand/hero-cancha-960.webp 960w, ${import.meta.env.BASE_URL}brand/hero-cancha.webp 1672w`}
-      sizes="100vw" fetchPriority="high" alt="" /> : children}
-  </div>;
 }
 
 const HOTSPOTS = [[WifiOff, "Acta sin internet"], [ChartColumnIncreasing, "Tabla al instante"],
@@ -231,7 +219,7 @@ function ShowcaseCarousel() {
         {SLIDES.map(([first, second, kind], index) => <article key={kind} className="lp-slide"
           aria-roledescription="diapositiva" aria-label={`${index + 1} de ${SLIDES.length}`}>
           <h2>{first}<span>{second}</span></h2>
-          <Photo slot="carousel"><Preview kind={kind} /></Photo>
+          <div className="lp-photo lp-photo--carousel"><Preview kind={kind} /></div>
           <small>Ejemplo</small>
         </article>)}
       </div>
@@ -255,33 +243,13 @@ export function Landing() {
   const plans = usePlans();
   const teamLimit = Math.max(0, ...(plans.data ?? []).map((plan) => plan.max_teams));
   const [ambientPaused, setAmbientPaused] = useState(false);
-  const hero = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const scene = hero.current;
-    if (!scene || CSS.supports("animation-timeline: view()")) return;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
-    const update = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const bounds = scene.getBoundingClientRect();
-        scene.style.setProperty("--lp-parallax", motion.matches ? "0px" : `${Math.min(90, Math.max(0, -bounds.top) * .18)}px`);
-      });
-    };
-    window.addEventListener("scroll", update, { passive: true });
-    motion.addEventListener("change", update);
-    update();
-    return () => {
-      window.removeEventListener("scroll", update);
-      motion.removeEventListener("change", update);
-      cancelAnimationFrame(frame);
-    };
-  }, []);
+  const [scene, setScene] = useState(0);
+  const finale = useMotion<HTMLElement>();
+  const toggleMotion = () => setAmbientPaused((paused) => !paused);
 
   return <div className={`lp lp-premium${ambientPaused ? " lp-ambient-paused" : ""}`}>
-    <section ref={hero} className="lp-hero" aria-labelledby="lp-title">
+    <StadiumHero scene={scene} setScene={setScene} paused={ambientPaused} toggle={toggleMotion} jornada={<Preview kind="phone" />}>
       <Wave />
-      <Photo slot="hero" />
       <svg className="lp-glass-filter" width="0" height="0" aria-hidden="true"><defs>
         <filter id="lp-refraction" x="-10%" y="-10%" width="120%" height="120%">
           <feTurbulence type="fractalNoise" baseFrequency=".018 .035" numOctaves="1" seed="7" result="ripples" />
@@ -289,9 +257,9 @@ export function Landing() {
         </filter>
       </defs></svg>
       <div className="sk-container lp-hero__inner">
-        <h1 id="lp-title"><span>Tu liga, de la cancha</span><span>a la pantalla.</span></h1>
+        <h1 id="lp-title"><span>{HERO_TITLES[scene]![0]}</span><span>{HERO_TITLES[scene]![1]}</span></h1>
         <div className="lp-hero-grid">
-          <dl className="lp-hero-stats">
+          <dl className="lp-hero-stats" hidden={scene !== 0}>
             <div className={!plans.data?.length ? "lp-stat-pending" : undefined} aria-hidden={!plans.data?.length || undefined}>
               <dt>planes para organizar tu liga</dt><dd>{plans.data?.length ? <ExampleCount value={plans.data.length} /> : "—"}</dd>
             </div>
@@ -300,24 +268,25 @@ export function Landing() {
               <dt>administradores que puedes nombrar para tu liga</dt><dd>{plans.data?.length ? <ExampleCount value={plans.data[0]!.max_admins} /> : "—"}</dd>
             </div>
           </dl>
+          {scene !== 0 && <div className="cinema-scene-demo sk-liquid" onPointerMove={followPointer} onPointerLeave={resetPointer}><span className="cinema-pointer" aria-hidden /><small>Ejemplo</small>
+            <Preview kind={scene === 1 ? "offline" : "credential"} />
+          </div>}
           <div className="lp-hero-pitch">
             <div className="lp-actions">
               <Action to="/entrar?modo=registro">Empieza hoy</Action>
-              <Link className="sk-btn lp-btn-outline" to="/ligas">Explorar ligas <ArrowDownRight size={18} aria-hidden /></Link>
+              <PageLink className="sk-btn lp-btn-outline" to="/ligas">Explorar ligas <ArrowDownRight size={18} aria-hidden /></PageLink>
             </div>
           </div>
           <div className="lp-fixtures" aria-label="Próximos partidos de ejemplo">
             {[["Club Cima", "Club Brisa", "Sábado", "17:00"], ["Club Alba", "Club Sur", "Domingo", "10:00"]].map(([home, away, day, time]) =>
               <article key={home} className="sk-liquid lp-fixture" onPointerMove={followPointer} onPointerLeave={resetPointer}>
-                <small>Próximo partido · Ejemplo</small>
+                <span className="cinema-pointer" aria-hidden /><small>Próximo partido · Ejemplo</small>
                 <strong>{home} <span>vs.</span> {away}</strong><time dateTime={time}>{day} · {time}</time>
               </article>)}
           </div>
         </div>
-        <button type="button" className="sk-btn lp-motion-toggle" aria-pressed={ambientPaused}
-          onClick={() => setAmbientPaused((paused) => !paused)}>Pausar animación ambiental</button>
       </div>
-    </section>
+    </StadiumHero>
 
     <section id="producto" className="lp-functions">
       <div className="sk-container lp-section">
@@ -328,36 +297,35 @@ export function Landing() {
             <ul>{HOTSPOTS.map(([Icon, label]) => <li key={label}><Icon size={18} aria-hidden />{label}</li>)}</ul>
           </figure>
         </Reveal>
-        <ul className="lp-feature-sequence">
-          {FEATURES.map(([Icon, title, description, to]) => <li key={title}>
-            <Reveal><div className="lp-feature">
-              <div><span className="lp-icon"><Icon size={23} aria-hidden /></span><h3>{title}</h3><p>{description}</p>
-                <Link to={to} aria-label={`Saber más sobre ${title.toLowerCase()}`}>Saber más <ArrowRight size={16} aria-hidden /></Link>
-              </div>
-            </div></Reveal>
-          </li>)}
-        </ul>
       </div>
     </section>
 
-    <section className="sk-container lp-section lp-role-section">
-      <Reveal><header className="lp-section-head"><h2>Un lugar para cada quien</h2></header></Reveal>
+    <MatchJourney><StadiumScore /></MatchJourney>
+    <ProductOrbit paused={ambientPaused} cards={FEATURES.map(([Icon, title, description, to]) => ({
+      title, description, to, visual: <Icon size={32} />,
+    }))} />
+
+    <RoleGallery cards={ROLES.map(({ title, visual }, index) => ({
+      title: ["Control", "Árbitro", "Jornada", "Credencial", "Tabla"][index]!,
+      visual: visual === "phone" ? <MatchScreen /> : <Preview kind={visual} />,
+    }))}>
+      <Reveal><header className="lp-section-head"><h2>Para cada quien</h2></header></Reveal>
       <ul className="lp-perspective">{ROLES.map(({ id, title, icon: Icon, benefits, visual }) => <li key={id}>
         <Reveal><article className="sk-liquid lp-role-card" onPointerMove={followPointer} onPointerLeave={resetPointer}>
-          <div><Icon className="lp-volt" aria-hidden /><h3>{title}</h3>
+          <span className="cinema-pointer" aria-hidden /><div><Icon className="lp-volt" aria-hidden /><h3>{title}</h3>
             <ul>{benefits.map((benefit) => <li key={benefit}>{benefit}</li>)}</ul>
-            <Link to={`/como-funciona#${id}`}>Ver recorrido <ArrowRight size={16} aria-hidden /></Link>
+            <PageLink to={`/como-funciona#${id}`}>Ver recorrido <ArrowRight size={16} aria-hidden /></PageLink>
           </div>
           <div><Preview kind={visual} /><small>Ejemplo</small></div>
         </article></Reveal>
       </li>)}</ul>
-    </section>
+    </RoleGallery>
 
     <ShowcaseCarousel />
 
     <section className="sk-container lp-section" id="como-funciona">
       <Reveal><header className="lp-section-head"><h2>Cómo funciona</h2></header><Steps />
-        <div className="lp-actions"><Link className="sk-btn lp-btn-outline" to="/como-funciona">Ver el recorrido <ArrowRight size={17} aria-hidden /></Link></div>
+        <div className="lp-actions"><PageLink className="sk-btn lp-btn-outline" to="/como-funciona">Ver el recorrido <ArrowRight size={17} aria-hidden /></PageLink></div>
       </Reveal>
     </section>
 
@@ -374,14 +342,15 @@ export function Landing() {
     <section className="lp-price-band" id="precios"><div className="sk-container lp-section">
       <Reveal><header className="lp-section-head"><h2>Precios para organizar tu liga</h2><p>30 días de prueba en Starter.</p></header>
       {plans.loading ? <Skeleton /> : plans.error ? <p className="sk-muted">Los precios no están disponibles por el momento.</p> :
-        <ul className="lp-grid lp-price-summary">{plans.data?.map((plan) => <li className="lp-price-float" key={plan.id}>
+        <ul className="lp-grid lp-price-summary">{plans.data?.map((plan) => <li className="lp-price-float" key={plan.id} style={{ viewTransitionName: `silkka-plan-${plan.id}` }}>
           <h3>{plan.name}</h3><strong>{formatMXN(plan.price_cents).replace(/\.00$/, "")}</strong> <span>MXN/mes</span>
           <p>Hasta {plan.max_teams} equipos</p>
           {plan.max_teams > 0 && <GradientMeter label={`Cupo de equipos de ${plan.name}`} value={plan.max_teams}
             max={teamLimit}
             from={plan.max_teams} to="equipos" text={`Hasta ${plan.max_teams} equipos`} />}
+          <PageLink className="sk-btn lp-btn-outline cinema-plan-link" to={`/precios#plan-${plan.id}`}>Ver plan {plan.name}</PageLink>
         </li>)}</ul>}
-      <div className="lp-actions"><Link className="sk-btn lp-btn-outline" to="/precios">Ver precios y comparar planes <ArrowRight size={17} aria-hidden /></Link></div></Reveal>
+      <div className="lp-actions"><PageLink className="sk-btn lp-btn-outline" to="/precios">Ver precios y comparar planes <ArrowRight size={17} aria-hidden /></PageLink></div></Reveal>
     </div></section>
 
     <section className="sk-container lp-section"><Reveal>
@@ -391,9 +360,7 @@ export function Landing() {
         </div></div></div></Reveal>
     </section>
 
-    <div className="lp-marquee" aria-hidden="true"><div>
-      {[0, 1].map((copy) => <span key={copy}>Jornada · Cancha · Afición · Silbatazo · Gol · </span>)}
-    </div></div>
+    <ResultsRibbon paused={ambientPaused} toggle={toggleMotion} />
 
     <section className="sk-container lp-section lp-faq">
       <Reveal><h2>Preguntas frecuentes</h2>
@@ -403,7 +370,7 @@ export function Landing() {
       <Disclosure openLabel="¿Cómo invito a otra persona?"><p>Desde Equipo de trabajo, genera un enlace para su rol y compártelo por WhatsApp o por el medio que prefieras.</p></Disclosure></Reveal>
     </section>
 
-    <section className="lp-final"><Wave /><div className="sk-container lp-section"><Reveal>
+    <section className="lp-final" ref={finale.ref} data-running={finale.running}><Wave /><div className="sk-container lp-section"><Reveal>
       <h2>¿Listo para la próxima jornada?</h2><Action to="/entrar?modo=registro">Crear mi cuenta</Action></Reveal>
     </div></section>
   </div>;
@@ -417,6 +384,9 @@ export function HowItWorks() {
     </section>
     <section className="sk-container lp-section lp-role-guide">
       <h2>El recorrido por rol</h2>
+      <RoleCoverflow cards={ROLES.map(({ id, title, visual }) => ({
+        id, title, visual: visual === "phone" ? <MatchScreen /> : <Preview kind={visual} />,
+      }))} />
       {ROLES.map(({ id, title, icon: Icon, steps, visual }) => <article className="lp-glass" id={id} key={id}>
         <div><Icon className="lp-volt" aria-hidden /><h3>{title}</h3><ol>{steps.map((step) => <li key={step}>{step}</li>)}</ol></div>
         <figure><Preview kind={visual} /><figcaption>Vista ilustrativa · Datos ficticios</figcaption></figure>
@@ -432,7 +402,7 @@ export function About() {
       <div className="lp-grid lp-about">
         <article className="lp-glass"><Flag className="lp-volt" aria-hidden /><h2>Misión</h2><p>Dar a los organizadores herramientas para coordinar su liga y publicar información clara para equipos, árbitros y afición.</p></article>
         <article className="lp-glass"><Trophy className="lp-volt" aria-hidden /><h2>Visión</h2><p>Que una liga amateur en México pueda operar con procesos profesionales desde la cancha.</p></article>
-        <article className="lp-glass"><Gift className="lp-volt" aria-hidden /><h2>Silkka y sus uniformes</h2><p>Silkka Sports conecta la gestión deportiva con la marca de uniformes Silkka. Los planes participantes tienen acceso a beneficios en productos elegibles.</p><Link to="/tienda">Conoce la tienda</Link></article>
+        <article className="lp-glass"><Gift className="lp-volt" aria-hidden /><h2>Silkka y sus uniformes</h2><p>Silkka Sports conecta la gestión deportiva con la marca de uniformes Silkka. Los planes participantes tienen acceso a beneficios en productos elegibles.</p><PageLink to="/tienda">Conoce la tienda</PageLink></article>
       </div>
     </section>
   </div>;

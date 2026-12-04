@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { PageLink, PageNavLink } from "./PageLink.tsx";
 import { ClipboardList, House, Menu, ShoppingBag, Trophy, UserRound, Users, X, Zap, Shield } from "lucide-react";
 import { accountDestination, ROLE_LABELS, type OrgRole } from "@silkka/shared";
 import { Brand } from "@silkka/ui";
@@ -19,6 +20,12 @@ export function Layout() {
   const { session, isPlatformAdmin, isReferee, memberships } = useSession();
   const nav = useNavigate();
   const { pathname, search, hash, key } = useLocation();
+  const previousPath = useRef(pathname);
+  const [whistle, setWhistle] = useState<string>();
+  useEffect(() => {
+    if (previousPath.current !== pathname && !document.startViewTransition) setWhistle(key);
+    previousPath.current = pathname;
+  }, [key, pathname]);
   const menu = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -92,7 +99,7 @@ export function Layout() {
     return () => desktop.removeEventListener("change", closeOnDesktop);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!hash || pathname === "/invitacion") {
       window.scrollTo(0, 0);
       return;
@@ -134,15 +141,17 @@ export function Layout() {
     <NavLink className="sk-btn sk-btn--ghost" to="/cuenta">Mi cuenta</NavLink>
     <button className="sk-btn sk-btn--ghost app-signout" onClick={() => void signOut()}>Salir</button>
   </> : preview ? <>
-    <Link className="sk-btn sk-btn--ghost" to="/entrar">Iniciar sesión</Link>
-    <Link className="sk-btn sk-btn--accent" to="/inicio">Ver demo</Link>
-  </> : session ? <Link className="sk-btn sk-btn--accent" to="/inicio">Ir a mi app</Link> : <>
-    <Link className="sk-btn sk-btn--ghost" to="/entrar">Iniciar sesión</Link>
-    <Link className="sk-btn sk-btn--accent" to="/entrar?modo=registro">Crear cuenta</Link>
+    <PageLink className="sk-btn sk-btn--ghost" to="/entrar">Iniciar sesión</PageLink>
+    <PageLink className="sk-btn sk-btn--accent" to="/inicio">Ver demo</PageLink>
+  </> : session ? <PageLink className="sk-btn sk-btn--accent" to="/inicio">Ir a mi app</PageLink> : <>
+    <PageLink className="sk-btn sk-btn--ghost" to="/entrar">Iniciar sesión</PageLink>
+    <PageLink className="sk-btn sk-btn--accent" to="/entrar?modo=registro">Crear cuenta</PageLink>
   </>;
-  const navLinks = links.map(([to, label]) => <NavLink key={to} end={to === "/" || to.startsWith("/inicio?")} to={to} onClick={() => { if (menu.current?.open) closeMenu(); }}>{label}</NavLink>);
+  const navLinks = links.map(([to, label]) => <PageNavLink viewTransition={!inApp} key={to} end={to === "/" || to.startsWith("/inicio?")} to={to} onClick={() => { if (menu.current?.open) closeMenu(); }}>{label}</PageNavLink>);
 
   return <>
+    <div aria-hidden className="app-whistle-snapshot" />
+    {whistle && <div key={whistle} aria-hidden className="app-whistle" onAnimationEnd={() => setWhistle(undefined)} />}
     <a href="#main" className="app-skip" onClick={(event) => {
       event.preventDefault();
       document.getElementById("main")?.focus();
@@ -193,35 +202,35 @@ export function Layout() {
       <div className="app-menu__panel">
         <div className="app-menu__top"><strong id="site-menu-title">Menú</strong><button autoFocus className="sk-btn sk-btn--ghost" onClick={closeMenu} aria-label="Cerrar menú"><X size={22} aria-hidden /></button></div>
         <nav aria-label="Principal móvil">{navLinks}</nav>
-        {!inApp && preview && <Link className="sk-btn sk-btn--accent" to="/inicio" onClick={closeMenu}>Ver demo</Link>}
-        {!inApp && (!session || preview) && <Link className="sk-btn sk-btn--accent" to="/entrar?modo=registro" onClick={closeMenu}>Crear cuenta</Link>}
+        {!inApp && preview && <PageLink className="sk-btn sk-btn--accent" to="/inicio" onClick={closeMenu}>Ver demo</PageLink>}
+        {!inApp && (!session || preview) && <PageLink className="sk-btn sk-btn--accent" to="/entrar?modo=registro" onClick={closeMenu}>Crear cuenta</PageLink>}
       </div>
     </dialog>
     {!preview && !supabaseConfigured && <div className="sk-container" style={{ marginTop: 16 }}>
       <div className="sk-alert sk-alert--warning">Falta configurar <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_ANON_KEY</code> en <code>apps/web/.env.local</code>. Ver README.</div>
     </div>}
     {inApp && <nav className="app-bottom" aria-label="Aplicación">
-      {mobileLinks.map(({ to, label, active, Icon }) => <Link key={to} to={to} aria-current={active ? "page" : undefined}>
+      {mobileLinks.map(({ to, label, active, Icon }) => <PageLink key={to} to={to} aria-current={active ? "page" : undefined}>
         <Icon size={20} aria-hidden /><span>{label}</span>
-      </Link>)}
+      </PageLink>)}
     </nav>}
-    <main id="main" className="app-main" tabIndex={-1}><Outlet /></main>
+    <main id="main" className="app-main" tabIndex={-1}><Suspense fallback={<div className="sk-container section sk-muted">Cargando…</div>}><Outlet /></Suspense></main>
     {inApp ? <footer className="app-footer"><div className="sk-container sk-row app-footer__app">
-      <Link to="/">Sitio público</Link>
+      <PageLink to="/">Sitio público</PageLink>
       <nav aria-label="Documentos legales" className="sk-row">
-        <Link to="/legal/privacidad">Aviso de privacidad</Link>
-        <Link to="/legal/terminos">Términos para organizadores</Link>
-        <Link to="/legal/terminos-usuarios">Términos de uso</Link>
+        <PageLink to="/legal/privacidad">Aviso de privacidad</PageLink>
+        <PageLink to="/legal/terminos">Términos para organizadores</PageLink>
+        <PageLink to="/legal/terminos-usuarios">Términos de uso</PageLink>
       </nav>
       <span>© Silkka Sports</span>
     </div></footer> : <footer className="app-footer">
       <div className="sk-container">
         <div className="app-footer__grid">
           <div><Brand href={preview ? "#/" : "/"} /><p>Gestión de ligas de fútbol.</p></div>
-          <nav aria-label="Producto"><strong>Producto</strong><Link to="/como-funciona">Cómo funciona</Link><Link to="/precios">Precios</Link><Link to="/ligas">Ligas</Link><Link to="/player-plus">Player Plus</Link></nav>
-          <nav aria-label="Empresa"><strong>Empresa</strong><Link to="/nosotros">Nosotros</Link><Link to="/tienda">Tienda</Link></nav>
-          <nav aria-label="Legal"><strong>Legal</strong>{Object.values(legalPages).map(({ path, label }) => <Link key={path} to={path}>{label}</Link>)}</nav>
-          <nav aria-label="Contacto"><strong>Contacto</strong><Link to="/contacto">Escríbenos</Link></nav>
+          <nav aria-label="Producto"><strong>Producto</strong><PageLink to="/como-funciona">Cómo funciona</PageLink><PageLink to="/precios">Precios</PageLink><PageLink to="/ligas">Ligas</PageLink><PageLink to="/player-plus">Player Plus</PageLink></nav>
+          <nav aria-label="Empresa"><strong>Empresa</strong><PageLink to="/nosotros">Nosotros</PageLink><PageLink to="/tienda">Tienda</PageLink></nav>
+          <nav aria-label="Legal"><strong>Legal</strong>{Object.values(legalPages).map(({ path, label }) => <PageLink key={path} to={path}>{label}</PageLink>)}</nav>
+          <nav aria-label="Contacto"><strong>Contacto</strong><PageLink to="/contacto">Escríbenos</PageLink></nav>
         </div>
         <p className="app-footer__copy">© Silkka Sports</p>
       </div>
@@ -233,6 +242,6 @@ export function RequireAuth({ children, organizer = false }: { children: React.R
   const { session, loading } = useSession();
   const location = useLocation();
   if (loading) return <div className="sk-container"><p className="sk-muted">Cargando…</p></div>;
-  if (!session) return <div className="sk-container sk-stack"><p>Necesitas iniciar sesión.</p><Link className="sk-btn sk-btn--primary" to="/entrar">Entrar</Link></div>;
+  if (!session) return <div className="sk-container sk-stack"><p>Necesitas iniciar sesión.</p><PageLink className="sk-btn sk-btn--primary" to="/entrar">Entrar</PageLink></div>;
   return <LegalGate key={location.pathname} organizer={organizer}>{children}</LegalGate>;
 }

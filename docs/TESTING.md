@@ -10,6 +10,11 @@
 
 ## Resultados reales registrados
 
+**2026-12-04**, REQUEST-011 (Codex):
+
+- Typecheck, 62 unitarias y builds normal y de vista previa correctos. Se comprobó el hash CSP del HTML, la existencia de recursos relativos, la identidad de las dos fotos y la separación de los datos de vista previa.
+- Se añadieron casos de teclado, pausa, jornada, órbita, teléfono activo, enlace de plan, movimiento reducido y errores de JavaScript. Chromium falló antes de ejecutar pasos con `shutdown: Operation not permitted`. Las capturas y la revisión visual quedan pendientes.
+
 
 **2026-12-04**, REQUEST-009 (Codex):
 

@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { PageLink } from "../components/PageLink.tsx";
 import { ArrowRight, Building2, Check, Crown, Gift, Lock, User } from "lucide-react";
 import { formatMXN } from "@silkka/shared";
 import { Alert, Disclosure, GradientMeter, Skeleton } from "@silkka/ui";
@@ -53,7 +53,7 @@ export function Prices() {
             const categories = benefits.data?.categories.filter((c) =>
               benefits.data?.assignments.some((a) => a.program_id === program?.id && a.category_id === c.id)) ?? [];
             return (
-              <article key={p.id} className={`lp-plan ${featured ? "lp-plan--featured" : ""}`} id={`plan-${p.id}`} aria-label={`Plan ${p.name}`}>
+              <article key={p.id} className={`lp-plan ${featured ? "lp-plan--featured" : ""}`} id={`plan-${p.id}`} style={{ viewTransitionName: `silkka-plan-${p.id}` }} aria-label={`Plan ${p.name}`}>
                 {featured && <span className="lp-plan__tag">Recomendado</span>}
                 <h3 className="lp-plan__name"><Icon size={22} aria-hidden /> {p.name}</h3>
                 <p className="lp-plan__price"><strong>{formatMXN(p.price_cents).replace(/\.00$/, "")}</strong> <span>MXN/mes</span></p>
@@ -63,9 +63,9 @@ export function Prices() {
                   <li><Check size={16} aria-hidden /> Hasta {p.max_players.toLocaleString("es-MX")} jugadores</li>
                   {feats.map(([k]) => <li key={k}><Check size={16} aria-hidden /> {FEATURE_LABELS[k] ?? k}</li>)}
                 </ul>
-                <Link to={`/entrar?modo=registro&plan=${p.id}`} className={`sk-btn sk-btn--block ${featured ? "sk-btn--accent" : "lp-btn-outline"}`}>
+                <PageLink to={`/entrar?modo=registro&plan=${p.id}`} className={`sk-btn sk-btn--block ${featured ? "sk-btn--accent" : "lp-btn-outline"}`}>
                   {p.trial_days > 0 ? `Probar ${p.trial_days} días gratis` : `Contratar ${p.name}`}
-                </Link>
+                </PageLink>
                 {!program && upsell && (
                   <div className="lp-benefits lp-benefits--locked">
                     <h4><Lock size={18} aria-hidden /> Beneficios Silkka</h4>
@@ -131,7 +131,7 @@ export function Prices() {
 
     {benefits.error && <div className="sk-container"><Alert tone="warning">No se pudieron cargar los beneficios.</Alert></div>}
     <div className="sk-container lp-store-link">
-      <Link to="/tienda" className="sk-btn lp-btn-outline">Ver Silkka Store <ArrowRight size={18} aria-hidden /></Link>
+      <PageLink to="/tienda" className="sk-btn lp-btn-outline">Ver Silkka Store <ArrowRight size={18} aria-hidden /></PageLink>
     </div>
 
     {!!benefits.data?.agreements.length && (

@@ -199,11 +199,11 @@ for (const width of [360, 768, 1366]) {
         await page.goto(`${BASE}${route}`);
         await page.getByRole("heading", { level: 1 }).waitFor();
         await withinViewport(page);
-        if (width !== 768 && ["/", "/precios", "/contacto"].includes(route)) {
+        if (width !== 768 && ["/", "/como-funciona", "/precios", "/contacto"].includes(route)) {
           if (route === "/precios") await page.getByRole("article", { name: "Plan Starter" }).waitFor();
           await shot(page, `vitrina-${route.slice(1) || "inicio"}-${width}`);
           if (route === "/" && SHOTS) {
-            for (const [index, selector] of ["#producto", ".lp-role-section", ".lp-showcase", ".lp-matchday", "#precios", ".lp-plus-band", ".lp-final"].entries()) {
+            for (const [index, selector] of ["#producto", ".cinema-journey", ".cinema-orbit-section", ".lp-role-section", ".lp-showcase", ".lp-matchday", "#precios", ".cinema-ribbon", ".lp-final"].entries()) {
               await page.locator(selector).scrollIntoViewIfNeeded();
               await shot(page, `vitrina-inicio-${width}-${index + 1}`);
             }
@@ -242,6 +242,73 @@ for (const width of [360, 768, 1366]) {
   });
 }
 
+for (const width of [360, 1366]) {
+  await step(`Escenas, órbita y teléfonos con teclado a ${width} px`, async () => {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    try {
+      await page.clock.install();
+      await page.goto(BASE);
+      const hero = page.locator(".cinema-hero");
+      const scenes = hero.getByRole("group", { name: "Escenas del estadio" });
+      await hero.locator('[aria-pressed="true"]').filter({ hasText: "Organiza" }).waitFor();
+      await page.waitForFunction(() => document.querySelector(".cinema-hero")?.dataset.running === "true");
+      const pause = hero.getByRole("button", { name: "Pausar animación ambiental" });
+      await pause.press("Space");
+      if (await pause.getAttribute("aria-pressed") !== "true") throw new Error("La pausa no actualizó su estado");
+      await pause.evaluate((node) => node.blur());
+      await page.clock.fastForward(6500);
+      if (await scenes.getByRole("button", { name: "Organiza" }).getAttribute("aria-pressed") !== "true") throw new Error("El hero avanzó durante la pausa");
+      await scenes.getByRole("button", { name: "Organiza" }).press("ArrowRight");
+      await hero.getByRole("heading", { name: /con tu silbatazo/ }).waitFor();
+      await scenes.getByRole("button", { name: "Arbitra", pressed: true }).waitFor();
+      const jornada = hero.getByRole("button", { name: "Ver jornada" });
+      await jornada.press("Enter");
+      const jornadaPanel = hero.getByRole("dialog", { name: "Jornada de ejemplo" });
+      await jornadaPanel.getByText("Club Cima", { exact: true }).waitFor();
+      await page.keyboard.press("Escape");
+      await jornadaPanel.waitFor({ state: "hidden" });
+
+      const orbit = page.getByRole("group", { name: "Funciones del producto" });
+      const calendar = orbit.getByRole("button", { name: "Calendario automático" });
+      const standings = orbit.getByRole("button", { name: "Tabla y estadísticas" });
+      await calendar.press("ArrowRight");
+      if (!await standings.evaluate((node) => node === document.activeElement)) throw new Error("La órbita no trasladó el foco");
+      await page.keyboard.press("Enter");
+      const detail = page.getByRole("dialog", { name: "Tabla y estadísticas" });
+      await detail.waitFor();
+      if (SHOTS) {
+        await page.clock.fastForward(500);
+        await shot(page, `vitrina-orbita-abierta-${width}`);
+      }
+      await page.keyboard.press("Escape");
+      await detail.waitFor({ state: "hidden" });
+      await page.waitForFunction(() => document.activeElement?.textContent?.includes("Tabla y estadísticas"));
+
+      await page.goto(`${BASE}/como-funciona`);
+      const phones = page.getByRole("group", { name: /Pantallas por rol/ });
+      await phones.press("End");
+      await page.waitForFunction(() => document.querySelector(".cinema-coverflow [aria-live]")?.textContent === "Aficionado");
+      await withinViewport(page);
+
+      await page.goto(BASE);
+      const plan = page.getByRole("link", { name: "Ver plan Starter" });
+      const transitionName = await plan.evaluate((node) => getComputedStyle(node.closest("li")).viewTransitionName);
+      await plan.click();
+      await page.waitForURL("**/precios#plan-organizador");
+      const target = page.getByRole("article", { name: "Plan Starter" });
+      if (await target.evaluate((node) => getComputedStyle(node).viewTransitionName) !== transitionName) {
+        throw new Error("La tarjeta no conserva su nombre de transición");
+      }
+      await withinViewport(page);
+      if (errors.length) throw new Error(errors.join(" | "));
+    } finally {
+      await page.close();
+    }
+  });
+}
+
 await step("la ola se detiene con movimiento reducido", async () => {
   const page = await browser.newPage({ viewport: { width: 360, height: 900 } });
   try {
@@ -252,13 +319,23 @@ await step("la ola se detiene con movimiento reducido", async () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     if (await stripe.evaluate((node) => getComputedStyle(node).animationName) !== "none") throw new Error("La ola sigue animada");
     await page.getByRole("heading", { name: "Preguntas frecuentes" }).waitFor();
-    const reduced = await page.locator(".lp-hero h1 span, .lp-fixture, .lp-role-card, .lp-marquee > div, .sk-neon-line path, .sk-gradient-meter__fill").evaluateAll(
+    const reduced = await page.locator(".lp-hero h1 span, .lp-fixture, .lp-role-card, .lp-marquee > div, .sk-neon-line path, .sk-gradient-meter__fill, .cinema-play li, .cinema-orbit-card, .cinema-score").evaluateAll(
       (nodes) => nodes.every((node) => {
         const css = getComputedStyle(node);
         return css.animationName === "none" && css.opacity === "1" && css.visibility === "visible";
       }),
     );
     if (!reduced) throw new Error("El contenido sigue animado o quedó oculto con movimiento reducido");
+    await page.getByRole("button", { name: "Juega" }).click();
+    if (await page.locator(".cinema-curtain:visible, .cinema-lights:visible, .cinema-gallery-intro:visible").count()) {
+      throw new Error("Apareció una cortinilla con movimiento reducido");
+    }
+    await page.getByRole("button", { name: "Ver jornada" }).click();
+    const jornada = page.getByRole("dialog", { name: "Jornada de ejemplo" });
+    if (await jornada.evaluate((node) => getComputedStyle(node).animationName) !== "none") throw new Error("La jornada se animó");
+    await page.keyboard.press("Escape");
+    await jornada.waitFor({ state: "hidden" });
+    await withinViewport(page);
   } finally {
     await page.close();
   }

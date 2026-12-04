@@ -181,8 +181,6 @@
 /* REQUEST-010 */
 .lp-premium { --lp-light: #fff; --lp-light-ink: #10251f; }
 .lp-premium .lp-hero { min-height: min(760px, 94svh); }
-.lp-photo--hero { position: absolute; z-index: -2; inset: 0 0 -100px; pointer-events: none; }
-.lp-photo--hero img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 43%; transform: translateY(var(--lp-parallax, 0px)); }
 .lp-premium .lp-wave { opacity: .42; z-index: -1; }
 .lp-premium .lp-hero::after {
   inset: 0; z-index: -2;
@@ -215,7 +213,6 @@
 .lp-hotspots li { display: flex; align-items: center; gap: .45rem; width: fit-content; position: relative; font-size: .8rem; }
 .lp-hotspots li svg { color: var(--sk-volt-400); flex: none; }
 .lp-perspective { max-width: 740px; margin: 0 auto; list-style: none; padding: 0; display: grid; gap: 1rem; }
-.lp-perspective > li { perspective: 1050px; }
 .lp-role-card { display: grid; gap: .9rem; padding: clamp(1rem, 3vw, 1.65rem); }
 .lp-role-card h3 { font-size: clamp(1.35rem, 3vw, 2rem); }
 .lp-role-card ul { padding-inline-start: 1.15rem; font-size: .9rem; }
@@ -287,49 +284,18 @@
 @media (prefers-reduced-motion: no-preference) {
   .lp-motion-toggle { display: inline-flex; margin-top: 1.1rem; min-height: 44px; color: #fff; border-color: #a0cbb7; background: #102822; font-size: .8rem; }
   .lp-motion-toggle[aria-pressed="true"] { color: #102822; background: #d4ffad; }
-  .lp-hero h1 > span { animation: lp-title-in .85s cubic-bezier(.18,.68,.26,1) both; }
-  .lp-hero h1 > span + span { animation-delay: .13s; }
   .lp-fixture { animation: lp-float 7s ease-in-out infinite; }
   .lp-fixture:nth-child(2) { animation-delay: -3.5s; }
   .lp-action { transform: translate(var(--lp-magnet-x, 0px), var(--lp-magnet-y, 0px)); transition: transform .18s ease-out; }
   .lp-arrived .lp-hotspots li::after { animation: lp-draw-horizontal .85s ease-out both; }
   .lp-arrived .lp-hotspots li svg { animation: lp-hotspot-in .8s ease-out both; }
-  .lp-marquee > div { animation: lp-marquee 32s linear infinite; }
-  .lp-marquee:hover > div { animation-play-state: paused; }
-  .lp-perspective > li { margin-bottom: 6vh; }
-  .lp-perspective .lp-arrived .lp-role-card { animation: lp-role-in .65s ease-out both; }
-}
-@media (min-height: 650px) and (prefers-reduced-motion: no-preference) {
-  .lp-perspective > li { position: sticky; top: clamp(5rem, 18vh, 13rem); margin-bottom: 16vh; }
-  .lp-perspective > li:focus-within { z-index: 1; }
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .lp-premium .lp-hero { view-timeline-name: --lp-hero; }
-    .lp-photo--hero img { animation: lp-parallax linear both; animation-timeline: --lp-hero; animation-range: exit; }
-    .lp-perspective > li { view-timeline-name: --lp-role; }
-    .lp-perspective li .lp-role-card, .lp-perspective li .lp-arrived .lp-role-card {
-      animation: lp-role-scroll linear both; animation-timeline: --lp-role; animation-range: cover;
-    }
-    .lp-perspective li:focus-within .lp-role-card { animation: none; }
-  }
 }
 @supports (mask-composite: exclude) and (filter: url("#lp-refraction")) {
   @media (prefers-reduced-transparency: no-preference) {
     .lp-fixture::after { filter: url("#lp-refraction"); }
   }
 }
-@keyframes lp-title-in { from { transform: translateY(.35em); opacity: 0; } }
-@keyframes lp-parallax { to { transform: translateY(90px); } }
 @keyframes lp-hotspot-in { from { opacity: .4; } 50% { filter: drop-shadow(0 0 9px #8bfb1b); } }
-@keyframes lp-role-in { from { transform: rotateX(-22deg) scale(.92); opacity: .65; } }
-@keyframes lp-role-scroll {
-  0% { transform: rotateX(-24deg) scale(.93); opacity: .72; }
-  45%, 65% { transform: rotateX(0) scale(1); opacity: 1; }
-  100% { transform: rotateX(18deg) scale(.94); opacity: .75; }
-}
-@keyframes lp-marquee { to { transform: translateX(-50%); } }
 @media (max-width: 420px) {
   .lp-hotspots li { align-items: flex-start; }
-  .lp-perspective > li { top: 5.5rem; }
 }

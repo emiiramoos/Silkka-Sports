@@ -12,10 +12,26 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icon.svg" />
     <title>Silkka Sports</title>
+    <script>if (location.hash === "#/" || !location.hash.startsWith("#/") && (location.pathname.endsWith("/") || location.pathname.endsWith("/index.html"))) document.documentElement.dataset.homeShell = "";</script>
+    <style>
+      body { margin: 0; }
+      .home-shell { display: none; }
+      [data-home-shell] .home-shell { display: grid; }
+      .home-shell { position: relative; isolation: isolate; align-content: center;
+        box-sizing: border-box; min-height: min(760px, 94svh); padding: 3rem max(1rem, calc((100% - 76rem) / 2));
+        background: #011a1d; color: #f2fff6; overflow: hidden; }
+      .home-shell img, .home-shell::after { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 43%; z-index: -2; }
+      .home-shell::after { content: ""; z-index: -1; background: linear-gradient(180deg, #041812c2, #04181285 37%, #041812ce 67%, #011a1d); }
+      .home-shell h1 { margin: 0; font: 800 clamp(2.3rem, 8.25vw, 8rem)/.99 system-ui, sans-serif; letter-spacing: -.03em; text-transform: uppercase; }
+      .home-shell em { display: block; color: #a8ff53; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
-    <noscript>Silkka Sports necesita JavaScript para funcionar.</noscript>
+    <div id="root"><section class="home-shell" aria-label="Organiza tu liga con Silkka Sports">
+      <img src="%BASE_URL%brand/hero-cancha.webp" srcset="%BASE_URL%brand/hero-cancha-960.webp 960w, %BASE_URL%brand/hero-cancha.webp 1672w" sizes="100vw" fetchpriority="high" alt="" />
+      <h1>Tu liga, de la cancha <em>a la pantalla.</em></h1>
+    </section></div>
+    <noscript><style>html .home-shell { display: grid; }</style>Activa JavaScript para usar Silkka Sports.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

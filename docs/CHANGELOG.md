@@ -1,5 +1,12 @@
 # Changelog
 
+## Sin publicar · REQUEST-011
+
+- Inicio incorpora tres escenas con cortina, jornada lateral, reflectores, una jugada ligada al scroll y el marcador de paletas.
+- Las funciones se exploran desde una órbita y los espacios por rol enlazan a un recorrido con teléfonos en coverflow.
+- Los enlaces del catálogo comparten la tarjeta con Precios mediante View Transitions. La franja volt acompaña la navegación y la cinta muestra resultados ficticios.
+- La primera escena se entrega en HTML y se respetan el movimiento reducido, la pausa ambiental y el uso por teclado.
+
 ## Sin publicar · REQUEST-010
 
 - Portada con foto aérea local, vidrio, cifras del producto, demostraciones por rol, carrusel accesible y movimiento adaptable. Precios con tarjetas blancas sobre una banda degradada.

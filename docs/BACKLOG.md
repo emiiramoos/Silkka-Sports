@@ -14,6 +14,7 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | D-01 | Propuesta de identidad visual y sistema de diseño v1 | G | C | `packages/ui`, `docs/DESIGN_SYSTEM.md` | P-02 | Tokens v1 y componentes revisados (AA) | Visual + axe | 🟡 tema noche y vitrina REQUEST-007 implementados; pendientes revisión de Claude y capturas |
 | D-02 | Temas day/night, segunda ronda de vitrina y vista previa (REQUEST-009) | G | C | web, UI y E2E | D-01 | Navegación por rol, árbitro compacto y vista previa estática sin Supabase | Builds, E2E y capturas | 🟡 implementación disponible para revisión de Claude |
 | D-03 | Vitrina premium y componentes de datos (REQUEST-010) | G | C | web, UI y E2E | D-02 | Vitrina con foto local, vidrio, movimiento adaptable y medidores compartidos | Builds, E2E y capturas | 🟡 implementación disponible para revisión de Claude |
+| D-04 | Transiciones cinematográficas (REQUEST-011) | G | C | vitrina, navegación y E2E | D-03 | Transiciones T1–T6 y A1–A6 con vista previa sin red y acceso por teclado | Builds, E2E y capturas | 🟡 pendiente de revisión visual e integrada de Claude |
 | T-01 | UI CRUD: ligas, temporadas, competiciones y sedes | C | G | `apps/web/src/pages/admin/*` | — | Staff crea y edita; coordinador no crea ligas | E2E + BD | ⏳ |
 | T-02 | UI CRUD: equipos y jugadores + importación CSV con validación | C | G | idem | T-01 | Respeta límites del plan; errores claros | E2E + BD | ⏳ |
 | T-03 | Generar y guardar calendario (RPC transaccional con el motor de shared) | C | G | migración nueva + UI | T-01 | Sin traslapes considerando duración, disponibilidad de cancha y zona horaria (M13); regenerable antes de iniciar | Unitarias + BD | ⏳ |
@@ -60,3 +61,22 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 - 🔲 **C-03** Anualidades y complementos de los planes (mencionados por el propietario; aún no modelados).
 - 🔲 **C-04** Pedidos (órdenes) a partir de cotizaciones aceptadas; hoy solo existen solicitudes de cotización.
 | S-07 | Verificación anti-robots gratuita (p. ej., Turnstile) en contacto y registro antes de producción | C | G | `Contact.tsx`, `Auth.tsx` | — | Sin costo; el límite por correo no basta | E2E | ⏳ |
+
+## Recursos profesionales para REQUEST-011
+
+Pendientes de presupuesto y aprobación del propietario.
+
+| Transición | Recurso que la mejoraría |
+|---|---|
+| T1 | Tres planos originales de fútbol filmados con encuadres compatibles para la cortina, y fotos aéreas de reemplazo para cada plano. |
+| T2 | Trayectoria de balón y estelas compuestas en video, con una versión vectorial optimizada para el scroll. |
+| T3 | Ilustraciones originales por función y tarjetas 3D con materiales de vidrio, iluminación horneada y versiones móviles. |
+| T4 | Capturas de producto diseñadas para cada escala y un orbe 3D prerenderizado con canal alfa. |
+| T5 | Maquetas de teléfono en 3D con pantallas propias y renders livianos por rol. |
+| T6 | Capturas de alta definición de las tarjetas de planes para validar encuadre y enmascarado al expandirlas. |
+| A1 | Tomas aéreas cenitales y calcas vectoriales originales de cancha. |
+| A2 | Captura en video de un tablero de estadio y texturas de paleta para reproducir su mecánica. |
+| A3 | Tomas nocturnas originales de las torres de luz o haces volumétricos prerenderizados. |
+| A4 | Paquete gráfico de transmisión deportiva con tipografía de marcador e íconos originales. |
+| A5 | Material y textura 3D del balón Silkka para una variante pequeña del halo. |
+| A6 | Barrido de luz diagonal precompuesto en video para comparar con la versión CSS de 350 ms. |

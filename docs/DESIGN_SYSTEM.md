@@ -68,3 +68,22 @@ Logotipo final (con el original del propietario), tipografía autohospedada, ico
 - **GradientMeter.** Pista oscura, relleno volt → `--sk-teal-400` (#19D3C5), perilla blanca y extremos etiquetados. Usa `meter` con rango, valor y texto localizado. Cuando el avance se desconoce, usa `progressbar` indeterminado con el estado en texto y prescinde de la perilla. Turquesa queda para degradados y acentos secundarios. El panel expresa el valor real incluso si excede el cupo visual.
 - **Composición.** El sitio night alterna planos claros y cortes diagonales con bandas verdes y turquesa. `Photo` encapsula la foto aérea del propietario y el espacio ilustrado del carrusel. La foto tiene dos resoluciones locales. Las fichas y gráficas ficticias llevan la etiqueta «Ejemplo» en su tarjeta o sección.
 - **Movimiento.** La portada combina revelado, ola y parallax. Las tarjetas usan perspectiva y una línea de tiempo de vista cuando el navegador la admite. IntersectionObserver activa la entrada, el trazo y los medidores. El carrusel usa scroll snap y admite flechas, Inicio y Fin. La marquesina se pausa al pasar el cursor y el control ambiental detiene la marquesina, la ola y las fichas flotantes. Con movimiento reducido se conservan la composición y todos los datos en reposo.
+
+## Transiciones cinematográficas · REQUEST-011
+
+| ID | Técnica | Cuándo usarla |
+|---|---|---|
+| T1 | Cortina de ocho franjas sobre la foto aérea y panel de vidrio lateral | En Inicio, para pasar entre Organiza, Arbitra y Juega. La primera composición llega en el HTML. La rotación de seis segundos se detiene con el control ambiental, el puntero, el foco o la jornada abierta. |
+| T2 | Trayectoria de balón en SVG con texto en profundidad | Para explicar el orden de la jugada desde el silbatazo hasta la actualización de la tabla. |
+| T3 | Órbita 3D con detalle que avanza al frente | Para explorar las funciones del producto. En pantallas estrechas se usa un carrusel centrado. Con movimiento reducido se usa una cuadrícula. |
+| T4 | Miniaturas que colapsan, orbe difuso y entrada a cuadrícula | Al presentar los espacios por rol. Las miniaturas son decorativas y los enlaces viven en la cuadrícula. |
+| T5 | Teléfonos en coverflow con scroll snap | En Cómo funciona, para explorar pantallas por rol antes de leer sus pasos. |
+| T6 | Elemento compartido con View Transitions de React Router | Al abrir el detalle de un plan desde Inicio. Se conserva el encabezado de la marca y la tarjeta se identifica por el ID del catálogo. |
+| A1 | Líneas de cancha ligadas al scroll | Como fondo de la trayectoria de balón. |
+| A2 | Marcador de paletas | En el cierre de la jugada ficticia. El lector de pantalla recibe directamente el marcador final. |
+| A3 | Cuatro reflectores escalonados | En la primera entrada a Inicio de la sesión, antes de que avance la ola. |
+| A4 | Cinta de resultados | Para resultados ficticios en Inicio. El puntero, el foco y el botón detienen el desplazamiento. |
+| A5 | Halo de balón y atracción magnética | En tarjetas interactivas de vidrio y acciones principales de la vitrina, con puntero fino. |
+| A6 | Franja diagonal volt de 350 ms | En navegación de página. Se superpone a la transición compartida cuando el navegador admite la API. |
+
+Los bucles de estadio, órbita y cinta se detienen fuera de pantalla y cuando el documento está oculto. Con movimiento reducido permanecen disponibles la jornada, las funciones, los pasos por rol y las tarjetas. Los controles de carrusel usan flechas e Inicio/Fin, y los detalles modales admiten Escape y devuelven el foco. Las escenas conservan las imágenes locales del propietario y las muestras HTML llevan «Ejemplo».

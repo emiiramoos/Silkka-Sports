@@ -1,10 +1,19 @@
 # ¿Dónde vamos? — Guía para el propietario
 
-**Se actualiza al cerrar cada bloque.** Última actualización: 2026-12-04 (ronda de diseño 2 y vista previa).
+**Se actualiza al cerrar cada bloque.** Última actualización: 2026-12-04 (transiciones de cine).
 Lenguaje simple, sin tecnicismos. El detalle técnico vive en `HANDOFF.md`.
 
 
-## Terminado hoy ✅ — Ronda de diseño 2 (tus comentarios)
+
+## Terminado hoy ✅ — Transiciones de cine (tu video)
+- **Portada con 3 escenas** (Organiza, Arbitra y Juega) que cambian con una cortina de franjas. Tiene botón de pausa y reflectores que se encienden la primera vez.
+- **"Del silbatazo al resultado oficial":** una estela de balón se dibuja al bajar, se trazan las líneas de la cancha y el marcador cambia con paletas, como en el estadio.
+- **Órbita de funciones:** once tarjetas giran en 3D; al elegir una, se abre su detalle. En el celular es un carrusel.
+- **"Para cada quien":** un orbe verde a turquesa reúne las miniaturas y luego se abren en la cuadrícula de roles.
+- **Cómo funciona:** teléfonos en carrusel con el del centro más grande. Al cambiar de página cruza una franja verde, el "silbatazo".
+- Probado: 27 recorridos en el navegador. Quien tiene "menos movimiento" activado en su celular ve todo quieto y completo.
+
+## Terminado antes ✅ — Ronda de diseño 2 (tus comentarios)
 - **App en blanco** con detalles verdes; en el celular la navegación va **abajo** y lo que está activo **se queda en verde**.
 - **Árbitro en claro:** cada jugador en una sola fila con botones pequeños de gol, amarilla y roja; dice **"En progreso"** y solo avisa la conexión cuando se pierde.
 - **Sitio:** sin las etiquetas sobre los títulos; el subtítulo bajó a la siguiente sección; las franjas del fondo hacen **la ola** y lo demás aparece al bajar.

@@ -2,6 +2,28 @@
 
 **Última actualización:** 2026-12-04 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## REQUEST-011 · Auditoría de Claude (2026-12-04)
+
+- Revisé el código y las capturas a 360 y 1366 px. Corregí tres defectos en `cinematic.css`:
+  - El carrusel de `/como-funciona` desbordaba la cuadrícula. Se corrigió con `min-width: 0` en los hijos de `.lp-role-guide`.
+  - Las tarjetas "Para cada quien" cortaban palabras ("Organizad/or"). Dentro de la galería ahora usan una sola columna y no cortan palabras.
+  - El detalle de la órbita era demasiado translúcido y dejaba ver las tarjetas de atrás. Ahora tiene un fondo casi opaco y un velo más oscuro con desenfoque.
+- Verificación real:
+  - `pnpm typecheck` y el build salieron bien.
+  - E2E: la primera corrida dio 26/27 por una falla intermitente que no se repitió; la segunda dio 27/27.
+  - Revisé con capturas la galería de roles y la órbita abierta.
+- El CSP de la vista previa autoriza el script inicial por hash (sha256 calculado en `vite.config.ts`). Sin red y sin llaves en el bundle.
+- Pendiente: medir el LCP en un dispositivo real, hacer el recorrido con lector de pantalla y sustituir las composiciones HTML por recursos profesionales cuando haya presupuesto (ver BACKLOG).
+
+## REQUEST-011 · Entrega de Codex (2026-12-04)
+
+- Inicio incorpora Organiza, Arbitra y Juega con la foto local, cortina de franjas, jornada lateral y reflectores de sesión. La escena inicial llega en el HTML. La jugada de ejemplo une la tipografía con una estela SVG, líneas de cancha y marcador de paletas.
+- La órbita muestra once funciones con panel modal y foco restaurado. En móvil usa un carrusel centrado. El orbe y las miniaturas dan paso a la cuadrícula de roles. Cómo funciona incorpora teléfonos HTML sobre los pasos existentes.
+- Se usa el router de datos de React Router tanto en producción como en vista previa. La navegación pública comparte encabezado y tarjeta de plan, con una franja volt de 350 ms. El catálogo reutiliza la última lectura mientras vuelve a consultar la fuente. La vista previa autoriza únicamente el script inicial mediante hash en su CSP. Se reutilizan los componentes de REQUEST-010 y las dos fotos locales.
+- Verificación de Codex: typecheck, 62 unitarias, build normal y build de vista previa correctos. Comprobación estática de CSP, hash, rutas de recursos, identidad de las fotos y separación de los datos de vista previa. La BD y los permisos quedan fuera del cambio.
+- Pendiente de Claude: revisión del código y E2E con Supabase local. Chromium abortó con `shutdown: Operation not permitted` y Docker denegó el socket. Quedan pendientes la revisión a 360/768/1366 px, las capturas a 360/1366 px, el recorrido con teclado y lector de pantalla, la inspección de red y la medición de LCP. `SHOTS_DIR` habilita diez alturas de Inicio, el detalle de la órbita y Cómo funciona.
+- El montaje de `.git` impidió crear `codex/request-011`. Los cambios quedan en el checkout de trabajo, sin commit.
+
 ## REQUEST-010 · Entrega de Codex (2026-12-04)
 
 - La vitrina night usa la foto aérea del propietario con variantes locales de 960 y 1672 px. Incluye cifras del producto, fichas de ejemplo, maqueta con puntos de interés, cinco espacios en perspectiva, carrusel con teclado, gráficas de ejemplo, precios del catálogo en tarjetas blancas, marquesina y cierre diagonal. El control ambiental pausa los bucles y la preferencia de movimiento reducido deja el contenido estático.

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
@@ -14,8 +15,10 @@ const offlinePreview: Plugin = {
     }
   },
   transformIndexHtml(html) {
+    const shellScript = html.match(/<script>([^<]+)<\/script>/)?.[1];
+    const shellHash = createHash("sha256").update(shellScript ?? "").digest("base64");
     return html.replace(/^.*rel="manifest".*\n/m, "").replace("<head>", `<head>
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'none'; base-uri 'none'">`);
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self' 'sha256-${shellHash}'; style-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'none'; base-uri 'none'">`);
   },
 };
 
