@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { WORDMARK_PATH, WORDMARK_VIEWBOX } from "./wordmark.ts";
 
 type Variant = "primary" | "accent" | "ghost" | "danger";
 
@@ -68,10 +69,14 @@ export function Field({ label, help, error, children, htmlFor }: { label: string
 }
 
 /** Marca PROVISIONAL. Reemplazar por el logotipo oficial de Silkka cuando el propietario lo entregue. */
-export function ProvisionalBrand({ href = "/" }: { href?: string }) {
+/** Marca: letras del logotipo oficial + "Sports". Hereda el color del texto. */
+export function Brand({ href = "/" }: { href?: string }) {
   return (
-    <a className="sk-brand" href={href} aria-label="Silkka Sports — inicio" title="Identidad provisional">
-      Silkka <span className="sk-brand__sub">Sports</span>
+    <a className="sk-brand" href={href} aria-label="Silkka Sports, inicio">
+      <svg className="sk-brand__word" viewBox={WORDMARK_VIEWBOX} aria-hidden="true" focusable="false">
+        <path fillRule="evenodd" fill="currentColor" d={WORDMARK_PATH} />
+      </svg>
+      <span className="sk-brand__sub">Sports</span>
     </a>
   );
 }

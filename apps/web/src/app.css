@@ -64,3 +64,9 @@
 .roster__row { display: flex; justify-content: space-between; align-items: center; gap: var(--sk-space-2); padding: var(--sk-space-2) 0; border-bottom: 1px solid var(--sk-border); }
 .roster__btn { min-height: var(--sk-touch); min-width: var(--sk-touch); padding: 0 10px; font-size: 1.1rem; }
 @media (min-width: 900px) { .capture-grid { grid-template-columns: 1fr 1fr; } .referee { max-width: 1100px; } }
+.app-nav__short { display: none; }
+@media (max-width: 720px) {
+  .app-header .sk-brand__word { height: 17px; }
+  .app-header .sk-brand__sub { font-size: 0.46rem; }
+}
+@media (max-width: 430px) { .app-nav__long { display: none; } .app-nav__short { display: inline; } }

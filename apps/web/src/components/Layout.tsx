@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
-import { ProvisionalBrand } from "@silkka/ui";
+import { Brand } from "@silkka/ui";
 import { useSession } from "../lib/session.tsx";
 import { supabase, supabaseConfigured } from "../lib/supabase.ts";
 
@@ -11,7 +11,7 @@ export function Layout() {
       <a href="#main" className="sk-visually-hidden">Saltar al contenido</a>
       <header className="app-header">
         <div className="sk-container app-header__inner">
-          <ProvisionalBrand />
+          <Brand />
           <nav aria-label="Principal" className="app-nav">
             {!session && <a className="app-nav__link" href="/#producto">Producto</a>}
             {!session && <a className="app-nav__link" href="/#precios">Planes</a>}
@@ -23,7 +23,7 @@ export function Layout() {
               <button className="sk-btn sk-btn--ghost" onClick={async () => { await supabase.auth.signOut(); nav("/"); }}>Salir</button>
             ) : (
               <>
-                <Link className="sk-btn app-nav__login" to="/entrar">Iniciar sesión</Link>
+                <Link className="sk-btn app-nav__login" to="/entrar" aria-label="Iniciar sesión"><span className="app-nav__long">Iniciar sesión</span><span className="app-nav__short" aria-hidden="true">Entrar</span></Link>
                 <Link className="sk-btn sk-btn--accent" to="/entrar?modo=registro">Crear cuenta</Link>
               </>
             )}
