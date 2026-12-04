@@ -2,6 +2,7 @@ import { supabase } from "./supabase.ts";
 import { must } from "./useAsync.ts";
 
 export async function loadBenefits() {
+  if (import.meta.env.VITE_PREVIEW === "1") return (await import("../preview/data.ts")).benefits;
   const today = new Date().toISOString().slice(0, 10);
   const [programs, categories, assignments, agreements] = await Promise.all([
     supabase.from("benefit_programs").select("*").eq("audience", "organization").eq("is_active", true)

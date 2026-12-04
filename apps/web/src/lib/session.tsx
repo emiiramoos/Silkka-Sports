@@ -24,6 +24,19 @@ interface SessionState {
 const Ctx = createContext<SessionState | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
+  return import.meta.env.VITE_PREVIEW === "1" ? <PreviewSessionProvider>{children}</PreviewSessionProvider> : <LiveSessionProvider>{children}</LiveSessionProvider>;
+}
+
+function PreviewSessionProvider({ children }: { children: ReactNode }) {
+  const [data, setData] = useState<typeof import("../preview/data.ts")>();
+  useEffect(() => { void import("../preview/data.ts").then(setData); }, []);
+  return <Ctx.Provider value={{
+    session: data?.demoSession ?? null, memberships: data?.memberships ?? [], loading: !data,
+    isPlatformAdmin: false, isReferee: Boolean(data), recovery: false, refresh: async () => {},
+  }}>{children}</Ctx.Provider>;
+}
+
+function LiveSessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [memberships, setMemberships] = useState<MembershipInfo[]>([]);

@@ -1,6 +1,6 @@
 .store-theme h1 svg { width: .55em; height: .55em; vertical-align: .05em; }
 .store-grid .sk-card { background: linear-gradient(145deg, var(--sk-glass), var(--sk-surface)); }
-.store-theme h1 svg, .store-prices dd, .store-theme a { color: var(--sk-volt-400); }
+.store-theme h1 svg, .store-prices dd, .store-theme a:not(.sk-btn) { color: var(--sk-accent-text); }
 .store-org { max-width: 28rem; }
 .store-grid { display: grid; gap: var(--sk-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); align-items: start; }
 .store-category, .store-product { overflow-wrap: anywhere; }

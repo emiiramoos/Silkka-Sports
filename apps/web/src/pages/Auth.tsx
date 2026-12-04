@@ -32,6 +32,7 @@ export function AuthForm({ initialMode, prefill = "", plan = "", invited = false
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (import.meta.env.VITE_PREVIEW === "1") return;
     const f = new FormData(e.currentTarget);
     const password = String(f.get("password") ?? "");
     if (mode === "registro" && invalidPassword(password)) return setError(passwordHelp);
@@ -93,6 +94,7 @@ export function AuthForm({ initialMode, prefill = "", plan = "", invited = false
           <span>Acepto los <Link to={legalPages.terms_organizer.path} target="_blank">Términos para organizadores</Link></span>
         </label>}
       </div>}
+      {import.meta.env.VITE_PREVIEW === "1" && <Alert>Vista previa: aquí no se envía nada</Alert>}
       {error && <Alert tone="danger">{error}</Alert>}
       <Button type="submit" size="lg" block disabled={busy}>{busy ? "Procesando…" : mode === "login" ? "Entrar" : "Crear cuenta"}</Button>
     </form>

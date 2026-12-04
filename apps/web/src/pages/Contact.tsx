@@ -17,6 +17,7 @@ export function Contact() {
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (import.meta.env.VITE_PREVIEW === "1") return;
     if (status === "sending") return;
     const form = event.currentTarget;
     const fields = new FormData(form);
@@ -44,10 +45,7 @@ export function Contact() {
     <section className="sk-container lp-section lp-contact">
       <aside className="sk-stack">
         <h2>Contacto</h2>
-        <p className="sk-muted">Usa el formulario para escribir al equipo de Silkka Sports.</p>
-        <div className="lp-glass lp-placeholder">
-          <p>[POR DEFINIR: WhatsApp]</p><p>[POR DEFINIR: correo]</p>
-        </div>
+        <p className="sk-muted">Te respondemos por correo.</p>
       </aside>
       <form className="sk-card sk-stack" onSubmit={(event) => void submit(event)}>
         <Field label="Nombre" htmlFor="contact-name"><input className="sk-input" id="contact-name" name="name" autoComplete="name" required maxLength={100} /></Field>
@@ -60,6 +58,7 @@ export function Contact() {
         <Field label="Mensaje" htmlFor="contact-message"><textarea className="sk-input" id="contact-message" name="message" required maxLength={3000} rows={5} /></Field>
         <div hidden><input name="website" tabIndex={-1} autoComplete="off" /></div>
         <p className="sk-help">Consulta el <Link to="/legal/privacidad">aviso de privacidad</Link>.</p>
+        {import.meta.env.VITE_PREVIEW === "1" && <Alert>Vista previa: aquí no se envía nada</Alert>}
         <Button type="submit" variant="accent" disabled={status === "sending"}>{status === "sending" ? "Enviando…" : "Enviar mensaje"} <ArrowRight size={17} aria-hidden /></Button>
         {error && <Alert tone="danger">{error}</Alert>}
         {status === "sent" && <p role="status">Recibimos tu mensaje. Gracias por escribirnos.</p>}

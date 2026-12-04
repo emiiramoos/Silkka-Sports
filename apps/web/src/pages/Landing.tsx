@@ -1,8 +1,8 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import {
   ArrowDownRight, ArrowRight, CalendarDays, ChartColumnIncreasing, CircleCheck, Coins,
-  Flag, Gift, Globe, ListChecks, MapPin, MessageCircle, QrCode, ShieldCheck, Trophy, Users, WifiOff,
+  Flag, Gift, Globe, ListChecks, MessageCircle, QrCode, Trophy, Users, WifiOff,
 } from "lucide-react";
 import { formatMXN } from "@silkka/shared";
 import { Disclosure, Skeleton } from "@silkka/ui";
@@ -77,6 +77,47 @@ const STEPS = [
 
 type PreviewKind = typeof ROLES[number]["visual"] | "plus";
 
+const FEATURE_DEMOS: readonly PreviewKind[] = ["approval", "standings", "offline", "credential"];
+
+function ExampleCount({ value }: { value: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [count, setCount] = useState(value);
+  useEffect(() => {
+    const element = ref.current;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    if (!element || !("IntersectionObserver" in window) || motion.matches) return;
+    let frame = 0;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      observer.disconnect();
+      const start = performance.now();
+      const tick = (time: number) => {
+        const progress = Math.min(1, (time - start) / 550);
+        setCount(Math.round(value * progress));
+        if (progress < 1) frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    });
+    const stop = () => {
+      if (motion.matches) { observer.disconnect(); cancelAnimationFrame(frame); setCount(value); }
+    };
+    motion.addEventListener("change", stop);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      motion.removeEventListener("change", stop);
+    };
+  }, [value]);
+  return <span ref={ref}><span className="sk-visually-hidden">{value}</span><span aria-hidden>{count}</span></span>;
+}
+
+function Wave() {
+  return <div className="lp-wave" aria-hidden="true">
+    {Array.from({ length: 20 }, (_, index) => <span key={index} style={{ "--wave-index": index } as CSSProperties} />)}
+  </div>;
+}
+
 function Preview({ kind }: { kind: PreviewKind }) {
   switch (kind) {
     case "phone": return <div className="lp-phone">
@@ -92,11 +133,11 @@ function Preview({ kind }: { kind: PreviewKind }) {
     case "standings": return <div className="lp-demo">
       <div className="lp-demo-line"><Trophy size={16} aria-hidden /> Posiciones</div>
       <table><caption className="sk-visually-hidden">Tabla ficticia</caption><thead><tr><th scope="col">Equipo</th><th scope="col">Pts</th></tr></thead>
-        <tbody>{[["Club Cima", 14], ["Club Brisa", 12], ["Club Alba", 10]].map(([club, points]) => <tr key={club}><th scope="row">{club}</th><td>{points}</td></tr>)}</tbody>
+        <tbody>{[["Club Cima", 14], ["Club Brisa", 12], ["Club Alba", 10]].map(([club, points]) => <tr key={club}><th scope="row">{club}</th><td><ExampleCount value={Number(points)} /></td></tr>)}</tbody>
       </table>
     </div>;
     case "offline": return <div className="lp-demo"><div className="lp-demo-line"><WifiOff size={18} aria-hidden /> Acta capturada sin internet</div><strong className="lp-demo-state"><CircleCheck size={18} aria-hidden /> Sincronizada</strong></div>;
-    case "approval": return <div className="lp-demo"><div className="lp-demo-line"><ListChecks size={18} aria-hidden /> Mesa de control</div><strong className="lp-demo-number">03</strong><span>Resultados por aprobar</span></div>;
+    case "approval": return <div className="lp-demo"><div className="lp-demo-line"><ListChecks size={18} aria-hidden /> Mesa de control</div><strong className="lp-demo-number"><ExampleCount value={3} /></strong><span>Resultados por aprobar</span></div>;
     case "credential": return <div className="lp-demo lp-demo-credential"><QrCode size={42} aria-hidden /><div><b>Credencial digital</b><span>Jugador de ejemplo · N.º 10</span></div></div>;
     case "plus": return <div className="lp-demo"><div className="lp-demo-line"><CalendarDays size={18} aria-hidden /> Player Plus</div><strong>2 días antes del partido</strong><span>Plan semanal · Ejemplo</span></div>;
   }
@@ -134,54 +175,46 @@ export function Landing() {
   const plans = usePlans();
   return <div className="lp">
     <section className="lp-hero" aria-labelledby="lp-title">
+      <Wave />
       <div className="sk-container lp-hero__inner">
-        <p className="lp-kicker">Gestión de ligas de fútbol</p>
         <h1 id="lp-title">Tu liga, de la cancha<br className="lp-desktop-break" /> <em>a la pantalla.</em></h1>
-        <p className="lp-hero__lead">Organiza jornadas, captura actas sin señal y publica resultados oficiales desde una sola plataforma.</p>
         <div className="lp-actions">
           <Action to="/entrar?modo=registro">Empieza hoy</Action>
           <Link className="sk-btn lp-btn-outline" to="/ligas">Explorar ligas <ArrowDownRight size={18} aria-hidden /></Link>
         </div>
         <figure className="lp-stage" aria-label="Demostración de Silkka Sports con datos ficticios">
-          <div className="lp-float lp-float--standings"><Preview kind="standings" /></div>
-          <div className="lp-float lp-float--offline"><Preview kind="offline" /></div>
           <div className="lp-float lp-float--phone"><Preview kind="phone" /></div>
-          <div className="lp-float lp-float--approval"><Preview kind="approval" /></div>
-          <div className="lp-float lp-float--credential"><Preview kind="credential" /></div>
-          <div className="lp-float lp-float--plus"><Preview kind="plus" /></div>
         </figure>
       </div>
     </section>
 
-    <div className="lp-trust">
-      <ul className="sk-container">
-        <li><Gift aria-hidden /> Sin costo de implementación</li>
-        <li><WifiOff aria-hidden /> Funciona sin internet en la cancha</li>
-        <li><ShieldCheck aria-hidden /> Datos aislados por liga</li>
-        <li><MapPin aria-hidden /> Hecho en México</li>
-      </ul>
-    </div>
-
     <section id="producto" className="lp-functions">
       <div className="sk-container lp-section">
         <Reveal>
-          <header className="lp-section-head"><h2>Todo lo que mueve tu liga</h2><p>De la primera jornada al resultado oficial.</p></header>
-          <ul className="lp-grid lp-features">
-            {FEATURES.map(([Icon, title, description, to], index) => <li className={index === 0 ? "lp-feature lp-feature--highlight" : "lp-feature"} key={title}>
-              <span className="lp-icon"><Icon size={23} aria-hidden /></span><h3>{title}</h3><p>{description}</p>
-              <Link to={to} aria-label={`Saber más sobre ${title.toLowerCase()}`}>Saber más <ArrowRight size={16} aria-hidden /></Link>
-            </li>)}
-          </ul>
+          <header className="lp-section-head"><h2>Silkka Sports para tu liga</h2><p>Organiza jornadas, captura actas sin señal y publica resultados oficiales desde una sola plataforma.</p></header>
         </Reveal>
+        <ul className="lp-feature-sequence">
+          {FEATURES.map(([Icon, title, description, to], index) => {
+            const kind = FEATURE_DEMOS[index];
+            return <li key={title}>
+              <Reveal><div className="lp-feature">
+                <div><span className="lp-icon"><Icon size={23} aria-hidden /></span><h3>{title}</h3><p>{description}</p>
+                  <Link to={to} aria-label={`Saber más sobre ${title.toLowerCase()}`}>Saber más <ArrowRight size={16} aria-hidden /></Link>
+                </div>
+                {kind && <figure><Preview kind={kind} /><figcaption>Datos ficticios</figcaption></figure>}
+              </div></Reveal>
+            </li>;
+          })}
+        </ul>
       </div>
     </section>
 
     <section className="sk-container lp-section">
       <Reveal>
         <header className="lp-section-head"><h2>Un lugar para cada quien</h2></header>
-        <ul className="lp-grid lp-roles">{ROLES.map(({ title, icon: Icon, benefits }) => <li className="lp-glass" key={title}>
+        <ul className="lp-grid lp-roles">{ROLES.map(({ title, icon: Icon, benefits }) => <li key={title}><Reveal><div className="lp-glass">
           <Icon className="lp-volt" aria-hidden /><h3>{title}</h3><ul>{benefits.map((benefit) => <li key={benefit}>{benefit}</li>)}</ul>
-        </li>)}</ul>
+        </div></Reveal></li>)}</ul>
       </Reveal>
     </section>
 
@@ -192,29 +225,29 @@ export function Landing() {
     </section>
 
     <section className="sk-container lp-section" id="precios">
-      <header className="lp-section-head"><h2>Precios para organizar tu liga</h2><p>30 días de prueba en Starter.</p></header>
+      <Reveal><header className="lp-section-head"><h2>Precios para organizar tu liga</h2><p>30 días de prueba en Starter.</p></header>
       {plans.loading ? <Skeleton /> : plans.error ? <p className="sk-muted">Los precios no están disponibles por el momento.</p> :
         <ul className="lp-grid lp-price-summary">{plans.data?.map((plan) => <li className="lp-glass" key={plan.id}>
           <h3>{plan.name}</h3><strong>{formatMXN(plan.price_cents).replace(/\.00$/, "")}</strong> <span>MXN/mes</span>
           <p>Hasta {plan.max_teams} equipos</p>
         </li>)}</ul>}
-      <div className="lp-actions"><Link className="sk-btn lp-btn-outline" to="/precios">Ver precios y comparar planes <ArrowRight size={17} aria-hidden /></Link></div>
+      <div className="lp-actions"><Link className="sk-btn lp-btn-outline" to="/precios">Ver precios y comparar planes <ArrowRight size={17} aria-hidden /></Link></div></Reveal>
     </section>
 
-    <section className="sk-container lp-section lp-plus-band">
-      <div className="lp-glass"><div><h2>Player Plus</h2><p>Tu semana de fútbol, organizada alrededor de tus partidos.</p><Action to="/player-plus">Conoce Player Plus</Action></div><Preview kind="plus" /></div>
+    <section className="sk-container lp-section"><Reveal>
+      <div className="lp-plus-band"><div className="lp-glass"><div><h2>Player Plus</h2><p>Tu semana de fútbol, organizada alrededor de tus partidos.</p><Action to="/player-plus">Conoce Player Plus</Action></div><Preview kind="plus" /></div></div></Reveal>
     </section>
 
     <section className="sk-container lp-section lp-faq">
-      <h2>Preguntas frecuentes</h2>
+      <Reveal><h2>Preguntas frecuentes</h2>
       <Disclosure openLabel="¿Puedo organizar más de una liga?"><p>Sí. Tu organización reúne las ligas y sus cupos dependen del plan contratado.</p></Disclosure>
       <Disclosure openLabel="¿Qué pasa si no hay señal en la cancha?"><p>El árbitro puede registrar eventos del partido cargado previamente. Los eventos pendientes se sincronizan cuando vuelve la conexión.</p></Disclosure>
       <Disclosure openLabel="¿La afición necesita una cuenta?"><p>Puede consultar calendario, tabla y resultados de las ligas que tienen un portal público sin iniciar sesión.</p></Disclosure>
-      <Disclosure openLabel="¿Cómo invito a otra persona?"><p>Desde Equipo de trabajo, genera un enlace para su rol y compártelo por WhatsApp o por el medio que prefieras.</p></Disclosure>
+      <Disclosure openLabel="¿Cómo invito a otra persona?"><p>Desde Equipo de trabajo, genera un enlace para su rol y compártelo por WhatsApp o por el medio que prefieras.</p></Disclosure></Reveal>
     </section>
 
-    <section className="lp-final"><div className="sk-container lp-section">
-      <h2>¿Listo para la próxima jornada?</h2><Action to="/entrar?modo=registro">Crear mi cuenta</Action>
+    <section className="lp-final"><Wave /><div className="sk-container lp-section"><Reveal>
+      <h2>¿Listo para la próxima jornada?</h2><Action to="/entrar?modo=registro">Crear mi cuenta</Action></Reveal>
     </div></section>
   </div>;
 }
@@ -244,7 +277,6 @@ export function About() {
         <article className="lp-glass"><Trophy className="lp-volt" aria-hidden /><h2>Visión</h2><p>Que una liga amateur en México pueda operar con procesos profesionales desde la cancha.</p></article>
         <article className="lp-glass"><Gift className="lp-volt" aria-hidden /><h2>Silkka y sus uniformes</h2><p>Silkka Sports conecta la gestión deportiva con la marca de uniformes Silkka. Los planes participantes tienen acceso a beneficios en productos elegibles.</p><Link to="/tienda">Conoce la tienda</Link></article>
       </div>
-      <p className="lp-placeholder">[POR DEFINIR: historia del fundador]</p>
     </section>
   </div>;
 }

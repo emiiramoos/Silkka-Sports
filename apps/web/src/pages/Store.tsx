@@ -25,12 +25,14 @@ export function Store() {
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
   }, []);
+  const preview = import.meta.env.VITE_PREVIEW === "1";
   const quoteAccess = useAsync(async () => ({
     orgId, userId,
-    allowed: orgId ? must(await supabase.rpc("my_permissions", { p_org: orgId })).includes("store.quotes") : false,
+    allowed: !preview && orgId ? must(await supabase.rpc("my_permissions", { p_org: orgId })).includes("store.quotes") : false,
   }), [orgId, userId, accessVersion]);
   const canRequestQuotes = quoteAccess.data?.allowed === true && quoteAccess.data.orgId === orgId && quoteAccess.data.userId === userId;
   const catalog = useAsync(async () => {
+    if (preview) return (await import("../preview/data.ts")).store;
     const [categories, products] = await Promise.all([
       supabase.from("benefit_categories").select("*").eq("is_active", true).order("sort_order"),
       supabase.from("store_products").select("*").eq("is_active", true).order("sort_order"),
@@ -50,7 +52,7 @@ export function Store() {
         {session && memberships.length > 0 && (
           <label className="sk-field">
             Uso para calcular beneficios
-            <select className="sk-select store-org" value={personal ? "personal" : org?.organizationId ?? ""} onChange={(e) => setSelectedOrg(e.target.value)}>
+            <select className="sk-select store-org sk-selected" value={personal ? "personal" : org?.organizationId ?? ""} onChange={(e) => setSelectedOrg(e.target.value)}>
               <option value="personal">Uso personal</option>
               {memberships.map((m) => <option key={m.organizationId} value={m.organizationId}>{m.organizationName}</option>)}
             </select>
@@ -75,11 +77,11 @@ export function Store() {
               <div className="store-grid">
                 {products.map((p) => (
                   <StoreProduct key={`${p.id}-${org?.organizationId ?? ""}`} product={p} category={category}
-                    org={org} canRequestQuotes={canRequestQuotes} signedIn={!!session} requiresQuote={requiresQuote || p.requires_quote} />
+                    org={org} canRequestQuotes={canRequestQuotes} signedIn={!preview && !!session} requiresQuote={requiresQuote || p.requires_quote} />
                 ))}
               </div>
-              {requiresQuote && (
-                <QuoteAction key={org?.organizationId} org={org} category={category} canRequestQuotes={canRequestQuotes} signedIn={!!session} />
+              {requiresQuote && !preview && (
+                <QuoteAction key={org?.organizationId} org={org} category={category} canRequestQuotes={canRequestQuotes} signedIn={!preview && !!session} />
               )}
             </section>
           );

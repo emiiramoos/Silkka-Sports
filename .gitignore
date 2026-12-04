@@ -25,3 +25,5 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+apps/web/dist-preview/

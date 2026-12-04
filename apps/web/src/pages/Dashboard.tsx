@@ -51,6 +51,9 @@ export function OrgDashboard() {
     return () => window.removeEventListener("focus", refresh);
   }, []);
   const access = useAsync(async () => {
+    if (import.meta.env.VITE_PREVIEW === "1") return {
+      orgId, userId, permissions: ["members.manage"], writable: false, editTeams: false, organizationAdmin: [],
+    };
     const [permissionResult, teamResult, sportsResult, adminResult] = await Promise.all([
       supabase.rpc("my_permissions", { p_org: orgId }),
       supabase.rpc("can_manage_team", { p_org: orgId }),
@@ -73,6 +76,7 @@ export function OrgDashboard() {
   const canReadFinance = owner || orgAccess?.organizationAdmin.includes("finance.view") === true;
 
   const state = useAsync(async () => {
+    if (import.meta.env.VITE_PREVIEW === "1") return (await import("../preview/data.ts")).dashboard(orgId);
     const [org, sub, leagues, teams, players, pending, finance] = await Promise.all([
       supabase.from("organizations").select("*").eq("id", orgId).single(),
       supabase.from("subscriptions").select("status, trial_ends_at, current_period_end, plans(name, max_active_leagues, max_admins, max_teams, max_players)").eq("organization_id", orgId).maybeSingle(),
@@ -114,17 +118,17 @@ export function OrgDashboard() {
     <div className="sk-container section sk-stack">
       <div className="sk-row" style={{ justifyContent: "space-between" }}>
         <div>
-          <p className="sk-eyebrow" style={{ margin: 0 }}>{roles.map((r) => ROLE_LABELS[r]).join(" · ")}</p>
           <h1 style={{ margin: 0 }}>{d.org.name}</h1>
         </div>
-        {status && <Badge tone={isWritable(status) ? (status === "active" ? "success" : "warning") : "danger"}>{plan?.name} · {STATUS_LABEL[status]}</Badge>}
+        <div className="sk-row">{roles.map((role) => <Badge key={role}>{ROLE_LABELS[role]}</Badge>)}
+        {status && <Badge tone={isWritable(status) ? (status === "active" ? "success" : "warning") : "danger"}>{plan?.name} · {STATUS_LABEL[status]}</Badge>}</div>
       </div>
       {status === "incomplete" && <ActivateSubscription orgId={orgId as string} planName={plan?.name ?? ""} isOwner={roles.includes("owner")} onPaid={() => location.reload()} />}
       {status && status !== "incomplete" && !isWritable(status) && <Alert tone="danger">Tu suscripción está {STATUS_LABEL[status].toLowerCase()}. Tus datos están a salvo: puedes consultarlos y exportarlos.</Alert>}
 
       <nav className="sk-row" aria-label="Acciones de la organización">
-        {(manageTeam || administrator) && <a className="sk-btn sk-btn--accent" href="#equipo-de-trabajo">Equipo de trabajo</a>}
-        <a className="sk-btn sk-btn--ghost" href="#ligas-organizacion">Ver ligas</a>
+        {(manageTeam || administrator) && <Link className="sk-btn sk-btn--accent" to="#equipo-de-trabajo">Equipo de trabajo</Link>}
+        <Link className="sk-btn sk-btn--ghost" to="#ligas-organizacion">Ver ligas</Link>
       </nav>
       <div className="kpis">
         <Kpi label="Ligas activas" value={d.leagues.filter((l) => l.status === "active").length} max={plan?.max_active_leagues} />
@@ -165,7 +169,7 @@ export function OrgDashboard() {
         owner={owner} maxAdmins={plan?.max_admins} scoped={scopedTeam} writable={orgAccess.writable}
         administrator={administrator} canManage={manageTeam}
         permissions={permissions.filter((key) => key !== "finance.view" || canReadFinance)} /></div>}
-      {(owner || orgRoles.includes("league_admin") || orgRoles.includes("coordinator"))
+      {import.meta.env.VITE_PREVIEW === "1" ? null : (owner || orgRoles.includes("league_admin") || orgRoles.includes("coordinator"))
         && <OrganizationTeams key={orgId} orgId={orgId} editable={orgAccess.editTeams} />}
     </div>
   );
@@ -174,7 +178,7 @@ export function OrgDashboard() {
 function Kpi({ label, value, max }: { label: string; value: number | string; max?: number }) {
   return (
     <div className="kpi">
-      <span className="sk-eyebrow">{label}</span>
+      <span className="sk-meta">{label}</span>
       <span className="kpi__value">{typeof value === "number" ? value.toLocaleString("es-MX") : value}</span>
       {max !== undefined && typeof value === "number" && <>
         <span className="sk-help">{value.toLocaleString("es-MX")} de {max.toLocaleString("es-MX")} en tu plan</span>

@@ -2,6 +2,26 @@
 
 **Última actualización:** 2026-12-04 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## REQUEST-009 · Entrega de Codex (2026-12-04)
+
+- Sitio público en night y app con sesión en day. Navegación inferior por rol, estado activo en volt, marca provisional en tinta sobre blanco y tipografía Plus Jakarta Sans. Inicio se puede abrir desde la barra inferior aunque la cuenta tenga un solo rol. El panel arbitral separa estado y conexión y compacta la captura en filas con botones de 44 px y contadores por jugador. Se conservó la cola offline y su sincronización.
+- La vitrina separa la introducción del hero, distribuye demostraciones entre las funciones y usa ola, entradas al hacer scroll, línea de pasos, contadores y desplazamiento relativo del teléfono. Respeta movimiento reducido. Se retiraron los textos por definir de Contacto y Nosotros. El pendiente de la historia del fundador queda en ESTADO.
+- Vista previa de solo lectura en `apps/web/dist-preview`. Se genera con `pnpm --filter @silkka/web build:preview` y se sirve como un directorio estático. Abrir `#/inicio` para elegir un espacio, `#/panel/horizonte#equipo-de-trabajo` para ver el equipo, `#/arbitro` o `#/arbitro/partido/jornada-ficticia` para arbitraje y `#/player-plus?app=1` para el plan semanal. El catálogo de muestra toma precios, límites y beneficios del seed y las migraciones vigentes. Las pantallas que requieren operaciones reales, como recuperación, aceptación legal y superadministración, muestran un aviso en este modo.
+- Verificación de Codex: typecheck, 62 unitarias y ambas compilaciones correctas. La búsqueda sobre el dist normal, incluidos sus mapas, no encontró los datos de demostración. Se verificaron las referencias relativas del HTML y CSS de la vista previa, la CSP sin conexiones ni envío de formularios, y la ausencia de URL y llaves de Supabase. Contraste matemático de texto verde sobre blanco 12.20:1 y tinta sobre volt 13.64:1.
+- Pendiente para Claude: revisión cruzada, E2E completo con Supabase y Mailpit, revisión visual a 360/768/1366 px, capturas con `SHOTS_DIR` a 360 y 1366 px, verificación de red en navegador y publicación privada de la vista previa. Chromium abortó por `shutdown: Operation not permitted` y Docker denegó el socket. El cambio no toca la BD ni permisos. `tests/e2e/smoke.mjs` incluye navegación y estados activos, los tres controles arbitrales offline, movimiento reducido y puntos de captura.
+- El montaje de `.git` impidió crear `codex/request-009`. Los cambios quedaron en el checkout de trabajo, sin commit.
+
+## REQUEST-009 · Auditoría de Claude (2026-12-04)
+
+- Resultados reales: typecheck limpio, **62 unitarias ✔**, **111/111 de BD ✔** y **23/23 E2E ✔** (incluye barra inferior a 360 px, botones compactos del árbitro y la ola con movimiento reducido).
+- Corregí dos carreras en `smoke.mjs`: la captura del árbitro ahora espera la URL del partido (la lista también muestra insignias de estado) y la barra inferior espera el `aria-current` tras el cambio de hash.
+- Ajustes de Claude:
+  - La insignia del árbitro muestra "En progreso" cuando el partido programado ya tiene eventos capturados.
+  - Los números grandes (KPI, importes, precios y marcador) usan cifras proporcionales, porque las tabulares de Plus Jakarta se veían técnicas. Las tablas conservan las tabulares.
+  - En el tema `day`, el texto verde usa `--sk-pitch-600` (#1F7A0A, 5.4:1) y "Sports" de la marca usa `--sk-pitch-500`.
+- Vista previa: `build:preview` sin red ni llaves. Comprobé que el `dist` normal no contiene datos ficticios y que la vista previa carga 6 rutas sin errores ni peticiones externas. Se publicó como página **privada** del propietario en claude.ai (el enlace no se guarda en el repositorio).
+- Pendiente: el repositorio de GitHub es **público** (código y documentos de negocio visibles); se consulta al propietario si lo hacemos privado.
+
 ## REQUEST-008 · Auditoría de Claude (2026-12-04)
 
 - Revisión cruzada completa de la migración 1200: `app.can` y `app.can_as_admin`, cupo `plans.max_admins` con bloqueo consultivo por organización (membresías + invitaciones pendientes), `set_admin_permissions` solo del dueño, invitación de dueño bloqueada y autoinvitación como administrador rechazada.

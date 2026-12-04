@@ -158,14 +158,18 @@ await step("beneficios en móvil y tablet (360, 390 y 768 px)", async () => {
     await login(page, "arbitro.liga-del-valle@demo.silkka.test", /\/arbitro$/);
     await page.goto(`${BASE}/arbitro`);
     await page.locator("a.card-link").first().click();
-    await page.getByText("En línea").waitFor();
+    await page.waitForURL(/\/arbitro\/partido\//);
+    await page.locator(".sk-score__value").waitFor();
     const scoreEl = page.locator(".sk-score__value");
     const before = (await scoreEl.textContent()).trim();
 
     await ctx.setOffline(true);
     await page.getByText("Sin conexión").waitFor();
     await page.locator("button[aria-label^='Gol ']").first().click();
-    await page.getByText("1 evento(s) pendientes de sincronizar.").waitFor();
+    await page.locator("button[aria-label^='Amarilla a ']").first().click();
+    await page.locator("button[aria-label^='Roja a ']").first().click();
+    await page.getByText("3 evento(s) pendientes de sincronizar.").waitFor();
+    if (await page.locator(".roster__row").first().locator(".roster__count").count() !== 3) throw new Error("Faltan los contadores de gol y tarjetas");
     await shot(page, "06-arbitro-offline");
 
     await ctx.setOffline(false);
@@ -175,8 +179,10 @@ await step("beneficios en móvil y tablet (360, 390 y 768 px)", async () => {
     if (after !== `${h + 1} – ${a}`) throw new Error(`marcador ${before} → ${after}`);
     // Recarga: el gol sincronizado se mantiene una sola vez.
     await page.reload();
-    await page.getByText("En línea").waitFor();
+    await page.locator(".sk-score__value").waitFor();
+    await page.getByText(/^(Programado|En progreso)$/).first().waitFor();
     const reloaded = (await scoreEl.textContent()).trim();
+    if (await page.locator(".roster__row").first().locator(".roster__count").count() !== 3) throw new Error("Las tarjetas no persistieron al recargar");
     if (reloaded !== after) throw new Error(`tras recargar ${reloaded} ≠ ${after}`);
     await shot(page, "07-arbitro-sincronizado");
   });
@@ -196,6 +202,13 @@ for (const width of [360, 768, 1366]) {
         if (width !== 768 && ["/", "/precios", "/contacto"].includes(route)) {
           if (route === "/precios") await page.getByRole("article", { name: "Plan Starter" }).waitFor();
           await shot(page, `vitrina-${route.slice(1) || "inicio"}-${width}`);
+          if (route === "/" && SHOTS) {
+            for (const [index, selector] of ["#producto", "#como-funciona", "#precios", ".lp-plus-band", ".lp-final"].entries()) {
+              await page.locator(selector).scrollIntoViewIfNeeded();
+              await shot(page, `vitrina-inicio-${width}-${index + 1}`);
+            }
+            await page.evaluate(() => window.scrollTo(0, 0));
+          }
         }
       }
       if (width < 1160) {
@@ -229,6 +242,21 @@ for (const width of [360, 768, 1366]) {
   });
 }
 
+await step("la ola se detiene con movimiento reducido", async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 900 } });
+  try {
+    await page.goto(BASE);
+    const stripe = page.locator(".lp-hero .lp-wave span").first();
+    await stripe.waitFor();
+    if (await stripe.evaluate((node) => getComputedStyle(node).animationName) !== "lp-wave") throw new Error("La ola no está activa");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    if (await stripe.evaluate((node) => getComputedStyle(node).animationName) !== "none") throw new Error("La ola sigue animada");
+    await page.getByRole("heading", { name: "Preguntas frecuentes" }).waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
 await step("contacto recibe un mensaje ficticio", async () => {
   const page = await browser.newPage({ viewport: { width: 360, height: 900 } });
   try {
@@ -244,20 +272,53 @@ await step("contacto recibe un mensaje ficticio", async () => {
   }
 });
 
-await step("panel y captura arbitral se adaptan a ambos tamaños", async () => {
-  for (const width of [360, 1366]) {
+await step("panel y captura arbitral se adaptan a 360, 768 y 1366 px", async () => {
+  for (const width of [360, 768, 1366]) {
     const owner = await browser.newPage({ viewport: { width, height: 900 } });
     const referee = await browser.newPage({ viewport: { width, height: 900 } });
     try {
       await login(owner, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
       await owner.getByRole("heading", { name: "Liga del Valle (DEMO)" }).waitFor();
       await withinViewport(owner);
-      await shot(owner, `panel-organizador-${width}`);
+      if (width !== 768) await shot(owner, `panel-organizador-${width}`);
+      const team = owner.getByRole("heading", { name: "Equipo de trabajo", exact: true });
+      if (width === 360) {
+        const bottom = owner.getByRole("navigation", { name: "Aplicación", exact: true });
+        await bottom.getByRole("link", { name: "Equipo", exact: true }).click();
+        await owner.waitForURL(/#equipo-de-trabajo$/);
+        await team.waitFor();
+        await owner.waitForFunction(() => document.querySelector('nav.app-bottom a[href$="#equipo-de-trabajo"]')?.getAttribute("aria-current") === "page", null, { timeout: 3000 })
+          .catch(() => { throw new Error("Equipo no queda activo"); });
+        await bottom.getByRole("link", { name: "Cuenta", exact: true }).click();
+        await owner.getByRole("heading", { name: "Mi cuenta", exact: true }).waitFor();
+        if (await bottom.getByRole("link", { name: "Cuenta", exact: true }).getAttribute("aria-current") !== "page") throw new Error("Cuenta no queda activa");
+        await bottom.getByRole("link", { name: "Inicio", exact: true }).click();
+        await owner.getByRole("heading", { name: "Inicio", exact: true }).waitFor();
+        if (await bottom.getByRole("link", { name: "Inicio", exact: true }).getAttribute("aria-current") !== "page") throw new Error("Inicio no queda activo");
+        await bottom.getByRole("link", { name: "Equipo", exact: true }).click();
+      }
+      await team.scrollIntoViewIfNeeded();
+      await owner.getByRole("heading", { name: /^Administradores/ }).waitFor();
+      if (width !== 768) await shot(owner, `equipo-de-trabajo-${width}`);
       await login(referee, "arbitro.liga-del-valle@demo.silkka.test", /\/arbitro$/);
+      await referee.locator("a.card-link").first().waitFor();
+      await withinViewport(referee);
+      if (width !== 768) await shot(referee, `lista-arbitral-${width}`);
       await referee.locator("a.card-link").first().click();
       await referee.locator(".sk-score__value").waitFor();
       await withinViewport(referee);
-      await shot(referee, `captura-arbitral-${width}`);
+      if (width === 360) {
+        const visiblePlayers = await referee.locator(".roster__row").evaluateAll((rows) => {
+          const navTop = document.querySelector(".app-bottom").getBoundingClientRect().top;
+          const headerBottom = document.querySelector(".app-header").getBoundingClientRect().bottom;
+          return rows.filter((row) => {
+            const bounds = row.getBoundingClientRect();
+            return bounds.top >= headerBottom && bounds.bottom <= navTop;
+          }).length;
+        });
+        if (visiblePlayers < 10) throw new Error(`Solo caben ${visiblePlayers} jugadores completos a 360 px`);
+      }
+      if (width !== 768) await shot(referee, `captura-arbitral-${width}`);
     } finally {
       await owner.close();
       await referee.close();
@@ -383,7 +444,7 @@ for (const width of [360, 1366]) {
       await confirmation.waitForURL(/\/arbitro$/);
       await confirmation.getByRole("heading", { name: "Mis partidos" }).waitFor();
       await withinViewport(confirmation);
-      await confirmation.getByRole("link", { name: "Mi cuenta" }).click();
+      await confirmation.getByRole("link", { name: /^(Mi )?[Cc]uenta$/ }).click();
       await confirmation.getByText(/Aviso de privacidad integral · Versión 1/).waitFor();
       await withinViewport(confirmation);
     } finally {

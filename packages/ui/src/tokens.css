@@ -18,7 +18,8 @@
   --sk-chalk-100: #eaeee5;
   --sk-pitch-900: #02241f;
   --sk-pitch-700: #0b3d2e;
-  --sk-pitch-500: #2a8f12; /* verde legible sobre fondo claro (texto grande) */
+  --sk-pitch-600: #1f7a0a; /* verde de texto sobre blanco: 5.4:1 (AA) */
+  --sk-pitch-500: #2a8f12; /* verde legible sobre fondo claro (texto grande, 4.2:1) */
   --sk-volt-400: #8bfb1b; /* acento principal: verde de los botones de la referencia */
   --sk-volt-300: #7af521; /* verde de "de fútbol" */
 
@@ -38,6 +39,7 @@
   --sk-primary: var(--sk-pitch-700);
   --sk-primary-contrast: #ffffff;
   --sk-accent: var(--sk-volt-400);
+  --sk-accent-text: var(--sk-pitch-700);
   --sk-accent-contrast: var(--sk-ink-900);
   --sk-focus: #2f6fde;
 
@@ -51,7 +53,6 @@
   --sk-font-display: var(--sk-font-sans);
   /* Complemento de la marca ("SPORTS"): Chakra Petch (OFL), angular como las letras del logotipo. */
   --sk-font-brand: "Chakra Petch", var(--sk-font-sans);
-  --sk-font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
   --sk-text-xs: 0.75rem;
   --sk-text-sm: 0.875rem;
   --sk-text-md: 1rem;
@@ -89,7 +90,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme]) {
     --sk-bg: var(--sk-ink-950);
     --sk-surface: var(--sk-ink-900);
     --sk-surface-2: var(--sk-ink-800);
@@ -110,6 +111,7 @@
 
 :root[data-theme="night"] {
   color-scheme: dark;
+  --sk-accent-text: var(--sk-volt-400);
   --sk-bg: var(--sk-ink-950);
   --sk-surface: #0a2928;
   --sk-surface-2: #123834;
@@ -128,4 +130,20 @@
   --sk-info: #a7ceff;
   --sk-glass: rgb(63 130 97 / 0.28);
   --org-primary: var(--sk-pitch-700);
+}
+
+:root[data-theme="day"] {
+  color-scheme: light;
+  --sk-bg: #fff;
+  --sk-surface: #fff;
+  --sk-surface-2: #f5f7f4;
+  --sk-text: var(--sk-ink-950);
+  --sk-accent-text: var(--sk-pitch-600);
+  --sk-control-border: #728277;
+  --sk-focus: var(--sk-pitch-600);
+  --sk-success: #216234;
+  --sk-warning: #f5b800;
+  --sk-warning-ink: #694500;
+  --sk-danger: #a31c32;
+  --sk-info: #245ca8;
 }

@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { Menu, X } from "lucide-react";
-import { accountDestination, ROLE_LABELS } from "@silkka/shared";
+import { ClipboardList, House, Menu, ShoppingBag, Trophy, UserRound, Users, X, Zap, Shield } from "lucide-react";
+import { accountDestination, ROLE_LABELS, type OrgRole } from "@silkka/shared";
 import { Brand } from "@silkka/ui";
 import { useSession } from "../lib/session.tsx";
 import { clearInvitation, clearPlan } from "../lib/account-flow.ts";
 import { LegalGate, legalPages } from "../pages/Legal.tsx";
 import { supabase, supabaseConfigured } from "../lib/supabase.ts";
+
+const preview = import.meta.env.VITE_PREVIEW === "1";
 
 const PUBLIC_LINKS = [
   ["/", "Inicio"], ["/como-funciona", "Cómo funciona"], ["/precios", "Precios"],
@@ -22,8 +24,57 @@ export function Layout() {
   const [open, setOpen] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
   const inApp = Boolean(session) && (/^\/(?:inicio|cuenta|onboarding|panel|arbitro|admin)(?:\/|$)/.test(pathname)
-    || (pathname === "/player-plus" && search === "?app=1"));
-  const destination = accountDestination(isPlatformAdmin, memberships, isReferee);
+    || (pathname === "/tienda" && (!preview || new URLSearchParams(search).get("app") === "1")) || (pathname === "/player-plus" && new URLSearchParams(search).get("app") === "1"));
+  const destination = useMemo(() => accountDestination(isPlatformAdmin, memberships, isReferee), [isPlatformAdmin, memberships, isReferee]);
+
+  const [workspace, setWorkspace] = useState<{ role: OrgRole; organizationId?: string }>();
+  const panelMatch = /^\/panel\/([^/]+)/.exec(pathname);
+  const orgId = panelMatch?.[1] ?? workspace?.organizationId ?? memberships.find((item) => item.roles.some((role) => role !== "player" && role !== "referee"))?.organizationId;
+  const panelPath = orgId ? `/panel/${orgId}` : "/panel";
+  const organizing = memberships.some((item) => item.roles.some((role) => role !== "player" && role !== "referee"));
+  const rolePath = pathname.startsWith("/arbitro") ? "referee" : pathname === "/player-plus" ? "player" : panelMatch ? "organizer" : workspace?.role;
+  const refereeSpace = rolePath === "referee";
+  const playerSpace = rolePath === "player";
+  const storePath = preview ? "/tienda?app=1" : "/tienda";
+  const panelRole = destination.kind === "select" && panelMatch
+    ? destination.choices.find((choice) => choice.path === panelPath && choice.role === workspace?.role)?.role
+      ?? destination.choices.find((choice) => choice.path === panelPath)?.role
+    : undefined;
+  const chosenContext = destination.kind === "select" ? destination.choices.findIndex((choice) => {
+    if (pathname.startsWith("/arbitro")) return choice.role === "referee";
+    if (pathname === "/player-plus") return choice.role === "player";
+    if (panelMatch) return choice.path === panelPath && choice.role === panelRole;
+    return choice.role === workspace?.role && choice.organizationId === workspace.organizationId;
+  }) : -1;
+  const mobileLinks = [
+    { to: "/inicio?espacios=1", label: "Inicio", Icon: House, active: pathname === "/inicio" },
+    ...(refereeSpace || (!playerSpace && !organizing && isReferee)
+      ? [{ to: "/arbitro", label: "Partidos", Icon: ClipboardList, active: pathname.startsWith("/arbitro") }]
+      : playerSpace || (!organizing && memberships.some((item) => item.roles.includes("player")))
+        ? [{ to: "/player-plus?app=1", label: "Player Plus", Icon: Zap, active: pathname === "/player-plus" },
+           { to: storePath, label: "Tienda", Icon: ShoppingBag, active: pathname === "/tienda" }]
+        : isPlatformAdmin && !organizing
+          ? [{ to: "/admin", label: "Superadmin", Icon: Shield, active: pathname.startsWith("/admin") }]
+          : [{ to: panelPath, label: organizing ? "Ligas" : "Organizaciones", Icon: Trophy, active: pathname.startsWith("/panel") && hash !== "#equipo-de-trabajo" },
+             ...(orgId && (preview || memberships.find((item) => item.organizationId === orgId)?.roles.some((role) => role === "owner" || role === "league_admin"))
+               ? [{ to: `${panelPath}#equipo-de-trabajo`, label: "Equipo", Icon: Users, active: pathname === panelPath && hash === "#equipo-de-trabajo" }] : []),
+             { to: storePath, label: "Tienda", Icon: ShoppingBag, active: pathname === "/tienda" }]),
+    { to: "/cuenta", label: "Cuenta", Icon: UserRound, active: pathname === "/cuenta" },
+  ];
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = inApp ? "day" : "night";
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", inApp ? "#ffffff" : "#011a1d");
+  }, [inApp]);
+
+  useEffect(() => {
+    if (!session) { setWorkspace(undefined); return; }
+    if (destination.kind !== "select" || chosenContext < 0) return;
+    const choice = destination.choices[chosenContext];
+    if (choice && (workspace?.role !== choice.role || workspace.organizationId !== choice.organizationId)) {
+      setWorkspace({ role: choice.role, organizationId: choice.organizationId });
+    }
+  }, [chosenContext, destination, session, workspace]);
 
   function closeMenu() {
     menu.current?.close();
@@ -46,19 +97,28 @@ export function Layout() {
       window.scrollTo(0, 0);
       return;
     }
-    document.getElementById(hash.slice(1))?.scrollIntoView();
+    const target = () => document.getElementById(hash.slice(1));
+    if (target()) { target()?.scrollIntoView(); return; }
+    const observer = new MutationObserver(() => {
+      if (!target()) return;
+      target()?.scrollIntoView();
+      observer.disconnect();
+    });
+    observer.observe(document.querySelector("main") ?? document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
   }, [pathname, hash]);
 
   const links: ReadonlyArray<readonly [string, string]> = inApp ? [
-    ["/inicio", "Inicio"],
+    ["/inicio?espacios=1", "Inicio"],
     ...(memberships.some((item) => item.roles.some((role) => role !== "player" && role !== "referee")) ? [["/panel", "Organizaciones"] as const] : []),
     ...(isReferee ? [["/arbitro", "Arbitraje"] as const] : []),
     ...(memberships.some((item) => item.roles.includes("player")) ? [["/player-plus?app=1", "Player Plus"] as const] : []),
     ...(isPlatformAdmin ? [["/admin", "Superadmin"] as const] : []),
-    ["/tienda", "Tienda"],
+    [storePath, "Tienda"],
   ] : PUBLIC_LINKS;
 
   async function signOut() {
+    if (preview) { nav("/"); return; }
     const { error } = await supabase.auth.signOut({ scope: "local" });
     if (error) {
       setSignOutError(true);
@@ -73,31 +133,38 @@ export function Layout() {
   const accountLinks = inApp ? <>
     <NavLink className="sk-btn sk-btn--ghost" to="/cuenta">Mi cuenta</NavLink>
     <button className="sk-btn sk-btn--ghost app-signout" onClick={() => void signOut()}>Salir</button>
+  </> : preview ? <>
+    <Link className="sk-btn sk-btn--ghost" to="/entrar">Iniciar sesión</Link>
+    <Link className="sk-btn sk-btn--accent" to="/inicio">Ver demo</Link>
   </> : session ? <Link className="sk-btn sk-btn--accent" to="/inicio">Ir a mi app</Link> : <>
     <Link className="sk-btn sk-btn--ghost" to="/entrar">Iniciar sesión</Link>
     <Link className="sk-btn sk-btn--accent" to="/entrar?modo=registro">Crear cuenta</Link>
   </>;
-  const navLinks = links.map(([to, label]) => <NavLink key={to} end={to === "/" || to === "/inicio"} to={to} onClick={() => { if (menu.current?.open) closeMenu(); }}>{label}</NavLink>);
+  const navLinks = links.map(([to, label]) => <NavLink key={to} end={to === "/" || to.startsWith("/inicio?")} to={to} onClick={() => { if (menu.current?.open) closeMenu(); }}>{label}</NavLink>);
 
   return <>
-    <a href="#main" className="app-skip">Saltar al contenido</a>
-    <header className="app-header">
+    <a href="#main" className="app-skip" onClick={(event) => {
+      event.preventDefault();
+      document.getElementById("main")?.focus();
+    }}>Saltar al contenido</a>
+    {preview && <div className="preview-banner">Vista previa con datos ficticios</div>}
+    <header className="app-header" data-app={inApp}>
       <div className="sk-container app-header__inner">
-        <Brand href={inApp ? "/inicio" : "/"} />
+        <Brand href={`${preview ? "#" : ""}${inApp ? "/inicio?espacios=1" : "/"}`} {...(inApp ? { tone: "dark" as const } : {})} />
         <nav aria-label={inApp ? "Aplicación" : "Principal"} className="app-nav">{navLinks}</nav>
         <div className="app-header__actions" data-app={inApp}>{accountLinks}</div>
-        <button ref={trigger} className="sk-btn sk-btn--ghost app-menu-toggle" aria-label="Abrir menú"
+        {!inApp && <button ref={trigger} className="sk-btn sk-btn--ghost app-menu-toggle" aria-label="Abrir menú"
           aria-controls="site-menu" aria-expanded={open} onClick={() => {
             menu.current?.showModal();
             menu.current?.querySelector("button")?.focus();
             setOpen(true);
-          }}><Menu size={21} aria-hidden /></button>
+          }}><Menu size={21} aria-hidden /></button>}
       </div>
       {inApp && destination.kind === "select" && <div className="sk-container app-context">
         <label htmlFor="app-context">Organización y rol</label>
-        <select id="app-context" className="sk-select" value="" onChange={(event) => {
+        <select id="app-context" className={`sk-select${chosenContext >= 0 ? " sk-selected" : ""}`} value={chosenContext >= 0 ? chosenContext : ""} onChange={(event) => {
           const choice = destination.choices[Number(event.target.value)];
-          if (choice) nav(choice.path === "/player-plus" ? "/player-plus?app=1" : choice.path);
+          if (choice) { setWorkspace({ role: choice.role, organizationId: choice.organizationId }); nav(choice.path === "/player-plus" ? "/player-plus?app=1" : choice.path); }
         }}>
           <option value="" disabled>Cambiar de espacio</option>
           {destination.choices.map(({ organizationId, role }, index) => <option key={`${organizationId}:${role}`} value={index}>
@@ -125,17 +192,19 @@ export function Layout() {
       onClick={(event) => { if (event.target === menu.current) closeMenu(); }}>
       <div className="app-menu__panel">
         <div className="app-menu__top"><strong id="site-menu-title">Menú</strong><button autoFocus className="sk-btn sk-btn--ghost" onClick={closeMenu} aria-label="Cerrar menú"><X size={22} aria-hidden /></button></div>
-        <nav aria-label={inApp ? "Aplicación móvil" : "Principal móvil"}>{navLinks}</nav>
-        {!inApp && !session && <Link className="sk-btn sk-btn--accent" to="/entrar?modo=registro" onClick={closeMenu}>Crear cuenta</Link>}
-        {inApp && <>
-          <Link className="sk-btn sk-btn--ghost" to="/" onClick={closeMenu}>Sitio público</Link>
-          <button className="sk-btn sk-btn--ghost app-menu__signout" onClick={() => { closeMenu(); void signOut(); }}>Salir</button>
-        </>}
+        <nav aria-label="Principal móvil">{navLinks}</nav>
+        {!inApp && preview && <Link className="sk-btn sk-btn--accent" to="/inicio" onClick={closeMenu}>Ver demo</Link>}
+        {!inApp && (!session || preview) && <Link className="sk-btn sk-btn--accent" to="/entrar?modo=registro" onClick={closeMenu}>Crear cuenta</Link>}
       </div>
     </dialog>
-    {!supabaseConfigured && <div className="sk-container" style={{ marginTop: 16 }}>
+    {!preview && !supabaseConfigured && <div className="sk-container" style={{ marginTop: 16 }}>
       <div className="sk-alert sk-alert--warning">Falta configurar <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_ANON_KEY</code> en <code>apps/web/.env.local</code>. Ver README.</div>
     </div>}
+    {inApp && <nav className="app-bottom" aria-label="Aplicación">
+      {mobileLinks.map(({ to, label, active, Icon }) => <Link key={to} to={to} aria-current={active ? "page" : undefined}>
+        <Icon size={20} aria-hidden /><span>{label}</span>
+      </Link>)}
+    </nav>}
     <main id="main" className="app-main" tabIndex={-1}><Outlet /></main>
     {inApp ? <footer className="app-footer"><div className="sk-container sk-row app-footer__app">
       <Link to="/">Sitio público</Link>
@@ -148,7 +217,7 @@ export function Layout() {
     </div></footer> : <footer className="app-footer">
       <div className="sk-container">
         <div className="app-footer__grid">
-          <div><Brand /><p>Gestión de ligas de fútbol.</p></div>
+          <div><Brand href={preview ? "#/" : "/"} /><p>Gestión de ligas de fútbol.</p></div>
           <nav aria-label="Producto"><strong>Producto</strong><Link to="/como-funciona">Cómo funciona</Link><Link to="/precios">Precios</Link><Link to="/ligas">Ligas</Link><Link to="/player-plus">Player Plus</Link></nav>
           <nav aria-label="Empresa"><strong>Empresa</strong><Link to="/nosotros">Nosotros</Link><Link to="/tienda">Tienda</Link></nav>
           <nav aria-label="Legal"><strong>Legal</strong>{Object.values(legalPages).map(({ path, label }) => <Link key={path} to={path}>{label}</Link>)}</nav>

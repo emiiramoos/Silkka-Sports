@@ -1,7 +1,17 @@
 # ¿Dónde vamos? — Guía para el propietario
 
-**Se actualiza al cerrar cada bloque.** Última actualización: 2026-12-04 (hasta 3 administradores con permisos).
+**Se actualiza al cerrar cada bloque.** Última actualización: 2026-12-04 (ronda de diseño 2 y vista previa).
 Lenguaje simple, sin tecnicismos. El detalle técnico vive en `HANDOFF.md`.
+
+
+## Terminado hoy ✅ — Ronda de diseño 2 (tus comentarios)
+- **App en blanco** con detalles verdes; en el celular la navegación va **abajo** y lo que está activo **se queda en verde**.
+- **Árbitro en claro:** cada jugador en una sola fila con botones pequeños de gol, amarilla y roja; dice **"En progreso"** y solo avisa la conexión cuando se pierde.
+- **Sitio:** sin las etiquetas sobre los títulos; el subtítulo bajó a la siguiente sección; las franjas del fondo hacen **la ola** y lo demás aparece al bajar.
+- Letra del inicio en toda la app y números sin aspecto técnico.
+- Se quitaron WhatsApp, correo y la historia "por definir" del sitio público.
+- **Vista previa privada** con datos ficticios para que tú la veas (enlace en el chat).
+- Probado: 111 pruebas de base de datos y 23 recorridos en el navegador.
 
 ## Decisiones vigentes
 - Lanzamos **solo con futbol**. Después de salir, ~1 año solo futbol; luego americano, tocho, voleibol y basquetbol.

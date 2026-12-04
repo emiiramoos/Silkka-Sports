@@ -42,7 +42,6 @@ export function Admin() {
 
   return (
     <div className="sk-container section sk-stack">
-      <p className="sk-eyebrow" style={{ margin: 0 }}>Silkka Sports · Superadministración</p>
       <h1 style={{ margin: 0 }}>Negocio</h1>
       <div><a className="sk-btn sk-btn--ghost" href="#contact-inbox">Mensajes de contacto</a></div>
       <div className="kpis">
@@ -99,7 +98,7 @@ export function Admin() {
 function Kpi({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
     <div className="kpi">
-      <span className="sk-eyebrow">{label}</span>
+      <span className="sk-meta">{label}</span>
       <span className="kpi__value">{value}</span>
       {hint && <span className="sk-help">{hint}</span>}
     </div>

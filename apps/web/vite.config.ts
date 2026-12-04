@@ -1,8 +1,36 @@
-import { defineConfig } from "vite";
+import { readFileSync } from "node:fs";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
-export default defineConfig({
-  plugins: [react()],
-  server: { port: 5173, strictPort: true },
-  build: { sourcemap: true, target: "es2022" },
+const offlinePreview: Plugin = {
+  name: "silkka-offline-preview",
+  apply: "build",
+  generateBundle() {
+    this.emitFile({
+      type: "asset", fileName: "icon.svg",
+      source: readFileSync(new URL("./public/icon.svg", import.meta.url)),
+    });
+  },
+  transformIndexHtml(html) {
+    return html.replace(/^.*rel="manifest".*\n/m, "").replace("<head>", `<head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'none'; base-uri 'none'">`);
+  },
+};
+
+export default defineConfig(({ mode }) => {
+  const preview = mode === "preview";
+  return {
+    plugins: [react(), ...(preview ? [offlinePreview] : [])],
+    base: preview ? "./" : "/",
+    envPrefix: preview ? "SILKKA_PREVIEW_UNUSED_" : "VITE_",
+    define: { "import.meta.env.VITE_PREVIEW": JSON.stringify(preview ? "1" : "0") },
+    server: { port: 5173, strictPort: true },
+    build: {
+      sourcemap: !preview, target: "es2022",
+      outDir: preview ? "dist-preview" : "dist",
+      copyPublicDir: !preview,
+      assetsInlineLimit: preview ? 0 : undefined,
+      modulePreload: { polyfill: !preview },
+    },
+  };
 });

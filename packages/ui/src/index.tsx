@@ -71,9 +71,9 @@ export function Field({ label, help, error, children, htmlFor }: { label: string
 
 /** Marca PROVISIONAL. Reemplazar por el logotipo oficial de Silkka cuando el propietario lo entregue. */
 /** Marca: letras del logotipo oficial + "Sports". Hereda el color del texto. */
-export function Brand({ href = "/" }: { href?: string }) {
+export function Brand({ href = "/", tone }: { href?: string; tone?: "dark" }) {
   return (
-    <a className="sk-brand" href={href} aria-label="Silkka Sports, inicio">
+    <a className={tone === "dark" ? "sk-brand sk-brand--dark" : "sk-brand"} href={href} aria-label="Silkka Sports, inicio">
       <svg className="sk-brand__word" viewBox={WORDMARK_VIEWBOX} aria-hidden="true" focusable="false">
         <path fillRule="evenodd" fill="currentColor" d={WORDMARK_PATH} />
       </svg>

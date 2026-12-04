@@ -1,5 +1,11 @@
 # Changelog
 
+## Sin publicar · REQUEST-009
+
+- App con tema claro, navegación inferior según el rol y estados activos en verde. Vitrina oscura con ola de luz y funciones que se presentan al hacer scroll.
+- Captura arbitral en una fila por jugador, marcador en tinta, estado del partido separado de la conectividad y contadores de goles y tarjetas.
+- Compilación estática de vista previa con datos ficticios y formularios sin envío. Se retiran los marcadores de contacto e historia de las páginas públicas.
+
 ## Sin publicar · REQUEST-008
 
 - El propietario puede delegar administración por función con perfiles editables. El cupo del plan cuenta administradores de organización o liga e invitaciones vigentes.

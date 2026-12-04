@@ -47,7 +47,7 @@ export function LegalPage({ kind }: { kind: keyof typeof legalPages }) {
 
 export function LegalGate({ children, organizer = false }: { children: ReactNode; organizer?: boolean }) {
   const { session } = useSession();
-  if (!session) return children;
+  if (import.meta.env.VITE_PREVIEW === "1" || !session) return children;
   return <SignedInLegalGate key={`${session.user.id}:${organizer}`} organizer={organizer}>{children}</SignedInLegalGate>;
 }
 

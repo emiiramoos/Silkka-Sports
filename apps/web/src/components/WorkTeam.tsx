@@ -31,6 +31,7 @@ export function WorkTeam({ orgId, owner, scoped, writable, administrator, canMan
   const leagueRole = role === "league_admin" || role === "coordinator" || role === "referee";
 
   const teamData = useAsync(async () => {
+    if (import.meta.env.VITE_PREVIEW === "1") return (await import("../preview/data.ts")).workTeam;
     const [membershipResult, invitationResult, scopeResult, catalogResult, adminResult] = await Promise.all([
       supabase.rpc("work_team_members", { p_org: orgId }),
       supabase.rpc("list_pending_invitations", { p_org: orgId }),
@@ -144,11 +145,14 @@ export function WorkTeam({ orgId, owner, scoped, writable, administrator, canMan
           return <li key={member.id}>
             <strong>{member.display_name}</strong>
             <span>{scope(member.league_id, member.team_id)}</span>
-            {writable && admin && admin.user_id !== session?.user.id && <Button variant="ghost" disabled={busy}
-              onClick={() => { setEditing(member.id); setSelected(admin.permissions ?? []); setRole("coordinator"); }}>
-              Editar permisos
-            </Button>}
-            {writable && member.removable && <Button variant="ghost" disabled={busy} onClick={() => void change("remove", member.id)}>Quitar administrador</Button>}
+            {(writable || import.meta.env.VITE_PREVIEW === "1") && <div className="sk-row">
+              {admin && admin.user_id !== session?.user.id && <Button variant="ghost" disabled={busy || !writable}
+                onClick={() => { setEditing(member.id); setSelected(admin.permissions ?? []); setRole("coordinator"); }}>
+                Editar permisos
+              </Button>}
+              {member.removable && <Button variant="ghost" disabled={busy || !writable}
+                onClick={() => void change("remove", member.id)}>Quitar administrador</Button>}
+            </div>}
             {writable && editing === member.id && <form className="sk-stack" onSubmit={savePermissions}>
               <PermissionPicker catalog={data.catalog} selected={selected} onChange={setSelected} />
               <Button type="submit" disabled={busy}>Guardar permisos</Button>

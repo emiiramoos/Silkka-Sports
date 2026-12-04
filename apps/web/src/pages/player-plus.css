@@ -21,7 +21,7 @@
 .pp-responsibility {
   position: fixed;
   z-index: 2;
-  inset: auto 0 0;
+  inset: auto 0 var(--app-bottom-space, 0px);
   padding: .65rem 0 calc(.65rem + env(safe-area-inset-bottom));
   background: var(--sk-surface, #14191c);
   border-top: 1px solid var(--sk-volt-400);
@@ -33,7 +33,7 @@
 .pp-editor-list button { max-width: 100%; white-space: normal; text-align: start; }
 .pp-admin textarea { min-height: 5rem; resize: vertical; }
 .pp-question input, .pp-choice input { accent-color: var(--sk-volt-400); }
-.pp-admin a { color: var(--sk-volt-400); }
+.pp-admin a { color: var(--sk-accent-text); }
 .pp-page .sk-btn { max-width: 100%; white-space: normal; }
 
 .pp-responsibility .sk-disclosure__button { white-space: nowrap; font-size: .75rem; padding-inline: .7rem; }

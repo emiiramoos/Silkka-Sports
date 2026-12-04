@@ -22,9 +22,9 @@ export function LeaguePortal() {
     <div style={theme}>
       <section className="portal-hero">
         <div className="sk-container">
-          <p className="sk-eyebrow portal-hero__eyebrow">{d.org.name}</p>
           <h1 className="sk-display portal-hero__title">{d.league.name}</h1>
           <div className="sk-row">
+            <Badge>{d.org.name}</Badge>
             <Badge>{d.league.modality === "f7" ? "Fútbol 7" : "Fútbol 11"}</Badge>
             <Badge>{d.league.gender[0]?.toUpperCase() + d.league.gender.slice(1)}</Badge>
             <Badge>{d.teams.length} equipos</Badge>
@@ -108,7 +108,7 @@ function Fixtures({ d, upcoming }: { d: LeagueBundle; upcoming?: boolean }) {
     <div className="sk-stack">
       {shown.map((m) => (
         <article key={m.id} className="sk-card match-card">
-          <p className="sk-eyebrow" style={{ margin: 0 }}>Jornada {m.round} · {fmtDate(m.scheduled_at)} · {d.venues.get(m.venue_id ?? "") ?? "Sede por definir"}</p>
+          <p className="sk-meta" style={{ margin: 0 }}>Jornada {m.round} · {fmtDate(m.scheduled_at)} · {d.venues.get(m.venue_id ?? "") ?? "Sede por definir"}</p>
           <div className="sk-score">
             <span className="match-card__team">{team.get(m.home_team_id)}</span>
             <span className="sk-score__value">{upcoming ? "vs" : `${m.home_score} – ${m.away_score}`}</span>
@@ -149,7 +149,6 @@ export function Directory() {
   }, []);
   return (
     <div className="sk-container section sk-stack">
-      <p className="sk-eyebrow">Para aficionados</p>
       <h1 className="sk-display" style={{ fontSize: "var(--sk-text-3xl)", margin: 0 }}>Descubre ligas</h1>
       {state.loading ? <Skeleton /> : state.error ? <Alert tone="danger">{state.error}</Alert> : !state.data?.length ? <EmptyState title="Aún no hay ligas públicas" /> : (
         <div className="sk-grid">

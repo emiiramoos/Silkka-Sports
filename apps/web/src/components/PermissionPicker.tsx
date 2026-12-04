@@ -22,7 +22,7 @@ export function PermissionPicker({ catalog, selected, onChange }: {
   return <div className="sk-stack">
     <label className="sk-field">
       Perfil de permisos
-      <select className="sk-input" value={profile} onChange={(event) => {
+      <select className="sk-input sk-selected" value={profile} onChange={(event) => {
         const index = Number(event.target.value);
         setProfile(index);
         const preset = presets[index];

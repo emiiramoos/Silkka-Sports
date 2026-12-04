@@ -4,13 +4,13 @@ import type { Database } from "@silkka/types";
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
-export const supabaseConfigured = Boolean(url && anonKey);
+export const supabaseConfigured = import.meta.env.VITE_PREVIEW === "1" || Boolean(url && anonKey);
 
 /**
  * Cliente con la llave PÚBLICA (anon). Toda la seguridad se aplica en la base de
  * datos con RLS. Nunca usar service_role en el frontend.
  */
-export const supabase = createClient<Database>(url ?? "http://127.0.0.1:54321", anonKey ?? "missing-anon-key", {
+export const supabase = import.meta.env.VITE_PREVIEW === "1" ? undefined as never : createClient<Database>(url ?? "http://127.0.0.1:54321", anonKey ?? "missing-anon-key", {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });
 

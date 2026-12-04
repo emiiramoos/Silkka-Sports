@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { CalendarDays } from "lucide-react";
 import { Alert, Button, Card, Disclosure, Skeleton } from "@silkka/ui";
 import { buildWeeklyPlan, WELLNESS_CATEGORIES, WELLNESS_REFERENCES } from "@silkka/shared";
@@ -10,6 +10,8 @@ import { maybe, must, useAsync } from "../lib/useAsync.ts";
 import "./player-plus.css";
 
 type Document = Database["public"]["Tables"]["wellness_documents"]["Row"];
+type PlanPiece = Pick<Database["public"]["Tables"]["wellness_content"]["Row"],
+  "id" | "title" | "review_status" | "instructions" | "rationale" | "references" | "precautions">;
 
 const AGE_NOTICE = "Solo mayores de 18 años";
 const DRAFT_NOTICE = "Contenido de ejemplo pendiente de validación profesional";
@@ -40,7 +42,9 @@ function dateKey(value: Date) {
 
 export function PlayerPlus() {
   const { session, loading } = useSession();
-  const program = useAsync(async () => maybe(await supabase.from("benefit_programs")
+  const [params] = useSearchParams();
+  const preview = import.meta.env.VITE_PREVIEW === "1";
+  const program = useAsync(async () => preview ? (await import("../preview/data.ts")).playerPlus : maybe(await supabase.from("benefit_programs")
     .select("membership_price_cents, discount_pct").eq("id", "player_plus").maybeSingle()), []);
 
   return (
@@ -58,7 +62,9 @@ export function PlayerPlus() {
       </header>
       <div className="sk-container section sk-stack pp-page">
         {program.error && <Alert tone="danger">{program.error}</Alert>}
-        {loading ? <Skeleton lines={3} /> : session
+        {preview ? params.get("app") === "1" ? <WeeklyPlan position="MED" /> :
+          <Link className="sk-btn sk-btn--accent" to="/player-plus?app=1">Ver mi plan de ejemplo</Link>
+          : loading ? <Skeleton lines={3} /> : session
           ? <PlayerAccount key={session.user.id} userId={session.user.id} />
           : <div><Link className="sk-btn sk-btn--accent" to="/entrar?destino=player-plus">Activar Player Plus</Link></div>}
       </div>
@@ -188,6 +194,11 @@ function Activation({ terms, userId, onComplete }: { terms: Document; userId: st
 
 function WeeklyPlan({ position }: { position: string | null }) {
   const state = useAsync(async () => {
+    if (import.meta.env.VITE_PREVIEW === "1") {
+      const { wellnessContent } = await import("../preview/data.ts");
+      const matches = [{ id: "partido-ficticio", date: "2027-02-06", scheduled_at: "2027-02-06T23:00:00Z", opponent: "Club Brisa Ficticio", venue: "Cancha Ficticia" }];
+      return { matches, plan: buildWeeklyPlan({ today: "2027-02-04", matches, position, content: wellnessContent }) };
+    }
     const [upcoming, recent, content] = await Promise.all([
       supabase.rpc("my_upcoming_matches"),
       supabase.rpc("my_recent_player_plus_matches"),
@@ -212,10 +223,10 @@ function WeeklyPlan({ position }: { position: string | null }) {
           <h3 id={`pp-${day.date}`}><time dateTime={day.date}>{dayLabel.format(new Date(day.date))}</time> · {day.offset === null ? day.label : day.offset === 0 ? "Día de partido" : `${Math.abs(day.offset)} ${Math.abs(day.offset) === 1 ? "día" : "días"} ${day.offset < 0 ? "antes" : "después"} del partido`}</h3>
           {matches.filter((match) => match.date === day.date).map((match) =>
             <p key={match.id}>{matchTime.format(new Date(match.scheduled_at))} · vs. {match.opponent}{match.venue && ` · ${match.venue}`}</p>)}
-          {Object.entries(day.pieces).map(([category, pieces]) => pieces.map((piece) => (
+          {Object.entries(day.pieces).map(([category, pieces]) => pieces.map((piece: PlanPiece) => (
             <Card title={piece.title} key={piece.id}>
               <div className="sk-stack">
-                <p className="sk-eyebrow">{WELLNESS_CATEGORIES[category as keyof typeof WELLNESS_CATEGORIES]}</p>
+                <span className="sk-meta">{WELLNESS_CATEGORIES[category as keyof typeof WELLNESS_CATEGORIES]}</span>
                 {piece.review_status === "draft" && <Alert tone="warning">{DRAFT_NOTICE}</Alert>}
                 <p>{piece.instructions}</p>
                 <dl className="pp-details">

@@ -9,6 +9,13 @@
 | Lint BD | `pnpm exec supabase db lint` | Funciones PL/pgSQL |
 
 ## Resultados reales registrados
+
+
+**2026-12-04**, REQUEST-009 (Codex):
+
+- Typecheck del monorepo, 62 unitarias y compilaciones normal y de vista previa correctos.
+- Comprobación estática de la vista previa correcta. El HTML y las hojas de estilo resuelven sus recursos dentro de `dist-preview`. La compilación normal no incluye los datos de demostración y la vista previa no contiene la configuración de Supabase.
+- Chromium abortó por una restricción de permisos al iniciar. Quedan pendientes los recorridos E2E, la validación en navegador con movimiento reducido, la inspección de red y las capturas del propietario. Docker no está accesible desde Codex.
 **2026-12-03** (Supabase CLI 3.5.0, Postgres 17.12, Node 22):
 - Unitarias: **36/36** ✔
 - Aislamiento y permisos: **27/27** ✔. La primera ejecución detectó una recursión infinita de RLS (`42P17`) entre `players` y `athletes`; se corrigió con helpers `SECURITY DEFINER` y ahora pasa.

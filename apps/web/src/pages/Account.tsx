@@ -16,12 +16,26 @@ function accountAppPath(path: string) {
 export function AccountHome() {
   const { isPlatformAdmin, isReferee, memberships } = useSession();
   const [params] = useSearchParams();
-  const token = rememberedInvitation();
-  const plan = rememberedPlan();
+  const token = import.meta.env.VITE_PREVIEW === "1" ? null : rememberedInvitation();
+  const plan = import.meta.env.VITE_PREVIEW === "1" ? null : rememberedPlan();
   if (token) return <Navigate to={invitationPath(token)} replace />;
   if (plan) return <Navigate to={`/onboarding?plan=${encodeURIComponent(plan)}`} replace />;
   const destination = accountDestination(isPlatformAdmin, memberships, isReferee);
-  if (destination.kind === "redirect") return <Navigate to={accountAppPath(destination.path)} replace />;
+  if (destination.kind === "redirect") {
+    if (params.get("espacios") !== "1") return <Navigate to={accountAppPath(destination.path)} replace />;
+    const membership = memberships[0];
+    const role = membership?.roles[0];
+    const label = isPlatformAdmin ? "Superadmin" : role ? ROLE_LABELS[role] : "Árbitro";
+    return <section className="sk-container section account-page">
+      <h1>Inicio</h1>
+      <div className="account-choices">
+        <Link className="sk-card" to={accountAppPath(destination.path)}>
+          <strong>{membership?.organizationName ?? "Silkka Sports"}</strong>
+          <span>{label}</span>
+        </Link>
+      </div>
+    </section>;
+  }
   if (destination.kind === "intent" && params.get("destino") === "player-plus") return <Navigate to="/player-plus" replace />;
   return <section className="sk-container section account-page">
     {destination.kind === "intent" ? <>
