@@ -35,7 +35,8 @@ img { max-width: 100%; display: block; }
 }
 .sk-btn:active { transform: translateY(1px) scale(0.99); }
 .sk-btn[disabled], .sk-btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
-.sk-btn--primary { background: var(--sk-primary); color: var(--sk-primary-contrast); }
+.sk-btn--primary { background: var(--sk-accent); color: var(--sk-accent-contrast); } /* píldora verde de la referencia */
+.sk-btn--primary:hover { filter: brightness(1.05); }
 .sk-btn--accent { background: var(--sk-accent); color: var(--sk-accent-contrast); }
 .sk-btn--ghost { background: transparent; color: var(--sk-text); border-color: var(--sk-border); }
 .sk-btn--danger { background: var(--sk-danger); color: #fff; }

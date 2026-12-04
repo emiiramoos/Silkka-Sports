@@ -7,6 +7,7 @@
 - Hero con la foto aérea de la cancha del propietario (WebP de 1672 px y 960 px para móvil).
 - Se retiraron la etiqueta del hero, la insignia "Identidad provisional" y el logotipo improvisado; la marca queda en texto simple hasta recibir el archivo oficial.
 - Encabezado móvil en una sola fila.
+- Botón principal de toda la app (portal, panel y acceso) como píldora verde con texto oscuro.
 - Pruebas: 50 unitarias ✔ y 6/6 pasos E2E ✔.
 
 ## [0.2.1] — 2026-12-04
