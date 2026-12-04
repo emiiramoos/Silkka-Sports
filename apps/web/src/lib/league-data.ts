@@ -14,11 +14,37 @@ import {
 import { supabase, type Tables, type Views } from "./supabase.ts";
 import { maybe, must } from "./useAsync.ts";
 
+/** Proyección pública de un partido (vista `public_matches`, columnas no nulas). */
+export interface PublicMatch {
+  id: string;
+  round: number | null;
+  stage: string | null;
+  home_team_id: string;
+  away_team_id: string;
+  venue_id: string | null;
+  scheduled_at: string | null;
+  status: Tables<"matches">["status"];
+  home_score: number | null;
+  away_score: number | null;
+  is_administrative_result: boolean;
+}
+
+const PAGE = 1000;
+/** Lee todas las filas paginando (PostgREST limita cada respuesta). */
+async function readAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const rows = must(await page(from, from + PAGE - 1)) ?? [];
+    out.push(...rows);
+    if (rows.length < PAGE) return out;
+  }
+}
+
 export interface LeagueBundle {
   org: Views<"public_organizations">;
   league: Tables<"leagues">;
   teams: Tables<"teams">[];
-  matches: Tables<"matches">[];
+  matches: PublicMatch[];
   venues: Map<string, string>;
   standings: ReturnType<typeof computeStandings>;
   scorers: { playerId: string; name: string; team: string; goals: number; assists: number }[];
@@ -39,19 +65,34 @@ export async function loadLeague(orgSlug: string, leagueSlug: string): Promise<L
     supabase.from("public_sponsors").select("*").eq("league_id", league.id),
   ]);
   const competitionIds = (must(seasons) ?? []).flatMap((s) => (s.competitions as { id: string }[]).map((c) => c.id));
-  const matches = competitionIds.length
-    ? must(await supabase.from("matches").select("*").in("competition_id", competitionIds).order("scheduled_at").limit(1000))
+  // Solo la proyección pública: sin notas internas ni marcadores pendientes de aprobación.
+  const raw = competitionIds.length
+    ? await readAll((from, to) =>
+        supabase.from("public_matches").select("*").in("competition_id", competitionIds).order("scheduled_at").order("id").range(from, to))
     : [];
-  const matchIds = matches.filter((m) => m.status === "approved").map((m) => m.id);
+  const matches: PublicMatch[] = raw.map((m) => ({
+    id: m.id as string,
+    round: m.round,
+    stage: m.stage,
+    home_team_id: m.home_team_id as string,
+    away_team_id: m.away_team_id as string,
+    venue_id: m.venue_id,
+    scheduled_at: m.scheduled_at,
+    status: m.status as PublicMatch["status"],
+    home_score: m.home_score,
+    away_score: m.away_score,
+    is_administrative_result: Boolean(m.is_administrative_result),
+  }));
+  const matchIds = matches.filter((m) => m.status === "approved" || m.status === "forfeit").map((m) => m.id);
 
   // Eventos de goles (públicos) en lotes para no exceder límites de URL.
   const events: MatchEvent[] = [];
   for (let i = 0; i < matchIds.length; i += 100) {
     const rows = must(
-      await supabase.from("match_events").select("client_event_id, match_id, type, team_id, player_id, related_player_id").in("match_id", matchIds.slice(i, i + 100)).in("type", ["goal", "penalty_goal", "own_goal"]),
+      await supabase.from("public_match_events").select("id, match_id, type, team_id, player_id, related_player_id").in("match_id", matchIds.slice(i, i + 100)).in("type", ["goal", "penalty_goal", "own_goal"]),
     );
     for (const r of rows) {
-      events.push({ clientEventId: r.client_event_id, matchId: r.match_id, type: r.type, teamId: r.team_id, playerId: r.player_id, relatedPlayerId: r.related_player_id });
+      events.push({ clientEventId: r.id as string, matchId: r.match_id as string, type: r.type as MatchEvent["type"], teamId: r.team_id as string, playerId: r.player_id, relatedPlayerId: r.related_player_id });
     }
   }
 
@@ -72,14 +113,14 @@ export async function loadLeague(orgSlug: string, leagueSlug: string): Promise<L
   const tName = new Map(teamList.map((t) => [t.id, t.name]));
 
   const venueIds = [...new Set(matches.map((m) => m.venue_id).filter(Boolean))] as string[];
-  const venues = venueIds.length ? must(await supabase.from("venues").select("id, name").in("id", venueIds)) : [];
+  const venues = venueIds.length ? must(await supabase.from("public_venues").select("id, name").in("id", venueIds)) : [];
 
   return {
     org,
     league,
     teams: teamList,
     matches,
-    venues: new Map(venues.map((v) => [v.id, v.name])),
+    venues: new Map(venues.map((v) => [v.id as string, v.name as string])),
     standings,
     scorers: top.map((t) => ({
       playerId: t.playerId,

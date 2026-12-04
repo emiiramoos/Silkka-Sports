@@ -3,7 +3,7 @@
 ## Controles implementados (verificados con pruebas)
 | Control | Implementación | Prueba |
 |---|---|---|
-| Aislamiento multi-tenant | RLS en todas las tablas de cliente, FK compuestas `(organization_id, id)` y `FORCE RLS` | `tenant-isolation.test.ts` (27 casos) |
+| Aislamiento multi-tenant | RLS en todas las tablas de cliente, FK compuestas `(organization_id, id)` y `FORCE RLS` | `tenant-isolation.test.ts` (27) + `review-001.test.ts` (26) |
 | Mínimo privilegio | Se revocan los grants por defecto de Supabase y se otorgan por tabla y operación | idem |
 | Escalada de privilegios | Membresías: solo owner/league_admin; no se puede crear un owner desde league_admin; protección del último owner | "no puede auto-asignarse un rol" |
 | Suscripción no editable por el cliente | Solo superadmin (RPC auditada) o backend con service role | "no puede cambiar su propia suscripción" |
@@ -16,6 +16,16 @@
 | Auditoría | Triggers en tablas críticas e intervenciones de superadmin | "bloquea escrituras…" |
 | Secretos | `.env*` ignorados; llaves locales leídas de `supabase status`; sin service role en frontend | `.gitignore` |
 | Contraseñas | Mínimo 10 caracteres con letras y dígitos (GoTrue) | config |
+| Lectura pública por proyección | Vistas con columnas explícitas; sin acceso anónimo a tablas base de partidos, eventos y sedes | `review-001.test.ts` [H1] |
+| Roles acotados | Membresías con liga/equipo no heredan poderes de la organización (fallan cerrado) | [H2] |
+| Coherencia de partidos y eventos | Triggers: equipos de la liga de la competición; evento con equipo del partido y jugador de ese equipo | [H2] |
+| Tenant inmutable | `organization_id` no cambia en ninguna tabla de cliente, ni siquiera desde el backend | [H2] |
+| Solo lectura por impago, completo | `INSERT/UPDATE/DELETE` bloqueados en todas las tablas de cliente (incluye ligas, equipos, jugadores y membresías); usa fechas reales de prueba y gracia | [H3], [M8] |
+| Cupos del plan | Altas **y** reactivaciones; candado por organización contra carreras | [H4] |
+| Flujo de resultados | Columnas oficiales solo por RPC; captura, aprobación y corrección separadas; marcador obligatorio | [H6] |
+| Respuestas indistinguibles | Las RPC responden igual a "no existe" y "no autorizado" | [M10] |
+| Auditoría sin PII | Se omiten tokens de credencial, contacto y fecha de nacimiento | [M9] |
+| Catálogo | `FORCE RLS` en todas las tablas de `public`, sin escritura de `anon` y `search_path` fijo en `SECURITY DEFINER` (verificado por consulta al catálogo) | [L15] |
 
 ## Pendiente antes de producción (BACKLOG)
 - **Rate limiting:** límites de GoTrue (configurables en `config.jsonc`), más Cloudflare (WAF/rate limit) frente a los endpoints públicos y un límite por usuario en las RPC sensibles.
@@ -25,6 +35,9 @@
 - Verificación de email obligatoria en producción (`enable_confirmations`).
 - Monitoreo (Sentry plan gratuito) y alertas.
 - Dependabot y `pnpm audit` en la CI.
+- Proyecciones públicas también para ligas, temporadas, competiciones, equipos y comunicados (hoy anónimo lee sus tablas base; columnas no sensibles) (S-04).
+- Ejecución por función en el esquema `app` en vez de grant general (S-05).
+- Política de retención de la auditoría.
 - Revisión externa de seguridad (presupuesto $5,000 MXN, Fase 7) y pentest de RLS.
 - Política de retención y derechos ARCO (LFPDPPP), aviso de privacidad, consentimiento de tutores: revisión legal (Fase 7).
 

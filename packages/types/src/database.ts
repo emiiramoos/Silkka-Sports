@@ -146,6 +146,12 @@ isOneToOne: false
       referencedRelation: "matches"
       referencedColumns: ["organization_id","id"]
     },{
+      foreignKeyName: "finance_entries_organization_id_match_id_fkey"
+      columns: ["organization_id","match_id"]
+isOneToOne: false
+      referencedRelation: "public_matches"
+      referencedColumns: ["organization_id","id"]
+    },{
       foreignKeyName: "finance_entries_organization_id_player_id_fkey"
       columns: ["organization_id","player_id"]
 isOneToOne: false
@@ -220,6 +226,12 @@ isOneToOne: false
       columns: ["organization_id","match_id"]
 isOneToOne: false
       referencedRelation: "matches"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "match_events_organization_id_match_id_fkey"
+      columns: ["organization_id","match_id"]
+isOneToOne: false
+      referencedRelation: "public_matches"
       referencedColumns: ["organization_id","id"]
     },{
       foreignKeyName: "match_events_organization_id_player_id_fkey"
@@ -300,6 +312,12 @@ isOneToOne: false
       columns: ["organization_id","referee_id"]
 isOneToOne: false
       referencedRelation: "referees"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "matches_organization_id_venue_id_fkey"
+      columns: ["organization_id","venue_id"]
+isOneToOne: false
+      referencedRelation: "public_venues"
       referencedColumns: ["organization_id","id"]
     },{
       foreignKeyName: "matches_organization_id_venue_id_fkey"
@@ -570,6 +588,12 @@ isOneToOne: false
       referencedRelation: "matches"
       referencedColumns: ["organization_id","id"]
     },{
+      foreignKeyName: "sanctions_organization_id_match_id_fkey"
+      columns: ["organization_id","match_id"]
+isOneToOne: false
+      referencedRelation: "public_matches"
+      referencedColumns: ["organization_id","id"]
+    },{
       foreignKeyName: "sanctions_organization_id_player_id_fkey"
       columns: ["organization_id","player_id"]
 isOneToOne: false
@@ -766,7 +790,71 @@ isOneToOne: false
                 }
           }
           Views: {
-            "public_organizations": {
+            "public_match_events": {
+                  Row: {
+                    "id": string,"match_id": string,"minute": number | null,"player_id": string | null,"related_player_id": string | null,"team_id": string,"type": Database["public"]['Enums']["match_event_type"]
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"public_matches": {
+                  Row: {
+                    "away_score": number | null,"away_team_id": string,"competition_id": string,"home_score": number | null,"home_team_id": string,"id": string,"is_administrative_result": boolean | null,"organization_id": string,"round": number,"scheduled_at": string | null,"stage": string,"status": Database["public"]['Enums']["match_status"] | null,"venue_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "away_score"?: never,"away_team_id"?: string | null,"competition_id"?: string | null,"home_score"?: never,"home_team_id"?: string | null,"id"?: string | null,"is_administrative_result"?: never,"organization_id"?: string | null,"round"?: number | null,"scheduled_at"?: string | null,"stage"?: string | null,"status"?: never,"venue_id"?: string | null
+                         }
+                        Update: {
+                           "away_score"?: never,"away_team_id"?: string | null,"competition_id"?: string | null,"home_score"?: never,"home_team_id"?: string | null,"id"?: string | null,"is_administrative_result"?: never,"organization_id"?: string | null,"round"?: number | null,"scheduled_at"?: string | null,"stage"?: string | null,"status"?: never,"venue_id"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "matches_organization_id_away_team_id_fkey"
+      columns: ["organization_id","away_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "matches_organization_id_competition_id_fkey"
+      columns: ["organization_id","competition_id"]
+isOneToOne: false
+      referencedRelation: "competitions"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "matches_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "public_organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_organization_id_home_team_id_fkey"
+      columns: ["organization_id","home_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "matches_organization_id_venue_id_fkey"
+      columns: ["organization_id","venue_id"]
+isOneToOne: false
+      referencedRelation: "public_venues"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "matches_organization_id_venue_id_fkey"
+      columns: ["organization_id","venue_id"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["organization_id","id"]
+    }
+                  ]
+                },"public_organizations": {
                   Row: {
                     "city": string | null,"id": string,"logo_path": string | null,"name": string,"primary_color": string,"secondary_color": string,"slug": string
                   }
@@ -782,7 +870,7 @@ isOneToOne: false
                   ]
                 },"public_players": {
                   Row: {
-                    "display_name": string | null,"id": string,"jersey_number": number | null,"organization_id": string,"photo_path": string | null,"position": string | null,"sport_code": string,"team_id": string | null
+                    "display_name": string | null,"id": string,"jersey_number": number | null,"organization_id": string,"photo_path": string | null,"position": string | null,"team_id": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -838,6 +926,64 @@ isOneToOne: false
       referencedColumns: ["organization_id","id"]
     }
                   ]
+                },"public_venues": {
+                  Row: {
+                    "address": string | null,"id": string,"name": string,"organization_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "address"?: string | null,"id"?: string | null,"name"?: string | null,"organization_id"?: string | null
+                         }
+                        Update: {
+                           "address"?: string | null,"id"?: string | null,"name"?: string | null,"organization_id"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "venues_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "venues_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "public_organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sponsor_contracts": {
+                  Row: {
+                    "amount_cents": number | null,"ends_on": string | null,"id": string,"league_id": string | null,"name": string,"organization_id": string,"starts_on": string | null,"tier": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "amount_cents"?: number | null,"ends_on"?: string | null,"id"?: string | null,"league_id"?: string | null,"name"?: string | null,"organization_id"?: string | null,"starts_on"?: string | null,"tier"?: string | null
+                         }
+                        Update: {
+                           "amount_cents"?: number | null,"ends_on"?: string | null,"id"?: string | null,"league_id"?: string | null,"name"?: string | null,"organization_id"?: string | null,"starts_on"?: string | null,"tier"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "sponsors_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sponsors_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "public_organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sponsors_organization_id_league_id_fkey"
+      columns: ["organization_id","league_id"]
+isOneToOne: false
+      referencedRelation: "leagues"
+      referencedColumns: ["organization_id","id"]
+    }
+                  ]
                 }
           }
           Functions: {
@@ -847,11 +993,17 @@ isOneToOne: false
 "approve_match_result":
 { Args: { "p_match": string }; Returns: undefined
                            },
+"correct_match_result":
+{ Args: { "p_administrative": boolean,"p_away": number,"p_home": number,"p_match": string,"p_reason": string }; Returns: undefined
+                           },
 "create_organization":
 { Args: { "p_name": string,"p_plan_id": string,"p_slug": string }; Returns: string
                            },
 "platform_metrics":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"set_match_status":
+{ Args: { "p_match": string,"p_reason": string,"p_status": Database["public"]['Enums']["match_status"] }; Returns: undefined
                            },
 "submit_match_result":
 { Args: { "p_away": number,"p_home": number,"p_match": string,"p_note"?: string }; Returns: Database["public"]['Enums']["match_status"]

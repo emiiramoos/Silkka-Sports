@@ -45,6 +45,7 @@ export function roundName(teamsInRound: number): string {
 
 export function buildBracket(seededTeamIds: readonly string[]): BracketMatch[] {
   if (seededTeamIds.length < 2) throw new Error("Se requieren al menos 2 equipos");
+  if (new Set(seededTeamIds).size !== seededTeamIds.length) throw new Error("IDs de equipo duplicados en el cuadro");
   const size = nextPowerOfTwo(seededTeamIds.length);
   const order = seedOrder(size);
   const matches: BracketMatch[] = [];
@@ -62,7 +63,31 @@ export function buildBracket(seededTeamIds: readonly string[]): BracketMatch[] {
   return matches;
 }
 
-/** Califica los primeros `n` de una tabla para la liguilla. */
-export function qualifiers<T extends { teamId: string; withdrawn: boolean }>(table: readonly T[], n: number): string[] {
-  return table.filter((r) => !r.withdrawn).slice(0, n).map((r) => r.teamId);
+export interface QualifiersResult {
+  /** Clasificados sin ambigüedad. */
+  qualified: string[];
+  /** Empatados sin resolver que compiten por las plazas restantes. */
+  pending: string[];
+  /** Plazas que siguen sin asignar (las decide el organizador o un criterio adicional). */
+  openSpots: number;
+}
+
+/**
+ * Califica los primeros `n` de una tabla para la liguilla. Nunca decide una
+ * plaza por orden alfabético: si el corte cae dentro de un empate no resuelto,
+ * esos equipos quedan en `pending`.
+ */
+export function qualifiers<T extends { teamId: string; withdrawn: boolean; tieGroup?: number | null }>(
+  table: readonly T[],
+  n: number,
+): QualifiersResult {
+  const active = table.filter((r) => !r.withdrawn);
+  const atCut = active[n - 1];
+  const afterCut = active[n];
+  const splitGroup =
+    atCut?.tieGroup != null && afterCut?.tieGroup != null && atCut.tieGroup === afterCut.tieGroup ? atCut.tieGroup : null;
+  if (splitGroup === null) return { qualified: active.slice(0, n).map((r) => r.teamId), pending: [], openSpots: 0 };
+  const qualified = active.slice(0, n).filter((r) => r.tieGroup !== splitGroup).map((r) => r.teamId);
+  const pending = active.filter((r) => r.tieGroup === splitGroup).map((r) => r.teamId);
+  return { qualified, pending, openSpots: n - qualified.length };
 }

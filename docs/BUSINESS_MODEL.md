@@ -16,7 +16,7 @@
 
 Prueba gratis de 14 días y periodo de gracia de 7 días, ambos configurables por plan.
 
-> **Decisión pendiente del propietario:** ¿los precios incluyen IVA (16%)? Si se publican "+IVA", el ingreso neto es el precio de lista. Si lo incluyen, el ingreso neto por plan es precio / 1.16 (Organizador → $2,154). Los cálculos siguientes asumen **precio + IVA**.
+> **Decisión pendiente del propietario (P-03):** ¿los precios incluyen IVA (16%)? Si se publican "+IVA", el ingreso neto es el precio de lista. Si lo incluyen, el ingreso neto por plan es precio / 1.16 (Organizador → $2,154). Las tablas siguientes asumen **precio + IVA**; el escenario contrario está en §Sensibilidad al IVA.
 
 ## Supuestos financieros (fuente: presupuesto aprobado)
 - Costo operativo mensual: **$7,500** (incluye trabajo propio de soporte y mantenimiento; ver BUDGET.md).
@@ -42,7 +42,26 @@ Con 2 clientes el margen antes de amortizar es 32.5%, pero amortizando baja a 1.
 
 **Lectura:** con ~3 clientes a $5,999 promedio se recupera el desarrollo en 24 meses con un margen > 30%. Si la mezcla real se inclina al plan Organizador, se necesitan ~7.
 
-⚠️ Limitaciones: el costo operativo se asumió fijo, pero la infraestructura crece con los clientes (ver PROVIDERS.md); no incluye ISR, cancelaciones (churn) ni costo de adquisición. ChatGPT debe revisar este análisis de forma independiente (BACKLOG F-01).
+⚠️ Limitaciones: el costo operativo se asumió fijo, pero la infraestructura crece con los clientes (ver PROVIDERS.md); no incluye ISR, cancelaciones (churn) ni costo de adquisición. ChatGPT revisó este análisis (revisión 001, M14): las fórmulas y la tabla son correctas con precio + IVA; ver §Sensibilidad al IVA.
+
+## Sensibilidad al IVA y a las comisiones (revisión 001 de ChatGPT, M14)
+Se modelan por separado cinco conceptos: precio sin IVA (ingreso de Silkka), total cobrado (con IVA), comisión del procesador (calculada sobre el **total cobrado**), IVA sobre la comisión y el cargo de Stripe Billing.
+
+Comisión estimada por cobro = (3.6% × total cobrado + $3) × 1.16. Con el promedio de $5,999:
+
+| Concepto | Precio **+ IVA** | Precio **con IVA incluido** |
+|---|---:|---:|
+| Precio sin IVA (ingreso de Silkka) | $5,999.00 | $5,171.55 |
+| Total cobrado al cliente | $6,958.84 | $5,999.00 |
+| Comisión + IVA sobre la comisión | ≈ $294.08 | ≈ $254.00 |
+| Comisión como % del ingreso sin IVA | ≈ 4.90% | ≈ 4.91% |
+| Clientes para margen ≥ 30% amortizando $90k en 24 meses | **3** (32.49%) | **4** (3 clientes: 22.49%) |
+
+Lectura:
+- Con precio + IVA, la tabla anterior se sostiene (confirmado por la revisión: 3 clientes → $5,847.15 al mes y margen de 32.49%; recuperación simple de 9.38 meses con 3 clientes y 23.09 con 2).
+- Con IVA incluido se necesitan **4** clientes promedio para superar el 30% tras amortizar.
+- En ambos casos la comisión consume ≈ 4.9% de la reserva de 5%: **queda casi sin espacio para el cargo de Stripe Billing**, que aún no se ha verificado ni sumado (tarifa por confirmar en stripe.com/mx/pricing antes de T-11). Si Billing se cobra aparte, la reserva debe subir o el precio absorberlo.
+- El IVA trasladado no es ingreso: se entera al SAT. Su tratamiento fiscal exacto (y el ISR) requiere un contador.
 
 ## Venta del desarrollo a un tercero (referencia)
 Costo $90,000 → precio $135,000 → beneficio $45,000 → margen 33.33% sobre el precio ✅ (≥ 30%). No es el modelo principal.

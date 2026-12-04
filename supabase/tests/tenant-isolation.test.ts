@@ -14,7 +14,7 @@ beforeAll(async () => {
   const { data, error } = await svc.from("organizations").select("id, slug");
   if (error) throw error;
   for (const o of data) orgId[o.slug as string] = o.id as string;
-  expect(Object.keys(orgId)).toHaveLength(3);
+  for (const slug of Object.values(ORG)) expect(orgId[slug], slug).toBeDefined();
 });
 
 describe("visitante anónimo", () => {
@@ -196,7 +196,11 @@ describe("árbitro", () => {
     expect(ok.data).toHaveLength(1);
     const { data: foreign } = await svc.from("players").select("credential_token").eq("organization_id", orgId[ORG.cumbres] as string).limit(1).single();
     const bad = await c.rpc("verify_credential", { p_token: foreign?.credential_token });
-    expect(bad.error?.code).toBe("42501");
+    // [M10] Ajena e inexistente responden igual: sin filas, sin error distinguible.
+    expect(bad.error).toBeNull();
+    expect(bad.data).toHaveLength(0);
+    const none = await c.rpc("verify_credential", { p_token: "no-existe" });
+    expect(none.data).toEqual(bad.data);
   });
 });
 

@@ -16,6 +16,13 @@
 - `supabase db lint`: sin hallazgos.
 - Typecheck de todo el monorepo: sin errores.
 
+**2026-12-04**, tras la revisión 001 de ChatGPT (migración 0400):
+- Unitarias: **46/46** ✔ (10 nuevas: localía con impares, duplicados en el cuadro, empates sin resolver y enfrentamiento directo incompleto).
+- Aislamiento y permisos: **53/53** ✔ (26 nuevas en `review-001.test.ts`). Un caso anterior se actualizó a propósito: `verify_credential` con un token ajeno ya no devuelve `42501`, sino cero filas, igual que un token inexistente (M10).
+- E2E: **6/6** ✔ con el portal leyendo las vistas públicas.
+- `supabase db lint`: sin hallazgos. Typecheck: sin errores.
+- **No probado todavía:** la carrera por el último cupo entre dos transacciones simultáneas (el candado está implementado, pero no existe una prueba concurrente; Q-03).
+
 ## Datos ficticios
 `pnpm seed:generate` → `supabase/seed/seed.sql` (determinista, semilla 20261203):
 3 organizaciones (una por plan), 3 ligas, 60 equipos, 1,080 jugadores (~5% menores ficticios), 30 árbitros, 570 partidos (5 jornadas aprobadas por liga y la 6.ª capturada), ~800 eventos, finanzas, patrocinadores y comunicados.

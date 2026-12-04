@@ -71,6 +71,13 @@ export interface StandingRow {
   points: number;
   withdrawn: boolean;
   position: number;
+  /**
+   * Agotados los criterios configurados, el orden dentro del grupo es solo
+   * alfabético (presentación). Los equipos con el mismo `tieGroup` siguen
+   * empatados: una plaza decidida entre ellos queda pendiente de resolución.
+   */
+  unresolvedTie: boolean;
+  tieGroup: number | null;
 }
 
 /** Solo partidos con resultado oficial cuentan para la tabla. */
@@ -96,6 +103,8 @@ function emptyRow(t: TeamRef): StandingRow {
     points: 0 - (t.pointsDeduction ?? 0),
     withdrawn: Boolean(t.withdrawn),
     position: 0,
+    unresolvedTie: false,
+    tieGroup: null,
   };
 }
 
@@ -170,6 +179,12 @@ export function computeStandings(
       case "head_to_head": {
         // Mini-tabla solo entre los equipos empatados.
         const ids = new Set(tied.map((r) => r.teamId));
+        // Si falta algún enfrentamiento entre los empatados, la mini-tabla no es
+        // comparable: el criterio no decide y se pasa al siguiente.
+        const pendingAmong = matches.some(
+          (m) => ids.has(m.homeTeamId) && ids.has(m.awayTeamId) && !countsForStandings(m) && m.status !== "cancelled",
+        );
+        if (pendingAmong) return 0;
         const mini = new Map(
           tied.map((r) => [r.teamId, emptyRow({ id: r.teamId, name: r.teamName })]),
         );
@@ -186,8 +201,16 @@ export function computeStandings(
   };
 
   // Ordena por criterios en cascada; head_to_head se evalúa dentro del grupo empatado.
+  let nextTieGroup = 1;
   const sortGroup = (group: StandingRow[], criteria: Tiebreaker[]): StandingRow[] => {
     if (group.length <= 1 || criteria.length === 0) {
+      if (group.length > 1) {
+        const id = nextTieGroup++;
+        for (const r of group) {
+          r.unresolvedTie = true;
+          r.tieGroup = id;
+        }
+      }
       return [...group].sort((a, b) => a.teamName.localeCompare(b.teamName, "es"));
     }
     const [first, ...rest] = criteria as [Tiebreaker, ...Tiebreaker[]];

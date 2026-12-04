@@ -8,6 +8,7 @@ PostgreSQL 17 (Supabase). Las migraciones en `supabase/migrations/` son la fuent
 | `20261203000100_core_tenancy.sql` | Tipos, perfiles, superadmins, planes, organizaciones, suscripciones, membresías, auditoría, helpers de seguridad, `create_organization()` |
 | `20261203000200_sports_domain.sql` | Ligas, temporadas, competiciones, sedes, equipos, atletas, jugadores, historial, árbitros, partidos, eventos, sanciones, comunicados, patrocinadores, finanzas, límites de plan, vistas públicas, RPC de partido y credencial |
 | `20261203000300_plans_and_platform.sql` | Planes iniciales, configuración global, gastos de plataforma, soporte, `platform_metrics()`, `admin_set_subscription_status()` |
+| `20261204000400_review_001_hardening.sql` | Endurecimiento por la revisión 001: vistas públicas de partidos/eventos/sedes, roles acotados que fallan cerrado, validación de equipos y eventos, `organization_id` inmutable, bloqueo por suscripción en todas las escrituras, cupos por reactivación y con candado, flujo de resultados solo por RPC, grants por columna, auditoría sin PII, `FORCE RLS` en todas las tablas |
 
 ## Entidades principales
 
@@ -24,7 +25,9 @@ organizations 1─* venues, sanctions, announcements, sponsors, finance_entries,
 - **Importes en centavos** (`integer` o `bigint`) y moneda `char(3)`.
 - **`athletes` vs `players`:** `athletes` guarda solo el `sport_code` (SLK-XXXXXXXXXX), el vínculo opcional con la cuenta del jugador y su consentimiento de perfil público. Los datos personales (nombre, nacimiento, contacto, tutor) están en `players`, por organización. El historial deportivo se conserva al cambiar de equipo (`player_team_history`) o de liga.
 - **Credencial QR:** `players.credential_token` es un token aleatorio opaco (18 bytes) y rotable. El QR contiene solo el token. `verify_credential()` responde únicamente a staff o árbitros de la misma organización.
-- **Eventos idempotentes:** `UNIQUE (match_id, client_event_id)`.
+- **Eventos idempotentes:** `UNIQUE (match_id, client_event_id)`. Un trigger valida que el equipo del evento juegue el partido y que el jugador pertenezca a ese equipo.
+- **Resultados:** las columnas `status`, marcadores, `approved_by/at` y `submitted_at` solo cambian por las RPC (trigger `protect_match_result`). Un partido nuevo se crea `scheduled` y sin resultado.
+- **Tenant inmutable:** ningún registro cambia de `organization_id` (trigger en todas las tablas de cliente).
 - **Configuración flexible:** `leagues.settings` y `competitions.rules` en JSONB (puntos, desempates, aprobación de resultados, amarillas para suspensión).
 - **Borrado:** las organizaciones no se borran por impago; los registros deportivos se archivan (`status = 'archived'`).
 
@@ -32,13 +35,21 @@ organizations 1─* venues, sanctions, announcements, sponsors, finance_entries,
 - `public_organizations`: organizaciones activas con ligas públicas.
 - `public_players`: nombre deportivo o abreviado, número, posición y equipo. A los **menores sin consentimiento del tutor** se les muestran solo iniciales y nunca foto.
 - `public_sponsors`: sin importes.
+- `public_matches`: sin notas ni aprobador; el marcador solo aparece cuando el partido está `approved` o `forfeit` (los estados internos se publican como `scheduled`).
+- `public_match_events`: goles y tarjetas de partidos aprobados; sin notas ni autor.
+- `public_venues`: nombre y dirección de sedes con partidos en competiciones públicas.
+- `sponsor_contracts` (solo finanzas): importes de patrocinio.
+
+Desde la migración 0400 el visitante anónimo **no** lee las tablas base `matches`, `match_events` ni `venues`. A un jugador con fecha de nacimiento desconocida se le trata como menor. El nombre completo de un menor se publica solo con consentimiento del tutor **y** perfil público, y el `sport_code` global ya no se expone.
 
 ## RPC
 | Función | Quién | Qué hace |
 |---|---|---|
 | `create_organization(name, slug, plan)` | autenticado | Crea org + owner + suscripción en prueba (máx. 5 por usuario) |
-| `submit_match_result(match, home, away, note)` | árbitro asignado o staff | Captura el resultado; aprobación según configuración |
+| `submit_match_result(match, home, away, note)` | árbitro asignado o staff | Captura el resultado (ambos marcadores obligatorios). El árbitro solo en `scheduled`/`in_progress`; el staff también recaptura `submitted`. Aprobación según configuración |
 | `approve_match_result(match)` | staff | Aprueba el resultado capturado |
+| `correct_match_result(match, home, away, administrativo, motivo)` | staff | Corrige o fija un resultado administrativo (`forfeit`); motivo obligatorio, auditado |
+| `set_match_status(match, estado, motivo)` | staff | Programar, iniciar, suspender o cancelar (sin resultado); motivo obligatorio para suspender o cancelar |
 | `verify_credential(token)` | staff o árbitro de la org | Valida la credencial QR y la sanción vigente |
 | `platform_metrics()` | superadmin | MRR, ARR, totales y estados |
 | `admin_set_subscription_status(org, status, motivo)` | superadmin | Cambio auditado, con motivo obligatorio |

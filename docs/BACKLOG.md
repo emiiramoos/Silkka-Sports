@@ -4,16 +4,16 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 
 | ID | Tarea | Resp. | Revisor | Archivos | Dependencias | Criterio de aceptación | Pruebas | Estado |
 |---|---|---|---|---|---|---|---|---|
-| P-01 | Completar el login de Codex (`codex login --device-auth`) en el entorno `silkka-sports` | P | — | — | — | `codex login status` = logged in | — | ⛔ |
+| P-01 | Completar el login de Codex (`codex login --device-auth`) en el entorno `silkka-sports` | P | — | — | — | `codex login status` = logged in | — | ✅ |
 | P-02 | Entregar los archivos oficiales del logotipo Silkka | P | G | `packages/ui`, `apps/web/public` | — | Logo vectorial y variantes | Visual | ⏳ |
 | P-03 | Decidir si los precios son +IVA o incluyen IVA | P | G | `BUSINESS_MODEL.md`, `plans` | — | Decisión registrada como ADR | — | ⏳ |
 | P-04 | Evaluar volver privado el repositorio | P | — | — | — | ADR-0009 actualizado | — | ⏳ |
-| R-01 | Revisión independiente de arquitectura, BD y RLS | G | C | `supabase/migrations`, `docs/ARCHITECTURE.md` | P-01 | Hallazgos registrados en HANDOFF | — | ⛔ |
-| F-01 | Revisión independiente del modelo financiero y de precios | G | P | `docs/BUSINESS_MODEL.md`, `billing.ts` | P-01 | Observaciones registradas | Unitarias | ⛔ |
-| D-01 | Propuesta de identidad visual y sistema de diseño v1 | G | C | `packages/ui`, `docs/DESIGN_SYSTEM.md` | P-01, P-02 | Tokens v1 y componentes revisados (AA) | Visual + axe | ⛔ |
+| R-01 | Revisión independiente de arquitectura, BD y RLS | G | C | `supabase/migrations`, `docs/ARCHITECTURE.md` | P-01 | Hallazgos registrados en HANDOFF | — | ✅ (001) |
+| F-01 | Revisión independiente del modelo financiero y de precios | G | P | `docs/BUSINESS_MODEL.md`, `billing.ts` | P-01 | Observaciones registradas | Unitarias | ✅ (001, M14) |
+| D-01 | Propuesta de identidad visual y sistema de diseño v1 | G | C | `packages/ui`, `docs/DESIGN_SYSTEM.md` | P-02 | Tokens v1 y componentes revisados (AA) | Visual + axe | 🟡 propuesta v1 recibida (L18) |
 | T-01 | UI CRUD: ligas, temporadas, competiciones y sedes | C | G | `apps/web/src/pages/admin/*` | — | Staff crea y edita; coordinador no crea ligas | E2E + BD | ⏳ |
 | T-02 | UI CRUD: equipos y jugadores + importación CSV con validación | C | G | idem | T-01 | Respeta límites del plan; errores claros | E2E + BD | ⏳ |
-| T-03 | Generar y guardar calendario (RPC transaccional con el motor de shared) | C | G | migración nueva + UI | T-01 | Sin traslapes; regenerable antes de iniciar | Unitarias + BD | ⏳ |
+| T-03 | Generar y guardar calendario (RPC transaccional con el motor de shared) | C | G | migración nueva + UI | T-01 | Sin traslapes considerando duración, disponibilidad de cancha y zona horaria (M13); regenerable antes de iniciar | Unitarias + BD | ⏳ |
 | T-04 | Reprogramar o suspender partidos; resultados administrativos | C | G | RPC + UI | T-03 | Auditado; la tabla se recalcula | BD | ⏳ |
 | T-05 | Sanciones automáticas por acumulación de tarjetas | C | G | trigger + `player_is_suspended` | — | Configurable por liga | BD | ⏳ |
 | T-06 | RPC de plantilla para el árbitro (ligas privadas) | C | G | migración | — | Árbitro asignado ve nombre, número y foto | BD | ⏳ |
@@ -32,3 +32,12 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | S-02 | Rate limiting (Auth + Cloudflare + RPC) | C | G | config | Staging | Documentado y probado | — | ⏳ |
 | S-03 | Dependabot + `pnpm audit` en CI | C | — | `.github` | — | Workflow activo | CI | ⏳ |
 | B-07 | Facturación CFDI (PAC) para suscripciones | P | G | — | — | Proveedor elegido (solicitud de gasto) | — | ⏳ |
+| T-16 | Permisos propios de roles acotados a liga/equipo (RLS y RPC por `league_id`) | C | G | migración nueva | — | El admin de la liga A gestiona A y no ve B | BD | ⏳ |
+| T-17 | Aplicar en la BD las prestaciones del plan (`sponsors`, `custom_branding`) | C | G | migración | — | Plan sin la prestación no puede usarla | BD | ⏳ |
+| T-18 | Portal: selector de temporada y competición; cálculo por competición; paginación del directorio y del superadmin | C | G | `apps/web` | — | Sin mezcla de competiciones | E2E | ⏳ |
+| T-19 | Cuadro: origen de cada participante y desempate de series | C | G | `knockout.ts` | — | Avance probado | Unitarias | ⏳ |
+| T-20 | UI: mostrar empates pendientes (`unresolvedTie`) y plazas en disputa | C | G | `apps/web` | — | El organizador resuelve el empate | E2E | ⏳ |
+| Q-03 | Prueba concurrente de la carrera por el último cupo | C | G | `supabase/tests` | — | Solo una transacción confirma | BD | ⏳ |
+| S-04 | Vistas públicas también para ligas, temporadas, competiciones, equipos y comunicados | C | G | migración | — | Sin lectura anónima de tablas base | BD | ⏳ |
+| S-05 | Ejecución por función en el esquema `app`; política de retención de la auditoría | C | G | migración + docs | — | Inventario de grants revisado | Catálogo | ⏳ |
+| R-02 | Re-revisión de ChatGPT de la migración 0400 | G | C | `docs/reviews/REQUEST-002.md` | — | Hallazgos registrados | — | ⏳ |

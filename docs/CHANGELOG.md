@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.2.0] — 2026-12-04
+### Seguridad (revisión independiente 001 de ChatGPT/Codex)
+- Migración `20261204000400_review_001_hardening.sql` (no se editaron migraciones anteriores).
+- Lectura pública por vistas (`public_matches`, `public_match_events`, `public_venues`); se retiró la lectura anónima de las tablas base de partidos, eventos y sedes.
+- Roles acotados a liga o equipo fallan cerrado. Restricción de alcance válido en membresías.
+- Validación de equipos de partido y de participantes de eventos.
+- `organization_id` inmutable. Bloqueo por suscripción en todas las escrituras, según las fechas reales de prueba y gracia.
+- Cupos: reactivaciones contadas y candado por organización.
+- Resultados solo por RPC; nuevas `correct_match_result` y `set_match_status`; marcador obligatorio; el árbitro no recaptura un partido enviado.
+- Grants por columna en organizaciones y patrocinios (`sponsor_contracts` para finanzas). Sin actualización directa de suscripciones; la RPC usa `grace_days` del plan.
+- Auditoría sin tokens ni datos de contacto (y se redactó el historial local).
+- Errores indistinguibles en RPC. `public_players` trata la edad desconocida como menor y ya no expone `sport_code`.
+- `FORCE RLS` en todas las tablas.
+### Motor
+- Localía exactamente balanceada con número impar de equipos.
+- `buildBracket` rechaza duplicados.
+- Empates no resueltos marcados (`unresolvedTie`, `tieGroup`); `qualifiers` deja pendientes las plazas en disputa. El enfrentamiento directo no decide si falta un partido entre los empatados.
+### Web
+- El portal usa las vistas públicas y pagina los partidos (sin el tope de 1,000).
+### Pruebas
+- 26 casos de BD y 10 unitarios nuevos, más una comprobación de catálogo (`FORCE RLS`, grants de `anon` y `search_path`).
+
 ## [0.1.0] — 2026-12-03
 ### Agregado
 - Monorepo pnpm: `apps/web`, `packages/{shared,ui,types}` y `supabase/`.

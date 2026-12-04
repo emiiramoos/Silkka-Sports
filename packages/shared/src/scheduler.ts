@@ -2,7 +2,10 @@
  * Generación de calendarios (round-robin por método del círculo).
  * - Número impar de equipos: se agrega un "descanso" (bye).
  * - Doble vuelta: segunda vuelta con localías invertidas.
- * - Balancea localía alternando la posición del equipo fijo.
+ * - Número par: alterna la localía del equipo fijo por jornada y la del resto
+ *   por posición (diferencia máxima de 1 localía entre equipos).
+ * - Número impar: orientación cíclica (i recibe a j si (j - i) mod n ∈ [1, (n-1)/2]),
+ *   que da exactamente (n-1)/2 localías a cada equipo tras quitar los descansos.
  */
 
 export interface Fixture {
@@ -47,7 +50,10 @@ export function roundRobin(teamIds: readonly string[], opts: RoundRobinOptions =
   if (teamIds.length < 2) return [];
 
   const teams = opts.seed === undefined ? [...teamIds] : shuffle(teamIds, opts.seed);
-  if (teams.length % 2 === 1) teams.push(BYE);
+  const odd = teams.length % 2 === 1;
+  const realCount = teams.length;
+  const index = new Map(teams.map((t, i) => [t, i]));
+  if (odd) teams.push(BYE);
 
   const n = teams.length;
   const rounds = n - 1;
@@ -64,7 +70,11 @@ export function roundRobin(teamIds: readonly string[], opts: RoundRobinOptions =
       if (a === BYE || b === BYE) continue;
       // Alterna localía: el equipo fijo alterna por jornada; el resto según la
       // paridad de su posición (que cambia cada jornada al rotar).
-      const swap = i === 0 ? r % 2 === 1 : i % 2 === 1;
+      let swap = i === 0 ? r % 2 === 1 : i % 2 === 1;
+      if (odd) {
+        const d = ((index.get(b) as number) - (index.get(a) as number) + realCount) % realCount;
+        swap = d > (realCount - 1) / 2;
+      }
       fixtures.push({ round: r + 1, home: swap ? b : a, away: swap ? a : b });
     }
     rotation = [rotation[rotation.length - 1] as string, ...rotation.slice(0, -1)];
