@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, HashRouter, Route, Routes } from "react-router";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/plus-jakarta-sans/wght-italic.css";
+import "@fontsource-variable/geist";
 import "@fontsource/chakra-petch/latin-400.css"; // solo para "SPORTS" en la marca
 import "@silkka/ui/tokens.css";
 import "@silkka/ui/components.css";

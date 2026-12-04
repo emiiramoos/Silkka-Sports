@@ -203,7 +203,7 @@ for (const width of [360, 768, 1366]) {
           if (route === "/precios") await page.getByRole("article", { name: "Plan Starter" }).waitFor();
           await shot(page, `vitrina-${route.slice(1) || "inicio"}-${width}`);
           if (route === "/" && SHOTS) {
-            for (const [index, selector] of ["#producto", "#como-funciona", "#precios", ".lp-plus-band", ".lp-final"].entries()) {
+            for (const [index, selector] of ["#producto", ".lp-role-section", ".lp-showcase", ".lp-matchday", "#precios", ".lp-plus-band", ".lp-final"].entries()) {
               await page.locator(selector).scrollIntoViewIfNeeded();
               await shot(page, `vitrina-inicio-${width}-${index + 1}`);
             }
@@ -252,6 +252,45 @@ await step("la ola se detiene con movimiento reducido", async () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     if (await stripe.evaluate((node) => getComputedStyle(node).animationName) !== "none") throw new Error("La ola sigue animada");
     await page.getByRole("heading", { name: "Preguntas frecuentes" }).waitFor();
+    const reduced = await page.locator(".lp-hero h1 span, .lp-fixture, .lp-role-card, .lp-marquee > div, .sk-neon-line path, .sk-gradient-meter__fill").evaluateAll(
+      (nodes) => nodes.every((node) => {
+        const css = getComputedStyle(node);
+        return css.animationName === "none" && css.opacity === "1" && css.visibility === "visible";
+      }),
+    );
+    if (!reduced) throw new Error("El contenido sigue animado o quedó oculto con movimiento reducido");
+  } finally {
+    await page.close();
+  }
+});
+
+await step("la barra de temporada expone rango y progreso", async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(BASE);
+    const meter = page.getByRole("meter", { name: "Temporada de ejemplo" });
+    await meter.waitFor();
+    for (const [attribute, expected] of Object.entries({
+      "aria-valuemin": "0", "aria-valuemax": "17", "aria-valuenow": "6", "aria-valuetext": "Jornada 6 de 17",
+    })) {
+      if (await meter.getAttribute(attribute) !== expected) throw new Error(`Valor inesperado de ${attribute}`);
+    }
+  } finally {
+    await page.close();
+  }
+});
+
+await step("el carrusel cambia de vista con teclado", async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 900 } });
+  try {
+    await page.goto(BASE);
+    const carousel = page.locator(".lp-slides");
+    await carousel.focus();
+    for (const [key, index] of [["ArrowRight", 2], ["End", 3], ["ArrowLeft", 2], ["Home", 1]]) {
+      await carousel.press(key);
+      await page.locator(".lp-carousel-controls").getByText(`Vista ${index} de 3`, { exact: true }).waitFor();
+    }
+    if (!await carousel.evaluate((node) => node === document.activeElement)) throw new Error("El carrusel perdió el foco");
   } finally {
     await page.close();
   }

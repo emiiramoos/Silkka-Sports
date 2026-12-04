@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { CalendarDays } from "lucide-react";
-import { Alert, Button, Card, Disclosure, Skeleton } from "@silkka/ui";
+import { Alert, Button, Card, Disclosure, GradientMeter, Skeleton } from "@silkka/ui";
 import { buildWeeklyPlan, WELLNESS_CATEGORIES, WELLNESS_REFERENCES } from "@silkka/shared";
 import type { Database } from "@silkka/types";
 import { useSession } from "../lib/session.tsx";
@@ -214,10 +214,14 @@ function WeeklyPlan({ position }: { position: string | null }) {
   if (state.loading) return <Skeleton lines={7} />;
   if (state.error || !state.data) return <Alert tone="danger">{state.error ?? "No se pudo cargar el plan."}</Alert>;
   const { plan, matches } = state.data;
+  const matchDay = plan.findIndex((day) => day.offset === 0) + 1;
   return (
     <section className="sk-stack pp-plan" aria-labelledby="pp-plan-title">
       <h2 id="pp-plan-title">Mi plan</h2>
       <p className="sk-muted">Las fechas y horas se muestran en tu horario local.</p>
+      {plan.length > 0 && <GradientMeter label="Semana de Player Plus" value={matchDay || 1} max={plan.length}
+        text={matchDay ? `Partido en el día ${matchDay} de ${plan.length}` : `Día 1 de ${plan.length}, sin partido programado`}
+        from={matchDay ? `Partido · día ${matchDay}` : "Hoy · día 1"} to={`Día ${plan.length}`} />}
       {plan.map((day) => (
         <section className="sk-stack pp-day" key={day.date} aria-labelledby={`pp-${day.date}`}>
           <h3 id={`pp-${day.date}`}><time dateTime={day.date}>{dayLabel.format(new Date(day.date))}</time> · {day.offset === null ? day.label : day.offset === 0 ? "Día de partido" : `${Math.abs(day.offset)} ${Math.abs(day.offset) === 1 ? "día" : "días"} ${day.offset < 0 ? "antes" : "después"} del partido`}</h3>

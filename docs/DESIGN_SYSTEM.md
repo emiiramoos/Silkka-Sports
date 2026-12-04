@@ -3,7 +3,7 @@
 > Pendiente el archivo oficial del logotipo (P-02). Mientras llega, se usa el componente `Brand` con las letras SILKKA vectorizadas y Sports en Chakra Petch.
 
 ## Concepto provisional: "noche de estadio"
-Tinta profunda, verde cancha y un acento lima de alta visibilidad, legible a pleno sol en la cancha. Las líneas de cal sirven como recurso gráfico (hero dibujado solo con CSS, sin imágenes).
+Tinta profunda, verde cancha y un acento lima de alta visibilidad, legible a pleno sol en la cancha. Las líneas de cal sirven como recurso gráfico en las demostraciones.
 
 ## Tokens (`packages/ui/src/tokens.css`)
 | Grupo | Tokens |
@@ -12,7 +12,7 @@ Tinta profunda, verde cancha y un acento lima de alta visibilidad, legible a ple
 | Semánticos | `--sk-success`, `--sk-warning`, `--sk-danger`, `--sk-info`, `--sk-focus` |
 | Superficies | `--sk-bg`, `--sk-surface`, `--sk-surface-2`, `--sk-border`, `--sk-text`, `--sk-text-muted` (con modo oscuro automático) |
 | Marca del organizador | `--org-primary`, `--org-accent` (se sobrescriben por portal desde la BD) |
-| Tipografía | `--sk-font-sans` (sistema), `--sk-font-display` (condensada; "Barlow Condensed" si se autohospeda) y escala `xs…hero` |
+| Tipografía | `--sk-font-sans` y `--sk-font-display` (Plus Jakarta Sans), `--sk-font-data` (Geist) y escala `xs…hero` |
 | Espaciado | Escala de 4 px: `--sk-space-1…8` |
 | Forma y elevación | `--sk-radius-*`, `--sk-shadow-*` |
 | Movimiento | `--sk-ease`, `--sk-dur*` (se anulan con `prefers-reduced-motion`) |
@@ -59,3 +59,12 @@ Logotipo final (con el original del propietario), tipografía autohospedada, ico
 - Plus Jakarta Sans es la familia del producto. Titulares en 800, interletrado de `-0.03em` y altura de línea entre 1.05 y 1.1. Cuerpo en 500 y cifras tabulares. Chakra Petch se usa en «Sports». Los metadatos van en 14 px, tono atenuado y caja normal.
 - La barra inferior reúne los destinos del espacio activo por debajo de 1160 px y reserva el área segura del dispositivo. En escritorio, los destinos principales siguen arriba. La captura arbitral usa una fila por dorsal, con tres controles de 44 × 44 px, etiquetas accesibles y contadores por acción. El aviso de conexión solo aparece al perder señal.
 - La ola usa franjas escalonadas de izquierda a derecha que animan escala vertical y opacidad. La portada presenta la jornada en el teléfono y distribuye las demás demostraciones al bajar. Las entradas y la línea de pasos se activan al entrar en pantalla. Con movimiento reducido, la ola, las entradas, los contadores y el desplazamiento relativo del teléfono quedan estáticos.
+
+## Vitrina y datos · REQUEST-010
+
+- **Tipografía.** Plus Jakarta Sans se mantiene en titulares (800) y cuerpo. Geist Variable (OFL), en `--sk-font-data`, se usa en cifras, precios, etiquetas de datos y medidores. Las cifras grandes llevan peso 600, cifras proporcionales e interletrado de −0.04 em. Chakra Petch se reserva para el wordmark.
+- **Liquid glass.** `.sk-liquid` combina una superficie tinta de alta opacidad, desenfoque y saturación del fondo, un borde luminoso con máscara y un reflejo suave. En las fichas de portada, `feDisplacementMap` refracta el reflejo decorativo. El control por cursor se aplica con puntero fino. Con transparencia reducida se usa la superficie opaca y se retira el reflejo.
+- **NeonCard.** Superficie oscura con resplandor volt inferior en ambos temas. Incluye etiqueta, cifra, detalle y un espacio opcional para una gráfica. `NeonLine` dibuja el trazo al entrar en pantalla, marca los puntos y deja el dato principal como texto.
+- **GradientMeter.** Pista oscura, relleno volt → `--sk-teal-400` (#19D3C5), perilla blanca y extremos etiquetados. Usa `meter` con rango, valor y texto localizado. Cuando el avance se desconoce, usa `progressbar` indeterminado con el estado en texto y prescinde de la perilla. Turquesa queda para degradados y acentos secundarios. El panel expresa el valor real incluso si excede el cupo visual.
+- **Composición.** El sitio night alterna planos claros y cortes diagonales con bandas verdes y turquesa. `Photo` encapsula la foto aérea del propietario y el espacio ilustrado del carrusel. La foto tiene dos resoluciones locales. Las fichas y gráficas ficticias llevan la etiqueta «Ejemplo» en su tarjeta o sección.
+- **Movimiento.** La portada combina revelado, ola y parallax. Las tarjetas usan perspectiva y una línea de tiempo de vista cuando el navegador la admite. IntersectionObserver activa la entrada, el trazo y los medidores. El carrusel usa scroll snap y admite flechas, Inicio y Fin. La marquesina se pausa al pasar el cursor y el control ambiental detiene la marquesina, la ola y las fichas flotantes. Con movimiento reducido se conservan la composición y todos los datos en reposo.

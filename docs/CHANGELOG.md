@@ -1,5 +1,10 @@
 # Changelog
 
+## Sin publicar · REQUEST-010
+
+- Portada con foto aérea local, vidrio, cifras del producto, demostraciones por rol, carrusel accesible y movimiento adaptable. Precios con tarjetas blancas sobre una banda degradada.
+- Geist, tarjetas neón con gráficas de ejemplo y medidores compartidos para temporada, cupos, arbitraje y Player Plus. La vista previa empaqueta las dos resoluciones de la foto.
+
 ## Sin publicar · REQUEST-009
 
 - App con tema claro, navegación inferior según el rol y estados activos en verde. Vitrina oscura con ola de luz y funciones que se presentan al hacer scroll.

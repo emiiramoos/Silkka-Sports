@@ -22,6 +22,8 @@
   --sk-pitch-500: #2a8f12; /* verde legible sobre fondo claro (texto grande, 4.2:1) */
   --sk-volt-400: #8bfb1b; /* acento principal: verde de los botones de la referencia */
   --sk-volt-300: #7af521; /* verde de "de fútbol" */
+  --sk-teal-400: #19d3c5;
+  --sk-font-data: "Geist Variable", sans-serif;
 
   /* Color — semánticos (contraste AA verificado sobre su fondo previsto) */
   --sk-success: #1f9d55;

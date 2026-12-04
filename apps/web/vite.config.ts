@@ -6,10 +6,12 @@ const offlinePreview: Plugin = {
   name: "silkka-offline-preview",
   apply: "build",
   generateBundle() {
-    this.emitFile({
-      type: "asset", fileName: "icon.svg",
-      source: readFileSync(new URL("./public/icon.svg", import.meta.url)),
-    });
+    for (const fileName of ["icon.svg", "brand/hero-cancha.webp", "brand/hero-cancha-960.webp"]) {
+      this.emitFile({
+        type: "asset", fileName,
+        source: readFileSync(new URL(`./public/${fileName}`, import.meta.url)),
+      });
+    }
   },
   transformIndexHtml(html) {
     return html.replace(/^.*rel="manifest".*\n/m, "").replace("<head>", `<head>

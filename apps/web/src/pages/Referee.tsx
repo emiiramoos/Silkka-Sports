@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { OfflineEventQueue, scoreFromEvents, type MatchEvent, type MatchEventType, type QueueStorage } from "@silkka/shared";
-import { Alert, Badge, Button, Card, EmptyState, Skeleton } from "@silkka/ui";
+import { Alert, Badge, Button, Card, EmptyState, GradientMeter, Skeleton } from "@silkka/ui";
 import { fmtDate } from "../lib/league-data.ts";
 import { friendlyError, supabase, type Tables } from "../lib/supabase.ts";
 import { useSession } from "../lib/session.tsx";
@@ -90,9 +90,9 @@ export function MatchCapture() {
     const match = must(await supabase.from("matches").select("*").eq("id", matchId).single());
     const teams = must(await supabase.from("teams").select("id, name").in("id", [match.home_team_id, match.away_team_id]));
     const roster = must(await supabase.from("public_players").select("id, display_name, jersey_number, team_id").in("team_id", [match.home_team_id, match.away_team_id]).order("jersey_number"));
-    const synced = must(await supabase.from("match_events").select("client_event_id, match_id, type, team_id, player_id").eq("match_id", matchId));
+    const synced = must(await supabase.from("match_events").select("client_event_id, match_id, type, team_id, player_id, minute").eq("match_id", matchId));
     return { match, teams, roster, synced: synced.map((e) => ({
-      clientEventId: e.client_event_id, matchId: e.match_id, type: e.type, teamId: e.team_id, playerId: e.player_id,
+      clientEventId: e.client_event_id, matchId: e.match_id, type: e.type, teamId: e.team_id, playerId: e.player_id, minute: e.minute,
     })) };
   }, [matchId]);
 
@@ -129,6 +129,8 @@ export function MatchCapture() {
   const tName = (id: string) => teams.find((t) => t.id === id)?.name ?? "";
   const all = [...new Map([...synced, ...pending].map((event) => [event.clientEventId, event])).values()];
   const score = scoreFromEvents(all, match.home_team_id, match.away_team_id);
+  const lastMinute = all.reduce<number | undefined>((latest, event) =>
+    event.minute == null ? latest : Math.max(latest ?? 0, event.minute), undefined);
   const editable = match.status === "scheduled" || match.status === "in_progress";
 
   function add(type: MatchEventType, teamId: string, playerId: string | null) {
@@ -159,6 +161,10 @@ export function MatchCapture() {
           <span className="sk-score__value" aria-live="polite">{score.home} – {score.away}</span>
           <strong style={{ textAlign: "right" }}>{tName(match.away_team_id)}</strong>
         </div>
+        <GradientMeter label="Último minuto registrado" {...(lastMinute === undefined ? {} : { value: lastMinute })}
+          max={Math.max(90, lastMinute ?? 0)} from={lastMinute === undefined ? "Sin minuto registrado" : `Minuto ${lastMinute}`}
+          to={lastMinute === undefined ? undefined : `Escala · ${Math.max(90, lastMinute)} min`}
+          text={lastMinute === undefined ? "Sin minuto registrado" : `Último minuto registrado: ${lastMinute}`} icon="⚽︎" />
         {pending.length > 0 && <p className="sk-help">{pending.length} evento(s) pendientes de sincronizar.</p>}
       </Card>
       {msg && <Alert>{msg}</Alert>}

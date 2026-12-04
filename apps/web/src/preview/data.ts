@@ -133,7 +133,7 @@ export function refereeCapture(matchId: string) {
   }
   const synced: MatchEvent[] = [
     { clientEventId: "gol-ficticio", matchId: match.id, type: "goal", teamId: "cima", playerId: "cima-1" },
-    { clientEventId: "tarjeta-ficticia", matchId: match.id, type: "yellow_card", teamId: "brisa", playerId: "brisa-3" },
+    { clientEventId: "tarjeta-ficticia", matchId: match.id, type: "yellow_card", teamId: "brisa", playerId: "brisa-3", minute: 64 },
   ];
   return { match, teams, roster, synced };
 }

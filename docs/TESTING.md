@@ -90,3 +90,8 @@ La ejecución de `pnpm test:db` queda pendiente en Supabase local con la migraci
 - `pnpm typecheck`, `pnpm test` (62 pruebas) y el build web terminaron correctamente. PostgreSQL 16 en modo independiente aplicó todas las migraciones y el seed, comprobó el camino de actualización desde 1100 y ejecutó comprobaciones SQL de capacidad, aceptación y auditoría. Se validaron los predicados y las vistas, sin verificar RLS a través de PostgREST.
 - `pnpm test:db` se detuvo al consultar el estado del Supabase local. Docker no concedió acceso a su socket. La suite añade cupo concurrente por invitaciones, inserción directa, acceso financiero y deportivo, retiro inmediato, cambios por el propietario, resultados y roles anteriores.
 - `pnpm test:e2e` abortó al iniciar Chromium por `shutdown: Operation not permitted`. El recorrido de delegación de Finanzas y Operación deportiva incluye controles y capturas a 360 y 1366 px. La ejecución con Mailpit y la inspección visual quedaron pendientes.
+
+## REQUEST-010 · Verificación de Codex
+
+- Pasaron `pnpm typecheck`, las 62 pruebas de `pnpm test`, `pnpm build` y `pnpm --filter @silkka/web build:preview`. La revisión estática de ambos builds confirmó las fotos locales idénticas al original, las referencias relativas de la vista previa, su CSP sin conexiones y la separación de los datos de muestra.
+- `pnpm test:e2e` con `SHOTS_DIR` se detuvo en el arranque de Chromium por `shutdown: Operation not permitted`. Docker denegó el socket. Quedan pendientes las capturas, la comprobación visual a los tres anchos y la ejecución del humo con Supabase y Mailpit.

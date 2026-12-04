@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { ArrowRight, Building2, Check, Crown, Gift, Lock, User } from "lucide-react";
 import { formatMXN } from "@silkka/shared";
-import { Alert, Disclosure, Skeleton } from "@silkka/ui";
+import { Alert, Disclosure, GradientMeter, Skeleton } from "@silkka/ui";
 import { usePlans } from "../lib/usePlans.ts";
 import { useAsync } from "../lib/useAsync.ts";
 import { loadBenefits, PARTNER_LABELS, TIER_LABELS } from "../lib/store-data.ts";
@@ -25,6 +25,7 @@ const PLAN_ICON = { organizador: User, profesional: Crown, empresarial: Building
 
 export function Prices() {
   const plans = usePlans();
+  const teamLimit = Math.max(0, ...(plans.data ?? []).map((plan) => plan.max_teams));
   const benefits = useAsync(loadBenefits, []);
   return <div className="lp">
     <header className="lp-page-head"><div className="sk-container">
@@ -114,7 +115,9 @@ export function Prices() {
             <thead><tr><th scope="col">Incluye</th>{plans.data.map((p) => <th scope="col" key={p.id}>{p.name}</th>)}</tr></thead>
             <tbody>
               <tr><th scope="row">Ligas activas</th>{plans.data.map((p) => <td key={p.id}>{p.max_active_leagues}</td>)}</tr>
-              <tr><th scope="row">Equipos</th>{plans.data.map((p) => <td key={p.id}>{p.max_teams}</td>)}</tr>
+              <tr><th scope="row">Equipos</th>{plans.data.map((p) => <td key={p.id}>{p.max_teams > 0 ? <GradientMeter label={`Cupo de equipos de ${p.name}`}
+                value={p.max_teams} max={teamLimit}
+                from={p.max_teams} to="equipos" text={`Hasta ${p.max_teams} equipos`} /> : p.max_teams}</td>)}</tr>
               <tr><th scope="row">Jugadores</th>{plans.data.map((p) => <td key={p.id}>{p.max_players.toLocaleString("es-MX")}</td>)}</tr>
               <tr><th scope="row">Beneficios Silkka</th>{plans.data.map((p) => {
                 const program = benefits.data?.programs.find((item) => item.plan_id === p.id);

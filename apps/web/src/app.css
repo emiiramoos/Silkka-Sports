@@ -43,7 +43,7 @@
 
 .kpis { display: grid; gap: var(--sk-space-3); grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); }
 .kpi { background: var(--sk-surface); border: 1px solid var(--sk-border); border-radius: var(--sk-radius-md); padding: var(--sk-space-4); display: flex; flex-direction: column; gap: 2px; }
-.kpi__value { font-family: var(--sk-font-display); font-weight: 800; font-size: var(--sk-text-2xl); font-variant-numeric: proportional-nums; }
+.kpi__value { overflow-wrap: anywhere; font-size: var(--sk-text-2xl); font-variant-numeric: proportional-nums; }
 
 /* Panel arbitral: mobile-first, objetivos táctiles grandes */
 .referee { max-width: 720px; }
@@ -109,10 +109,6 @@ html { scroll-padding-top: 8rem; }
 .app-footer__grid p, .app-footer__copy { color: var(--sk-text-muted); }
 .app-footer__copy { border-top: 1px solid var(--sk-border); padding-top: 1rem; margin: 1.5rem 0 0; }
 .kpi { background: linear-gradient(145deg, var(--sk-glass), var(--sk-surface)); box-shadow: inset 0 1px #ffffff12, 0 12px 32px #0003; }
-.kpi progress { appearance: none; width: 100%; height: .65rem; border: 0; border-radius: 1rem; background: var(--sk-surface-2); }
-.kpi progress::-webkit-progress-bar { background: var(--sk-surface-2); border-radius: 1rem; }
-.kpi progress::-webkit-progress-value { background: var(--sk-accent); border-radius: 1rem; }
-.kpi progress::-moz-progress-bar { background: var(--sk-accent); border-radius: 1rem; }
 .referee { padding-block: clamp(.75rem, 2vw, 2rem); gap: .65rem; }
 .referee__top { justify-content: space-between; min-height: 32px; }
 .referee__score, .capture-grid > .sk-card { padding: .65rem .8rem; }
@@ -204,3 +200,6 @@ html { scroll-padding-top: 8rem; }
     scroll-padding-bottom: var(--app-bottom-space);
   }
 }
+
+.kpi__value, .sk-score__value, .lp-page-head .pp-price { font-family: var(--sk-font-data); font-weight: 600; letter-spacing: -.04em; }
+.referee__score .sk-gradient-meter { margin-top: .6rem; }

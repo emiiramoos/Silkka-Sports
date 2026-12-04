@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ROLE_LABELS, type OrgRole } from "@silkka/shared";
-import { Alert, Button, Card, Field } from "@silkka/ui";
+import { Alert, Button, Card, Field, GradientMeter } from "@silkka/ui";
 import { PermissionPicker } from "./PermissionPicker.tsx";
 import "./work-team.css";
 import { invitationPath } from "../lib/account-flow.ts";
@@ -139,6 +139,8 @@ export function WorkTeam({ orgId, owner, scoped, writable, administrator, canMan
       {!canManage && <p className="sk-help">El propietario puede habilitarte la gestión de invitaciones y miembros.</p>}
     </Card>}
     {owner && data && maxAdmins !== undefined && <Card title={`Administradores (${occupied} de ${maxAdmins})`}>
+      {maxAdmins > 0 && <GradientMeter label="Lugares de administradores" value={occupied} max={maxAdmins}
+        from={`${occupied} ocupados`} to={`${maxAdmins} lugares`} text={`${occupied} de ${maxAdmins} lugares ocupados`} />}
       <ul className="account-list">
         {administrators.map((member) => {
           const admin = data.adminPermissions.find(({ id }) => id === member.id);

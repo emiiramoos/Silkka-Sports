@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { ROLE_LABELS, formatMXN, isWritable, type SubscriptionStatus } from "@silkka/shared";
-import { Alert, Badge, Button, Card, EmptyState, Skeleton } from "@silkka/ui";
+import { Alert, Badge, Button, Card, EmptyState, GradientMeter, NeonCard, Skeleton } from "@silkka/ui";
 import { OrganizationTeams } from "../components/OrganizationTeams.tsx";
 import { WorkTeam } from "../components/WorkTeam.tsx";
 import { friendlyError, supabase } from "../lib/supabase.ts";
@@ -134,7 +134,7 @@ export function OrgDashboard() {
         <Kpi label="Ligas activas" value={d.leagues.filter((l) => l.status === "active").length} max={plan?.max_active_leagues} />
         <Kpi label="Equipos" value={d.teams} max={plan?.max_teams} />
         <Kpi label="Jugadores" value={d.players} max={plan?.max_players} />
-        <Kpi label="Resultados por aprobar" value={d.pending} />
+        <NeonCard label="Resultados por aprobar" value={d.pending.toLocaleString("es-MX")} detail="Actas pendientes de revisión" />
       </div>
 
       {canReadFinance && d.sub && !state.loading && (
@@ -182,7 +182,8 @@ function Kpi({ label, value, max }: { label: string; value: number | string; max
       <span className="kpi__value">{typeof value === "number" ? value.toLocaleString("es-MX") : value}</span>
       {max !== undefined && typeof value === "number" && <>
         <span className="sk-help">{value.toLocaleString("es-MX")} de {max.toLocaleString("es-MX")} en tu plan</span>
-        {max > 0 && <progress aria-label={`Uso del plan: ${label}`} value={value} max={max} />}
+        {max > 0 && <GradientMeter label={`Uso del plan: ${label}`} value={value} max={max}
+          text={`${value} de ${max} en tu plan`} from="0" to={max.toLocaleString("es-MX")} />}
       </>}
     </div>
   );

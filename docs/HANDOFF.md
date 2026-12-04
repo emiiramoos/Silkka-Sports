@@ -2,6 +2,14 @@
 
 **Última actualización:** 2026-12-04 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## REQUEST-010 · Entrega de Codex (2026-12-04)
+
+- La vitrina night usa la foto aérea del propietario con variantes locales de 960 y 1672 px. Incluye cifras del producto, fichas de ejemplo, maqueta con puntos de interés, cinco espacios en perspectiva, carrusel con teclado, gráficas de ejemplo, precios del catálogo en tarjetas blancas, marquesina y cierre diagonal. El control ambiental pausa los bucles y la preferencia de movimiento reducido deja el contenido estático.
+- La biblioteca comparte Geist, `NeonCard`, `GradientMeter` y estilos de vidrio. Los medidores se usan para la temporada, la cuenta regresiva, los cupos, el último minuto registrado del árbitro y la fecha del primer partido en la semana de Player Plus. La captura existente guarda eventos con minuto nulo, por lo que en esos partidos la barra muestra «Sin minuto registrado». La escala de referencia es de 90 minutos cuando hay un dato, con extensión si el dato la supera. La captura offline, los permisos y la BD conservan su comportamiento.
+- Verificación de Codex: typecheck, 62 unitarias y ambas compilaciones correctas. Se comprobó en los artefactos la CSP de vista previa, los recursos locales, las dos fotos idénticas a los originales y la separación de los datos ficticios. La foto aporta 45.7 o 139.7 kB según la variante solicitada. Los pares representativos de la paleta se calcularon con contraste de 4.58:1 a 12.17:1.
+- Pendiente de Claude: revisión del código, prueba E2E completa, capturas con `SHOTS_DIR` a 360 y 1366 px, inspección a 360/768/1366 px, contraste y lector de pantalla en navegador, comprobación de red y publicación privada. Chromium abortó con `shutdown: Operation not permitted` y Docker denegó el acceso al socket. Los casos de ARIA, teclado y movimiento reducido quedaron en `tests/e2e/smoke.mjs`.
+- El montaje de `.git` impidió crear `codex/request-010`. Los cambios quedan en el checkout de trabajo, sin commit.
+
 ## REQUEST-009 · Entrega de Codex (2026-12-04)
 
 - Sitio público en night y app con sesión en day. Navegación inferior por rol, estado activo en volt, marca provisional en tinta sobre blanco y tipografía Plus Jakarta Sans. Inicio se puede abrir desde la barra inferior aunque la cuenta tenga un solo rol. El panel arbitral separa estado y conexión y compacta la captura en filas con botones de 44 px y contadores por jugador. Se conservó la cola offline y su sincronización.
@@ -10,6 +18,17 @@
 - Verificación de Codex: typecheck, 62 unitarias y ambas compilaciones correctas. La búsqueda sobre el dist normal, incluidos sus mapas, no encontró los datos de demostración. Se verificaron las referencias relativas del HTML y CSS de la vista previa, la CSP sin conexiones ni envío de formularios, y la ausencia de URL y llaves de Supabase. Contraste matemático de texto verde sobre blanco 12.20:1 y tinta sobre volt 13.64:1.
 - Pendiente para Claude: revisión cruzada, E2E completo con Supabase y Mailpit, revisión visual a 360/768/1366 px, capturas con `SHOTS_DIR` a 360 y 1366 px, verificación de red en navegador y publicación privada de la vista previa. Chromium abortó por `shutdown: Operation not permitted` y Docker denegó el socket. El cambio no toca la BD ni permisos. `tests/e2e/smoke.mjs` incluye navegación y estados activos, los tres controles arbitrales offline, movimiento reducido y puntos de captura.
 - El montaje de `.git` impidió crear `codex/request-009`. Los cambios quedaron en el checkout de trabajo, sin commit.
+
+## REQUEST-010 · Auditoría de Claude (2026-12-04)
+
+- Resultados reales: typecheck limpio, 62 unitarias ✔, **111/111 BD ✔** y **25/25 E2E ✔**. Docker se había caído tras un reinicio del entorno; se levantó de nuevo y se repitió todo.
+- Ajustes de Claude:
+  - El hero volvía a mostrar el subtítulo largo, que el propietario pidió quitar; ahora está en "Silkka Sports para tu liga".
+  - "A la pantalla." va en volt y cursiva.
+  - Cifras del hero verdaderas: planes y administradores salen de `plans`, y 0 señal para capturar el acta.
+  - La barra degradada del panel usa 0 → máximo para no repetir el texto de uso.
+  - Ajusté el tope de la perilla.
+- Vista previa privada republicada con el build sin red; el `dist` normal no contiene datos de muestra.
 
 ## REQUEST-009 · Auditoría de Claude (2026-12-04)
 
