@@ -13,6 +13,7 @@ Silkka Sports es un SaaS multi-tenant comercial para ligas de fútbol. Una **org
 - Trabaja en ramas propias (`claude/*`, `codex/*`). Nunca hagas push directo a `main`.
 - Cambios críticos (migraciones, RLS, auth, facturación, datos personales) requieren revisión del otro agente.
 - Registra en `docs/HANDOFF.md` lo que hiciste, lo que falta y las observaciones de revisión.
+- **Claude es responsable final del código (acuerdo del propietario, 2026-12-04).** Claude puede editar cualquier parte del código cuando sea necesario, incluido el que proponga o escriba Codex. Todo cambio de Codex pasa por la revisión de Claude y por las pruebas (`typecheck`, `test`, `test:db`, E2E). Si no cumple, Claude lo devuelve con observaciones concretas o lo corrige directamente, hasta que quede bien. Los desacuerdos de fondo se registran en HANDOFF y, si son de negocio, los decide el propietario.
 
 ## Prohibido
 - Generar gastos, activar servicios de pago o cobros reales.

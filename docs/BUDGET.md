@@ -38,5 +38,8 @@ Importes en MXN. **Ningún monto de este documento es una autorización de gasto
 
 Herramientas usadas sin costo: GitHub, GitHub Actions, Supabase CLI y Docker local, Node/pnpm, Playwright y las suscripciones existentes de Claude y ChatGPT.
 
+## Política de inversión (propietario, 2026-12-04)
+El propietario **sí** invertirá. El orden es: primero todo lo que se pueda hacer bien sin costo. Cuando un servicio de pago sea necesario para que el producto funcione bien (calidad, seguridad, respaldo de datos, salida a producción), Claude debe pedirlo **en el momento en que hace falta**, sin esperar ni buscar rodeos que comprometan la calidad. Cada solicitud sigue el formato siguiente y se registra aquí.
+
 ## Solicitud de gasto (formato obligatorio)
 1. Proveedor. 2. Servicio. 3. Precio oficial (con enlace y fecha). 4. Precio presupuestado en MXN. 5. Motivo. 6. Alternativas gratuitas. 7. Consecuencias de aplazar. 8. Momento en que será realmente necesario. → Aprobación del propietario y registro en la tabla "Gasto real".
