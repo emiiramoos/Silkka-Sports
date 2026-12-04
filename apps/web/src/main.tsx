@@ -1,6 +1,9 @@
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/saira";
+import "@fontsource-variable/saira/standard-italic.css";
 import "@silkka/ui/tokens.css";
 import "@silkka/ui/components.css";
 import "./app.css";

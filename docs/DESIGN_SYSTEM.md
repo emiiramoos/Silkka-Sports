@@ -30,3 +30,12 @@ Button (primary, accent, ghost, danger; lg; block) · Card · Badge (success, wa
 
 ## Pendiente para ChatGPT (diseño)
 Logotipo final (con el original del propietario), tipografía autohospedada, iconografía propia (sustituir emojis), gráficas, ilustraciones, motion, plantillas de redes sociales (OG images) y guía de voz y tono.
+
+## v1 (2026-12-04) — D-01, dirección del propietario
+- **Referencia visual del propietario:** página de "noche de estadio" con verde oscuro y acento lima. Se adoptaron sus colores y su estructura: hero, barra de beneficios, funciones, maqueta de la plataforma, planes con "Más popular", datos clave y llamada final.
+- **Tono:** profesional, competitivo y tecnológico. Títulos en mayúsculas tipo marcador, retícula técnica sutil y cifras tabulares.
+- **Tipografía:** **Saira** (titulares y cifras, afín al logotipo: ancha, geométrica y con cortes en ángulo) e **Inter** (texto y formularios). Ambas OFL y autohospedadas con `@fontsource-variable`, sin CDN.
+- **Íconos:** `lucide-react` (ISC).
+- **Logotipo oficial:** la "S" en rombo con la palabra SILKKA (mostrado por el propietario el 2026-12-04). **Pendiente el archivo** (SVG ideal, o PNG de alta resolución con fondo transparente). Mientras tanto se usa la palabra "SILKKA SPORTS" en texto, sin dibujar aproximaciones del símbolo. El símbolo de la referencia generada **no** es el logo.
+- **Honestidad comercial:** no se muestran testimonios ni cifras de uso inventadas (la referencia incluía un testimonio y métricas de ejemplo). Se reemplazaron por hechos verificables del producto.
+- Mobile-first: sin desbordes horizontales a 390 px, botones de 48 px y la barra de beneficios en 2, 3 o 6 columnas.

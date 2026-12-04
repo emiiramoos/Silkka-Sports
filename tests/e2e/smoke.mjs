@@ -49,7 +49,7 @@ const browser = await chromium.launch();
     await page.goto(BASE);
     await page.getByRole("heading", { name: "Organizador", exact: true }).waitFor();
     for (const p of ["Profesional", "Empresarial"]) await page.getByRole("heading", { name: p, exact: true }).waitFor();
-    if (!(await page.getByText("$2,499.00").count())) throw new Error("precio no visible");
+    if (!(await page.getByText("$2,499", { exact: true }).count())) throw new Error("precio no visible");
     await shot(page, "01-landing");
   });
 

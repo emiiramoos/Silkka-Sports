@@ -1,5 +1,5 @@
 /*
- * Silkka Sports — Design tokens v0 (PROVISIONALES)
+ * Silkka Sports — Design tokens v1 (D-01; logotipo aún provisional)
  * Identidad visual provisional, pendiente de:
  *   1) archivos oficiales del logotipo Silkka (propietario), y
  *   2) propuesta de identidad de ChatGPT (ver docs/DESIGN_SYSTEM.md).
@@ -46,8 +46,9 @@
   --org-accent: var(--sk-accent);
 
   /* Tipografía — pila de sistema (sin CDN externo: rendimiento y privacidad) */
-  --sk-font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --sk-font-display: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", var(--sk-font-sans);
+  /* Texto: Inter; titulares y cifras: Saira (afín al logotipo). Ambas OFL, autohospedadas en la app. */
+  --sk-font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sk-font-display: "Saira Variable", "Saira", var(--sk-font-sans);
   --sk-font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
   --sk-text-xs: 0.75rem;
   --sk-text-sm: 0.875rem;

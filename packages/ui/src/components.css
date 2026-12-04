@@ -20,7 +20,7 @@ img { max-width: 100%; display: block; }
 .sk-row { display: flex; gap: var(--sk-space-3); align-items: center; flex-wrap: wrap; }
 .sk-grid { display: grid; gap: var(--sk-space-4); grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
 
-.sk-display { font-family: var(--sk-font-display); font-weight: 800; letter-spacing: -0.01em; text-transform: uppercase; line-height: 0.95; }
+.sk-display { font-family: var(--sk-font-display); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
 .sk-eyebrow { font-size: var(--sk-text-xs); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sk-text-muted); }
 .sk-muted { color: var(--sk-text-muted); }
 
@@ -86,8 +86,10 @@ img { max-width: 100%; display: block; }
 .sk-alert--warning { border-color: var(--sk-warning); }
 
 /* Marca provisional */
-.sk-brand { display: inline-flex; align-items: center; gap: var(--sk-space-2); font-family: var(--sk-font-display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; text-decoration: none; }
-.sk-brand__mark { width: 28px; height: 28px; border-radius: 8px; background: var(--sk-accent); color: var(--sk-ink-900); display: grid; place-items: center; font-size: 15px; }
+/* Marca: texto neutro hasta recibir el archivo oficial del logotipo (no se dibujan aproximaciones). */
+.sk-brand { display: inline-flex; flex-direction: column; line-height: 1; font-family: var(--sk-font-display); text-decoration: none; }
+.sk-brand__word { font-weight: 800; font-size: 1.35rem; letter-spacing: 0.06em; }
+.sk-brand__sub { font-weight: 600; font-size: 0.6rem; letter-spacing: 0.62em; color: var(--sk-volt-400); margin-top: 2px; }
 
 /* Marcador (partido) */
 .sk-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--sk-space-3); }

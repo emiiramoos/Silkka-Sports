@@ -5,12 +5,12 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | ID | Tarea | Resp. | Revisor | Archivos | Dependencias | Criterio de aceptación | Pruebas | Estado |
 |---|---|---|---|---|---|---|---|---|
 | P-01 | Completar el login de Codex (`codex login --device-auth`) en el entorno `silkka-sports` | P | — | — | — | `codex login status` = logged in | — | ✅ |
-| P-02 | Entregar los archivos oficiales del logotipo Silkka | P | G | `packages/ui`, `apps/web/public` | — | Logo vectorial y variantes | Visual | ⏳ |
+| P-02 | Entregar los archivos oficiales del logotipo Silkka | P | G | `packages/ui`, `apps/web/public` | — | Logo vectorial y variantes | Visual | 🟡 diseño mostrado (rombo "S" + SILKKA); falta el archivo SVG o PNG |
 | P-03 | Decidir si los precios son +IVA o incluyen IVA | P | G | `BUSINESS_MODEL.md`, `plans` | — | Decisión registrada como ADR | — | ⏳ |
 | P-04 | Evaluar volver privado el repositorio | P | — | — | — | ADR-0009 actualizado | — | ⏳ |
 | R-01 | Revisión independiente de arquitectura, BD y RLS | G | C | `supabase/migrations`, `docs/ARCHITECTURE.md` | P-01 | Hallazgos registrados en HANDOFF | — | ✅ (001) |
 | F-01 | Revisión independiente del modelo financiero y de precios | G | P | `docs/BUSINESS_MODEL.md`, `billing.ts` | P-01 | Observaciones registradas | Unitarias | ✅ (001, M14) |
-| D-01 | Propuesta de identidad visual y sistema de diseño v1 | G | C | `packages/ui`, `docs/DESIGN_SYSTEM.md` | P-02 | Tokens v1 y componentes revisados (AA) | Visual + axe | 🟡 propuesta v1 recibida (L18) |
+| D-01 | Propuesta de identidad visual y sistema de diseño v1 | G | C | `packages/ui`, `docs/DESIGN_SYSTEM.md` | P-02 | Tokens v1 y componentes revisados (AA) | Visual + axe | 🟡 landing v1 implementada (Saira + Inter); falta el resto de pantallas y la revisión de Codex |
 | T-01 | UI CRUD: ligas, temporadas, competiciones y sedes | C | G | `apps/web/src/pages/admin/*` | — | Staff crea y edita; coordinador no crea ligas | E2E + BD | ⏳ |
 | T-02 | UI CRUD: equipos y jugadores + importación CSV con validación | C | G | idem | T-01 | Respeta límites del plan; errores claros | E2E + BD | ⏳ |
 | T-03 | Generar y guardar calendario (RPC transaccional con el motor de shared) | C | G | migración nueva + UI | T-01 | Sin traslapes considerando duración, disponibilidad de cancha y zona horaria (M13); regenerable antes de iniciar | Unitarias + BD | ⏳ |

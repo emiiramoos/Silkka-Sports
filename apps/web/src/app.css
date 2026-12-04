@@ -6,6 +6,8 @@
 .app-nav a { text-decoration: none; font-weight: 600; font-size: var(--sk-text-sm); color: var(--sk-ink-300); }
 .app-nav a.active, .app-nav a:hover { color: var(--sk-chalk-50); }
 .app-nav .sk-btn--accent { color: var(--sk-ink-900); }
+.app-nav .app-nav__login { background: transparent; color: var(--sk-chalk-50); border-color: var(--sk-volt-400); }
+@media (max-width: 720px) { .app-nav__link { display: none; } .app-nav { gap: var(--sk-space-2); } .app-header .sk-badge { display: none; } }
 .app-main { min-height: 70vh; }
 .app-footer { border-top: 1px solid var(--sk-border); padding: var(--sk-space-5) 0; margin-top: var(--sk-space-8); font-size: var(--sk-text-sm); }
 .section { padding-block: var(--sk-space-7); }

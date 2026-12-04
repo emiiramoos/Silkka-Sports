@@ -14,15 +14,19 @@ export function Layout() {
           <ProvisionalBrand />
           <Badge tone="provisional">Identidad provisional</Badge>
           <nav aria-label="Principal" className="app-nav">
-            <NavLink to="/ligas">Ligas</NavLink>
-            {!session && <NavLink to="/#precios">Precios</NavLink>}
+            {!session && <a className="app-nav__link" href="/#producto">Producto</a>}
+            {!session && <a className="app-nav__link" href="/#precios">Planes</a>}
+            <NavLink className="app-nav__link" to="/ligas">Ligas</NavLink>
             {memberships.length > 0 && <NavLink to="/panel">Mi panel</NavLink>}
             {isReferee && <NavLink to="/arbitro">Arbitraje</NavLink>}
             {isPlatformAdmin && <NavLink to="/admin">Superadmin</NavLink>}
             {session ? (
               <button className="sk-btn sk-btn--ghost" onClick={async () => { await supabase.auth.signOut(); nav("/"); }}>Salir</button>
             ) : (
-              <Link className="sk-btn sk-btn--accent" to="/entrar">Entrar</Link>
+              <>
+                <Link className="sk-btn app-nav__login" to="/entrar">Iniciar sesión</Link>
+                <Link className="sk-btn sk-btn--accent" to="/entrar?modo=registro">Crear cuenta</Link>
+              </>
             )}
           </nav>
         </div>
