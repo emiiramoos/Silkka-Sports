@@ -1,0 +1,49 @@
+# ¿Dónde vamos? — Guía para el propietario
+
+**Se actualiza al cerrar cada bloque.** Última actualización: 2026-12-04.
+Lenguaje simple, sin tecnicismos. El detalle técnico vive en `HANDOFF.md`.
+
+## Decisiones vigentes
+- Lanzamos **solo con futbol**. Después de salir, ~1 año solo futbol; luego americano, tocho, voleibol y basquetbol.
+- Planes: **Starter $699** (30 días de prueba gratis, sin beneficios Silkka) · **Pro $1,299** (10% en Silkka) · **Elite $2,099** (15%) · **Player Plus $299** (5%, solo mayores de 18).
+- Sin gastos sin tu aprobación. Pagos simulados hasta que autorices.
+- Vamos **un usuario a la vez** y la parte **legal** va en paralelo, parte por parte.
+
+## Terminado ✅
+| Qué | Qué significa para ti |
+|---|---|
+| Base segura de datos | Cada liga solo ve lo suyo; probado con 88 pruebas automáticas |
+| Página principal con planes y beneficios | Precios y beneficios salen de la base de datos y se cambian sin programar |
+| Registro y creación de organización | Starter con prueba gratis; Pro y Elite se activan con el pago (simulado) |
+| Portal público de la liga | Tabla, calendario, resultados y goleadores para los aficionados |
+| Panel del árbitro | Captura el partido **aunque no haya internet** y se sincroniza sin duplicar |
+| Silkka Store | Precio público, descuento según el plan, ahorro y "Solicitar cotización" |
+| Player Plus (fase 1) | Solo adultos; cuestionario de aptitud, términos y plan semanal con su "por qué" y su fundamento |
+
+## En curso 🔧
+- **Revisión de punta a punta por tipo de cuenta** (`PRODUCT_EXPERIENCE.md`). Encontramos lo más importante que falta (abajo).
+- **Plan legal** (`LEGAL.md`): lista de documentos y orden de trabajo.
+
+## Lo que sigue, en orden
+| Bloque | Para quién | Qué vas a poder hacer al terminar |
+|---|---|---|
+| A — Cuentas y acceso + legal básico | Todos | Invitar árbitros, staff, entrenadores y jugadores; recuperar contraseña; que cada quien llegue a su pantalla; aceptar aviso de privacidad y términos |
+| B — Armador de ligas | Organizador | Armar una liga completa desde el celular: equipos, sedes, horarios y calendario |
+| C — Día de partido | Árbitro, coordinador y entrenador | Asignar árbitros, validar credenciales QR, firmar el acta, aprobar resultados y aplicar sanciones |
+| D — Jugador y aficionado | Jugador y aficionado | Perfil, credencial y estadísticas; compartir resultados |
+| E — Dinero del organizador | Dueño | Cobros de inscripciones y cuotas, adeudos y reportes |
+| F — Equipo Silkka | Nosotros | Soporte, mantenimiento y respaldos |
+
+## Lo más importante que falta (hallazgos de la revisión)
+1. No hay **invitaciones**: hoy solo el dueño puede entrar a trabajar.
+2. El panel del organizador **solo muestra** información; todavía no permite crear ni operar la liga.
+3. No hay **"Olvidé mi contraseña"**.
+4. Faltan el **aviso de privacidad**, los **términos** y el **consentimiento de tutores** (obligatorios antes de usar datos reales).
+
+## Te necesito para
+- Datos legales: nombre de quien opera Silkka, ciudad o estado, correo de privacidad y si los precios incluyen IVA (`LEGAL.md` §5).
+- El **SVG original del logo**.
+- Aprobar, cuando llegue el momento, la **revisión por abogado** (te la presento con costo y alternativas).
+
+## Cómo ver los avances
+Hoy la app corre solo en nuestro entorno de pruebas. En cada bloque te mando **capturas** en celular y computadora. Si quieres probarla tú mismo antes del lanzamiento, se puede publicar una versión de prueba con datos ficticios en un servicio gratuito. Publicarla requiere tu autorización explícita.

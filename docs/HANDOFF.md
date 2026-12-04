@@ -2,6 +2,13 @@
 
 **Última actualización:** 2026-12-04 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## Revisión de punta a punta por usuario (2026-12-04, Claude)
+
+- El propietario decidió **solo futbol al lanzar** (~1 año; ADR-0013) y pidió revisar **cada tipo de cuenta y cada proceso**, además de un frente **legal** completo, "parte por parte", con guía de avance porque aún no puede ver la app.
+- Documentos nuevos: `PRODUCT_EXPERIENCE.md` (mapa de cuentas, procesos comunes, recorrido por usuario, hallazgos y bloques A–G), `LEGAL.md` (L-01 a L-11 y parte técnica) y `ESTADO.md` (resumen para el propietario).
+- Hallazgos críticos: sin invitaciones ni reclamo de perfil de jugador (T-08), panel del organizador de solo lectura, sin recuperación de contraseña, destino al entrar igual para todos y sin aviso de privacidad, términos ni consentimiento de tutores.
+- **Siguiente:** bloque A (cuentas, invitaciones y legal básico) y luego REQUEST-005 (armador). Antes de lanzar Codex en A, se redacta REQUEST-006.
+
 ## REQUEST-004 · Entrega de Codex
 
 - Migración 0800 con RLS forzado, alta y cancelación simuladas, cotización personal con las reglas de margen existentes, términos versionados y recibos de solo inserción, declaración privada de aptitud y calendario restringido a los equipos del atleta. El calendario reciente usa una RPC separada para mantener my_upcoming_matches limitado a partidos futuros programados.

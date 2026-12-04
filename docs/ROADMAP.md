@@ -10,6 +10,6 @@
 | 5 — Pública y arbitral | Portales, perfiles, credenciales QR, panel arbitral, PWA, offline progresivo | 🟡 Base funcional |
 | 6 — Finanzas del organizador | Inscripciones, adeudos, cuotas, patrocinadores, reportes | 🟡 BD lista |
 | 7 — Validación comercial | Carga, seguridad externa, legal, producción, respaldos, monitoreo, piloto con 3 ligas reales | ⏳ Requiere gastos aprobados |
-| 8 — Expansión | Stripe Connect, comisiones, publicidad, apps nativas, nuevos deportes | ⏳ |
+| 8 — Expansión | Stripe Connect, comisiones, publicidad, apps nativas, nuevos deportes (americano, tocho, voleibol y basquetbol ~1 año después del lanzamiento, ADR-0013) | ⏳ |
 
-Próximo bloque recomendado: ver `HANDOFF.md` §Siguientes pasos.
+**Orden por usuario (2026-12-04, revisión de punta a punta):** A cuentas, invitaciones y legal básico → B armador de ligas → C día de partido → D jugador y aficionado → E dinero del organizador → F equipo Silkka; frente legal en paralelo (`LEGAL.md`). Detalle en `PRODUCT_EXPERIENCE.md`; resumen para el propietario en `ESTADO.md`. Solo futbol al lanzar (ADR-0013).
