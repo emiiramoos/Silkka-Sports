@@ -128,7 +128,7 @@ export function Landing() {
         <div className="sk-container lp-section lp-pricing">
           <div className="lp-pricing__intro">
             <h2 id="precios-title" className="lp-h2">Planes diseñados para <span className="lp-hl">cada necesidad</span></h2>
-            <p>Comienza sin costo de implementación y escala tu liga cuando lo necesites. Precios en MXN + IVA.</p>
+            <p>Comienza sin costo de implementación y escala tu liga cuando lo necesites. Precios mensuales en MXN con IVA incluido.</p>
           </div>
           {plans.loading ? <Skeleton /> : plans.error ? <Alert tone="danger">{plans.error}</Alert> : (
             <div className="lp-plans">

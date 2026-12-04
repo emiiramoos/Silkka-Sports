@@ -29,7 +29,7 @@ Esta división define qué aviso de privacidad aplica, quién contesta las solic
 | L-08 | **Uso de imagen** (fotos de jugadores y, próximamente, fotos profesionales de partidos; doble cuidado con menores) | Jugadores, tutores y organizadores | ❌ |
 | L-09 | **Seguridad y vulneraciones**: procedimiento de respuesta, aviso a afectados, registro de incidentes, retención y borrado | Interno | 🟡 Controles técnicos existentes (RLS, auditoría y redacción); falta el procedimiento escrito |
 | L-10 | **Cookies y analítica**: hoy solo hay almacenamiento esencial (sesión y borradores); si se agrega analítica, aviso y opción de rechazar | Todos | ✅ Sin rastreo de terceros hoy |
-| L-11 | **Fiscal**: precios con o sin IVA, facturación electrónica (CFDI) de suscripciones y de Player Plus | Propietario y contador | ❓ Decisión del propietario y su contador |
+| L-11 | **Fiscal**: precios con IVA incluido (decidido); facturación electrónica (CFDI) de suscripciones y de Player Plus | Propietario y contador | 🟡 Falta definir la facturación con su contador |
 
 ## 3. Parte técnica (la construimos nosotros, sin costo)
 
@@ -48,8 +48,8 @@ Esta división define qué aviso de privacidad aplica, quién contesta las solic
 4. **L-07, L-08 y L-09**.
 5. **Revisión de abogado (gasto a aprobar)** de todo el paquete antes del piloto.
 
-## 5. Datos que necesitamos del propietario
+## 5. Datos del propietario
 
-- Nombre legal de quien opera Silkka (persona física con actividad empresarial o persona moral), domicilio y correo de contacto para privacidad: el aviso de privacidad debe identificar al responsable.
-- ¿Los precios publicados ($699, $1,299, $2,099 y $299) **incluyen IVA**?
-- Ciudad y estado para la jurisdicción de los términos.
+- ✅ **Silkka la opera una persona moral** (respuesta del propietario, 2026-12-04). Faltan: razón social, RFC, domicilio, representante y correo de contacto para privacidad. Los borradores llevan esos espacios marcados como `[POR DEFINIR]`.
+- ✅ **Los precios incluyen IVA** (2026-12-04). La landing dice "con IVA incluido"; las condiciones de Player Plus deben mostrar el precio total final.
+- ❓ Ciudad y estado para la jurisdicción de los términos.

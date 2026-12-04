@@ -19,18 +19,20 @@
 
 ### Clientes necesarios con los precios vigentes
 Calculado con las fórmulas de `packages/shared/src/billing.ts`. Clientes = ⌈ gasto fijo / (precio × (1 − %comisión − 30%)) ⌉.
-| Todos en… | Base (operación $7,500 + amortización $3,750; comisión 5%) | Con colchón ×1.30 (operación $9,750 + amortización $4,875; comisión 6.5%) |
+**IVA incluido (decisión del propietario, 2026-12-04, P-03 resuelta):** el ingreso de Silkka es precio / 1.16 y la comisión del procesador se calcula sobre el total cobrado. Clientes = ⌈ gasto fijo / (neto × 0.70 − %comisión × precio) ⌉.
+| Todos en… (ingreso neto) | Base (operación $7,500 + amortización $3,750; comisión 5%) | Con colchón ×1.30 (operación $9,750 + amortización $4,875; comisión 6.5%) |
 |---|---:|---:|
-| Starter $699 | 25 | 33 |
-| Pro $1,299 | 14 | 18 |
-| Elite $2,099 | 9 | 11 |
+| Starter $699 ($602.59) | 30 | 39 |
+| Pro $1,299 ($1,119.83) | 16 | 21 |
+| Elite $2,099 ($1,809.48) | 10 | 13 |
+| *(referencia anterior, precio + IVA)* | *25 / 14 / 9* | *33 / 18 / 11* |
 
 **Lectura:** se necesitan unas 3 veces más organizaciones que con los precios originales. Las tablas siguientes de esta sección (escenario de $5,999 promedio) quedan como **histórico** de los precios anteriores.
-**Player Plus ($299):** la comisión estimada de Stripe (3.6% + $3 MXN, más IVA sobre la comisión) es ≈ 5.4% en un cobro de $299, apenas arriba de la reserva del 5%; cobrarlo anual la baja a ≈ 4.3%.
+**Player Plus ($299 con IVA, $257.76 neto):** la comisión estimada de Stripe (3.6% + $3 MXN, más IVA sobre la comisión) es ≈ 5.4% en un cobro de $299, apenas arriba de la reserva del 5%; cobrarlo anual la baja a ≈ 4.3%.
 
 Prueba gratis de 14 días y periodo de gracia de 7 días, ambos configurables por plan.
 
-> **Decisión pendiente del propietario (P-03):** ¿los precios incluyen IVA (16%)? Si se publican "+IVA", el ingreso neto es el precio de lista. Si lo incluyen, el ingreso neto por plan es precio / 1.16 (Organizador → $2,154). Las tablas siguientes asumen **precio + IVA**; el escenario contrario está en §Sensibilidad al IVA.
+> **P-03 resuelta (propietario, 2026-12-04): los precios incluyen IVA.** Ingreso neto: Starter $602.59, Pro $1,119.83, Elite $1,809.48 y Player Plus $257.76. Las tablas históricas de abajo asumían precio + IVA.
 
 ## Supuestos financieros (fuente: presupuesto aprobado)
 - Costo operativo mensual: **$7,500** (incluye trabajo propio de soporte y mantenimiento; ver BUDGET.md).

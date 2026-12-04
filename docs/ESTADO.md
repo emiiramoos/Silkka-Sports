@@ -6,6 +6,7 @@ Lenguaje simple, sin tecnicismos. El detalle técnico vive en `HANDOFF.md`.
 ## Decisiones vigentes
 - Lanzamos **solo con futbol**. Después de salir, ~1 año solo futbol; luego americano, tocho, voleibol y basquetbol.
 - Planes: **Starter $699** (30 días de prueba gratis, sin beneficios Silkka) · **Pro $1,299** (10% en Silkka) · **Elite $2,099** (15%) · **Player Plus $299** (5%, solo mayores de 18).
+- Precios **con IVA incluido**. Silkka la opera una **empresa (persona moral)**.
 - Sin gastos sin tu aprobación. Pagos simulados hasta que autorices.
 - Vamos **un usuario a la vez** y la parte **legal** va en paralelo, parte por parte.
 
@@ -19,6 +20,9 @@ Lenguaje simple, sin tecnicismos. El detalle técnico vive en `HANDOFF.md`.
 | Panel del árbitro | Captura el partido **aunque no haya internet** y se sincroniza sin duplicar |
 | Silkka Store | Precio público, descuento según el plan, ahorro y "Solicitar cotización" |
 | Player Plus (fase 1) | Solo adultos; cuestionario de aptitud, términos y plan semanal con su "por qué" y su fundamento |
+
+## Números con IVA incluido
+Para cubrir gastos, recuperar la inversión y ganar al menos 30%, necesitamos unas **30 ligas Starter, 16 Pro o 10 Elite** (o una mezcla).
 
 ## En curso 🔧
 - **Revisión de punta a punta por tipo de cuenta** (`PRODUCT_EXPERIENCE.md`). Encontramos lo más importante que falta (abajo).
@@ -41,7 +45,7 @@ Lenguaje simple, sin tecnicismos. El detalle técnico vive en `HANDOFF.md`.
 4. Faltan el **aviso de privacidad**, los **términos** y el **consentimiento de tutores** (obligatorios antes de usar datos reales).
 
 ## Te necesito para
-- Datos legales: nombre de quien opera Silkka, ciudad o estado, correo de privacidad y si los precios incluyen IVA (`LEGAL.md` §5).
+- Datos legales de la empresa: razón social, RFC, domicilio, correo de privacidad y ciudad para los términos (`LEGAL.md` §5). No corre prisa: los borradores llevan espacios para llenarlos después.
 - El **SVG original del logo**.
 - Aprobar, cuando llegue el momento, la **revisión por abogado** (te la presento con costo y alternativas).
 

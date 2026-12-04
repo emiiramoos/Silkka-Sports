@@ -8,7 +8,7 @@
 Que un organizador, desde el celular o la computadora, arme una liga completa en minutos y sin ayuda: liga → temporada → competición → sedes y horarios → equipos → calendario → publicar. Después puede editar todo, y el calendario es regenerable mientras no haya partidos jugados.
 
 ## Reglas no negociables (AGENTS.md y CLAUDE.md)
-1. Una migración nueva: `supabase/migrations/20261204001000_league_builder.sql`. No edites migraciones existentes.
+1. Una migración nueva: `supabase/migrations/20261204001100_league_builder.sql` (renumerada: la 1000 es del bloque A, REQUEST-006). No edites migraciones existentes.
 2. RLS habilitado y forzado en tablas nuevas; `SECURITY DEFINER` con `set search_path = ''`. Revisa y reutiliza las políticas existentes de `leagues`, `seasons`, `competitions`, `venues`, `teams` y `matches`, los triggers de cupos (`app.enforce_plan_limits`), de escritura (`app.enforce_writable`), de integridad de partidos (`validate_match_teams`, `protect_match_result`, `block_reparent`) y `app.lock_match_for`. **No los debilites.**
 3. Permisos: `owner` y `league_admin` de alcance organizacional crean y editan; `coordinator` no crea ligas; nadie fuera de la organización ve borradores. El frontend no es la barrera.
 4. Límites del plan siempre desde la BD (`plans`), con mensajes claros ("17 de 20 equipos de tu plan").
