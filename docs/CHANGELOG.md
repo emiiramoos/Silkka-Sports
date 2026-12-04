@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.2] — 2026-12-04
+### Cambiado (diseño, indicación del propietario)
+- Tipografía Plus Jakarta Sans (sustituye a Saira e Inter); titulares en negrita sin mayúsculas sostenidas y "de fútbol" en itálica verde.
+- Paleta muestreada de la referencia original: `#8BFB1B` (botones), `#7AF521` (acento), `#011A1D` (fondo noche).
+- Hero con la foto aérea de la cancha del propietario (WebP de 1672 px y 960 px para móvil).
+- Se retiraron la etiqueta del hero, la insignia "Identidad provisional" y el logotipo improvisado; la marca queda en texto simple hasta recibir el archivo oficial.
+- Encabezado móvil en una sola fila.
+- Pruebas: 50 unitarias ✔ y 6/6 pasos E2E ✔.
+
 ## [0.2.1] — 2026-12-04
 ### Seguridad (re-revisión 002 de ChatGPT/Codex)
 - Migración `20261204000500_review_002_hardening.sql`: los roles acotados a una liga ya no leen datos internos de la organización.

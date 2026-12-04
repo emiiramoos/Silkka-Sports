@@ -71,8 +71,7 @@ export function Field({ label, help, error, children, htmlFor }: { label: string
 export function ProvisionalBrand({ href = "/" }: { href?: string }) {
   return (
     <a className="sk-brand" href={href} aria-label="Silkka Sports — inicio" title="Identidad provisional">
-      <span className="sk-brand__word">SILKKA</span>
-      <span className="sk-brand__sub">SPORTS</span>
+      Silkka <span className="sk-brand__sub">Sports</span>
     </a>
   );
 }

@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
-import { Badge, ProvisionalBrand } from "@silkka/ui";
+import { ProvisionalBrand } from "@silkka/ui";
 import { useSession } from "../lib/session.tsx";
 import { supabase, supabaseConfigured } from "../lib/supabase.ts";
 
@@ -12,7 +12,6 @@ export function Layout() {
       <header className="app-header">
         <div className="sk-container app-header__inner">
           <ProvisionalBrand />
-          <Badge tone="provisional">Identidad provisional</Badge>
           <nav aria-label="Principal" className="app-nav">
             {!session && <a className="app-nav__link" href="/#producto">Producto</a>}
             {!session && <a className="app-nav__link" href="/#precios">Planes</a>}

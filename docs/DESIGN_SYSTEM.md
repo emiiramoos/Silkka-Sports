@@ -1,6 +1,6 @@
 # Sistema de diseño (v0 — PROVISIONAL)
 
-> ⚠️ La identidad actual es **provisional** y está marcada en la UI ("Identidad provisional"). Pendiente: 1) archivos oficiales del logotipo de Silkka (propietario) y 2) propuesta de identidad de ChatGPT (responsable de UX/UI, BACKLOG D-01).
+> ⚠️ Pendiente: archivo oficial del logotipo (propietario, P-02). Mientras llega, la marca se muestra como texto "Silkka Sports" sin insignias ni aproximaciones del símbolo.
 
 ## Concepto provisional: "noche de estadio"
 Tinta profunda, verde cancha y un acento lima de alta visibilidad, legible a pleno sol en la cancha. Las líneas de cal sirven como recurso gráfico (hero dibujado solo con CSS, sin imágenes).
@@ -33,9 +33,13 @@ Logotipo final (con el original del propietario), tipografía autohospedada, ico
 
 ## v1 (2026-12-04) — D-01, dirección del propietario
 - **Referencia visual del propietario:** página de "noche de estadio" con verde oscuro y acento lima. Se adoptaron sus colores y su estructura: hero, barra de beneficios, funciones, maqueta de la plataforma, planes con "Más popular", datos clave y llamada final.
-- **Tono:** profesional, competitivo y tecnológico. Títulos en mayúsculas tipo marcador, retícula técnica sutil y cifras tabulares.
-- **Tipografía:** **Saira** (titulares y cifras, afín al logotipo: ancha, geométrica y con cortes en ángulo) e **Inter** (texto y formularios). Ambas OFL y autohospedadas con `@fontsource-variable`, sin CDN.
+- **Tono:** profesional, competitivo y tecnológico. Títulos en negrita con mayúsculas solo al inicio (no todo en mayúsculas) y cifras tabulares.
+- **Tipografía (revisión del propietario, 2026-12-04):** **Plus Jakarta Sans** para titulares y texto, la geométrica redondeada más cercana a la referencia original. Titulares en peso 800 con interletrado negativo; el remate "de fútbol" en itálica verde. OFL y autohospedada con `@fontsource-variable`, sin CDN. Se descartaron Saira e Inter.
+- **Colores muestreados de la referencia:** botón principal `#8BFB1B` (`--sk-volt-400`) con texto tinta; texto de acento `#7AF521` (`--sk-volt-300`); fondo noche `#011A1D` (`--sk-ink-950`). Sobre fondo claro el acento de texto es `--sk-pitch-500` (`#2A8F12`) para mantener el contraste.
+- **Botones:** píldora verde con texto oscuro y flecha (principal) y píldora con contorno claro (secundario), como la referencia.
+- **Hero:** foto aérea de la cancha con el símbolo podado, proporcionada por el propietario (`public/brand/hero-cancha.webp` y la variante de 960 px para móvil), con degradado oscuro para la legibilidad.
+- **Sin etiquetas decorativas:** no se usan chips ni insignias en el hero ni en el encabezado (indicación del propietario).
 - **Íconos:** `lucide-react` (ISC).
-- **Logotipo oficial:** la "S" en rombo con la palabra SILKKA (mostrado por el propietario el 2026-12-04). **Pendiente el archivo** (SVG ideal, o PNG de alta resolución con fondo transparente). Mientras tanto se usa la palabra "SILKKA SPORTS" en texto, sin dibujar aproximaciones del símbolo. El símbolo de la referencia generada **no** es el logo.
+- **Logotipo oficial:** la "S" en rombo con la palabra SILKKA (mostrado por el propietario el 2026-12-04). **Pendiente el archivo** (SVG ideal, o PNG de alta resolución con fondo transparente). Mientras tanto se usa "Silkka Sports" en texto simple, sin dibujar aproximaciones del símbolo. El símbolo de la referencia generada **no** es el logo.
 - **Honestidad comercial:** no se muestran testimonios ni cifras de uso inventadas (la referencia incluía un testimonio y métricas de ejemplo). Se reemplazaron por hechos verificables del producto.
 - Mobile-first: sin desbordes horizontales a 390 px, botones de 48 px y la barra de beneficios en 2, 3 o 6 columnas.

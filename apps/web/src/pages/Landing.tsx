@@ -1,12 +1,12 @@
 /**
  * Landing v1 — dirección visual "noche de estadio" (D-01), basada en la
- * referencia del propietario (2026-12-04). Sin fotos de terceros: la cancha y
- * los dispositivos son CSS/SVG. Los precios se leen de la tabla `plans`.
+ * referencia del propietario (2026-12-04). Foto de la cancha proporcionada por el
+ * propietario; los dispositivos son CSS/SVG. Los precios se leen de la tabla `plans`.
  * No se muestran testimonios ni cifras de uso: aún no existen clientes reales.
  */
 import { Link } from "react-router";
 import {
-  ArrowRight, Building2, CalendarDays, ChartColumnIncreasing, Check, Coins, Crown, Gift, QrCode,
+  ArrowRight, Building2, PlayCircle, CalendarDays, ChartColumnIncreasing, Check, Coins, Crown, Gift, QrCode,
   ShieldCheck, Smartphone, Trophy, User, Users, WifiOff,
 } from "lucide-react";
 import { formatMXN } from "@silkka/shared";
@@ -70,16 +70,18 @@ export function Landing() {
     <div className="lp">
       {/* ── Hero ─────────────────────────────────────────────── */}
       <section className="lp-hero" aria-labelledby="lp-title">
-        <PitchArt />
+        <picture className="lp-hero__photo">
+          <source media="(max-width: 720px)" srcSet="/brand/hero-cancha-960.webp" />
+          <img src="/brand/hero-cancha.webp" alt="" width={1672} height={941} fetchPriority="high" />
+        </picture>
         <div className="sk-container lp-hero__inner">
-          <p className="lp-chip"><span className="lp-chip__dot" aria-hidden /> Plataforma para ligas de fútbol 7 y 11</p>
           <h1 id="lp-title" className="lp-hero__title">
             Crea, administra y monetiza competiciones <em>de fútbol</em>
           </h1>
           <p className="lp-hero__lead">La solución todo en uno para organizadores, academias, canchas y ligas deportivas: calendario, resultados, credenciales y finanzas en un solo lugar.</p>
           <div className="sk-row">
             <Link to="/entrar?modo=registro" className="sk-btn sk-btn--accent sk-btn--lg">Empieza hoy <ArrowRight size={18} aria-hidden /></Link>
-            <Link to="/ligas" className="sk-btn sk-btn--lg lp-btn-outline">Ver ligas en vivo</Link>
+            <Link to="/ligas" className="sk-btn sk-btn--lg lp-btn-outline"><PlayCircle size={20} aria-hidden /> Ver ligas en vivo</Link>
           </div>
         </div>
         <div className="sk-container">
@@ -171,41 +173,6 @@ export function Landing() {
   );
 }
 
-/** Cancha nocturna en perspectiva (decorativa). */
-function PitchArt() {
-  return (
-    <svg className="lp-hero__art" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="grass" x1="0" y1="0" x2="1" y2="0">
-          {Array.from({ length: 12 }, (_, i) => (
-            <stop key={i} offset={`${(i / 12) * 100}%`} stopColor={i % 2 ? "#0a3a26" : "#0d4630"} />
-          ))}
-        </linearGradient>
-        <radialGradient id="glow" cx="0.72" cy="0.35" r="0.6">
-          <stop offset="0" stopColor="#c8f31d" stopOpacity="0.16" />
-          <stop offset="1" stopColor="#c8f31d" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#061a12" stopOpacity="0.95" />
-          <stop offset="0.55" stopColor="#061a12" stopOpacity="0.35" />
-          <stop offset="1" stopColor="#061a12" stopOpacity="0.1" />
-        </linearGradient>
-      </defs>
-      <g transform="translate(600 0) skewX(-12) translate(-600 0)">
-        <rect x="-200" y="0" width="1600" height="600" fill="url(#grass)" />
-      </g>
-      <g fill="none" stroke="#f5f7f2" strokeOpacity="0.28" strokeWidth="3">
-        <ellipse cx="860" cy="250" rx="170" ry="120" />
-        <line x1="700" y1="-20" x2="1020" y2="620" />
-        <rect x="1080" y="120" width="160" height="260" transform="skewX(-12)" />
-      </g>
-      <circle cx="860" cy="250" r="6" fill="#f5f7f2" fillOpacity="0.5" />
-      <rect width="1200" height="600" fill="url(#glow)" />
-      <rect width="1200" height="600" fill="url(#fade)" />
-    </svg>
-  );
-}
-
 /** Panel y credencial de ejemplo (datos ficticios, decorativo). */
 function DevicesArt() {
   return (
@@ -224,7 +191,7 @@ function DevicesArt() {
               ))}
             </div>
             <svg viewBox="0 0 200 60" className="lp-mock-chart">
-              <polyline fill="none" stroke="#c8f31d" strokeWidth="2.5" points="0,52 25,46 50,48 75,34 100,38 125,24 150,26 175,12 200,8" />
+              <polyline fill="none" stroke="#8bfb1b" strokeWidth="2.5" points="0,52 25,46 50,48 75,34 100,38 125,24 150,26 175,12 200,8" />
             </svg>
           </div>
         </div>

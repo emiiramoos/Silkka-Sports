@@ -1,5 +1,5 @@
 /* Estilos de la aplicación (layout y páginas). Componentes base en @silkka/ui. */
-.app-header { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--sk-ink-900) 92%, transparent); backdrop-filter: blur(10px); color: var(--sk-chalk-50); border-bottom: 1px solid var(--sk-ink-700); }
+.app-header { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--sk-ink-950) 94%, transparent); backdrop-filter: blur(10px); color: var(--sk-chalk-50); border-bottom: 1px solid rgb(139 251 27 / 0.12); }
 .app-header__inner { display: flex; align-items: center; gap: var(--sk-space-3); min-height: 64px; flex-wrap: wrap; }
 .app-header .sk-btn--ghost { color: var(--sk-chalk-50); border-color: var(--sk-ink-700); }
 .app-nav { margin-left: auto; display: flex; align-items: center; gap: var(--sk-space-4); flex-wrap: wrap; }
@@ -7,7 +7,8 @@
 .app-nav a.active, .app-nav a:hover { color: var(--sk-chalk-50); }
 .app-nav .sk-btn--accent { color: var(--sk-ink-900); }
 .app-nav .app-nav__login { background: transparent; color: var(--sk-chalk-50); border-color: var(--sk-volt-400); }
-@media (max-width: 720px) { .app-nav__link { display: none; } .app-nav { gap: var(--sk-space-2); } .app-header .sk-badge { display: none; } }
+@media (max-width: 720px) { .app-nav__link { display: none; } .app-nav { gap: var(--sk-space-2); } .app-header__inner { flex-wrap: nowrap; } .app-nav { flex-wrap: nowrap; } .app-header .sk-btn { white-space: nowrap; } .app-header .sk-brand { font-size: 1.1rem; } .app-header .sk-btn { padding-inline: 0.75rem; font-size: 0.8125rem; min-height: 40px; } }
+@media (max-width: 380px) { .app-header .sk-brand__sub { display: none; } }
 .app-main { min-height: 70vh; }
 .app-footer { border-top: 1px solid var(--sk-border); padding: var(--sk-space-5) 0; margin-top: var(--sk-space-8); font-size: var(--sk-text-sm); }
 .section { padding-block: var(--sk-space-7); }

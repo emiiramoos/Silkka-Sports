@@ -20,8 +20,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.3.0",
-    "@fontsource-variable/saira": "^5.3.0",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
     "@silkka/shared": "workspace:*",
     "@silkka/types": "workspace:*",
     "@silkka/ui": "workspace:*",
