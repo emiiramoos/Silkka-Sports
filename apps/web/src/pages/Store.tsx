@@ -15,7 +15,8 @@ const MAX_QUANTITY = 2_147_483_647;
 export function Store() {
   const { session, memberships } = useSession();
   const [selectedOrg, setSelectedOrg] = useState("");
-  const org = session ? memberships.find((m) => m.organizationId === selectedOrg) ?? memberships[0] : undefined;
+  const personal = selectedOrg === "personal";
+  const org = session && !personal ? memberships.find((m) => m.organizationId === selectedOrg) ?? memberships[0] : undefined;
   const catalog = useAsync(async () => {
     const [categories, products] = await Promise.all([
       supabase.from("benefit_categories").select("*").eq("is_active", true).order("sort_order"),
@@ -29,10 +30,12 @@ export function Store() {
     <div className="store-theme">
       <div className="sk-container section sk-stack">
         <h1><ShoppingBag aria-hidden /> Silkka Store</h1>
-        {org && (
+        <p><Link to="/player-plus">Conoce Player Plus</Link></p>
+        {session && memberships.length > 0 && (
           <label className="sk-field">
-            Organización para calcular beneficios
-            <select className="sk-select store-org" value={org.organizationId} onChange={(e) => setSelectedOrg(e.target.value)}>
+            Uso para calcular beneficios
+            <select className="sk-select store-org" value={personal ? "personal" : org?.organizationId ?? ""} onChange={(e) => setSelectedOrg(e.target.value)}>
+              <option value="personal">Uso personal</option>
               {memberships.map((m) => <option key={m.organizationId} value={m.organizationId}>{m.organizationName}</option>)}
             </select>
           </label>
@@ -81,30 +84,30 @@ function StoreProduct({ product, category, org, signedIn, requiresQuote }: {
   const amount = Number(quantity);
   const validQuantity = Number.isInteger(amount) && amount > 0 && amount <= MAX_QUANTITY;
   const price = useAsync(async () => {
-    if (!org || !validQuantity) return null;
+    if (!signedIn || !validQuantity) return null;
     const quote = must(await supabase.rpc("store_price_quote", {
-      p_product: product.id, p_quantity: amount, p_org: org.organizationId,
+      p_product: product.id, p_quantity: amount, p_org: org?.organizationId,
     }).single());
     return { amount, quote };
-  }, [product.id, org?.organizationId, amount, validQuantity]);
-  const quote = !price.error && validQuantity && price.data?.amount === amount ? price.data.quote : null;
+  }, [product.id, org?.organizationId, amount, validQuantity, signedIn]);
+  const quote = signedIn && !price.error && validQuantity && price.data?.amount === amount ? price.data.quote : null;
 
   return (
     <Card title={product.name} className="store-product">
       <p>{product.description}</p>
       <p>Precio público por {product.unit} <strong>{formatMXN(product.public_price_cents)}</strong></p>
-      {org && (
+      {signedIn && (
         <label className="sk-field">
           Cantidad
           <input className="sk-input" type="number" min={1} max={MAX_QUANTITY} step={1} value={quantity}
             onChange={(e) => setQuantity(e.target.value)} />
         </label>
       )}
-      {org && price.loading && <p role="status">Calculando precio…</p>}
+      {signedIn && price.loading && <p role="status">Calculando precio…</p>}
       {price.error && <Alert tone="danger">{price.error}</Alert>}
       {quote && (
         <dl className="store-prices">
-          <div><dt>Descuento</dt><dd>{quote.discount_pct.toLocaleString("es-MX")}%</dd></div>
+          <div><dt>{quote.program_id === "player_plus" ? "Descuento Player Plus" : "Descuento"}</dt><dd>{quote.discount_pct.toLocaleString("es-MX")}%</dd></div>
           <div><dt>Precio final por {product.unit}</dt><dd>{formatMXN(quote.final_unit_price_cents)}</dd></div>
           <div><dt>Ahorro total</dt><dd>{formatMXN(quote.savings_cents)}</dd></div>
           <div><dt>Total</dt><dd>{formatMXN(quote.total_cents)}</dd></div>

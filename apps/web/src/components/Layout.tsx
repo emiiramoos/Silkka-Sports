@@ -17,6 +17,7 @@ export function Layout() {
             {!session && <a className="app-nav__link" href="/#precios">Planes</a>}
             <NavLink className="app-nav__link" to="/ligas">Ligas</NavLink>
             <NavLink className="app-nav__link" to="/tienda">Tienda</NavLink>
+            <NavLink className="app-nav__link" to="/player-plus">Player Plus</NavLink>
             {memberships.length > 0 && <NavLink to="/panel">Mi panel</NavLink>}
             {isReferee && <NavLink to="/arbitro">Arbitraje</NavLink>}
             {isPlatformAdmin && <NavLink to="/admin">Superadmin</NavLink>}
@@ -42,6 +43,7 @@ export function Layout() {
       <footer className="app-footer">
         <div className="sk-container sk-row" style={{ justifyContent: "space-between" }}>
           <span className="sk-muted">© {new Date().getFullYear()} Silkka Sports. Entorno de desarrollo — datos ficticios.</span>
+          <Link className="sk-muted" to="/player-plus">Player Plus</Link>
           <span className="sk-muted">v0.1.0</span>
         </div>
       </footer>

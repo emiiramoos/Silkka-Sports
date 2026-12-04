@@ -178,6 +178,59 @@ await step("beneficios en móvil y tablet (360, 390 y 768 px)", async () => {
   await ctx.close();
 }
 
+for (const width of [360, 1366]) {
+  await step(`Player Plus: activación y plan a ${width} px`, async () => {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    try {
+      await page.goto(`${BASE}/player-plus`);
+      await page.getByText("Solo mayores de 18 años").waitFor();
+      await page.getByRole("link", { name: "Activar Player Plus" }).click();
+      await page.getByLabel("Correo electrónico").fill("player-plus-adulto@demo.silkka.test");
+      await page.getByLabel("Contraseña").fill(PASSWORD);
+      await page.getByRole("button", { name: "Entrar" }).click();
+      await page.waitForURL(/\/player-plus$/);
+      const activation = page.getByRole("button", { name: "Activar Player Plus" });
+      const cancel = page.getByRole("button", { name: "Cancelar membresía simulada" });
+      await activation.or(cancel).first().waitFor();
+      if (await cancel.isVisible()) await cancel.click();
+      await activation.click();
+      await page.getByRole("heading", { name: "Cuestionario de aptitud" }).waitFor();
+      for (const choice of await page.getByRole("radio", { name: "No", exact: true }).all()) await choice.check();
+      await page.getByRole("radio", { name: "Sí", exact: true }).first().check();
+      await page.getByText("Consulta a un médico antes de usar el plan").waitFor();
+      const next = page.getByRole("button", { name: "Continuar a los términos" });
+      if (await next.isEnabled()) throw new Error("El cuestionario debe exigir la declaración médica");
+      await page.getByRole("checkbox", { name: /ya tengo autorización médica/ }).check();
+      await next.click();
+      await page.getByText("Versión 1", { exact: true }).waitFor();
+      await page.getByRole("checkbox", { name: /Acepto estos términos/ }).check();
+      await page.getByRole("button", { name: "Confirmar activación simulada" }).click();
+      await page.getByRole("heading", { name: "Mi plan", exact: true }).waitFor();
+      await page.getByText("Por qué", { exact: true }).first().waitFor();
+      await page.getByText("Fundamento", { exact: true }).first().waitFor();
+      await page.getByText("Contenido de ejemplo pendiente de validación profesional", { exact: true }).first().waitFor();
+      if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("Player Plus desborda el viewport");
+      await shot(page, `player-plus-${width}`);
+      await cancel.click();
+      await activation.waitFor();
+    } finally {
+      await page.close();
+    }
+  });
+}
+
+await step("Player Plus: aviso de edad para un menor", async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  try {
+    await login(page, "player-plus-menor@demo.silkka.test");
+    await page.goto(`${BASE}/player-plus`);
+    await page.getByText(/Player Plus está disponible para mayores de 18 años/).waitFor();
+    if (await page.getByRole("button", { name: "Activar Player Plus" }).count()) throw new Error("El menor no debe poder activar");
+  } finally {
+    await page.close();
+  }
+});
+
 await browser.close();
 for (const r of results) console.log(r.join("  "));
 const failed = results.filter((r) => r[0] === "✘").length;

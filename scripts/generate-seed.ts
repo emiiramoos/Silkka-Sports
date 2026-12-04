@@ -40,8 +40,7 @@ const sql: string[] = [
 ];
 
 const users: { id: string; email: string; name: string }[] = [];
-function user(email: string, name: string): string {
-  const id = uuid();
+function user(email: string, name: string, id = uuid()): string {
   users.push({ id, email, name });
   return id;
 }
@@ -153,6 +152,16 @@ ORGS.forEach((o, oi) => {
   orgSql.push(`insert into public.announcements (organization_id, league_id, title, body, published_at) values (${q(orgId)}, ${q(leagueId)}, '¡Arranca la Temporada 2027-I!', 'Consulta el calendario completo y la tabla de posiciones en el portal de la liga. (Comunicado de demostración)', now() - interval '3 days');`);
 });
 
+const adult = user("player-plus-adulto@demo.silkka.test", "Jugador Adulto Ficticio", "d1000000-0000-4000-8000-000000000001");
+const minor = user("player-plus-menor@demo.silkka.test", "Jugador Menor Ficticio", "d1000000-0000-4000-8000-000000000002");
+orgSql.push(`update public.athletes a set user_id = ${q(adult)} from public.players p
+  where p.athlete_id = a.id and p.email = 'jugador000@demo.silkka.test';`);
+orgSql.push(`update public.players set birthdate = '1998-02-01' where email = 'jugador000@demo.silkka.test';`);
+orgSql.push(`update public.athletes a set user_id = ${q(minor)} from public.players p
+  where p.athlete_id = a.id and p.email = 'jugador010@demo.silkka.test';`);
+orgSql.push(`update public.players set birthdate = current_date - interval '15 years', guardian_name = 'Tutor Ficticio'
+  where email = 'jugador010@demo.silkka.test';`);
+
 // auth.users + identities (solo local).
 sql.push("\n-- Usuarios de prueba (contraseña local documentada en docs/TESTING.md)");
 for (const u of users) {
@@ -166,10 +175,9 @@ sql.push("\n-- Beneficios y productos de demostración. Sin convenios activos.")
 const programs = [
   ["profesional", "profesional", "organization", "Pro", 10, "Producción deportiva y productos de línea Silkka."],
   ["empresarial", "empresarial", "organization", "Elite", 15, "Producción, productos de línea y proyectos especiales."],
-  ["player_plus", null, "player", "Player Plus", 5, "5% en productos y servicios elegibles de Silkka para uso personal. No incluye producción empresarial, pedidos colectivos ni proyectos especiales."],
 ] as const;
 programs.forEach(([id, plan, audience, name, discount, summary], index) => {
-  sql.push(`insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, summary, is_active, sort_order, membership_price_cents) values (${q(id)}, ${q(plan)}, ${q(audience)}, ${q(name)}, ${discount}, ${q(summary)}, ${plan !== null}, ${index + 1}, ${plan === null ? 29900 : 'null'});`);
+  sql.push(`insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, summary, is_active, sort_order) values (${q(id)}, ${q(plan)}, ${q(audience)}, ${q(name)}, ${discount}, ${q(summary)}, true, ${index + 1});`);
 });
 
 const categories = [
@@ -226,6 +234,52 @@ products.forEach(([sku, category, name, unit, price, cost, minimum, eligible, qu
   sql.push(`insert into public.store_product_costs (product_id, direct_cost_cents) select id, ${cost} from public.store_products where sku = ${q(sku)};`);
 });
 sql.push(`insert into public.partner_agreements (id, kind, partner_name, benefit_text, status, is_public) values (${q(uuid())}, 'venue', 'Cancha Ficticia Demo', 'Texto ficticio para pruebas.', 'negotiating', true);`);
+// Player Plus: referencias numeradas en packages/shared/src/wellness.ts.
+sql.push(`insert into public.wellness_documents (version, title, body, published_at) values (1,
+  'Términos de responsabilidad de Player Plus',
+  'Borrador pendiente de revisión legal
+
+El contenido es informativo y general. No sustituye una consulta médica o nutricional. Tú decides si lo aplicas y lo haces bajo tu responsabilidad. Si sientes dolor o malestar, suspende la actividad y consulta a un profesional. Silkka no diagnostica ni trata enfermedades.',
+  now());`);
+
+const wellness = [
+  ["movimiento-base", "training", -5, -4, null, "Mantén una rutina de movimiento",
+    "Elige una actividad que ya conozcas y que puedas hacer a un ritmo cómodo.", "La actividad regular ayuda a mantener la condición física.", [1]],
+  ["movilidad", "training", -3, -3, null, "Practica movimientos conocidos",
+    "Empieza con movilidad suave y practica desplazamientos con control.", "Un calentamiento estructurado prepara para los movimientos del fútbol.", [6]],
+  ["porteria", "training", -3, -2, ["POR"], "Practica tu colocación en portería",
+    "Ensaya desplazamientos cortos y colocación con ejercicios que ya practicas con tu entrenador.", "Practicar gestos familiares permite preparar el movimiento antes de exigir más intensidad.", [6]],
+  ["jugadores-campo", "training", -3, -2, ["DEF", "MED", "DEL"], "Practica giros y pases",
+    "Ensaya cambios de dirección controlados y pases cómodos. Aumenta el ritmo gradualmente si te sientes bien.", "El calentamiento progresivo y el control del movimiento forman parte de la preparación para jugar.", [6]],
+  ["preparacion", "training", -2, -1, null, "Prepara el cuerpo sin acumular fatiga",
+    "Haz una sesión ligera de técnica conocida. Ajusta la carga con tu entrenador si vienes de jugar.", "Ajustar el esfuerzo a tu capacidad ayuda a sostener la actividad física regular.", [1]],
+  ["calentamiento", "training", 0, 0, null, "Calienta antes de jugar",
+    "Empieza de forma gradual con movimientos que hayas practicado con tu equipo.", "Un calentamiento estructurado incorpora control del movimiento antes de jugar.", [6]],
+  ["comidas-habituales", "nutrition", -5, -2, null, "Organiza tus comidas habituales",
+    "Combina alimentos que toleras bien y ajusta tus comidas al horario y al esfuerzo previsto.", "Alimentarte de acuerdo con tu actividad ayuda a cubrir las demandas del entrenamiento.", [2, 3]],
+  ["comida-previa", "nutrition", -1, 0, null, "Planea una comida familiar antes de jugar",
+    "Elige alimentos que ya toleras, con una fuente de carbohidratos, y deja tiempo suficiente para digerirlos.", "Los carbohidratos aportan energía para el esfuerzo del fútbol.", [2, 3]],
+  ["comida-reposicion", "nutrition", 1, 2, null, "Retoma tus comidas regulares",
+    "Incluye alimentos con carbohidratos y una fuente de proteína en tus comidas.", "Los carbohidratos ayudan a reponer la energía utilizada y la proteína contribuye a la reparación muscular.", [2, 3]],
+  ["agua-rutina", "hydration", -5, -1, null, "Ten agua a la mano",
+    "Planea el acceso a agua al entrenar y considera el calor y cuánto sueles sudar.", "La pérdida de líquido varía con la persona, el esfuerzo y el ambiente.", [5]],
+  ["agua-partido", "hydration", 0, 2, null, "Hidrátate durante la jornada",
+    "Aprovecha las pausas del partido y repón líquidos después. Consulta a un profesional si necesitas un plan individual.", "El esfuerzo y el calor pueden aumentar la pérdida de líquidos.", [3, 5]],
+  ["recuperacion-base", "recovery", -5, 0, null, "Deja espacio para descansar",
+    "Intercala momentos de descanso y ajusta la actividad a cómo te sientes.", "El entrenamiento y el partido tienen demandas que conviene considerar al planear la recuperación.", [2, 3]],
+  ["recuperacion-partido", "recovery", 1, 2, null, "Prioriza la recuperación tras el partido",
+    "Descansa o elige movimiento suave que toleres. Si los partidos están cerca, acuerda con tu entrenador cómo reducir la carga.", "Dejar tiempo para descansar, comer e hidratarte apoya la recuperación entre esfuerzos.", [2, 3]],
+  ["horario-sueno", "sleep", -5, 2, null, "Reserva tiempo para dormir",
+    "Mantén un horario de sueño que te permita descansar lo suficiente y considera la hora del partido al organizar tu noche.", "Una duración suficiente de sueño contribuye a la salud y al funcionamiento diario.", [7]],
+] as const;
+
+for (const [slug, category, from, to, positions, title, instructions, rationale, references] of wellness) {
+  const positionSql = positions ? `array[${positions.map(q).join(",")}]` : "null";
+  sql.push(`insert into public.wellness_content (slug, category, day_from, day_to, positions, title, instructions, rationale, "references", precautions) values
+    (${q(slug)}, ${q(category)}, ${from}, ${to}, ${positionSql}, ${q(title)}, ${q(instructions)}, ${q(rationale)},
+    ${q(JSON.stringify(references))}, 'Ajusta a tu situación con un profesional. Suspende la actividad y consulta ante dolor o malestar.');`);
+}
+
 sql.push("commit;\n");
 
 const out = resolve(import.meta.dirname, "../supabase/seed/seed.sql");

@@ -46,3 +46,7 @@
 
 ## Reporte de vulnerabilidades
 Durante el desarrollo, reportar al propietario por un canal privado. No abrir issues públicos con detalles explotables (el repositorio es público).
+
+## Player Plus
+
+Las cinco tablas nuevas tienen RLS habilitado y forzado. Las RPC con privilegios usan search_path vacío y derivan la identidad de auth.uid(). La elegibilidad se comprueba en todos los registros del atleta y la fecha desconocida se trata como menor. El acceso al plan exige una membresía individual sin vencer, una declaración y la aceptación de los términos vigentes. Los partidos se limitan a los equipos de los registros activos del atleta, en sus propias organizaciones, y la sede se obtiene de la vista pública. El navegador conserva las respuestas de aptitud solo en memoria. La BD registra únicamente la fecha de la declaración y la excluye de la auditoría, igual que el consentimiento y la membresía individual. La auditoría de contenido omite el nombre y la cédula del revisor.

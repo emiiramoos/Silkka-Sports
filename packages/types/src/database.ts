@@ -509,6 +509,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"player_plus_memberships": {
+                  Row: {
+                    "athlete_id": string,"billing_mode": string,"cancelled_at": string | null,"current_period_end": string,"id": string,"price_cents": number,"started_at": string,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "athlete_id": string,"billing_mode"?: string,"cancelled_at"?: string | null,"current_period_end": string,"id"?: string,"price_cents": number,"started_at"?: string,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "athlete_id"?: string,"billing_mode"?: string,"cancelled_at"?: string | null,"current_period_end"?: string,"id"?: string,"price_cents"?: number,"started_at"?: string,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "player_plus_memberships_athlete_id_fkey"
+      columns: ["athlete_id"]
+isOneToOne: false
+      referencedRelation: "athletes"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"player_team_history": {
                   Row: {
                     "id": string,"joined_at": string,"left_at": string | null,"organization_id": string,"player_id": string,"team_id": string
@@ -945,6 +965,68 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"wellness_consents": {
+                  Row: {
+                    "accepted_at": string,"document_id": string,"id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string,"document_id": string,"id"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "accepted_at"?: string,"document_id"?: string,"id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wellness_consents_document_id_fkey"
+      columns: ["document_id"]
+isOneToOne: false
+      referencedRelation: "wellness_documents"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wellness_content": {
+                  Row: {
+                    "audience": string,"category": string,"day_from": number,"day_to": number,"id": string,"instructions": string,"is_active": boolean,"positions": (string)[] | null,"precautions": string,"rationale": string,"references": NonNullable<Json>,"review_status": string,"reviewed_at": string | null,"reviewer_license": string | null,"reviewer_name": string | null,"slug": string,"title": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "audience"?: string,"category": string,"day_from": number,"day_to": number,"id"?: string,"instructions": string,"is_active"?: boolean,"positions"?: (string)[] | null,"precautions": string,"rationale": string,"references": NonNullable<Json>,"review_status"?: string,"reviewed_at"?: string | null,"reviewer_license"?: string | null,"reviewer_name"?: string | null,"slug": string,"title": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "audience"?: string,"category"?: string,"day_from"?: number,"day_to"?: number,"id"?: string,"instructions"?: string,"is_active"?: boolean,"positions"?: (string)[] | null,"precautions"?: string,"rationale"?: string,"references"?: NonNullable<Json>,"review_status"?: string,"reviewed_at"?: string | null,"reviewer_license"?: string | null,"reviewer_name"?: string | null,"slug"?: string,"title"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"wellness_documents": {
+                  Row: {
+                    "body": string,"id": string,"kind": string,"legal_review_pending": boolean,"published_at": string | null,"status": string,"title": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"id"?: string,"kind"?: string,"legal_review_pending"?: boolean,"published_at"?: string | null,"status"?: string,"title": string,"updated_at"?: string,"version": number
+                  }
+                  Update: {
+                    "body"?: string,"id"?: string,"kind"?: string,"legal_review_pending"?: boolean,"published_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"wellness_readiness": {
+                  Row: {
+                    "declared_fit_at": string | null,"medical_clearance_declared_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "declared_fit_at"?: string | null,"medical_clearance_declared_at"?: string | null,"user_id"?: string
+                  }
+                  Update: {
+                    "declared_fit_at"?: string | null,"medical_clearance_declared_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
@@ -1203,7 +1285,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "admin_set_subscription_status":
+            "activate_player_plus":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"admin_set_subscription_status":
 { Args: { "p_org": string,"p_reason": string,"p_status": Database["public"]['Enums']["subscription_status"] }; Returns: undefined
                            },
 "approve_match_result":
@@ -1211,6 +1296,9 @@ isOneToOne: false
                            },
 "approve_quote_exception":
 { Args: { "p_reason": string,"p_request": string }; Returns: undefined
+                           },
+"cancel_player_plus":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "correct_match_result":
 { Args: { "p_administrative": boolean,"p_away": number,"p_home": number,"p_match": string,"p_reason": string }; Returns: undefined
@@ -1221,11 +1309,29 @@ isOneToOne: false
 "create_quote_request":
 { Args: { "p_category": string,"p_notes"?: string,"p_org": string,"p_product"?: string,"p_quantity": number }; Returns: string
                            },
+"my_player_plus_profile":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "can_view_plan": boolean,"document_id": string,"eligible": boolean,"membership_active": boolean,"position": string
+            }[]
+                           },
+"my_recent_player_plus_matches":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "id": string,"opponent": string,"position": string,"scheduled_at": string,"venue": string
+            }[]
+                           },
+"my_upcoming_matches":
+{ Args: { "p_days"?: number }; Returns: {
+              "id": string,"opponent": string,"position": string,"scheduled_at": string,"venue": string
+            }[]
+                           },
 "platform_metrics":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "set_match_status":
 { Args: { "p_match": string,"p_reason": string,"p_status": Database["public"]['Enums']["match_status"] }; Returns: undefined
+                           },
+"simulate_first_payment":
+{ Args: { "p_org": string }; Returns: undefined
                            },
 "store_price_quote":
 { Args: { "p_org"?: string,"p_product": string,"p_quantity": number }; Returns: {
@@ -1245,7 +1351,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "competition_format": "round_robin"|"double_round_robin"|"groups"|"knockout","finance_kind": "income"|"expense","finance_status": "pending"|"paid"|"void","gender_branch": "varonil"|"femenil"|"mixto","match_event_type": "goal"|"own_goal"|"penalty_goal"|"assist"|"yellow_card"|"red_card"|"substitution"|"incident","match_status": "scheduled"|"in_progress"|"submitted"|"approved"|"suspended"|"cancelled"|"forfeit","modality": "f7"|"f11","org_role": "owner"|"league_admin"|"coordinator"|"referee"|"coach"|"player"|"finance","org_status": "active"|"suspended"|"archived","record_status": "active"|"archived","subscription_status": "trialing"|"active"|"past_due"|"grace"|"suspended"|"canceled","team_status": "active"|"withdrawn","ticket_status": "open"|"in_progress"|"resolved"|"closed"
+            "competition_format": "round_robin"|"double_round_robin"|"groups"|"knockout","finance_kind": "income"|"expense","finance_status": "pending"|"paid"|"void","gender_branch": "varonil"|"femenil"|"mixto","match_event_type": "goal"|"own_goal"|"penalty_goal"|"assist"|"yellow_card"|"red_card"|"substitution"|"incident","match_status": "scheduled"|"in_progress"|"submitted"|"approved"|"suspended"|"cancelled"|"forfeit","modality": "f7"|"f11","org_role": "owner"|"league_admin"|"coordinator"|"referee"|"coach"|"player"|"finance","org_status": "active"|"suspended"|"archived","record_status": "active"|"archived","subscription_status": "trialing"|"active"|"past_due"|"grace"|"suspended"|"canceled"|"incomplete","team_status": "active"|"withdrawn","ticket_status": "open"|"in_progress"|"resolved"|"closed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1361,7 +1467,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "competition_format": ["round_robin", "double_round_robin", "groups", "knockout"],"finance_kind": ["income", "expense"],"finance_status": ["pending", "paid", "void"],"gender_branch": ["varonil", "femenil", "mixto"],"match_event_type": ["goal", "own_goal", "penalty_goal", "assist", "yellow_card", "red_card", "substitution", "incident"],"match_status": ["scheduled", "in_progress", "submitted", "approved", "suspended", "cancelled", "forfeit"],"modality": ["f7", "f11"],"org_role": ["owner", "league_admin", "coordinator", "referee", "coach", "player", "finance"],"org_status": ["active", "suspended", "archived"],"record_status": ["active", "archived"],"subscription_status": ["trialing", "active", "past_due", "grace", "suspended", "canceled"],"team_status": ["active", "withdrawn"],"ticket_status": ["open", "in_progress", "resolved", "closed"]
+            "competition_format": ["round_robin", "double_round_robin", "groups", "knockout"],"finance_kind": ["income", "expense"],"finance_status": ["pending", "paid", "void"],"gender_branch": ["varonil", "femenil", "mixto"],"match_event_type": ["goal", "own_goal", "penalty_goal", "assist", "yellow_card", "red_card", "substitution", "incident"],"match_status": ["scheduled", "in_progress", "submitted", "approved", "suspended", "cancelled", "forfeit"],"modality": ["f7", "f11"],"org_role": ["owner", "league_admin", "coordinator", "referee", "coach", "player", "finance"],"org_status": ["active", "suspended", "archived"],"record_status": ["active", "archived"],"subscription_status": ["trialing", "active", "past_due", "grace", "suspended", "canceled", "incomplete"],"team_status": ["active", "withdrawn"],"ticket_status": ["open", "in_progress", "resolved", "closed"]
           }
         }
 } as const

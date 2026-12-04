@@ -15,6 +15,8 @@ import { Directory, LeaguePortal } from "./pages/LeaguePortal.tsx";
 import { Onboarding } from "./pages/Onboarding.tsx";
 // Divididos por ruta: el portal público y la landing cargan lo mínimo.
 const Admin = lazy(() => import("./pages/Admin.tsx").then((m) => ({ default: m.Admin })));
+const PlayerPlus = lazy(() => import("./pages/PlayerPlus.tsx").then((m) => ({ default: m.PlayerPlus })));
+const AdminPlayerPlus = lazy(() => import("./pages/AdminPlayerPlus.tsx").then((m) => ({ default: m.AdminPlayerPlus })));
 const Store = lazy(() => import("./pages/Store.tsx").then((m) => ({ default: m.Store })));
 const DashboardIndex = lazy(() => import("./pages/Dashboard.tsx").then((m) => ({ default: m.DashboardIndex })));
 const OrgDashboard = lazy(() => import("./pages/Dashboard.tsx").then((m) => ({ default: m.OrgDashboard })));
@@ -31,6 +33,7 @@ createRoot(document.getElementById("root") as HTMLElement).render(
             <Route index element={<Landing />} />
             <Route path="entrar" element={<Auth />} />
             <Route path="ligas" element={<Directory />} />
+            <Route path="player-plus" element={<PlayerPlus />} />
             <Route path="tienda" element={<Store />} />
             <Route path="l/:org/:league" element={<LeaguePortal />} />
             <Route path="onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
@@ -38,6 +41,7 @@ createRoot(document.getElementById("root") as HTMLElement).render(
             <Route path="panel/:orgId" element={<RequireAuth><OrgDashboard /></RequireAuth>} />
             <Route path="arbitro" element={<RequireAuth><RefereeHome /></RequireAuth>} />
             <Route path="arbitro/partido/:matchId" element={<RequireAuth><MatchCapture /></RequireAuth>} />
+            <Route path="admin/player-plus" element={<RequireAuth><AdminPlayerPlus /></RequireAuth>} />
             <Route path="admin" element={<RequireAuth><Admin /></RequireAuth>} />
             <Route path="*" element={<div className="sk-container section"><h1>Página no encontrada</h1></div>} />
           </Route>

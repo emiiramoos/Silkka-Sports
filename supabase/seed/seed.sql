@@ -31,6 +31,10 @@ insert into auth.users (instance_id, id, aud, role, email, encrypted_password, e
 insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at) values (gen_random_uuid(), 'fa37fb3a-4853-4f80-8c2c-3f949988c70d', 'fa37fb3a-4853-4f80-8c2c-3f949988c70d', jsonb_build_object('sub', 'fa37fb3a-4853-4f80-8c2c-3f949988c70d', 'email', 'entrenador.complejo-alameda@demo.silkka.test', 'email_verified', true), 'email', now(), now(), now());
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change) values ('00000000-0000-0000-0000-000000000000', '210fe28a-08bb-4f7a-a98c-e896336d7f27', 'authenticated', 'authenticated', 'arbitro.complejo-alameda@demo.silkka.test', extensions.crypt('SilkkaDemo2026', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"display_name":"Árbitro 3 Demo"}', now(), now(), '', '', '', '');
 insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at) values (gen_random_uuid(), '210fe28a-08bb-4f7a-a98c-e896336d7f27', '210fe28a-08bb-4f7a-a98c-e896336d7f27', jsonb_build_object('sub', '210fe28a-08bb-4f7a-a98c-e896336d7f27', 'email', 'arbitro.complejo-alameda@demo.silkka.test', 'email_verified', true), 'email', now(), now(), now());
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change) values ('00000000-0000-0000-0000-000000000000', 'd1000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'player-plus-adulto@demo.silkka.test', extensions.crypt('SilkkaDemo2026', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"display_name":"Jugador Adulto Ficticio"}', now(), now(), '', '', '', '');
+insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at) values (gen_random_uuid(), 'd1000000-0000-4000-8000-000000000001', 'd1000000-0000-4000-8000-000000000001', jsonb_build_object('sub', 'd1000000-0000-4000-8000-000000000001', 'email', 'player-plus-adulto@demo.silkka.test', 'email_verified', true), 'email', now(), now(), now());
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change) values ('00000000-0000-0000-0000-000000000000', 'd1000000-0000-4000-8000-000000000002', 'authenticated', 'authenticated', 'player-plus-menor@demo.silkka.test', extensions.crypt('SilkkaDemo2026', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"display_name":"Jugador Menor Ficticio"}', now(), now(), '', '', '', '');
+insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at) values (gen_random_uuid(), 'd1000000-0000-4000-8000-000000000002', 'd1000000-0000-4000-8000-000000000002', jsonb_build_object('sub', 'd1000000-0000-4000-8000-000000000002', 'email', 'player-plus-menor@demo.silkka.test', 'email_verified', true), 'email', now(), now(), now());
 insert into public.platform_admins (user_id) values ('3e60b43e-940d-4ef8-9f40-73dc583edc6c');
 
 -- ---------------- Liga del Valle (DEMO) ----------------
@@ -2862,12 +2866,18 @@ insert into public.finance_entries (organization_id, league_id, kind, category, 
 insert into public.finance_entries (organization_id, league_id, kind, category, description, amount_cents, due_on, status, paid_at, payment_method) values ('3cdca66b-4826-476d-8385-695c1af3b30e', 'f8eb2980-5513-47a1-9ddc-a69a541c1814', 'expense', 'venue_rental', 'Renta de cancha — enero', 1200000, '2027-01-31', 'paid', '2027-01-31', 'transfer'), ('3cdca66b-4826-476d-8385-695c1af3b30e', 'f8eb2980-5513-47a1-9ddc-a69a541c1814', 'expense', 'referee_fee', 'Arbitrajes — enero', 900000, '2027-01-31', 'pending', null, null);
 insert into public.sponsors (organization_id, league_id, name, website_url, tier, amount_cents) values ('3cdca66b-4826-476d-8385-695c1af3b30e', 'f8eb2980-5513-47a1-9ddc-a69a541c1814', 'Patrocinador Ficticio 3', null, 'gold', 1500000);
 insert into public.announcements (organization_id, league_id, title, body, published_at) values ('3cdca66b-4826-476d-8385-695c1af3b30e', 'f8eb2980-5513-47a1-9ddc-a69a541c1814', '¡Arranca la Temporada 2027-I!', 'Consulta el calendario completo y la tabla de posiciones en el portal de la liga. (Comunicado de demostración)', now() - interval '3 days');
+update public.athletes a set user_id = 'd1000000-0000-4000-8000-000000000001' from public.players p
+  where p.athlete_id = a.id and p.email = 'jugador000@demo.silkka.test';
+update public.players set birthdate = '1998-02-01' where email = 'jugador000@demo.silkka.test';
+update public.athletes a set user_id = 'd1000000-0000-4000-8000-000000000002' from public.players p
+  where p.athlete_id = a.id and p.email = 'jugador010@demo.silkka.test';
+update public.players set birthdate = current_date - interval '15 years', guardian_name = 'Tutor Ficticio'
+  where email = 'jugador010@demo.silkka.test';
 insert into public.platform_expenses (month, category, description, amount_cents, is_cash_out) values ('2027-01-01', 'infraestructura', 'Supabase/Cloudflare (estimado, aún no contratado)', 0, true);
 
 -- Beneficios y productos de demostración. Sin convenios activos.
-insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, summary, is_active, sort_order, membership_price_cents) values ('profesional', 'profesional', 'organization', 'Pro', 10, 'Producción deportiva y productos de línea Silkka.', true, 1, null);
-insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, summary, is_active, sort_order, membership_price_cents) values ('empresarial', 'empresarial', 'organization', 'Elite', 15, 'Producción, productos de línea y proyectos especiales.', true, 2, null);
-insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, summary, is_active, sort_order, membership_price_cents) values ('player_plus', null, 'player', 'Player Plus', 5, '5% en productos y servicios elegibles de Silkka para uso personal. No incluye producción empresarial, pedidos colectivos ni proyectos especiales.', false, 3, 29900);
+insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, summary, is_active, sort_order) values ('profesional', 'profesional', 'organization', 'Pro', 10, 'Producción deportiva y productos de línea Silkka.', true, 1);
+insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, summary, is_active, sort_order) values ('empresarial', 'empresarial', 'organization', 'Elite', 15, 'Producción, productos de línea y proyectos especiales.', true, 2);
 insert into public.benefit_categories (id, slug, name, description, tier_group, requires_quote, min_quantity, wholesale_terms, conditions, exclusions, sort_order) values ('befcbe70-0254-427c-b8fe-76370e45158a', 'uniformes-deportivos', 'Uniformes deportivos', 'Uniformes deportivos bajo pedido.', 'production', false, 5, null, 'Sujeto al mínimo de pedido y a disponibilidad.', 'El envío se cotiza por separado.', 1);
 insert into public.benefit_program_categories (program_id, category_id) select 'profesional', id from public.benefit_categories where slug = 'uniformes-deportivos';
 insert into public.benefit_program_categories (program_id, category_id) select 'empresarial', id from public.benefit_categories where slug = 'uniformes-deportivos';
@@ -2923,4 +2933,52 @@ insert into public.store_product_costs (product_id, direct_cost_cents) select id
 insert into public.store_products (id, category_id, sku, name, description, unit, public_price_cents, min_quantity, benefit_eligible, requires_quote, sort_order) select '1f36c2eb-37a0-40b4-93a3-5f5cf4bfaaf7', id, 'DEMO-EVENTO', 'Uniforme para eventos', 'Producto ficticio de demostración.', 'juego', 48000, 20, true, true, 8 from public.benefit_categories where slug = 'uniformes-empresariales';
 insert into public.store_product_costs (product_id, direct_cost_cents) select id, 27000 from public.store_products where sku = 'DEMO-EVENTO';
 insert into public.partner_agreements (id, kind, partner_name, benefit_text, status, is_public) values ('ea7a30da-8436-44f3-be87-3c8b7ee859ea', 'venue', 'Cancha Ficticia Demo', 'Texto ficticio para pruebas.', 'negotiating', true);
+insert into public.wellness_documents (version, title, body, published_at) values (1,
+  'Términos de responsabilidad de Player Plus',
+  'Borrador pendiente de revisión legal
+
+El contenido es informativo y general. No sustituye una consulta médica o nutricional. Tú decides si lo aplicas y lo haces bajo tu responsabilidad. Si sientes dolor o malestar, suspende la actividad y consulta a un profesional. Silkka no diagnostica ni trata enfermedades.',
+  now());
+insert into public.wellness_content (slug, category, day_from, day_to, positions, title, instructions, rationale, "references", precautions) values
+    ('movimiento-base', 'training', -5, -4, null, 'Mantén una rutina de movimiento', 'Elige una actividad que ya conozcas y que puedas hacer a un ritmo cómodo.', 'La actividad regular ayuda a mantener la condición física.',
+    '[1]', 'Ajusta a tu situación con un profesional. Suspende la actividad y consulta ante dolor o malestar.');
+insert into public.wellness_content (slug, category, day_from, day_to, positions, title, instructions, rationale, "references", precautions) values
+    ('movilidad', 'training', -3, -3, null, 'Practica movimientos conocidos', 'Empieza con movilidad suave y practica desplazamientos con control.', 'Un calentamiento estructurado prepara para los movimientos del fútbol.',
+    '[6]', 'Ajusta a tu situación con un profesional. Suspende la actividad y consulta ante dolor o malestar.');
+insert into public.wellness_content (slug, category, day_from, day_to, positions, title, instructions, rationale, "references", precautions) values
+    ('porteria', 'training', -3, -2, array['POR'], 'Practica tu colocación en portería', 'Ensaya desplazamientos cortos y colocación con ejercicios que ya practicas con tu entrenador.', 'Practicar gestos familiares permite preparar el movimiento antes de exigir más intensidad.',
+    '[6]', 'Ajusta a tu situación con un profesional. Suspende la actividad y consulta ante dolor o malestar.');
+insert into public.wellness_content (slug, category, day_from, day_to, positions, title, instructions, rationale, "references", precautions) values
+    ('jugadores-campo', 'training', -3, -2, array['DEF','MED','DEL'], 'Practica giros y pases', 'Ensaya cambios de dirección controlados y pases cómodos. Aumenta el ritmo gradualmente si te sientes bien.', 'El calentamiento progresivo y el control del movimiento forman parte de la preparación para jugar.',
+    '[6]', 'Ajusta a tu situación con un profesional. Suspende la actividad y consulta ante dolor o malestar.');
+insert into public.wellness_content (slug, category, day_from, day_to, positions, title, instructions, rationale, "references", precautions) values
+    ('preparacion', 'training', -2, -1, null, 'Prepara el cuerpo sin acumular fatiga', 'Haz una sesión ligera de técnica conocida. Ajusta la carga con tu entrenador si vienes de jugar.', 'Ajustar el esfuerzo a tu capacidad ayuda a sostener la actividad física regular.',
+    '[1]', 'Ajusta a tu situación con un profesional. Suspende la actividad y consulta ante dolor o malestar.');
+insert into public.wellness_content (slug, category, day_from, day_to, positions, title, instructions, rationale, "references", precautions) values
+    ('calentamiento', 'training', 0, 0, null, 'Calienta antes de jugar', 'Empieza de forma gradual con movimientos que hayas practicado con tu equipo.', 'Un calentamiento estructurado incorpora control del movimiento antes de jugar.',
+    '[6]', 'Ajusta a tu situación con un profesional. Suspende la actividad y consulta ante dolor o malestar.');
+insert into public.wellness_content (slug, category, day_from, day_to, positions, title, instructions, rationale, "references", precautions) values
+    ('comidas-habituales', 'nutrition', -5, -2, null, 'Organiza tus comidas habituales', 'Combina alimentos que toleras bien y ajusta tus comidas al horario y al esfuerzo previsto.', 'Alimentarte de acuerdo con tu actividad ayuda a cubrir las demandas del entrenamiento.',
+    '[2,3]', 'Ajusta a tu situación con un profesional. Suspende la actividad y consulta ante dolor o malestar.');
+insert into public.wellness_content (slug, category, day_from, day_to, positions, title, instructions, rationale, "references", precautions) values
+    ('comida-previa', 'nutrition', -1, 0, null, 'Planea una comida familiar antes de jugar', 'Elige alimentos que ya toleras, con una fuente de carbohidratos, y deja tiempo suficiente para digerirlos.', 'Los carbohidratos aportan energía para el esfuerzo del fútbol.',
+    '[2,3]', 'Ajusta a tu situación con un profesional. Suspende la actividad y consulta ante dolor o malestar.');
+insert into public.wellness_content (slug, category, day_from, day_to, positions, title, instructions, rationale, "references", precautions) values
+    ('comida-reposicion', 'nutrition', 1, 2, null, 'Retoma tus comidas regulares', 'Incluye alimentos con carbohidratos y una fuente de proteína en tus comidas.', 'Los carbohidratos ayudan a reponer la energía utilizada y la proteína contribuye a la reparación muscular.',
+    '[2,3]', 'Ajusta a tu situación con un profesional. Suspende la actividad y consulta ante dolor o malestar.');
+insert into public.wellness_content (slug, category, day_from, day_to, positions, title, instructions, rationale, "references", precautions) values
+    ('agua-rutina', 'hydration', -5, -1, null, 'Ten agua a la mano', 'Planea el acceso a agua al entrenar y considera el calor y cuánto sueles sudar.', 'La pérdida de líquido varía con la persona, el esfuerzo y el ambiente.',
+    '[5]', 'Ajusta a tu situación con un profesional. Suspende la actividad y consulta ante dolor o malestar.');
+insert into public.wellness_content (slug, category, day_from, day_to, positions, title, instructions, rationale, "references", precautions) values
+    ('agua-partido', 'hydration', 0, 2, null, 'Hidrátate durante la jornada', 'Aprovecha las pausas del partido y repón líquidos después. Consulta a un profesional si necesitas un plan individual.', 'El esfuerzo y el calor pueden aumentar la pérdida de líquidos.',
+    '[3,5]', 'Ajusta a tu situación con un profesional. Suspende la actividad y consulta ante dolor o malestar.');
+insert into public.wellness_content (slug, category, day_from, day_to, positions, title, instructions, rationale, "references", precautions) values
+    ('recuperacion-base', 'recovery', -5, 0, null, 'Deja espacio para descansar', 'Intercala momentos de descanso y ajusta la actividad a cómo te sientes.', 'El entrenamiento y el partido tienen demandas que conviene considerar al planear la recuperación.',
+    '[2,3]', 'Ajusta a tu situación con un profesional. Suspende la actividad y consulta ante dolor o malestar.');
+insert into public.wellness_content (slug, category, day_from, day_to, positions, title, instructions, rationale, "references", precautions) values
+    ('recuperacion-partido', 'recovery', 1, 2, null, 'Prioriza la recuperación tras el partido', 'Descansa o elige movimiento suave que toleres. Si los partidos están cerca, acuerda con tu entrenador cómo reducir la carga.', 'Dejar tiempo para descansar, comer e hidratarte apoya la recuperación entre esfuerzos.',
+    '[2,3]', 'Ajusta a tu situación con un profesional. Suspende la actividad y consulta ante dolor o malestar.');
+insert into public.wellness_content (slug, category, day_from, day_to, positions, title, instructions, rationale, "references", precautions) values
+    ('horario-sueno', 'sleep', -5, 2, null, 'Reserva tiempo para dormir', 'Mantén un horario de sueño que te permita descansar lo suficiente y considera la hora del partido al organizar tu noche.', 'Una duración suficiente de sueño contribuye a la salud y al funcionamiento diario.',
+    '[7]', 'Ajusta a tu situación con un profesional. Suspende la actividad y consulta ante dolor o malestar.');
 commit;

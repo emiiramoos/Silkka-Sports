@@ -27,7 +27,11 @@ export function Auth() {
     setBusy(false);
     if (res.error) return setError(friendlyError(res.error));
     await refresh();
-    nav(mode === "registro" ? `/onboarding?plan=${plan}` : "/panel");
+    if (mode === "login" && params.get("destino") === "player-plus") {
+      nav("/player-plus");
+    } else {
+      nav(mode === "registro" ? `/onboarding?plan=${plan}` : "/panel");
+    }
   }
 
   return (

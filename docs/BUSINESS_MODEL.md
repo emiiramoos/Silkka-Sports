@@ -13,7 +13,7 @@
 | Starter (id `organizador`) | $699 | 1 | 20 | 400 |
 | Pro (id `profesional`) | $1,299 | 3 | 60 | 1,200 |
 | Elite (id `empresarial`) | $2,099 | 10 | 200 | 4,000 |
-| Player Plus (membresía de jugador, aún no se cobra) | $299 | — | — | — |
+| Player Plus (membresía individual, activación simulada) | $299 | — | — | — |
 
 **Cambio de precios (propietario, 2026-12-04, migración 0700):** de $2,499/$4,499/$6,999 a $599/$1,099/$1,799, y luego a **$699 / $1,299 / $2,099** (Starter +$100; Pro y Elite subidos en la misma proporción, ×1.167, redondeados a terminación 99). Player Plus pasa de $49 a $149 y luego a **$299** (propietario, 2026-12-04).
 
@@ -90,3 +90,7 @@ Costo $90,000 → precio $135,000 → beneficio $45,000 → margen 33.33% sobre 
 Silkka Store calcula en la BD el precio unitario final en centavos, con redondeo al centavo, y el ahorro por pedido. El descuento requiere suscripción activa o de prueba dentro de su vigencia, programa vigente, categoría asignada, producto elegible y cantidades mínimas cumplidas. Los proyectos especiales se cotizan. La sección Convenios solo se publica cuando hay convenios activos, públicos y vigentes.
 
 Para productos con costo directo, la BD compara el margen bruto sobre el precio unitario final con `store.min_gross_margin_pct` (30% inicial). Si queda por debajo, la tienda indica «Sujeto a revisión comercial». La solicitud conserva las condiciones de precio al momento de enviarla, y el superadmin debe registrar un motivo para aprobar la excepción. Un producto sin costo directo registrado se puede cotizar sin comparación de margen.
+
+### Player Plus · fase 1
+
+El precio mensual de referencia es $299 MXN. La activación de 30 días y el descuento personal del 5% se simulan según el programa y el catálogo vigentes. El plan semanal usa reglas deterministas y contenido local. Validación profesional, revisión legal y fotos profesionales pueden generar costos sujetos a aprobación previa del propietario.

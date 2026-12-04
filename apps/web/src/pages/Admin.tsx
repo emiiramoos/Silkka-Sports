@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { formatMXN } from "@silkka/shared";
 import { Alert, Badge, Card, Skeleton } from "@silkka/ui";
 import { supabase } from "../lib/supabase.ts";

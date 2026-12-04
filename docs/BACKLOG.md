@@ -47,10 +47,11 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | S-07 | Pertenencia al equipo registrada al momento del partido (eventos históricos) y fila atómica de cupo si hay escritores con `REPEATABLE READ` (002-M7/M8) | C | G | migración | — | Traspasos sin invalidar el historial | BD | ⏳ |
 
 ## Beneficios y tienda (2026-12-04)
-- 🔲 **C-01** Cargar programas y categorías de producción por migración o por el panel antes de producción (hoy viven solo en el seed de desarrollo).
-- 🔲 **C-02** Cobro de Player Plus ($299): definir mensual o anual y la cuenta de jugador.
-- 🟡 **C-05** Player Plus fase 1: plan semanal por calendario, solo mayores de 18, fundamento y responsabilidad (REQUEST-004 en curso con Codex).
+- 🔲 **C-01** Cargar programas organizacionales y categorías de producción por migración o por el panel. El programa individual Player Plus se inicializa en 0800 y sus categorías de demostración viven en el seed.
+- 🔲 **C-02** Cobro real de Player Plus sujeto a decisión y autorización del propietario. La fase 1 usa $299 MXN al mes en modo simulado.
+- 🟡 **C-05** Player Plus fase 1: plan semanal por calendario, solo mayores de 18, fundamento y responsabilidad (REQUEST-004 implementado, pendiente auditoría de Claude y pruebas de BD/E2E).
 - 🔲 **C-06** Player Plus: fotos profesionales de los partidos (propietario, "próximamente").
+- 🔲 **C-08** Player Plus: validación profesional del contenido y cuestionario y revisión legal de términos. Los posibles gastos requieren aprobación previa del propietario.
 - 🔲 **C-07** Player Plus para menores: proceso completo con tutor, respaldo médico y revisión legal (no iniciar sin aprobación).
 - 🔲 **C-03** Anualidades y complementos de los planes (mencionados por el propietario; aún no modelados).
 - 🔲 **C-04** Pedidos (órdenes) a partir de cotizaciones aceptadas; hoy solo existen solicitudes de cotización.

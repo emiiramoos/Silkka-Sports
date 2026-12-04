@@ -2,6 +2,17 @@
 
 **Última actualización:** 2026-12-04 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## REQUEST-004 · Entrega de Codex
+
+- Migración 0800 con RLS forzado, alta y cancelación simuladas, cotización personal con las reglas de margen existentes, términos versionados y recibos de solo inserción, declaración privada de aptitud y calendario restringido a los equipos del atleta. El calendario reciente usa una RPC separada para mantener my_upcoming_matches limitado a partidos futuros programados.
+- Se añadieron /player-plus, /admin/player-plus, el motor semanal con sus seis pruebas unitarias, 14 piezas ficticias en borrador, dos cuentas ficticias y los casos de BD y humo. La tienda utiliza el programa individual de 0800 y las categorías asignadas del catálogo.
+- Resultados en Codex: pnpm typecheck sin errores, pnpm test con 58 pruebas aprobadas, build web y regeneración del seed exitosos. Se actualizaron manualmente los tipos porque Supabase local no estaba disponible. También se sincronizó la firma existente de simulate_first_payment de 0900 para el typecheck.
+- Pendiente para Claude: auditar 0800, regenerar los tipos desde BD, ejecutar pnpm test:db y pnpm test:e2e y revisar escritorio y móvil a 360 px. Docker rechazó el acceso al socket y Chromium falló al arrancar con shutdown: Operation not permitted. El alcance científico usa solo la lista cerrada y la validación profesional y legal continúa pendiente.
+- El montaje de .git en solo lectura impidió crear codex/request-004. La entrega quedó en el checkout sin commit.
+- **Auditoría de Claude (2026-12-04):** migración 0800 revisada (RLS forzado en las 5 tablas; consentimientos inmutables incluso para el servicio interno; `wellness_readiness` solo visible para su dueño; contenido `minor` nunca servido; `app.is_minor` endurecido en 0400 trata la fecha desconocida como menor; contenido del seed prudente, sin cifras, dietas ni suplementos). Corrección: `position` es palabra reservada en `returns table` y rompía `db reset`; se entrecomilló (`"position"`) sin cambiar la API. Tipos regenerados desde la BD. Resultados reales: typecheck sin errores, **58** unitarias ✔, **88** de BD ✔ (incluye `player-plus` y `trial-starter`), **11/11** pasos E2E ✔.
+- **Prueba de 30 días solo en Starter (Claude, migración 0900):** Pro y Elite nacen `incomplete` y quedan en solo lectura hasta el primer pago (simulado con `simulate_first_payment`, solo el dueño). Tarjeta "Activar suscripción" en el panel.
+- **Hallazgos de experiencia para la revisión por usuario:** el aviso fijo de Player Plus ocupa ~1/6 de la pantalla a 360 px; "MD" es jerga (usar "Día de partido", "2 días antes"). El contenido está redactado para futbol (ver ADR de multideporte).
+
 ## REQUEST-003 · Entrega de Codex
 
 - Implementados Beneficios Silkka, catálogo, programas y convenios en la migración 0600, con precios y margen calculados en BD, solicitudes aisladas por organización y aprobación de excepciones por superadmin. `league_admin` conserva el rol administrativo existente. Se agregó `finance` con alcance organizacional para cotizaciones.

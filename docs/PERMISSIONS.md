@@ -57,3 +57,17 @@ Una persona puede acumular roles. Los permisos se suman por organización y nunc
 | Aprobar excepción de una cotización | — | — | Con motivo obligatorio |
 
 El rol administrativo usa `league_admin` con alcance de organización. `finance` se agrega con alcance de organización para solicitudes de tienda. La captura de solicitudes y la lectura de expedientes excluyen los roles deportivos. Los costos, el margen configurado, las notas internas de convenios y el indicador de margen de cada expediente usan políticas, permisos por columna y proyecciones de acceso restringido.
+
+## Player Plus
+
+| Operación | Jugador | Staff de liga | Superadmin |
+|---|---|---|---|
+| Leer los términos vigentes | Con sesión | Con sesión | Sí, además de otras versiones |
+| Leer o insertar un consentimiento | Solo el propio | — | — |
+| Leer o escribir la declaración de aptitud | Solo la propia | — | — |
+| Ver membresías | Solo la propia | — | Sí, para soporte |
+| Activar o cancelar | RPC de la propia cuenta | — | RPC de la propia cuenta si es elegible |
+| Leer contenido y calendario personal | Membresía vigente, elegibilidad, aptitud y aceptación vigente | — | Administración del contenido |
+| Administrar contenido y términos | — | — | Sí |
+
+Los permisos personales aplican también a quien sea jugador y tenga otro rol. El staff y el superadmin carecen de acceso a declaraciones y consentimientos ajenos. Las mutaciones de membresías están reservadas a las RPC.

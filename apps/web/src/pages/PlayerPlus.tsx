@@ -1,0 +1,235 @@
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router";
+import { CalendarDays } from "lucide-react";
+import { Alert, Button, Card, Skeleton } from "@silkka/ui";
+import { buildWeeklyPlan, WELLNESS_CATEGORIES, WELLNESS_REFERENCES } from "@silkka/shared";
+import type { Database } from "@silkka/types";
+import { useSession } from "../lib/session.tsx";
+import { supabase } from "../lib/supabase.ts";
+import { maybe, must, useAsync } from "../lib/useAsync.ts";
+import "./player-plus.css";
+
+type Document = Database["public"]["Tables"]["wellness_documents"]["Row"];
+
+const AGE_NOTICE = "Solo mayores de 18 años";
+const DRAFT_NOTICE = "Contenido de ejemplo pendiente de validación profesional";
+const QUESTIONNAIRE = [
+  "¿Has sentido dolor en el pecho al hacer ejercicio?",
+  "¿Has tenido mareos o desmayos durante el esfuerzo?",
+  "¿Te han diagnosticado una condición del corazón?",
+  "¿Tienes presión arterial alta sin controlar?",
+  "¿Tuviste una lesión o una cirugía reciente que pueda afectar tu actividad?",
+  "¿Estás en un embarazo?",
+  "¿Un profesional de la salud te indicó que evites hacer ejercicio?",
+];
+
+const localDate = new Intl.DateTimeFormat("en-CA", {
+  year: "numeric", month: "2-digit", day: "2-digit",
+});
+const dayLabel = new Intl.DateTimeFormat("es-MX", {
+  weekday: "long", day: "numeric", month: "long", timeZone: "UTC",
+});
+const matchTime = new Intl.DateTimeFormat("es-MX", { hour: "numeric", minute: "2-digit" });
+const mxn = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
+
+function dateKey(value: Date) {
+  const fields = localDate.formatToParts(value);
+  const part = (type: string) => fields.find((field) => field.type === type)?.value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+export function PlayerPlus() {
+  const { session, loading } = useSession();
+  const program = useAsync(async () => maybe(await supabase.from("benefit_programs")
+    .select("membership_price_cents, discount_pct").eq("id", "player_plus").maybeSingle()), []);
+
+  return (
+    <div className="pp-theme">
+      <div className="sk-container section sk-stack pp-page">
+        <header className="sk-stack">
+          <h1 className="pp-heading"><CalendarDays aria-hidden="true" /> Player Plus</h1>
+          {program.data?.membership_price_cents && <p className="pp-price">{mxn.format(program.data.membership_price_cents / 100)} MXN al mes</p>}
+          <p>Tu plan semanal de entrenamiento, alimentación, hidratación, recuperación y sueño se ajusta a tus partidos y a tu posición.</p>
+          {program.data && <p>{program.data.discount_pct}% en productos y servicios elegibles de Silkka para uso personal.</p>}
+          <p>Conoce por qué se recomienda cada actividad y qué fuentes la fundamentan.</p>
+          <p>Próximamente: fotos profesionales de tus partidos</p>
+          <p><strong>{AGE_NOTICE}</strong></p>
+        </header>
+        {program.error && <Alert tone="danger">{program.error}</Alert>}
+        {loading ? <Skeleton lines={3} /> : session
+          ? <PlayerAccount key={session.user.id} userId={session.user.id} />
+          : <div><Link className="sk-btn sk-btn--accent" to="/entrar?destino=player-plus">Activar Player Plus</Link></div>}
+      </div>
+    </div>
+  );
+}
+
+function PlayerAccount({ userId }: { userId: string }) {
+  const state = useAsync(async () => {
+    const profile = must(await supabase.rpc("my_player_plus_profile").single());
+    const terms = profile.eligible && !profile.can_view_plan && profile.document_id
+      ? maybe(await supabase.from("wellness_documents").select("*").eq("id", profile.document_id).maybeSingle())
+      : null;
+    return { profile, terms };
+  }, [userId]);
+
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+
+  async function cancel() {
+    setBusy(true);
+    setError(undefined);
+    const result = await supabase.rpc("cancel_player_plus");
+    setBusy(false);
+    if (result.error) setError(result.error.message);
+    else state.reload();
+  }
+
+  if (state.loading) return <Skeleton lines={5} />;
+  if (!state.data || state.error) return <Alert tone="danger">{state.error ?? "No se pudo cargar tu cuenta."}</Alert>;
+  const { profile, terms } = state.data;
+  return (
+    <>
+      {error && <Alert tone="danger">{error}</Alert>}
+      {!profile.eligible && <Alert tone="warning">Player Plus está disponible para mayores de 18 años. Tu cuenta debe estar vinculada a un registro de jugador con fecha de nacimiento registrada.</Alert>}
+      {profile.eligible && (profile.can_view_plan
+        ? <WeeklyPlan position={profile.position} />
+        : terms
+          ? <Activation key={terms.id} terms={terms} userId={userId} onComplete={state.reload} />
+          : <Alert tone="warning">Los términos de responsabilidad aún no están disponibles.</Alert>)}
+      {profile.membership_active && <div><Button variant="ghost" disabled={busy} onClick={() => void cancel()}>Cancelar membresía simulada</Button></div>}
+    </>
+  );
+}
+
+function Activation({ terms, userId, onComplete }: { terms: Document; userId: string; onComplete: () => void }) {
+  const [step, setStep] = useState<"start" | "readiness" | "terms">("start");
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [medicalClearance, setMedicalClearance] = useState(false);
+  const [needsClearance, setNeedsClearance] = useState<boolean>();
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const hasPositiveAnswer = Object.values(answers).includes("yes");
+
+  function finishQuestionnaire(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (Object.keys(answers).length !== QUESTIONNAIRE.length || (hasPositiveAnswer && !medicalClearance)) return;
+    setNeedsClearance(hasPositiveAnswer);
+    setAnswers({});
+    setMedicalClearance(false);
+    setStep("terms");
+  }
+
+  async function activate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (needsClearance === undefined || !new FormData(event.currentTarget).has("accepted")) return;
+    setError(undefined);
+    setBusy(true);
+    try {
+      const now = new Date().toISOString();
+      const readiness = {
+        declared_fit_at: needsClearance ? null : now,
+        medical_clearance_declared_at: needsClearance ? now : null,
+      };
+      // El INSERT usa auth.uid() por omisión. Un reintento actualiza solo las fechas.
+      const declaration = await supabase.from("wellness_readiness").insert(readiness);
+      if (declaration.error?.code === "23505") {
+        const updated = await supabase.from("wellness_readiness").update(readiness).eq("user_id", userId);
+        if (updated.error) throw new Error(updated.error.message);
+      } else if (declaration.error) throw new Error(declaration.error.message);
+
+      const consent = await supabase.from("wellness_consents").insert({ document_id: terms.id });
+      if (consent.error && consent.error.code !== "23505") throw new Error(consent.error.message);
+      must(await supabase.rpc("activate_player_plus"));
+      onComplete();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo activar Player Plus.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (step === "start") return <div><Button variant="accent" onClick={() => setStep("readiness")}>Activar Player Plus</Button></div>;
+
+  if (step === "readiness") return (
+    <Card title="Cuestionario de aptitud">
+      <form className="sk-stack" onSubmit={finishQuestionnaire}>
+        <Alert tone="warning">Preguntas de aptitud pendientes de revisión médica. Tus respuestas permanecen en este dispositivo y solo se registra la fecha de tu declaración.</Alert>
+        {QUESTIONNAIRE.map((question, index) => (
+          <fieldset className="pp-question" key={question}>
+            <legend>{question}</legend>
+            <label><input type="radio" name={`question-${index}`} required checked={answers[index] === "no"} onChange={() => setAnswers({ ...answers, [index]: "no" })} /> No</label>
+            <label><input type="radio" name={`question-${index}`} required checked={answers[index] === "yes"} onChange={() => setAnswers({ ...answers, [index]: "yes" })} /> Sí</label>
+          </fieldset>
+        ))}
+        {hasPositiveAnswer && <>
+          <Alert tone="warning">Consulta a un médico antes de usar el plan</Alert>
+          <label className="pp-choice"><input type="checkbox" required checked={medicalClearance} onChange={(e) => setMedicalClearance(e.target.checked)} /> Declaro que ya tengo autorización médica para hacer ejercicio.</label>
+        </>}
+        <div><Button type="submit" disabled={hasPositiveAnswer && !medicalClearance}>Continuar a los términos</Button></div>
+      </form>
+    </Card>
+  );
+
+  return (
+    <Card title={terms.title}>
+      <form className="sk-stack" onSubmit={(e) => void activate(e)}>
+        <p>Versión {terms.version}</p>
+        <div className="pp-document">{terms.body}{terms.legal_review_pending && !terms.body.includes("Borrador pendiente de revisión legal") && <p>Borrador pendiente de revisión legal</p>}</div>
+        <label className="pp-choice"><input name="accepted" type="checkbox" required /> Acepto estos términos y declaro que decido aplicar las recomendaciones bajo mi responsabilidad.</label>
+        {error && <Alert tone="danger">{error}</Alert>}
+        <div><Button type="submit" variant="accent" disabled={busy}>{busy ? "Activando…" : "Confirmar activación simulada"}</Button></div>
+      </form>
+    </Card>
+  );
+}
+
+function WeeklyPlan({ position }: { position: string | null }) {
+  const state = useAsync(async () => {
+    const [upcoming, recent, content] = await Promise.all([
+      supabase.rpc("my_upcoming_matches"),
+      supabase.rpc("my_recent_player_plus_matches"),
+      supabase.from("wellness_content").select("*").eq("audience", "adult").eq("is_active", true).order("slug"),
+    ]);
+    const matches = [...must(recent), ...must(upcoming)].map((match) => ({
+      ...match, date: dateKey(new Date(match.scheduled_at)),
+    }));
+    const plan = buildWeeklyPlan({ today: dateKey(new Date()), matches, position, content: must(content) });
+    return { matches, plan };
+  }, [position]);
+
+  if (state.loading) return <Skeleton lines={7} />;
+  if (state.error || !state.data) return <Alert tone="danger">{state.error ?? "No se pudo cargar el plan."}</Alert>;
+  const { plan, matches } = state.data;
+  return (
+    <section className="sk-stack pp-plan" aria-labelledby="pp-plan-title">
+      <h2 id="pp-plan-title">Mi plan</h2>
+      <p className="sk-muted">MD indica el día del partido. Las fechas y horas se muestran en tu horario local.</p>
+      {plan.map((day) => (
+        <section className="sk-stack pp-day" key={day.date} aria-labelledby={`pp-${day.date}`}>
+          <h3 id={`pp-${day.date}`}><time dateTime={day.date}>{dayLabel.format(new Date(day.date))}</time> · {day.label}</h3>
+          {matches.filter((match) => match.date === day.date).map((match) =>
+            <p key={match.id}>{matchTime.format(new Date(match.scheduled_at))} · vs. {match.opponent}{match.venue && ` · ${match.venue}`}</p>)}
+          {Object.entries(day.pieces).map(([category, pieces]) => pieces.map((piece) => (
+            <Card title={piece.title} key={piece.id}>
+              <div className="sk-stack">
+                <p className="sk-eyebrow">{WELLNESS_CATEGORIES[category as keyof typeof WELLNESS_CATEGORIES]}</p>
+                {piece.review_status === "draft" && <Alert tone="warning">{DRAFT_NOTICE}</Alert>}
+                <p>{piece.instructions}</p>
+                <dl className="pp-details">
+                  <dt>Por qué</dt><dd>{piece.rationale}</dd>
+                  <dt>Fundamento</dt><dd><ul>{Array.isArray(piece.references) && piece.references.map((id) =>
+                    typeof id === "number" && id in WELLNESS_REFERENCES ? <li key={id}>{WELLNESS_REFERENCES[id as keyof typeof WELLNESS_REFERENCES]}</li> : null)}</ul></dd>
+                  <dt>Precauciones</dt><dd>{piece.precautions}</dd>
+                </dl>
+              </div>
+            </Card>
+          )))}
+        </section>
+      ))}
+      <aside className="pp-responsibility" aria-label="Responsabilidad">
+        <p className="sk-container">Recomendaciones generales e informativas. Aplicarlas es tu decisión y responsabilidad. No sustituyen una consulta médica. Suspende la actividad y consulta a un profesional ante dolor o malestar.</p>
+      </aside>
+    </section>
+  );
+}

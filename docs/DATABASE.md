@@ -68,3 +68,10 @@ Desde la migración 0400 el visitante anónimo **no** lee las tablas base `match
 - `store_quote_requests` aísla las solicitudes con `organization_id` y guarda el programa, descuento y precios aplicados. La alta se realiza por `create_quote_request`, que devuelve el UUID. Para solicitudes sin producto, los precios y el indicador de margen quedan sin valor. El estado inicial es `commercial_review` para categorías que requieren cotización, categorías especiales o precios por debajo del margen mínimo. Las demás comienzan en `submitted`.
 - Para consultar solicitudes de una organización, selecciona explícitamente las columnas concedidas. `admin_store_quote_requests` muestra también el indicador de margen y los datos de excepción, con un filtro de superadmin. Los valores internos de la solicitud quedan excluidos de la auditoría visible al propietario.
 - `store_price_quote` calcula el precio y elegibilidad. Si la organización es ajena, inexistente u omitida, devuelve la misma proyección de precio público. `approve_quote_exception` exige una solicitud en revisión y registra el actor y el motivo al pasar a `quoted`.
+
+## Player Plus (migración 0800)
+
+- wellness_documents conserva versiones publicadas inmutables. La versión vigente es la de mayor número con fecha de publicación alcanzada. wellness_consents registra cada aceptación con su fecha y la referencia al documento.
+- wellness_readiness conserva una sola fecha de declaración por cuenta. player_plus_memberships conserva una fila por cuenta con el atleta vinculado, estado, precio en centavos y vencimiento en modo simulado.
+- wellness_content valida audiencia, posiciones, desfases y referencias numeradas de la lista cerrada. La aprobación requiere nombre, cédula y fecha de revisión.
+- activate_player_plus y cancel_player_plus serializan los cambios por cuenta. my_upcoming_matches y my_recent_player_plus_matches proyectan fecha y hora, rival, sede pública y posición de los equipos vinculados a la cuenta. Las declaraciones, los consentimientos y las membresías personales quedan fuera de la auditoría.

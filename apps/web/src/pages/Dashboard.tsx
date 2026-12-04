@@ -1,12 +1,13 @@
+import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { ROLE_LABELS, can, formatMXN, isWritable, type SubscriptionStatus } from "@silkka/shared";
-import { Alert, Badge, Card, EmptyState, Skeleton } from "@silkka/ui";
-import { supabase } from "../lib/supabase.ts";
+import { Alert, Badge, Button, Card, EmptyState, Skeleton } from "@silkka/ui";
+import { friendlyError, supabase } from "../lib/supabase.ts";
 import { useSession } from "../lib/session.tsx";
 import { must, useAsync } from "../lib/useAsync.ts";
 
 const STATUS_LABEL: Record<SubscriptionStatus, string> = {
-  trialing: "Periodo de prueba", active: "Activa", past_due: "Pago pendiente", grace: "Periodo de gracia", suspended: "Suspendida (solo lectura)", canceled: "Cancelada",
+  trialing: "Periodo de prueba", active: "Activa", past_due: "Pago pendiente", grace: "Periodo de gracia", suspended: "Suspendida (solo lectura)", canceled: "Cancelada", incomplete: "Pendiente de pago",
 };
 
 export function DashboardIndex() {
@@ -76,7 +77,8 @@ export function OrgDashboard() {
         </div>
         {status && <Badge tone={isWritable(status) ? (status === "active" ? "success" : "warning") : "danger"}>{plan?.name} · {STATUS_LABEL[status]}</Badge>}
       </div>
-      {status && !isWritable(status) && <Alert tone="danger">Tu suscripción está {STATUS_LABEL[status].toLowerCase()}. Tus datos están a salvo: puedes consultarlos y exportarlos.</Alert>}
+      {status === "incomplete" && <ActivateSubscription orgId={orgId as string} planName={plan?.name ?? ""} isOwner={roles.includes("owner")} onPaid={() => location.reload()} />}
+      {status && status !== "incomplete" && !isWritable(status) && <Alert tone="danger">Tu suscripción está {STATUS_LABEL[status].toLowerCase()}. Tus datos están a salvo: puedes consultarlos y exportarlos.</Alert>}
 
       <div className="kpis">
         <Kpi label="Ligas activas" value={d.leagues.filter((l) => l.status === "active").length} max={plan?.max_active_leagues} />
@@ -122,5 +124,31 @@ function Kpi({ label, value, max }: { label: string; value: number | string; max
       <span className="kpi__value">{typeof value === "number" ? value.toLocaleString("es-MX") : value}</span>
       {max !== undefined && <span className="sk-help">de {max.toLocaleString("es-MX")} en tu plan</span>}
     </div>
+  );
+}
+
+/** Planes sin prueba (Pro y Elite): la organización se activa con el primer pago. */
+function ActivateSubscription({ orgId, planName, isOwner, onPaid }: { orgId: string; planName: string; isOwner: boolean; onPaid: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function pay() {
+    setBusy(true);
+    setError(null);
+    const { error } = await supabase.rpc("simulate_first_payment", { p_org: orgId });
+    setBusy(false);
+    if (error) return setError(friendlyError(error));
+    onPaid();
+  }
+  return (
+    <Card title={`Activa tu plan ${planName}`}>
+      <p>El plan {planName} no incluye periodo de prueba: tu organización se activa con el primer pago. Mientras tanto puedes consultarla, pero no hacer cambios.</p>
+      {isOwner ? (
+        <>
+          <Alert tone="warning">Modo de desarrollo: el pago es simulado y no se cobra nada.</Alert>
+          {error && <Alert tone="danger">{error}</Alert>}
+          <Button onClick={pay} disabled={busy}>{busy ? "Activando…" : "Pagar y activar (simulado)"}</Button>
+        </>
+      ) : <p className="sk-muted">Solo el propietario de la organización puede activarla.</p>}
+    </Card>
   );
 }

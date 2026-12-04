@@ -1,6 +1,16 @@
 # Changelog
 
 ## [0.2.2] — 2026-12-04
+### Agregado (REQUEST-004)
+
+- Player Plus ofrece activación simulada de $299 MXN por 30 días y 5% de descuento para uso personal en Silkka Store. Incluye plan semanal por partido y posición, consentimiento versionado y declaración privada de aptitud para jugadores adultos.
+- Superadministración de contenido y revisión profesional, versiones de términos y membresías. Seed ficticio con contenido en borrador y cuentas de demostración adulta y menor.
+
+- Prueba gratuita de 30 días solo en Starter; Pro y Elite requieren el primer pago (simulado) para activarse (estado `incomplete`).
+
+### Corregido (auditoría de Claude, REQUEST-004)
+- `"position"` entrecomillado en las funciones de Player Plus (rompía la aplicación de migraciones).
+
 ### Agregado (REQUEST-003)
 - Beneficios desplegables por plan y sección de convenios públicos vigentes.
 - Silkka Store con catálogo, cálculo de precio y ahorro desde la BD y solicitudes de cotización.

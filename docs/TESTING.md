@@ -44,6 +44,8 @@ Contraseña común: `SilkkaDemo2026`. Es una credencial **solo para el entorno l
 | Coordinador | `coordinador.liga-del-valle@demo.silkka.test` |
 | Entrenador | `entrenador.liga-del-valle@demo.silkka.test` |
 | Árbitro | `arbitro.liga-del-valle@demo.silkka.test` |
+| Jugador adulto (Player Plus) | `player-plus-adulto@demo.silkka.test` |
+| Jugador menor (Player Plus) | `player-plus-menor@demo.silkka.test` |
 
 ## Pendientes (ver BACKLOG)
 - Pruebas de carga (k6, gratuito) contra el entorno de staging: perfil de 10,000 visitantes al mes y 130 partidos al mes. **No se afirma capacidad hasta ejecutarlas.**
@@ -57,3 +59,9 @@ Contraseña común: `SilkkaDemo2026`. Es una credencial **solo para el entorno l
 `pnpm typecheck` terminó sin errores y `pnpm test` aprobó 52 pruebas unitarias. Se añadieron casos de integración en `supabase/tests/benefits-store.test.ts` y secciones de humo para comprobar el despliegue independiente mediante teclado y clic en escritorio y en anchos de 360, 390 y 768 px.
 
 La ejecución de `pnpm test:db` queda pendiente en Supabase local con la migración 0600 y el seed regenerado. Docker denegó el acceso al socket en Codex. El intento de `pnpm test:e2e` terminó al arrancar Chromium, con `shutdown: Operation not permitted`. La revisión visual queda pendiente.
+
+## REQUEST-004 · Player Plus
+
+- pnpm typecheck y el build web terminaron correctamente. pnpm test aprobó 58 pruebas, incluidas seis reglas de calendario, recuperación, posición y audiencia de Player Plus.
+- pnpm test:db se detuvo antes de ejecutar los casos porque falló supabase status. El entorno de Codex denegó acceso al socket de Docker. pnpm test:e2e se detuvo al arrancar Chromium con shutdown: Operation not permitted.
+- Quedan pendientes las pruebas de BD, el humo de activación con cuenta adulta y restricción con cuenta menor, y la revisión visual a 360 px y en escritorio. El humo verifica que el ancho de la página no desborde y que el plan muestre el motivo, el fundamento y el aviso de borrador.
