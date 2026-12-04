@@ -21,6 +21,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
     "@fontsource/chakra-petch": "^5.3.0",
     "@silkka/shared": "workspace:*",
