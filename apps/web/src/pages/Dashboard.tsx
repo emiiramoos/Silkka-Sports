@@ -93,6 +93,10 @@ export function OrgDashboard() {
       {status === "incomplete" && <ActivateSubscription orgId={orgId as string} planName={plan?.name ?? ""} isOwner={roles.includes("owner")} onPaid={() => location.reload()} />}
       {status && status !== "incomplete" && !isWritable(status) && <Alert tone="danger">Tu suscripción está {STATUS_LABEL[status].toLowerCase()}. Tus datos están a salvo: puedes consultarlos y exportarlos.</Alert>}
 
+      <nav className="sk-row" aria-label="Acciones de la organización">
+        {manageTeam && <a className="sk-btn sk-btn--accent" href="#equipo-de-trabajo">Equipo de trabajo</a>}
+        <a className="sk-btn sk-btn--ghost" href="#ligas-organizacion">Ver ligas</a>
+      </nav>
       <div className="kpis">
         <Kpi label="Ligas activas" value={d.leagues.filter((l) => l.status === "active").length} max={plan?.max_active_leagues} />
         <Kpi label="Equipos" value={d.teams} max={plan?.max_teams} />
@@ -112,21 +116,23 @@ export function OrgDashboard() {
         </Card>
       )}
 
-      <Card title="Ligas">
-        {d.leagues.length === 0 ? <EmptyState title="Crea tu primera liga" /> : (
-          <ul className="plain-list">
-            {d.leagues.map((l) => (
-              <li key={l.id} className="sk-row" style={{ justifyContent: "space-between" }}>
-                <strong>{l.name}</strong>
-                <span className="sk-row">
-                  {l.is_public && <Link className="sk-btn sk-btn--ghost" to={`/l/${d.org.slug}/${l.slug}`}>Portal público</Link>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-      {manageTeam && <WorkTeam key={orgId} orgId={orgId} owner={orgRoles.includes("owner")} scoped={scopedTeam} writable={teamAccess.data === true} />}
+      <div id="ligas-organizacion">
+        <Card title="Ligas">
+          {d.leagues.length === 0 ? <EmptyState title="Crea tu primera liga" /> : (
+            <ul className="plain-list">
+              {d.leagues.map((l) => (
+                <li key={l.id} className="sk-row" style={{ justifyContent: "space-between" }}>
+                  <strong>{l.name}</strong>
+                  <span className="sk-row">
+                    {l.is_public && <Link className="sk-btn sk-btn--ghost" to={`/l/${d.org.slug}/${l.slug}`}>Portal público</Link>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+      {manageTeam && <div id="equipo-de-trabajo"><WorkTeam key={orgId} orgId={orgId} owner={orgRoles.includes("owner")} scoped={scopedTeam} writable={teamAccess.data === true} /></div>}
     </div>
   );
 }
@@ -136,7 +142,10 @@ function Kpi({ label, value, max }: { label: string; value: number | string; max
     <div className="kpi">
       <span className="sk-eyebrow">{label}</span>
       <span className="kpi__value">{typeof value === "number" ? value.toLocaleString("es-MX") : value}</span>
-      {max !== undefined && <span className="sk-help">de {max.toLocaleString("es-MX")} en tu plan</span>}
+      {max !== undefined && typeof value === "number" && <>
+        <span className="sk-help">{value.toLocaleString("es-MX")} de {max.toLocaleString("es-MX")} en tu plan</span>
+        {max > 0 && <progress aria-label={`Uso del plan: ${label}`} value={value} max={max} />}
+      </>}
     </div>
   );
 }

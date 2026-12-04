@@ -50,7 +50,7 @@ async function checkBenefits(page) {
       throw new Error(`Estado de beneficios inesperado en ${name}`);
     }
   }
-  await page.goto(BASE);
+  await page.goto(`${BASE}/precios`);
   await card("Starter").getByText(/Disponibles desde/).waitFor();
   if (await card("Starter").getByRole("button", { name: /Saber más/ }).count()) throw new Error("Starter no debe tener desplegable de beneficios");
   await button("Pro").waitFor();
@@ -111,9 +111,13 @@ async function checkBenefits(page) {
   await step("organizador ve su panel con límites del plan y finanzas", async () => {
     await login(page, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
     await page.getByRole("heading", { name: "Liga del Valle (DEMO)" }).waitFor();
-    await page.getByText("de 400 en tu plan").waitFor();
+    await page.getByText(/de 400 en tu plan/).waitFor();
     await page.getByText("Por cobrar (adeudos)").waitFor();
     await shot(page, "04-panel-organizador");
+    await page.goto(BASE);
+    await page.getByRole("link", { name: "Ir a mi app" }).waitFor();
+    await page.getByRole("link", { name: "Ir a mi app" }).click();
+    await page.waitForURL(/\/panel\//);
     await page.getByRole("button", { name: "Salir" }).click();
   });
 
@@ -160,7 +164,7 @@ await step("beneficios en móvil y tablet (360, 390 y 768 px)", async () => {
 
     await ctx.setOffline(true);
     await page.getByText("Sin conexión").waitFor();
-    await page.locator("button[aria-label^='⚽ Gol']").first().click();
+    await page.locator("button[aria-label^='Gol ']").first().click();
     await page.getByText("1 evento(s) pendientes de sincronizar.").waitFor();
     await shot(page, "06-arbitro-offline");
 
@@ -178,6 +182,88 @@ await step("beneficios en móvil y tablet (360, 390 y 768 px)", async () => {
   });
   await ctx.close();
 }
+
+for (const width of [360, 768, 1366]) {
+  await step(`Vitrina pública a ${width} px`, async () => {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    try {
+      for (const route of ["/", "/como-funciona", "/precios", "/tienda", "/player-plus", "/nosotros", "/contacto"]) {
+        await page.goto(`${BASE}${route}`);
+        await page.getByRole("heading", { level: 1 }).waitFor();
+        await withinViewport(page);
+        if (width !== 768 && ["/", "/precios", "/contacto"].includes(route)) {
+          if (route === "/precios") await page.getByRole("article", { name: "Plan Starter" }).waitFor();
+          await shot(page, `vitrina-${route.slice(1) || "inicio"}-${width}`);
+        }
+      }
+      if (width < 1160) {
+        const trigger = page.getByRole("button", { name: "Abrir menú" });
+        await trigger.focus();
+        await page.keyboard.press("Enter");
+        const dialog = page.getByRole("dialog", { name: "Menú" });
+        await dialog.waitFor();
+        for (let index = 0; index < 12; index++) {
+          await page.keyboard.press("Tab");
+          const focusTrapped = await dialog.evaluate((node) => node.contains(document.activeElement));
+          if (!focusTrapped) throw new Error("El foco salió del menú");
+        }
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+        // El evento close del <dialog> llega después de ocultarse: se espera al estado final.
+        await page.waitForFunction(() => document.querySelector('[aria-controls="site-menu"]')?.getAttribute("aria-expanded") === "false", null, { timeout: 2000 })
+          .catch(() => { throw new Error("El menú no actualizó aria-expanded"); });
+        if (!await trigger.evaluate((node) => node === document.activeElement)) throw new Error("El foco no volvió al control del menú");
+        await page.keyboard.press("Enter");
+        const pricing = dialog.getByRole("link", { name: "Precios" });
+        await pricing.focus();
+        await page.keyboard.press("Enter");
+        await page.waitForURL("**/precios");
+        await dialog.waitFor({ state: "hidden" });
+      }
+      if (errors.length) throw new Error(errors.join(" | "));
+    } finally {
+      await page.close();
+    }
+  });
+}
+
+await step("contacto recibe un mensaje ficticio", async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 900 } });
+  try {
+    await page.goto(`${BASE}/contacto`);
+    await page.getByLabel("Nombre", { exact: true }).fill("Contacto ficticio E2E");
+    await page.getByLabel("Correo", { exact: true }).fill(`contacto.${randomUUID()}@demo.silkka.test`);
+    await page.getByLabel("Tipo de consulta").selectOption("organizer");
+    await page.getByLabel("Mensaje", { exact: true }).fill("Mensaje de prueba ficticio.");
+    await page.getByRole("button", { name: "Enviar mensaje" }).click();
+    await page.getByRole("status").filter({ hasText: "Recibimos tu mensaje" }).waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
+await step("panel y captura arbitral se adaptan a ambos tamaños", async () => {
+  for (const width of [360, 1366]) {
+    const owner = await browser.newPage({ viewport: { width, height: 900 } });
+    const referee = await browser.newPage({ viewport: { width, height: 900 } });
+    try {
+      await login(owner, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
+      await owner.getByRole("heading", { name: "Liga del Valle (DEMO)" }).waitFor();
+      await withinViewport(owner);
+      await shot(owner, `panel-organizador-${width}`);
+      await login(referee, "arbitro.liga-del-valle@demo.silkka.test", /\/arbitro$/);
+      await referee.locator("a.card-link").first().click();
+      await referee.locator(".sk-score__value").waitFor();
+      await withinViewport(referee);
+      await shot(referee, `captura-arbitral-${width}`);
+    } finally {
+      await owner.close();
+      await referee.close();
+    }
+  }
+});
 
 for (const width of [360, 1366]) {
   await step(`Player Plus: activación y plan a ${width} px`, async () => {

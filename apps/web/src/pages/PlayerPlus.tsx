@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { CalendarDays } from "lucide-react";
-import { Alert, Button, Card, Skeleton } from "@silkka/ui";
+import { Alert, Button, Card, Disclosure, Skeleton } from "@silkka/ui";
 import { buildWeeklyPlan, WELLNESS_CATEGORIES, WELLNESS_REFERENCES } from "@silkka/shared";
 import type { Database } from "@silkka/types";
 import { useSession } from "../lib/session.tsx";
@@ -44,17 +44,19 @@ export function PlayerPlus() {
     .select("membership_price_cents, discount_pct").eq("id", "player_plus").maybeSingle()), []);
 
   return (
-    <div className="pp-theme">
-      <div className="sk-container section sk-stack pp-page">
-        <header className="sk-stack">
-          <h1 className="pp-heading"><CalendarDays aria-hidden="true" /> Player Plus</h1>
+    <div className="lp">
+      <header className="lp-page-head">
+        <div className="sk-container pp-page">
+          <h1 className="pp-heading"><CalendarDays aria-hidden="true" /> Player <em>Plus</em></h1>
           {program.data?.membership_price_cents && <p className="pp-price">{mxn.format(program.data.membership_price_cents / 100)} MXN al mes</p>}
           <p>Tu plan semanal de entrenamiento, alimentación, hidratación, recuperación y sueño se ajusta a tus partidos y a tu posición.</p>
           {program.data && <p>{program.data.discount_pct}% en productos y servicios elegibles de Silkka para uso personal.</p>}
           <p>Conoce por qué se recomienda cada actividad y qué fuentes la fundamentan.</p>
           <p>Próximamente: fotos profesionales de tus partidos</p>
           <p><strong>{AGE_NOTICE}</strong></p>
-        </header>
+        </div>
+      </header>
+      <div className="sk-container section sk-stack pp-page">
         {program.error && <Alert tone="danger">{program.error}</Alert>}
         {loading ? <Skeleton lines={3} /> : session
           ? <PlayerAccount key={session.user.id} userId={session.user.id} />
@@ -204,10 +206,10 @@ function WeeklyPlan({ position }: { position: string | null }) {
   return (
     <section className="sk-stack pp-plan" aria-labelledby="pp-plan-title">
       <h2 id="pp-plan-title">Mi plan</h2>
-      <p className="sk-muted">MD indica el día del partido. Las fechas y horas se muestran en tu horario local.</p>
+      <p className="sk-muted">Las fechas y horas se muestran en tu horario local.</p>
       {plan.map((day) => (
         <section className="sk-stack pp-day" key={day.date} aria-labelledby={`pp-${day.date}`}>
-          <h3 id={`pp-${day.date}`}><time dateTime={day.date}>{dayLabel.format(new Date(day.date))}</time> · {day.label}</h3>
+          <h3 id={`pp-${day.date}`}><time dateTime={day.date}>{dayLabel.format(new Date(day.date))}</time> · {day.offset === null ? day.label : day.offset === 0 ? "Día de partido" : `${Math.abs(day.offset)} ${Math.abs(day.offset) === 1 ? "día" : "días"} ${day.offset < 0 ? "antes" : "después"} del partido`}</h3>
           {matches.filter((match) => match.date === day.date).map((match) =>
             <p key={match.id}>{matchTime.format(new Date(match.scheduled_at))} · vs. {match.opponent}{match.venue && ` · ${match.venue}`}</p>)}
           {Object.entries(day.pieces).map(([category, pieces]) => pieces.map((piece) => (
@@ -228,7 +230,11 @@ function WeeklyPlan({ position }: { position: string | null }) {
         </section>
       ))}
       <aside className="pp-responsibility" aria-label="Responsabilidad">
-        <p className="sk-container">Recomendaciones generales e informativas. Aplicarlas es tu decisión y responsabilidad. No sustituyen una consulta médica. Suspende la actividad y consulta a un profesional ante dolor o malestar.</p>
+        <div className="sk-container">
+          <Disclosure openLabel="Aviso de responsabilidad · Ver más" closeLabel="Aviso de responsabilidad · Ver menos">
+            <p>Recomendaciones generales e informativas. Aplicarlas es tu decisión y responsabilidad. No sustituyen una consulta médica. Suspende la actividad y consulta a un profesional ante dolor o malestar.</p>
+          </Disclosure>
+        </div>
       </aside>
     </section>
   );

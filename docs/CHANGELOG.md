@@ -1,5 +1,11 @@
 # Changelog
 
+## Sin publicar · REQUEST-007
+
+- Vitrina pública con demostraciones ficticias, páginas Cómo funciona, Precios, Nosotros y Contacto, menú móvil y navegación de sesión. Precios y beneficios proceden de la base de datos.
+- Tema noche compartido por el sitio y la app, cupos del plan en el panel y captura arbitral con controles de alto contraste. Player Plus usa etiquetas de jornada en español y aviso fijo desplegable.
+- Formulario público de contacto y bandeja de superadministración con RLS forzado, límite por correo y auditoría sin datos del formulario.
+
 ## Sin publicar · REQUEST-006
 
 - Alta por invitación de un solo uso, por enlace o WhatsApp, con alcance por organización, liga o equipo. Equipo de trabajo permite invitar, revocar pendientes y quitar miembros.

@@ -2,6 +2,20 @@
 
 **Última actualización:** 2026-12-04 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## REQUEST-007 · Entrega de Codex
+
+- Vitrina con jornada ficticia en HTML, franjas en CSS, recorrido por rol, páginas de precios, nosotros y contacto. Los planes y beneficios conservan su origen en BD. Tienda y Player Plus adoptan el tema compartido. Se aplicó noche a toda la app y se añadió navegación contextual, uso del plan y controles arbitrales con íconos y texto. La lógica offline no se modificó.
+- Migración 1100 con formulario por RPC, campo trampa, tres envíos por correo normalizado por hora con bloqueo transaccional, RLS forzado y bandeja exclusiva de superadmin. Los registros de auditoría omiten los campos del mensaje. Tipos sincronizados a mano. Quedan los marcadores de historia, WhatsApp y correo para el propietario.
+- Pasaron `pnpm typecheck`, `pnpm build` y 62 unitarias. PostgreSQL 16 independiente con esquema Auth de prueba aplicó migraciones y seed. La comprobación SQL confirmó envío anónimo, campo trampa, límite por correo, acceso exclusivo de superadmin, rechazo de inserción directa y auditoría redactada. Revisión de Claude sobre la migración y pruebas completas con Supabase/Mailpit pendientes.
+- Docker denegó el socket y Chromium abortó al iniciar con `shutdown: Operation not permitted`. Pendientes la suite integrada de BD, E2E y capturas en los anchos solicitados. Se prepararon los casos y las capturas mediante `SHOTS_DIR`.
+- El montaje de `.git` impidió crear `codex/request-007`. Los cambios quedaron en el checkout de trabajo, sin commit.
+
+- **Auditoría de Claude (2026-12-04):**
+  - Migración 1100 revisada: RLS forzado; lectura y estado solo para superadmin; sin inserción directa; honeypot; límite de 3 por correo por hora; auditoría sin el contenido.
+  - Correcciones: tracking del titular demasiado negativo (las palabras se pegaban: -0.065em → -0.03em); enlaces legales de vuelta en el pie de la app (se habían perdido dentro de la app); íconos de amarilla y roja con su color real en la captura arbitral; y el E2E del menú espera el evento `close` del `<dialog>` (carrera, no defecto).
+  - Pendiente antes de producción: verificación anti-robots gratuita en contacto (el límite es por correo).
+  - Resultados reales: typecheck sin errores, **62** unitarias ✔, **105** de BD ✔, **20/20** E2E ✔.
+
 ## REQUEST-006 · Entrega de Codex
 
 - Migración 1000 con invitaciones por enlace, roles y alcance, verificación del correo confirmado, reclamo de fichas adultas, alta arbitral y bajas con protección del último propietario. Equipo de trabajo disponible para propietarios y administradores, con gestión por liga cuando el rol está acotado. El permiso de operación deportiva por liga o equipo continúa en T-16.

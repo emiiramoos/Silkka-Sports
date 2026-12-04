@@ -12,10 +12,12 @@ import { SessionProvider } from "./lib/session.tsx";
 import { Auth, RecoverPassword } from "./pages/Auth.tsx";
 import { AccountHome, Invitation, MyAccount, ResetPassword } from "./pages/Account.tsx";
 import { LegalGate, LegalPage } from "./pages/Legal.tsx";
-import { Landing } from "./pages/Landing.tsx";
+import { About, HowItWorks, Landing } from "./pages/Landing.tsx";
 import { Directory, LeaguePortal } from "./pages/LeaguePortal.tsx";
 import { Onboarding } from "./pages/Onboarding.tsx";
 // Divididos por ruta: el portal público y la landing cargan lo mínimo.
+const Prices = lazy(() => import("./pages/Pricing.tsx").then((m) => ({ default: m.Prices })));
+const Contact = lazy(() => import("./pages/Contact.tsx").then((m) => ({ default: m.Contact })));
 const Admin = lazy(() => import("./pages/Admin.tsx").then((m) => ({ default: m.Admin })));
 const PlayerPlus = lazy(() => import("./pages/PlayerPlus.tsx").then((m) => ({ default: m.PlayerPlus })));
 const AdminPlayerPlus = lazy(() => import("./pages/AdminPlayerPlus.tsx").then((m) => ({ default: m.AdminPlayerPlus })));
@@ -33,6 +35,10 @@ createRoot(document.getElementById("root") as HTMLElement).render(
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Landing />} />
+            <Route path="como-funciona" element={<HowItWorks />} />
+            <Route path="precios" element={<Prices />} />
+            <Route path="nosotros" element={<About />} />
+            <Route path="contacto" element={<Contact />} />
             <Route path="entrar" element={<Auth />} />
             <Route path="inicio" element={<RequireAuth><AccountHome /></RequireAuth>} />
             <Route path="cuenta" element={<RequireAuth><MyAccount /></RequireAuth>} />

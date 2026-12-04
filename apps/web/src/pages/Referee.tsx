@@ -1,3 +1,4 @@
+import { CircleDot, Square } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { OfflineEventQueue, scoreFromEvents, type MatchEvent, type MatchEventType, type QueueStorage } from "@silkka/shared";
@@ -64,7 +65,7 @@ export function RefereeHome() {
   );
 }
 
-const EVENT_LABEL: Partial<Record<MatchEventType, string>> = { goal: "⚽ Gol", own_goal: "Autogol", yellow_card: "🟨 Amarilla", red_card: "🟥 Roja" };
+const EVENT_LABEL: Partial<Record<MatchEventType, string>> = { goal: "Gol", own_goal: "Autogol", yellow_card: "Amarilla", red_card: "Roja" };
 
 export function MatchCapture() {
   const { matchId = "" } = useParams();
@@ -162,7 +163,7 @@ export function MatchCapture() {
                     <span><strong>{p.jersey_number}</strong> {p.display_name}</span>
                     <span className="sk-row">
                       {(["goal", "yellow_card", "red_card"] as MatchEventType[]).map((t) => (
-                        <button key={t} className="sk-btn sk-btn--ghost roster__btn" aria-label={`${EVENT_LABEL[t]} ${p.display_name}`} onClick={() => add(t, tid, p.id as string)}>{EVENT_LABEL[t]?.split(" ")[0]}</button>
+                        <button key={t} className={`sk-btn roster__btn roster__btn--${t}`} aria-label={`${EVENT_LABEL[t]} ${p.display_name}`} onClick={() => add(t, tid, p.id as string)}>{t === "goal" ? <CircleDot size={16} aria-hidden /> : <Square size={15} fill="currentColor" aria-hidden />} {EVENT_LABEL[t]}</button>
                       ))}
                     </span>
                   </li>

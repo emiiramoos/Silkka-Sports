@@ -107,3 +107,25 @@
     --sk-dur: 0ms;
   }
 }
+
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --sk-bg: var(--sk-ink-950);
+  --sk-surface: #0a2928;
+  --sk-surface-2: #123834;
+  --sk-border: #42675f;
+  --sk-control-border: #739187;
+  --sk-text: #f5f9f3;
+  --sk-text-muted: #bbcfc8;
+  --sk-primary: var(--sk-volt-400);
+  --sk-primary-contrast: var(--sk-ink-950);
+  --sk-focus: var(--sk-volt-400);
+  --sk-success: #adf484;
+  --sk-warning: #ffdf87;
+  --sk-warning-ink: #ffdf87;
+  --sk-danger: #ffabb3;
+  --sk-danger-solid: #9c2535;
+  --sk-info: #a7ceff;
+  --sk-glass: rgb(63 130 97 / 0.28);
+  --org-primary: var(--sk-pitch-700);
+}

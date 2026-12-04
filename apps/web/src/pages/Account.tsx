@@ -9,6 +9,10 @@ import { must, useAsync } from "../lib/useAsync.ts";
 import { AuthForm, PasswordForm } from "./Auth.tsx";
 import { accountDate, LegalGate, LegalLinks } from "./Legal.tsx";
 
+function accountAppPath(path: string) {
+  return path === "/player-plus" ? "/player-plus?app=1" : path;
+}
+
 export function AccountHome() {
   const { isPlatformAdmin, isReferee, memberships } = useSession();
   const [params] = useSearchParams();
@@ -17,7 +21,7 @@ export function AccountHome() {
   if (token) return <Navigate to={invitationPath(token)} replace />;
   if (plan) return <Navigate to={`/onboarding?plan=${encodeURIComponent(plan)}`} replace />;
   const destination = accountDestination(isPlatformAdmin, memberships, isReferee);
-  if (destination.kind === "redirect") return <Navigate to={destination.path} replace />;
+  if (destination.kind === "redirect") return <Navigate to={accountAppPath(destination.path)} replace />;
   if (destination.kind === "intent" && params.get("destino") === "player-plus") return <Navigate to="/player-plus" replace />;
   return <section className="sk-container section account-page">
     {destination.kind === "intent" ? <>
@@ -30,7 +34,7 @@ export function AccountHome() {
     </> : <>
       <h1>Elige dónde continuar</h1>
       <div className="account-choices">{destination.choices.map(({ organizationId, role, path }) =>
-        <Link className="sk-card" to={path} key={`${organizationId}:${role}`}>
+        <Link className="sk-card" to={accountAppPath(path)} key={`${organizationId}:${role}`}>
           <strong>{memberships.find((m) => m.organizationId === organizationId)?.organizationName || "Silkka Sports"}</strong>
           <span>{ROLE_LABELS[role]}</span>
           <span className="sk-muted">Ir a {role === "referee" ? "Arbitraje" : role === "player" ? "Player Plus" : "Mi panel"}</span>
@@ -89,7 +93,7 @@ function InvitationDetails({ token }: { token: string }) {
     const { role, organization_id } = result.data[0];
     clearInvitation();
     await refresh();
-    nav(rolePath(role, organization_id), { replace: true });
+    nav(accountAppPath(rolePath(role, organization_id)), { replace: true });
   }
 
   if (details.loading) return <p role="status" className="sk-container section">Cargando invitación…</p>;

@@ -169,6 +169,20 @@ isOneToOne: false
       referencedColumns: ["organization_id","id"]
     }
                   ]
+                },"contact_messages": {
+                  Row: {
+                    "created_at": string,"email": string,"id": string,"kind": string,"message": string,"name": string,"phone": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"id"?: string,"kind": string,"message": string,"name": string,"phone"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"id"?: string,"kind"?: string,"message"?: string,"name"?: string,"phone"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"finance_entries": {
                   Row: {
                     "amount_cents": number,"category": string,"created_at": string,"created_by": string | null,"currency": string,"description": string | null,"due_on": string | null,"id": string,"kind": Database["public"]['Enums']["finance_kind"],"league_id": string | null,"match_id": string | null,"organization_id": string,"paid_at": string | null,"payment_method": string | null,"player_id": string | null,"status": Database["public"]['Enums']["finance_status"],"team_id": string | null,"updated_at": string
@@ -1484,6 +1498,9 @@ isOneToOne: false
 { Args: { "p_org"?: string,"p_product": string,"p_quantity": number }; Returns: {
               "discount_pct": number,"eligible": boolean,"final_unit_price_cents": number,"needs_commercial_review": boolean,"program_id": string,"public_unit_price_cents": number,"reason": string,"requires_quote": boolean,"savings_cents": number,"total_cents": number
             }[]
+                           },
+"submit_contact_message":
+{ Args: { "p_email": string,"p_kind": string,"p_message": string,"p_name": string,"p_phone"?: string,"p_website"?: string }; Returns: undefined
                            },
 "submit_match_result":
 { Args: { "p_away": number,"p_home": number,"p_match": string,"p_note"?: string }; Returns: Database["public"]['Enums']["match_status"]

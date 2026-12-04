@@ -1,0 +1,69 @@
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router";
+import { ArrowRight } from "lucide-react";
+import { Alert, Button, Field } from "@silkka/ui";
+import { supabase } from "../lib/supabase.ts";
+import "./landing.css";
+
+export const CONTACT_KINDS = {
+  organizer: "Organizador",
+  player: "Jugador",
+  partnership: "Alianza",
+  other: "Otro",
+};
+
+export function Contact() {
+  const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (status === "sending") return;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const value = (key: string) => String(fields.get(key) ?? "");
+    setError("");
+    setStatus("sending");
+    const result = await supabase.rpc("submit_contact_message", {
+      p_name: value("name"), p_email: value("email"), p_phone: value("phone"),
+      p_kind: value("kind"), p_message: value("message"), p_website: value("website"),
+    });
+    if (result.error) {
+      setError(["22023", "P0001"].includes(result.error.code) ? result.error.message : "No pudimos enviar tu mensaje. Intenta de nuevo.");
+      setStatus("idle");
+      return;
+    }
+    form.reset();
+    setStatus("sent");
+  }
+
+  return <div className="lp">
+    <header className="lp-page-head"><div className="sk-container">
+      <h1>Hablemos de <em>fútbol</em></h1>
+      <p>Cuéntanos qué necesitas para tu liga, tu equipo o tu próximo proyecto.</p>
+    </div></header>
+    <section className="sk-container lp-section lp-contact">
+      <aside className="sk-stack">
+        <h2>Contacto</h2>
+        <p className="sk-muted">Usa el formulario para escribir al equipo de Silkka Sports.</p>
+        <div className="lp-glass lp-placeholder">
+          <p>[POR DEFINIR: WhatsApp]</p><p>[POR DEFINIR: correo]</p>
+        </div>
+      </aside>
+      <form className="sk-card sk-stack" onSubmit={(event) => void submit(event)}>
+        <Field label="Nombre" htmlFor="contact-name"><input className="sk-input" id="contact-name" name="name" autoComplete="name" required maxLength={100} /></Field>
+        <Field label="Correo" htmlFor="contact-email"><input className="sk-input" id="contact-email" name="email" type="email" autoComplete="email" required maxLength={254} /></Field>
+        <Field label="Teléfono (opcional)" htmlFor="contact-phone"><input className="sk-input" id="contact-phone" name="phone" type="tel" autoComplete="tel" maxLength={32} /></Field>
+        <Field label="Tipo de consulta" htmlFor="contact-kind"><select className="sk-select" id="contact-kind" name="kind" required defaultValue="">
+          <option value="" disabled>Selecciona una opción</option>
+          {Object.entries(CONTACT_KINDS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select></Field>
+        <Field label="Mensaje" htmlFor="contact-message"><textarea className="sk-input" id="contact-message" name="message" required maxLength={3000} rows={5} /></Field>
+        <div hidden><input name="website" tabIndex={-1} autoComplete="off" /></div>
+        <p className="sk-help">Consulta el <Link to="/legal/privacidad">aviso de privacidad</Link>.</p>
+        <Button type="submit" variant="accent" disabled={status === "sending"}>{status === "sending" ? "Enviando…" : "Enviar mensaje"} <ArrowRight size={17} aria-hidden /></Button>
+        {error && <Alert tone="danger">{error}</Alert>}
+        {status === "sent" && <p role="status">Recibimos tu mensaje. Gracias por escribirnos.</p>}
+      </form>
+    </section>
+  </div>;
+}

@@ -11,7 +11,7 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | R-01 | Revisión independiente de arquitectura, BD y RLS | G | C | `supabase/migrations`, `docs/ARCHITECTURE.md` | P-01 | Hallazgos registrados en HANDOFF | — | ✅ (001) |
 | F-01 | Revisión independiente del modelo financiero y de precios | G | P | `docs/BUSINESS_MODEL.md`, `billing.ts` | P-01 | Observaciones registradas | Unitarias | ✅ (001, M14) |
 | B-08 | Beneficios Silkka y Silkka Store (REQUEST-003) | G | C | migración 0600, web, seed | — | Beneficios por plan, cotizaciones aisladas y administración comercial | Unitarias + BD + E2E | 🟡 implementado, pendiente revisión y pruebas de BD/E2E |
-| D-01 | Propuesta de identidad visual y sistema de diseño v1 | G | C | `packages/ui`, `docs/DESIGN_SYSTEM.md` | P-02 | Tokens v1 y componentes revisados (AA) | Visual + axe | 🟡 landing v1 implementada (Saira + Inter); falta el resto de pantallas y la revisión de Codex |
+| D-01 | Propuesta de identidad visual y sistema de diseño v1 | G | C | `packages/ui`, `docs/DESIGN_SYSTEM.md` | P-02 | Tokens v1 y componentes revisados (AA) | Visual + axe | 🟡 tema noche y vitrina REQUEST-007 implementados; pendientes revisión de Claude y capturas |
 | T-01 | UI CRUD: ligas, temporadas, competiciones y sedes | C | G | `apps/web/src/pages/admin/*` | — | Staff crea y edita; coordinador no crea ligas | E2E + BD | ⏳ |
 | T-02 | UI CRUD: equipos y jugadores + importación CSV con validación | C | G | idem | T-01 | Respeta límites del plan; errores claros | E2E + BD | ⏳ |
 | T-03 | Generar y guardar calendario (RPC transaccional con el motor de shared) | C | G | migración nueva + UI | T-01 | Sin traslapes considerando duración, disponibilidad de cancha y zona horaria (M13); regenerable antes de iniciar | Unitarias + BD | ⏳ |
@@ -55,3 +55,4 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 - 🔲 **C-07** Player Plus para menores: proceso completo con tutor, respaldo médico y revisión legal (no iniciar sin aprobación).
 - 🔲 **C-03** Anualidades y complementos de los planes (mencionados por el propietario; aún no modelados).
 - 🔲 **C-04** Pedidos (órdenes) a partir de cotizaciones aceptadas; hoy solo existen solicitudes de cotización.
+| S-07 | Verificación anti-robots gratuita (p. ej., Turnstile) en contacto y registro antes de producción | C | G | `Contact.tsx`, `Auth.tsx` | — | Sin costo; el límite por correo no basta | E2E | ⏳ |

@@ -1,3 +1,4 @@
+import { AdminContact } from "./AdminContact.tsx";
 import { Link } from "react-router";
 import { formatMXN } from "@silkka/shared";
 import { Alert, Badge, Card, Skeleton } from "@silkka/ui";
@@ -43,6 +44,7 @@ export function Admin() {
     <div className="sk-container section sk-stack">
       <p className="sk-eyebrow" style={{ margin: 0 }}>Silkka Sports · Superadministración</p>
       <h1 style={{ margin: 0 }}>Negocio</h1>
+      <div><a className="sk-btn sk-btn--ghost" href="#contact-inbox">Mensajes de contacto</a></div>
       <div className="kpis">
         <Kpi label="MRR" value={formatMXN(m.mrr_cents)} />
         <Kpi label="ARR" value={formatMXN(m.arr_cents)} />
@@ -54,6 +56,7 @@ export function Admin() {
         <Kpi label="Tickets abiertos" value={m.open_tickets} />
       </div>
       <p className="sk-help">MRR a precio de lista de suscripciones activas/en gracia/pago pendiente. Las pruebas gratuitas no suman. Reserva de comisiones (5%) no descontada.</p>
+      <AdminContact />
 
       <Card title="Clientes">
         <div className="sk-table-wrap">

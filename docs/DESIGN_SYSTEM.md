@@ -1,6 +1,6 @@
 # Sistema de diseño (v0 — PROVISIONAL)
 
-> ⚠️ Pendiente: archivo oficial del logotipo (propietario, P-02). Mientras llega, la marca se muestra como texto "Silkka Sports" sin insignias ni aproximaciones del símbolo.
+> Pendiente el archivo oficial del logotipo (P-02). Mientras llega, se usa el componente `Brand` con las letras SILKKA vectorizadas y Sports en Chakra Petch.
 
 ## Concepto provisional: "noche de estadio"
 Tinta profunda, verde cancha y un acento lima de alta visibilidad, legible a pleno sol en la cancha. Las líneas de cal sirven como recurso gráfico (hero dibujado solo con CSS, sin imágenes).
@@ -43,3 +43,11 @@ Logotipo final (con el original del propietario), tipografía autohospedada, ico
 - **Logotipo oficial:** la "S" en rombo con la palabra SILKKA (mostrado por el propietario el 2026-12-04). **Pendiente el archivo** (SVG ideal, o PNG de alta resolución con fondo transparente). Desde 2026-12-04 el encabezado usa las letras "SILKKA" vectorizadas de la imagen del logotipo (`public/brand/silkka-wordmark.svg`, componente `Brand`) y, a su lado, "Sports" en **Chakra Petch 400** verde (`--sk-font-brand`, elección del propietario). Pendiente el SVG original para sustituir la vectorización. Antes se usaba "Silkka Sports" en texto simple, sin dibujar aproximaciones del símbolo. El símbolo de la referencia generada **no** es el logo.
 - **Honestidad comercial:** no se muestran testimonios ni cifras de uso inventadas (la referencia incluía un testimonio y métricas de ejemplo). Se reemplazaron por hechos verificables del producto.
 - Mobile-first: sin desbordes horizontales a 390 px, botones de 48 px y la barra de beneficios en 2, 3 o 6 columnas.
+
+## v2 (2026-12-04) — REQUEST-007
+
+- **Tema noche.** El sitio y la app usan `data-theme="night"` en el documento. Los tokens semánticos compartidos definen superficies, bordes, texto, estados, controles y foco. La sección de funciones de la vitrina usa una superficie clara con texto tinta. Se mantienen Plus Jakarta Sans, Chakra Petch y los íconos Lucide.
+- **Cristal oscuro.** Las tarjetas de demostración, los precios y los KPI reutilizan el gradiente de `--sk-glass` a la superficie noche, con borde visible y sombra. El marcador arbitral usa cifras volt de mayor tamaño. Las acciones de captura combinan texto, ícono y color.
+- **Franjas de luz.** El hero usa gradientes CSS para iluminar una jornada ficticia y tarjetas HTML alrededor del teléfono. La píldora identifica el producto como gestión de ligas de fútbol. El corte angular lleva a la sección de funciones.
+- **Tarjeta resaltada.** Calendario automático usa una superficie volt, texto tinta e ícono volt sobre tinta. El foco en esa sección clara usa verde oscuro para mantener contraste con el fondo.
+- **Movimiento y navegación.** Las demostraciones flotan en pantallas amplias y los bloques aparecen al entrar en la vista. El movimiento se desactiva con `prefers-reduced-motion`. El menú móvil usa un diálogo modal con Escape, ciclo de foco y devolución del foco al botón.

@@ -27,10 +27,13 @@ export function Store() {
 
   const data = catalog.data;
   return (
-    <div className="store-theme">
-      <div className="sk-container section sk-stack">
-        <h1><ShoppingBag aria-hidden /> Silkka Store</h1>
-        <p><Link to="/player-plus">Conoce Player Plus</Link></p>
+    <div className="lp store-theme">
+      <header className="lp-page-head"><div className="sk-container">
+        <h1><ShoppingBag aria-hidden /> Silkka <em>Store</em></h1>
+        <p>Uniformes, personalización y equipamiento para tu equipo.</p>
+        <div className="lp-actions"><Link className="sk-btn lp-btn-outline" to="/player-plus">Conoce Player Plus</Link></div>
+      </div></header>
+      <div className="sk-container lp-section sk-stack">
         {session && memberships.length > 0 && (
           <label className="sk-field">
             Uso para calcular beneficios

@@ -1,6 +1,6 @@
 # ¿Dónde vamos? — Guía para el propietario
 
-**Se actualiza al cerrar cada bloque.** Última actualización: 2026-12-04 (cierre del bloque A).
+**Se actualiza al cerrar cada bloque.** Última actualización: 2026-12-04 (sitio vitrina y app oscura).
 Lenguaje simple, sin tecnicismos. El detalle técnico vive en `HANDOFF.md`.
 
 ## Decisiones vigentes
@@ -31,9 +31,14 @@ Para cubrir gastos, recuperar la inversión y ganar al menos 30%, necesitamos un
 - Aviso de privacidad y términos en **borrador** que cada persona acepta (queda registrada la versión).
 - Probado: 101 pruebas de base de datos y 15 recorridos en el navegador.
 
+## Terminado hoy ✅ — Sitio vitrina y app con el mismo diseño
+- Página nueva estilo "noche de estadio": franjas de luz verde, tarjetas de vidrio y menú Inicio, Cómo funciona, Precios, Tienda, Player Plus, Nosotros y Contacto, con "Iniciar sesión" en la esquina.
+- Formulario de contacto (los mensajes llegan al panel de Silkka).
+- Panel del organizador y captura del árbitro en el mismo diseño oscuro.
+- Probado: 105 pruebas de base de datos y 20 recorridos en el navegador.
+
 ## En curso 🔧
-- **Sitio vitrina** con el estilo de tu referencia en nuestros colores (Inicio, Cómo funciona, Precios, Tienda, Player Plus, Nosotros, Contacto; "Iniciar sesión" en la esquina) y **la app con el mismo diseño oscuro** (panel y árbitro incluidos).
-- Después: **hasta 3 administradores** y tú decides qué puede hacer cada uno (finanzas, equipos, resultados, invitaciones…).
+- **Hasta 3 administradores** y tú decides qué puede hacer cada uno (finanzas, equipos, resultados, invitaciones…).
 
 ## Lo que sigue, en orden
 | Bloque | Para quién | Qué vas a poder hacer al terminar |
