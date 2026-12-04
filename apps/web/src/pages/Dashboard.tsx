@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
-import { ROLE_LABELS, can, formatMXN, isWritable, type SubscriptionStatus } from "@silkka/shared";
+import { ROLE_LABELS, formatMXN, isWritable, type SubscriptionStatus } from "@silkka/shared";
 import { Alert, Badge, Button, Card, EmptyState, Skeleton } from "@silkka/ui";
+import { OrganizationTeams } from "../components/OrganizationTeams.tsx";
 import { WorkTeam } from "../components/WorkTeam.tsx";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { useSession } from "../lib/session.tsx";
@@ -36,28 +37,55 @@ export function DashboardIndex() {
 
 export function OrgDashboard() {
   const { orgId = "" } = useParams();
-  const { memberships } = useSession();
+  const { memberships, session } = useSession();
   const membership = memberships.find((m) => m.organizationId === orgId);
   const roles = membership?.roles ?? [];
   const orgRoles = membership?.organizationRoles ?? [];
-  const manageTeam = can(roles, "org.manage_members");
-  const scopedTeam = manageTeam && !can(orgRoles, "org.manage_members");
-  const teamAccess = useAsync(async () => manageTeam ? must(await supabase.rpc("can_manage_team", { p_org: orgId })) : false, [orgId, manageTeam]);
-  const showFinance = can(roles, "finance.view");
+  const owner = orgRoles.includes("owner");
+  const administrator = roles.includes("league_admin");
+  const userId = session?.user.id;
+  const [accessVersion, setAccessVersion] = useState(0);
+  useEffect(() => {
+    const refresh = () => setAccessVersion((version) => version + 1);
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, []);
+  const access = useAsync(async () => {
+    const [permissionResult, teamResult, sportsResult, adminResult] = await Promise.all([
+      supabase.rpc("my_permissions", { p_org: orgId }),
+      supabase.rpc("can_manage_team", { p_org: orgId }),
+      supabase.rpc("can_edit_teams", { p_org: orgId }),
+      administrator && userId ? supabase.from("memberships").select("permissions")
+        .eq("organization_id", orgId).eq("user_id", userId).eq("role", "league_admin").is("league_id", null).maybeSingle()
+        : { data: null, error: null },
+    ]);
+    if (adminResult.error) throw new Error(adminResult.error.message);
+    return {
+      orgId, userId, permissions: must(permissionResult), writable: must(teamResult), editTeams: must(sportsResult),
+      organizationAdmin: adminResult.data?.permissions ?? [],
+    };
+  }, [orgId, accessVersion, administrator, userId]);
+  const orgAccess = access.data?.orgId === orgId && access.data.userId === userId ? access.data : undefined;
+  const permissions = orgAccess?.permissions ?? [];
+  const manageTeam = permissions.includes("members.manage");
+  const scopedTeam = administrator && !owner && !orgAccess?.organizationAdmin.includes("members.manage")
+    && (manageTeam || !orgRoles.length);
+  const canReadFinance = owner || orgAccess?.organizationAdmin.includes("finance.view") === true;
 
   const state = useAsync(async () => {
     const [org, sub, leagues, teams, players, pending, finance] = await Promise.all([
       supabase.from("organizations").select("*").eq("id", orgId).single(),
-      supabase.from("subscriptions").select("status, trial_ends_at, current_period_end, plans(name, max_active_leagues, max_teams, max_players)").eq("organization_id", orgId).maybeSingle(),
+      supabase.from("subscriptions").select("status, trial_ends_at, current_period_end, plans(name, max_active_leagues, max_admins, max_teams, max_players)").eq("organization_id", orgId).maybeSingle(),
       supabase.from("leagues").select("id, slug, name, status, is_public").eq("organization_id", orgId),
       supabase.from("teams").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
       supabase.from("players").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
       supabase.from("matches").select("id", { count: "exact", head: true }).eq("organization_id", orgId).eq("status", "submitted"),
-      showFinance ? supabase.from("finance_entries").select("kind, status, amount_cents").eq("organization_id", orgId) : Promise.resolve({ data: [], error: null }),
+      canReadFinance ? supabase.from("finance_entries").select("kind, status, amount_cents").eq("organization_id", orgId) : Promise.resolve({ data: [], error: null }),
     ]);
     const fin = must(finance) ?? [];
     const sum = (k: string, s: string) => fin.filter((f) => f.kind === k && f.status === s).reduce((a, f) => a + Number(f.amount_cents), 0);
     return {
+      orgId,
       org: must(org),
       sub: sub.data,
       leagues: must(leagues),
@@ -66,19 +94,20 @@ export function OrgDashboard() {
       pending: pending.count ?? 0,
       finance: { incomePaid: sum("income", "paid"), incomePending: sum("income", "pending"), expensePaid: sum("expense", "paid"), expensePending: sum("expense", "pending") },
     };
-  }, [orgId, showFinance]);
+  }, [orgId, canReadFinance]);
 
-  if (state.loading) return <div className="sk-container section"><Skeleton lines={6} /></div>;
+  if (access.error) return <div className="sk-container section"><Alert tone="danger">{access.error}</Alert></div>;
+  if (!orgAccess || (state.loading && state.data?.orgId !== orgId)) return <div className="sk-container section"><Skeleton lines={6} /></div>;
   if (membership && !orgRoles.length && (state.error || !state.data)) return <section className="sk-container section sk-stack">
     <h1>{membership.organizationName}</h1>
     <p>{roles.map((role) => ROLE_LABELS[role]).join(" · ")}</p>
-    {scopedTeam ? <WorkTeam key={orgId} orgId={orgId} owner={false} scoped writable={teamAccess.data === true} />
+    {administrator ? <WorkTeam key={orgId} orgId={orgId} owner={false} scoped writable={orgAccess.writable} administrator={administrator} canManage={manageTeam} permissions={permissions} />
       : <p>Las herramientas de tu liga o equipo estarán disponibles próximamente.</p>}
     <Link to="/inicio">Volver a inicio</Link>
   </section>;
   if (state.error || !state.data) return <div className="sk-container section"><Alert tone="danger">{state.error}</Alert></div>;
   const d = state.data;
-  const plan = d.sub?.plans as unknown as { name: string; max_active_leagues: number; max_teams: number; max_players: number } | null;
+  const plan = d.sub?.plans as unknown as { name: string; max_active_leagues: number; max_admins: number; max_teams: number; max_players: number } | null;
   const status = d.sub?.status as SubscriptionStatus | undefined;
 
   return (
@@ -94,7 +123,7 @@ export function OrgDashboard() {
       {status && status !== "incomplete" && !isWritable(status) && <Alert tone="danger">Tu suscripción está {STATUS_LABEL[status].toLowerCase()}. Tus datos están a salvo: puedes consultarlos y exportarlos.</Alert>}
 
       <nav className="sk-row" aria-label="Acciones de la organización">
-        {manageTeam && <a className="sk-btn sk-btn--accent" href="#equipo-de-trabajo">Equipo de trabajo</a>}
+        {(manageTeam || administrator) && <a className="sk-btn sk-btn--accent" href="#equipo-de-trabajo">Equipo de trabajo</a>}
         <a className="sk-btn sk-btn--ghost" href="#ligas-organizacion">Ver ligas</a>
       </nav>
       <div className="kpis">
@@ -104,7 +133,7 @@ export function OrgDashboard() {
         <Kpi label="Resultados por aprobar" value={d.pending} />
       </div>
 
-      {showFinance && (
+      {canReadFinance && d.sub && !state.loading && (
         <Card title="Finanzas de la organización">
           <div className="kpis">
             <Kpi label="Ingresos cobrados" value={formatMXN(d.finance.incomePaid)} />
@@ -132,7 +161,12 @@ export function OrgDashboard() {
           )}
         </Card>
       </div>
-      {manageTeam && <div id="equipo-de-trabajo"><WorkTeam key={orgId} orgId={orgId} owner={orgRoles.includes("owner")} scoped={scopedTeam} writable={teamAccess.data === true} /></div>}
+      {(manageTeam || administrator) && <div id="equipo-de-trabajo"><WorkTeam key={orgId} orgId={orgId}
+        owner={owner} maxAdmins={plan?.max_admins} scoped={scopedTeam} writable={orgAccess.writable}
+        administrator={administrator} canManage={manageTeam}
+        permissions={permissions.filter((key) => key !== "finance.view" || canReadFinance)} /></div>}
+      {(owner || orgRoles.includes("league_admin") || orgRoles.includes("coordinator"))
+        && <OrganizationTeams key={orgId} orgId={orgId} editable={orgAccess.editTeams} />}
     </div>
   );
 }

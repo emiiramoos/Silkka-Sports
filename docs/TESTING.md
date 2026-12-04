@@ -77,3 +77,9 @@ La ejecución de `pnpm test:db` queda pendiente en Supabase local con la migraci
 - `pnpm typecheck`, `pnpm build` y `pnpm test` completados. Las 62 unitarias pasaron.
 - PostgreSQL 16 independiente con esquema Auth de prueba aplicó todas las migraciones y el seed. La comprobación SQL confirmó el envío anónimo, el descarte del campo trampa, el límite por correo normalizado, el acceso exclusivo de superadmin, el rechazo de inserción directa y la auditoría redactada.
 - `pnpm test:db` se detuvo en `supabase status`. Docker denegó el socket. `pnpm test:e2e` se detuvo al arrancar Chromium con `shutdown: Operation not permitted`. Pendientes la verificación de las suites integradas, el menú con teclado, la revisión visual y las capturas de `SHOTS_DIR`.
+
+## REQUEST-008 · 2026-12-04
+
+- `pnpm typecheck`, `pnpm test` (62 pruebas) y el build web terminaron correctamente. PostgreSQL 16 en modo independiente aplicó todas las migraciones y el seed, comprobó el camino de actualización desde 1100 y ejecutó comprobaciones SQL de capacidad, aceptación y auditoría. Se validaron los predicados y las vistas, sin verificar RLS a través de PostgREST.
+- `pnpm test:db` se detuvo al consultar el estado del Supabase local. Docker no concedió acceso a su socket. La suite añade cupo concurrente por invitaciones, inserción directa, acceso financiero y deportivo, retiro inmediato, cambios por el propietario, resultados y roles anteriores.
+- `pnpm test:e2e` abortó al iniciar Chromium por `shutdown: Operation not permitted`. El recorrido de delegación de Finanzas y Operación deportiva incluye controles y capturas a 360 y 1366 px. La ejecución con Mailpit y la inspección visual quedaron pendientes.

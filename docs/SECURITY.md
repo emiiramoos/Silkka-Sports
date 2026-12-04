@@ -57,3 +57,9 @@ Las cinco tablas nuevas tienen RLS habilitado y forzado. Las RPC con privilegios
 - El enlace vigente permite mostrar el correo prellenado en el registro público. Una sesión con otro correo recibe un mensaje genérico. La aceptación valida el correo normalizado y confirmado directamente en Auth. Los perfiles de menores o de edad desconocida requieren un flujo de tutor que sigue pendiente.
 - La API carece de acceso a la tabla de invitaciones. La auditoría conserva el evento y su alcance y excluye el token, su hash y el correo. La fila se bloquea al aceptar y un candado de organización serializa la creación y el límite de pendientes.
 - Las tres tablas del bloque aplican RLS habilitado y forzado. Las aceptaciones legales solo se insertan por RPC. Los permisos y triggers protegen las versiones publicadas y los recibos. La configuración local activa la confirmación de correo y Mailpit recibe los mensajes de prueba.
+
+## Delegación administrativa (migración 1200)
+
+El catálogo usa RLS forzado. Las funciones privilegiadas fijan un `search_path` vacío y las RPC nuevas requieren una sesión autenticada. El propietario es el único que puede invitar administradores y editar permisos de otras cuentas. La base valida el catálogo y conserva la auditoría de la membresía con ambos arreglos. Las invitaciones de propietario se bloquean y no se altera la protección del último dueño.
+
+El cupo se comprueba en las altas directas y en las invitaciones. Un candado consultivo por organización serializa reserva y aceptación. Una fila privada en `app.admin_capacity_serialization` obliga a reintentar una reserva concurrente si PostgreSQL detecta una instantánea fija obsoleta. Las políticas deportivas de lectura conservan sus predicados. El alcance por liga solo habilita las operaciones previamente admitidas y los importes siguen protegidos por permisos de lectura separados de los de registro. El mapa completo está en [PERMISSIONS.md](PERMISSIONS.md).

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { ShoppingBag } from "lucide-react";
 import { formatMXN } from "@silkka/shared";
@@ -17,6 +17,19 @@ export function Store() {
   const [selectedOrg, setSelectedOrg] = useState("");
   const personal = selectedOrg === "personal";
   const org = session && !personal ? memberships.find((m) => m.organizationId === selectedOrg) ?? memberships[0] : undefined;
+  const orgId = org?.organizationId;
+  const userId = session?.user.id;
+  const [accessVersion, setAccessVersion] = useState(0);
+  useEffect(() => {
+    const refresh = () => setAccessVersion((version) => version + 1);
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, []);
+  const quoteAccess = useAsync(async () => ({
+    orgId, userId,
+    allowed: orgId ? must(await supabase.rpc("my_permissions", { p_org: orgId })).includes("store.quotes") : false,
+  }), [orgId, userId, accessVersion]);
+  const canRequestQuotes = quoteAccess.data?.allowed === true && quoteAccess.data.orgId === orgId && quoteAccess.data.userId === userId;
   const catalog = useAsync(async () => {
     const [categories, products] = await Promise.all([
       supabase.from("benefit_categories").select("*").eq("is_active", true).order("sort_order"),
@@ -62,11 +75,11 @@ export function Store() {
               <div className="store-grid">
                 {products.map((p) => (
                   <StoreProduct key={`${p.id}-${org?.organizationId ?? ""}`} product={p} category={category}
-                    org={org} signedIn={!!session} requiresQuote={requiresQuote || p.requires_quote} />
+                    org={org} canRequestQuotes={canRequestQuotes} signedIn={!!session} requiresQuote={requiresQuote || p.requires_quote} />
                 ))}
               </div>
               {requiresQuote && (
-                <QuoteAction key={org?.organizationId} org={org} category={category} signedIn={!!session} />
+                <QuoteAction key={org?.organizationId} org={org} category={category} canRequestQuotes={canRequestQuotes} signedIn={!!session} />
               )}
             </section>
           );
@@ -76,11 +89,12 @@ export function Store() {
   );
 }
 
-function StoreProduct({ product, category, org, signedIn, requiresQuote }: {
+function StoreProduct({ product, category, org, signedIn, requiresQuote, canRequestQuotes }: {
   product: Product;
   category: Category;
   org?: MembershipInfo | undefined;
   signedIn: boolean;
+  canRequestQuotes: boolean;
   requiresQuote: boolean;
 }) {
   const [quantity, setQuantity] = useState(String(Math.max(product.min_quantity, category.min_quantity ?? 1)));
@@ -118,17 +132,18 @@ function StoreProduct({ product, category, org, signedIn, requiresQuote }: {
       )}
       {quote?.reason && <Alert tone="warning">{quote.reason}</Alert>}
       {(requiresQuote || quote?.requires_quote || quote?.needs_commercial_review) && (
-        <QuoteAction org={org} category={category} product={product} signedIn={signedIn} quantity={quantity} />
+        <QuoteAction org={org} category={category} product={product} signedIn={signedIn} canRequestQuotes={canRequestQuotes} quantity={quantity} />
       )}
     </Card>
   );
 }
 
-function QuoteAction({ org, category, product, signedIn, quantity }: {
+function QuoteAction({ org, category, product, signedIn, quantity, canRequestQuotes }: {
   org?: MembershipInfo | undefined;
   category: Category;
   product?: Product;
   signedIn: boolean;
+  canRequestQuotes: boolean;
   quantity?: string;
 }) {
   const [saving, setSaving] = useState(false);
@@ -154,7 +169,7 @@ function QuoteAction({ org, category, product, signedIn, quantity }: {
   return (
     <Disclosure openLabel="Solicitar cotización" closeLabel="Cerrar solicitud">
       {!signedIn ? <p><Link to="/entrar">Inicia sesión</Link> para enviar tu solicitud.</p> :
-        !org?.canRequestStoreQuotes ? <p>Tu organización debe darte permiso para solicitar cotizaciones.</p> : (
+        !canRequestQuotes ? <p>Tu organización debe darte permiso para solicitar cotizaciones.</p> : (
           <form className="store-quote-form sk-stack" onSubmit={(event) => void submit(event)}>
             {quantity === undefined && (
               <label className="sk-field">

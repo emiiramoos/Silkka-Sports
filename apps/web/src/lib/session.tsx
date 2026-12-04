@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { can, type OrgRole } from "@silkka/shared";
+import { type OrgRole } from "@silkka/shared";
 import { supabase } from "./supabase.ts";
 
 export interface MembershipInfo {
@@ -9,7 +9,6 @@ export interface MembershipInfo {
   organizationSlug: string;
   roles: OrgRole[];
   organizationRoles: OrgRole[];
-  canRequestStoreQuotes: boolean;
 }
 
 interface SessionState {
@@ -55,11 +54,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         organizationSlug: m.slug,
         roles: [],
         organizationRoles: [],
-        canRequestStoreQuotes: false,
       };
       if (!cur.roles.includes(m.role)) cur.roles.push(m.role);
       if (!m.league_id && !m.team_id) cur.organizationRoles.push(m.role);
-      if (!m.league_id && !m.team_id && can([m.role], "store.request_quote")) cur.canRequestStoreQuotes = true;
       byOrg.set(m.organization_id, cur);
     }
     setMemberships([...byOrg.values()]);

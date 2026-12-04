@@ -1,6 +1,6 @@
 # ¿Dónde vamos? — Guía para el propietario
 
-**Se actualiza al cerrar cada bloque.** Última actualización: 2026-12-04 (sitio vitrina y app oscura).
+**Se actualiza al cerrar cada bloque.** Última actualización: 2026-12-04 (hasta 3 administradores con permisos).
 Lenguaje simple, sin tecnicismos. El detalle técnico vive en `HANDOFF.md`.
 
 ## Decisiones vigentes
@@ -37,8 +37,15 @@ Para cubrir gastos, recuperar la inversión y ganar al menos 30%, necesitamos un
 - Panel del organizador y captura del árbitro en el mismo diseño oscuro.
 - Probado: 105 pruebas de base de datos y 20 recorridos en el navegador.
 
+## Terminado hoy ✅ — Hasta 3 administradores
+- El dueño de la liga invita **hasta 3 administradores** (el límite vive en el plan y se puede cambiar sin programar).
+- Para cada uno eliges un perfil: **Control total**, **Operación deportiva**, **Finanzas** o **Personalizado** con interruptores (equipos y calendario, resultados, personal, ver o registrar finanzas, comunicados, cotizaciones en la tienda).
+- Puedes cambiar sus permisos cuando quieras; el efecto es inmediato. Solo tú, el dueño, puedes hacerlo.
+- La protección está en la base de datos: aunque alguien intente saltarse la pantalla, no puede hacer lo que no tiene permitido.
+- Probado: 111 pruebas de base de datos y 22 recorridos en el navegador.
+
 ## En curso 🔧
-- **Hasta 3 administradores** y tú decides qué puede hacer cada uno (finanzas, equipos, resultados, invitaciones…).
+- **Armador de ligas** (Bloque B): armar la liga completa desde el celular.
 
 ## Lo que sigue, en orden
 | Bloque | Para quién | Qué vas a poder hacer al terminar |

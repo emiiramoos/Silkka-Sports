@@ -247,14 +247,14 @@ isOneToOne: false
                   ]
                 },"invitations": {
                   Row: {
-                    "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"league_id": string | null,"organization_id": string,"player_id": string | null,"revoked_at": string | null,"role": Database["public"]['Enums']["org_role"],"team_id": string | null,"token_hash": string
+                    "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"league_id": string | null,"organization_id": string,"permissions": (string)[] | null,"player_id": string | null,"revoked_at": string | null,"role": Database["public"]['Enums']["org_role"],"team_id": string | null,"token_hash": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email": string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"league_id"?: string | null,"organization_id": string,"player_id"?: string | null,"revoked_at"?: string | null,"role": Database["public"]['Enums']["org_role"],"team_id"?: string | null,"token_hash": string
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email": string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"league_id"?: string | null,"organization_id": string,"permissions"?: (string)[] | null,"player_id"?: string | null,"revoked_at"?: string | null,"role": Database["public"]['Enums']["org_role"],"team_id"?: string | null,"token_hash": string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"league_id"?: string | null,"organization_id"?: string,"player_id"?: string | null,"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["org_role"],"team_id"?: string | null,"token_hash"?: string
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"league_id"?: string | null,"organization_id"?: string,"permissions"?: (string)[] | null,"player_id"?: string | null,"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["org_role"],"team_id"?: string | null,"token_hash"?: string
                   }
                   Relationships: [
                     {
@@ -487,14 +487,14 @@ isOneToOne: false
                   ]
                 },"memberships": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"id": string,"league_id": string | null,"organization_id": string,"role": Database["public"]['Enums']["org_role"],"team_id": string | null,"user_id": string
+                    "created_at": string,"created_by": string | null,"id": string,"league_id": string | null,"organization_id": string,"permissions": (string)[] | null,"role": Database["public"]['Enums']["org_role"],"team_id": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"league_id"?: string | null,"organization_id": string,"role": Database["public"]['Enums']["org_role"],"team_id"?: string | null,"user_id": string
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"league_id"?: string | null,"organization_id": string,"permissions"?: (string)[] | null,"role": Database["public"]['Enums']["org_role"],"team_id"?: string | null,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"league_id"?: string | null,"organization_id"?: string,"role"?: Database["public"]['Enums']["org_role"],"team_id"?: string | null,"user_id"?: string
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"league_id"?: string | null,"organization_id"?: string,"permissions"?: (string)[] | null,"role"?: Database["public"]['Enums']["org_role"],"team_id"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -551,16 +551,30 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"plans": {
+                },"permission_catalog": {
                   Row: {
-                    "billing_interval": string,"created_at": string,"currency": string,"description": string | null,"features": NonNullable<Json>,"grace_days": number,"id": string,"is_active": boolean,"is_public": boolean,"max_active_leagues": number,"max_players": number,"max_teams": number,"name": string,"price_cents": number,"sort_order": number,"trial_days": number,"updated_at": string
+                    "description": string,"group": string,"key": string,"label": string,"sort_order": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "billing_interval"?: string,"created_at"?: string,"currency"?: string,"description"?: string | null,"features"?: NonNullable<Json>,"grace_days"?: number,"id": string,"is_active"?: boolean,"is_public"?: boolean,"max_active_leagues": number,"max_players": number,"max_teams": number,"name": string,"price_cents": number,"sort_order"?: number,"trial_days"?: number,"updated_at"?: string
+                    "description": string,"group": string,"key": string,"label": string,"sort_order": number
                   }
                   Update: {
-                    "billing_interval"?: string,"created_at"?: string,"currency"?: string,"description"?: string | null,"features"?: NonNullable<Json>,"grace_days"?: number,"id"?: string,"is_active"?: boolean,"is_public"?: boolean,"max_active_leagues"?: number,"max_players"?: number,"max_teams"?: number,"name"?: string,"price_cents"?: number,"sort_order"?: number,"trial_days"?: number,"updated_at"?: string
+                    "description"?: string,"group"?: string,"key"?: string,"label"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"plans": {
+                  Row: {
+                    "billing_interval": string,"created_at": string,"currency": string,"description": string | null,"features": NonNullable<Json>,"grace_days": number,"id": string,"is_active": boolean,"is_public": boolean,"max_active_leagues": number,"max_admins": number,"max_players": number,"max_teams": number,"name": string,"price_cents": number,"sort_order": number,"trial_days": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "billing_interval"?: string,"created_at"?: string,"currency"?: string,"description"?: string | null,"features"?: NonNullable<Json>,"grace_days"?: number,"id": string,"is_active"?: boolean,"is_public"?: boolean,"max_active_leagues": number,"max_admins"?: number,"max_players": number,"max_teams": number,"name": string,"price_cents": number,"sort_order"?: number,"trial_days"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "billing_interval"?: string,"created_at"?: string,"currency"?: string,"description"?: string | null,"features"?: NonNullable<Json>,"grace_days"?: number,"id"?: string,"is_active"?: boolean,"is_public"?: boolean,"max_active_leagues"?: number,"max_admins"?: number,"max_players"?: number,"max_teams"?: number,"name"?: string,"price_cents"?: number,"sort_order"?: number,"trial_days"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -1403,6 +1417,9 @@ isOneToOne: false
 "approve_quote_exception":
 { Args: { "p_reason": string,"p_request": string }; Returns: undefined
                            },
+"can_edit_teams":
+{ Args: { "p_org": string }; Returns: boolean
+                           },
 "can_manage_team":
 { Args: { "p_org": string }; Returns: boolean
                            },
@@ -1413,7 +1430,7 @@ isOneToOne: false
 { Args: { "p_administrative": boolean,"p_away": number,"p_home": number,"p_match": string,"p_reason": string }; Returns: undefined
                            },
 "create_invitation":
-{ Args: { "p_email": string,"p_league"?: string,"p_org": string,"p_player"?: string,"p_role": Database["public"]['Enums']["org_role"],"p_team"?: string }; Returns: string
+{ Args: { "p_email": string,"p_league"?: string,"p_org": string,"p_permissions"?: (string)[],"p_player"?: string,"p_role": Database["public"]['Enums']["org_role"],"p_team"?: string }; Returns: string
                            },
 "create_organization":
 { Args: { "p_name": string,"p_plan_id": string,"p_slug": string }; Returns: string
@@ -1459,6 +1476,9 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"my_permissions":
+{ Args: { "p_org": string }; Returns: (string)[]
+                           },
 "my_player_plus_profile":
 { Args: Record<PropertyKey, never>; Returns: {
               "can_view_plan": boolean,"document_id": string,"eligible": boolean,"membership_active": boolean,"position": string
@@ -1487,6 +1507,9 @@ isOneToOne: false
                            },
 "revoke_invitation":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"set_admin_permissions":
+{ Args: { "p_membership": string,"p_permissions": (string)[] }; Returns: undefined
                            },
 "set_match_status":
 { Args: { "p_match": string,"p_reason": string,"p_status": Database["public"]['Enums']["match_status"] }; Returns: undefined

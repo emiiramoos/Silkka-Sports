@@ -2,6 +2,23 @@
 
 **Última actualización:** 2026-12-04 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## REQUEST-008 · Auditoría de Claude (2026-12-04)
+
+- Revisión cruzada completa de la migración 1200: `app.can` y `app.can_as_admin`, cupo `plans.max_admins` con bloqueo consultivo por organización (membresías + invitaciones pendientes), `set_admin_permissions` solo del dueño, invitación de dueño bloqueada y autoinvitación como administrador rechazada.
+- Búsqueda de rodeos en SQL: ninguna política de escritura usa `is_org_staff` ni `league_admin` sin clave; las de finanzas exigen `finance.manage`; `memberships` solo tiene SELECT y DELETE para `authenticated` (nadie edita sus propios permisos); las RPC de escritura de partidos pasan por `lock_match_for` (`results.manage`) o `app.can`. `verify_credential` sigue con `is_org_staff` por ser de solo lectura.
+- Resultados reales: typecheck limpio, **62 unitarias ✔**, **111/111 de BD ✔** (Supabase local, PG 17) y **22/22 E2E ✔**, incluido "Delegación de Finanzas y Operación deportiva" a 360 y 1366 px. Las pruebas de aislamiento conservan 360 jugadores y 18 por equipo.
+- Revisión visual: tema oscuro consistente; tarjeta "Administradores (n de 3)" con lugares vacíos e interruptores agrupados. Mejora menor pendiente: en escritorio "Editar permisos" y "Quitar administrador" se apilan (pueden ir en fila).
+- Pendiente: flujo de transferencia de propiedad con verificación (BACKLOG).
+
+## REQUEST-008 · Entrega de Codex
+
+- Migración 1200 con catálogo, permisos para administradores, cupo del plan e invitaciones que ocupan un lugar hasta aceptarse, revocarse o vencer. Solo el propietario cambia permisos de otros administradores. La auditoría conserva ambos arreglos y se bloquean las invitaciones de propietario.
+- Equipo de trabajo adopta los perfiles y los interruptores del catálogo, conserva el tema oscuro y muestra permisos propios. El panel comprueba las claves antes de mostrar finanzas, edición de equipos y gestión de personal. Tienda consulta la clave de cotizaciones.
+- El mapa de políticas y RPC conserva la lectura deportiva y el alcance anterior de roles acotados. Coordinación sigue sin crear ligas ni gestionar patrocinadores. El rol existente `finance` conserva las cotizaciones y carece de acceso al libro financiero o a importes de patrocinio. Un administrador delegado con `finance.view` sí puede consultarlos.
+- Pasaron typecheck, 62 unitarias y build web. PostgreSQL 16 en modo independiente aplicó migraciones y seed. Se comprobó la migración con una membresía administrativa previa, una invitación de propietario pendiente, las RPC, los predicados, la vista de importes, los grants, el cupo y la auditoría. El modo independiente no validó RLS efectiva contra PostgREST.
+- Pendiente de Claude: revisión cruzada, suite integrada de BD, carreras entre sesiones, E2E con Mailpit y revisión visual a 360 px y escritorio. Docker denegó el socket y Chromium abortó con `shutdown: Operation not permitted`. Los casos nuevos están en `delegated-admins.test.ts` y `smoke.mjs`.
+- El montaje de `.git` impidió crear `codex/request-008`. La entrega quedó en el checkout de trabajo, sin commit.
+
 ## REQUEST-007 · Entrega de Codex
 
 - Vitrina con jornada ficticia en HTML, franjas en CSS, recorrido por rol, páginas de precios, nosotros y contacto. Los planes y beneficios conservan su origen en BD. Tienda y Player Plus adoptan el tema compartido. Se aplicó noche a toda la app y se añadió navegación contextual, uso del plan y controles arbitrales con íconos y texto. La lógica offline no se modificó.

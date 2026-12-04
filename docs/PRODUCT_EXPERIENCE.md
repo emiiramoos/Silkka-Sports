@@ -78,6 +78,8 @@ Leyenda: ✅ listo y probado · 🟡 parcial (BD lista o UI de solo lectura) · 
 | Calendario, aprobación de resultados, sanciones y comunicados | ❌ | UI |
 | El coordinador **no** crea ligas | ✅ | BD |
 
+En **Equipo de trabajo**, el propietario ve los lugares del plan con los administradores activos y las invitaciones pendientes. Al invitar elige Control total, Operación deportiva, Finanzas o Personalizado. Cada interruptor personalizado toma su nombre y descripción del catálogo. El propietario puede editar los permisos de un administrador con confirmación. El administrador consulta **Tus permisos** y el panel habilita las acciones que la BD autoriza. Un perfil de Finanzas puede consultar el libro, pero la edición de equipos requiere agregar Operación deportiva. Las invitaciones de propietario se remiten a soporte hasta implementar el flujo de transferencia verificada.
+
 ### 4.3 Árbitro
 | Etapa | Hoy | Falta |
 |---|---|---|

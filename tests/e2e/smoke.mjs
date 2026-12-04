@@ -421,6 +421,79 @@ for (const width of [360, 1366]) {
   });
 }
 
+for (const width of [360, 1366]) {
+  await step(`Delegación de Finanzas y Operación deportiva a ${width} px`, async () => {
+    const options = { viewport: { width, height: 900 } };
+    const owner = await browser.newPage(options);
+    const delegate = await browser.newContext(options);
+    const address = `admin.e2e.${randomUUID()}@demo.silkka.test`;
+    const name = `Administrador ficticio ${address.slice(10, 18)}`;
+    owner.on("dialog", (dialog) => void dialog.accept());
+    try {
+      await login(owner, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
+      await owner.getByRole("heading", { name: /^Administradores \(/ }).waitFor();
+      await owner.getByRole("button", { name: "Invitar administrador", exact: true }).first().click();
+      await owner.getByLabel("Correo de la persona invitada").fill(address);
+      await owner.getByLabel("Perfil de permisos").selectOption({ label: "Finanzas" });
+      await withinViewport(owner);
+      await shot(owner, `delegar-admin-${width}`);
+      await owner.getByRole("button", { name: "Crear enlace de invitación" }).click();
+      const input = owner.getByLabel("Enlace de un solo uso");
+      await input.waitFor();
+      const registration = await delegate.newPage();
+      await registration.goto(await input.inputValue());
+      await registration.getByRole("button", { name: "Crear cuenta" }).click();
+      await registration.getByLabel("Nombre", { exact: true }).fill(name);
+      await registration.getByLabel("Contraseña").fill(PASSWORD);
+      await registration.getByRole("checkbox", { name: /Acepto el Aviso de privacidad/ }).check();
+      await registration.getByRole("button", { name: "Crear cuenta" }).click();
+      await registration.getByRole("heading", { name: "Revisa tu correo para confirmar tu cuenta" }).waitFor();
+      const panel = await delegate.newPage();
+      await panel.goto(await authMailLink(address, "signup"));
+      await panel.getByRole("button", { name: "Aceptar y continuar" }).click();
+      await panel.getByRole("button", { name: "Aceptar invitación" }).click();
+      await panel.waitForURL(/\/panel\//);
+      await panel.getByRole("heading", { name: "Finanzas de la organización" }).waitFor();
+      await panel.getByRole("heading", { name: "Tus permisos" }).waitFor();
+      const editTeam = panel.getByRole("button", { name: "Editar equipo", exact: true });
+      await panel.getByText(/Puedes consultar equipos/).waitFor();
+      if (await editTeam.count()) throw new Error("Finanzas tiene acceso asignado a edición de equipos");
+      await withinViewport(panel);
+      await shot(panel, `permisos-finanzas-${width}`);
+      await owner.reload();
+      const member = owner.getByRole("listitem").filter({ hasText: name });
+      await member.getByRole("button", { name: "Editar permisos" }).click();
+      await member.getByLabel("Perfil de permisos").selectOption({ label: "Personalizado" });
+      await member.getByRole("switch", { name: "Gestionar operación deportiva" }).check();
+      await member.getByRole("switch", { name: "Gestionar resultados y sanciones" }).check();
+      await withinViewport(owner);
+      await shot(owner, `editar-permisos-${width}`);
+      await member.getByRole("button", { name: "Guardar permisos" }).click();
+      await owner.getByText("Permisos actualizados.").waitFor();
+      await panel.reload();
+      await panel.getByRole("heading", { name: "Finanzas de la organización" }).waitFor();
+      await editTeam.first().click();
+      await panel.getByLabel("Nombre del equipo").waitFor();
+      await withinViewport(panel);
+    } finally {
+      try {
+        const remove = owner.getByRole("listitem").filter({ hasText: name }).getByRole("button", { name: "Quitar administrador" });
+        const revoke = owner.getByRole("listitem").filter({ hasText: address }).getByRole("button", { name: "Revocar" });
+        if (await remove.count()) {
+          await remove.click();
+          await owner.getByText("Acceso retirado.").waitFor();
+        } else if (await revoke.count()) {
+          await revoke.click();
+          await owner.getByText("Invitación revocada.").waitFor();
+        }
+      } finally {
+        await owner.close();
+        await delegate.close();
+      }
+    }
+  });
+}
+
 await browser.close();
 for (const r of results) console.log(r.join("  "));
 const failed = results.filter((r) => r[0] === "✘").length;

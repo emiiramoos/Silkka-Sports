@@ -1,5 +1,11 @@
 # Changelog
 
+## Sin publicar · REQUEST-008
+
+- El propietario puede delegar administración por función con perfiles editables. El cupo del plan cuenta administradores de organización o liga e invitaciones vigentes.
+- Los permisos se aplican en RLS y RPC. Equipo de trabajo muestra los lugares, el catálogo y la consulta de permisos propios. Se añade la edición del nombre de equipos desde el panel.
+- Se bloquean las invitaciones de propietario. Se conserva el alcance previo de coordinación, del rol de finanzas y de las membresías administrativas existentes.
+
 ## Sin publicar · REQUEST-007
 
 - Vitrina pública con demostraciones ficticias, páginas Cómo funciona, Precios, Nosotros y Contacto, menú móvil y navegación de sesión. Precios y beneficios proceden de la base de datos.

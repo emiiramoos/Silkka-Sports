@@ -120,6 +120,9 @@ describe("Invitaciones de un solo uso", () => {
   });
 
   it("restringe los roles, el tenant, la suscripción, y oculta el hash incluso al servicio", async () => {
+    expect((await owner.rpc("create_invitation", {
+      p_org: org, p_role: "owner", p_email: address(),
+    })).error).toMatchObject({ code: "42501", message: "La transferencia de propiedad se hará con soporte de Silkka" });
     for (const role of ["owner", "league_admin", "finance"] as const) {
       expect((await leagueAdmin.rpc("create_invitation", { p_org: org, p_role: role, p_email: address() })).error?.code).toBe("42501");
     }

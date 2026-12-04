@@ -20,6 +20,8 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | T-06 | RPC de plantilla para el árbitro (ligas privadas) | C | G | migración | — | Árbitro asignado ve nombre, número y foto | BD | ⏳ |
 | T-07 | Escáner QR en el panel arbitral (BarcodeDetector + respaldo) | C | G | `Referee.tsx` | — | Valida y muestra sanción | E2E | ⏳ |
 | T-08 | Invitaciones para staff, árbitros, entrenadores y jugadores | C | G | migración 1000, Equipo de trabajo, Auth | — | Enlace de un solo uso con vigencia de 7 días. Correo transaccional pendiente como gasto a aprobar. | BD + E2E | 🟡 enlace y WhatsApp implementados. Revisión y pruebas integradas pendientes. |
+| T-21 | Delegar administradores por función (REQUEST-008) | G | C | migración 1200, Equipo de trabajo | T-08 | Cupo del plan y permisos independientes, sin alterar las reglas de alcance existentes | BD + E2E | 🟡 implementado, pendiente revisión cruzada y verificación integrada |
+| T-22 | Transferencia de propiedad con verificación | C | G | RPC, Equipo de trabajo y soporte | T-21 | Verificar identidad de las partes, conservar al menos un propietario y auditar la transferencia | BD + E2E | ⏳ |
 | T-09 | Storage: logos y fotos con políticas por org y validación MIME/tamaño | C | G | migración + UI | — | Rechaza tipos y tamaños inválidos | BD | ⏳ |
 | T-10 | Exportación de datos de la organización (CSV/JSON) | C | G | RPC/Edge Function | — | Disponible incluso suspendida | BD | ⏳ |
 | T-11 | Stripe Billing en modo test (checkout, portal, webhooks en Worker) | C | G | `supabase/functions` | Cuenta Stripe test (gratis, P) | Ciclo completo en test | Integración | ⏳ |
