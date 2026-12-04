@@ -3,6 +3,7 @@ import { Alert, Badge, Card, Skeleton } from "@silkka/ui";
 import { supabase } from "../lib/supabase.ts";
 import { useSession } from "../lib/session.tsx";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { AdminStore } from "./AdminStore.tsx";
 
 interface Metrics {
   organizations_total: number;
@@ -79,6 +80,8 @@ export function Admin() {
           </table>
         </div>
       </Card>
+
+      <AdminStore organizations={new Map(orgs.map((o) => [o.id, o.name]))} />
 
       <Card title="Intervenciones administrativas recientes (auditoría)">
         {audit.length === 0 ? <p className="sk-muted">Sin intervenciones registradas.</p> : (

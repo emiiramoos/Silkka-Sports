@@ -10,9 +10,23 @@
 ## Planes (provisionales y editables en la tabla `plans`)
 | Plan | Precio/mes | Ligas activas | Equipos | Jugadores |
 |---|---:|---:|---:|---:|
-| Organizador | $2,499 | 1 | 20 | 400 |
-| Profesional | $4,499 | 3 | 60 | 1,200 |
-| Empresarial | $6,999 | 10 | 200 | 4,000 |
+| Starter (id `organizador`) | $699 | 1 | 20 | 400 |
+| Pro (id `profesional`) | $1,299 | 3 | 60 | 1,200 |
+| Elite (id `empresarial`) | $2,099 | 10 | 200 | 4,000 |
+| Player Plus (membresía de jugador, aún no se cobra) | $149 | — | — | — |
+
+**Cambio de precios (propietario, 2026-12-04, migración 0700):** de $2,499/$4,499/$6,999 a $599/$1,099/$1,799, y luego a **$699 / $1,299 / $2,099** (Starter +$100; Pro y Elite subidos en la misma proporción, ×1.167, redondeados a terminación 99). Player Plus pasa de $49 a **$149**.
+
+### Clientes necesarios con los precios vigentes
+Calculado con las fórmulas de `packages/shared/src/billing.ts`. Clientes = ⌈ gasto fijo / (precio × (1 − %comisión − 30%)) ⌉.
+| Todos en… | Base (operación $7,500 + amortización $3,750; comisión 5%) | Con colchón ×1.30 (operación $9,750 + amortización $4,875; comisión 6.5%) |
+|---|---:|---:|
+| Starter $699 | 25 | 33 |
+| Pro $1,299 | 14 | 18 |
+| Elite $2,099 | 9 | 11 |
+
+**Lectura:** se necesitan unas 3 veces más organizaciones que con los precios originales. Las tablas siguientes de esta sección (escenario de $5,999 promedio) quedan como **histórico** de los precios anteriores.
+**Player Plus ($149):** la comisión estimada de Stripe (3.6% + $3 MXN, más IVA sobre la comisión) es ≈ 6.5% en un cobro de $149, por encima de la reserva del 5%. Conviene cobrarlo anual o subir la reserva para este producto (pendiente del propietario).
 
 Prueba gratis de 14 días y periodo de gracia de 7 días, ambos configurables por plan.
 
@@ -68,3 +82,11 @@ Lectura:
 
 ## Venta del desarrollo a un tercero (referencia)
 Costo $90,000 → precio $135,000 → beneficio $45,000 → margen 33.33% sobre el precio ✅ (≥ 30%). No es el modelo principal.
+
+## Beneficios Silkka y Silkka Store
+
+**Estrategia (propietario, 2026-12-04):** Starter **no** tiene Beneficios Silkka; su tarjeta anuncia que se activan desde Pro (venta cruzada hacia el plan "Más popular"). Pro: **10%** en producción y personalización (uniformes, staff, confección, bordados, sublimados) y productos de línea Silkka. Elite: **15%** en todo lo anterior más proyectos especiales, gran volumen, uniformes empresariales y de eventos, pedidos colectivos y productos de aliados (todo especial se cotiza). Player Plus: **5%** solo para uso personal (personalización, bordado, sublimado y línea Silkka); sin producción de equipos ni especiales. El descuento mayor sustituye al menor, no se acumulan, y todo pedido respeta el margen bruto mínimo del 30%. Las categorías y porcentajes viven en la BD (`benefit_programs`, `benefit_program_categories`) y los edita el superadmin.
+
+Silkka Store calcula en la BD el precio unitario final en centavos, con redondeo al centavo, y el ahorro por pedido. El descuento requiere suscripción activa o de prueba dentro de su vigencia, programa vigente, categoría asignada, producto elegible y cantidades mínimas cumplidas. Los proyectos especiales se cotizan. La sección Convenios solo se publica cuando hay convenios activos, públicos y vigentes.
+
+Para productos con costo directo, la BD compara el margen bruto sobre el precio unitario final con `store.min_gross_margin_pct` (30% inicial). Si queda por debajo, la tienda indica «Sujeto a revisión comercial». La solicitud conserva las condiciones de precio al momento de enviarla, y el superadmin debe registrar un motivo para aprobar la excepción. Un producto sin costo directo registrado se puede cotizar sin comparación de margen.

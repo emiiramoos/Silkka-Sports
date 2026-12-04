@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/plus-jakarta-sans/wght-italic.css";
+import "@fontsource/chakra-petch/latin-400.css"; // solo para "SPORTS" en la marca
 import "@silkka/ui/tokens.css";
 import "@silkka/ui/components.css";
 import "./app.css";
@@ -14,6 +15,7 @@ import { Directory, LeaguePortal } from "./pages/LeaguePortal.tsx";
 import { Onboarding } from "./pages/Onboarding.tsx";
 // Divididos por ruta: el portal público y la landing cargan lo mínimo.
 const Admin = lazy(() => import("./pages/Admin.tsx").then((m) => ({ default: m.Admin })));
+const Store = lazy(() => import("./pages/Store.tsx").then((m) => ({ default: m.Store })));
 const DashboardIndex = lazy(() => import("./pages/Dashboard.tsx").then((m) => ({ default: m.DashboardIndex })));
 const OrgDashboard = lazy(() => import("./pages/Dashboard.tsx").then((m) => ({ default: m.OrgDashboard })));
 const RefereeHome = lazy(() => import("./pages/Referee.tsx").then((m) => ({ default: m.RefereeHome })));
@@ -29,6 +31,7 @@ createRoot(document.getElementById("root") as HTMLElement).render(
             <Route index element={<Landing />} />
             <Route path="entrar" element={<Auth />} />
             <Route path="ligas" element={<Directory />} />
+            <Route path="tienda" element={<Store />} />
             <Route path="l/:org/:league" element={<LeaguePortal />} />
             <Route path="onboarding" element={<RequireAuth><Onboarding /></RequireAuth>} />
             <Route path="panel" element={<RequireAuth><DashboardIndex /></RequireAuth>} />

@@ -44,3 +44,16 @@ Notas:
 12. El propietario edita solo nombre, logo, colores, contacto y ciudad de su organización (grant por columna). `created_by` y `status` no son editables.
 
 Una persona puede acumular roles. Los permisos se suman por organización y nunca se trasladan entre organizaciones.
+
+## Beneficios Silkka y Silkka Store
+
+| Acción | Público | Owner, administrador o finanzas de la organización | Superadmin |
+|---|---|---|---|
+| Leer catálogo y programas disponibles | Sí | Sí | Sí |
+| Consultar precio y ahorro | Precio público | Beneficio según membresía y elegibilidad | Según membresía |
+| Crear solicitud por RPC | — | Si la organización admite escritura | Según membresía |
+| Leer solicitud | — | De su propia organización, con columnas públicas para el cliente | Completa |
+| Editar catálogo, costos, programas, margen o convenios | — | — | Sí |
+| Aprobar excepción de una cotización | — | — | Con motivo obligatorio |
+
+El rol administrativo usa `league_admin` con alcance de organización. `finance` se agrega con alcance de organización para solicitudes de tienda. La captura de solicitudes y la lectura de expedientes excluyen los roles deportivos. Los costos, el margen configurado, las notas internas de convenios y el indicador de margen de cada expediente usan políticas, permisos por columna y proyecciones de acceso restringido.

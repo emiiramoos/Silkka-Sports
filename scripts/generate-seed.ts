@@ -162,6 +162,70 @@ for (const u of users) {
 sql.push(`insert into public.platform_admins (user_id) values (${q(superadmin)});`);
 sql.push(...orgSql);
 sql.push(`insert into public.platform_expenses (month, category, description, amount_cents, is_cash_out) values ('2027-01-01', 'infraestructura', 'Supabase/Cloudflare (estimado, aún no contratado)', 0, true);`);
+sql.push("\n-- Beneficios y productos de demostración. Sin convenios activos.");
+const programs = [
+  ["profesional", "profesional", "organization", "Pro", 10, "Producción deportiva y productos de línea Silkka."],
+  ["empresarial", "empresarial", "organization", "Elite", 15, "Producción, productos de línea y proyectos especiales."],
+  ["player_plus", null, "player", "Player Plus", 5, "5% en productos y servicios elegibles de Silkka para uso personal. No incluye producción empresarial, pedidos colectivos ni proyectos especiales."],
+] as const;
+programs.forEach(([id, plan, audience, name, discount, summary], index) => {
+  sql.push(`insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, summary, is_active, sort_order, membership_price_cents) values (${q(id)}, ${q(plan)}, ${q(audience)}, ${q(name)}, ${discount}, ${q(summary)}, ${plan !== null}, ${index + 1}, ${plan === null ? 14900 : 'null'});`);
+});
+
+const categories = [
+  ["uniformes-deportivos", "Uniformes deportivos", "production"],
+  ["uniformes-staff", "Uniformes de entrenadores y staff", "production"],
+  ["confeccion", "Confección y personalización", "production"],
+  ["bordados", "Bordados", "production"],
+  ["sublimados", "Sublimados", "production"],
+  ["productos-linea", "Productos de línea Silkka", "product_line"],
+  ["proyectos-especiales", "Proyectos especiales", "special"],
+  ["gran-volumen", "Gran volumen", "special"],
+  ["fabricacion", "Fabricación personalizada", "special"],
+  ["uniformes-empresariales", "Uniformes empresariales y de eventos", "special"],
+  ["corporativos", "Proyectos corporativos", "special"],
+  ["colectivos", "Pedidos colectivos", "special"],
+  ["aliados", "Productos de aliados", "special"],
+  ["soluciones", "Soluciones especiales", "special"],
+] as const;
+
+categories.forEach(([slug, name, group], index) => {
+  const special = group === "special";
+  const description = group === "product_line"
+    ? "Botes, termos, tazas, plumas, libretas, gorras, mochilas, bolsas, maletas, accesorios y promocionales."
+    : name + " bajo pedido.";
+  const minimum = group === "production" ? 5 : special ? 20 : 1;
+  const wholesale = special ? "El mayoreo se confirma en la cotización." : null;
+  const conditions = special ? "La disponibilidad y los tiempos se confirman antes de producir." : "Sujeto al mínimo de pedido y a disponibilidad.";
+  sql.push(`insert into public.benefit_categories (id, slug, name, description, tier_group, requires_quote, min_quantity, wholesale_terms, conditions, exclusions, sort_order) values (${q(uuid())}, ${q(slug)}, ${q(name)}, ${q(description)}, ${q(group)}, ${special}, ${minimum}, ${q(wholesale)}, ${q(conditions)}, 'El envío se cotiza por separado.', ${index + 1});`);
+  // Starter no tiene Beneficios Silkka (estrategia: se activan desde Pro).
+  // Player Plus: uso personal (personalización, bordado, sublimado y línea Silkka); sin producción de equipo ni especiales.
+  const personal = ["confeccion", "bordados", "sublimados"].includes(slug) || group === "product_line";
+  const eligible = [
+    ...(group !== "special" ? ["profesional"] : []),
+    "empresarial",
+    ...(personal ? ["player_plus"] : []),
+  ];
+  for (const program of eligible) {
+    sql.push(`insert into public.benefit_program_categories (program_id, category_id) select ${q(program)}, id from public.benefit_categories where slug = ${q(slug)};`);
+  }
+});
+
+const products = [
+  ["DEMO-UNIFORME", "uniformes-deportivos", "Uniforme deportivo", "juego", 40000, 20000, 5, true, false],
+  ["DEMO-STAFF", "uniformes-staff", "Playera para staff", "pieza", 23000, 13500, 10, true, false],
+  ["DEMO-BORDADO", "bordados", "Bordado de escudo", "pieza", 8000, 3500, 5, true, false],
+  ["DEMO-SUBLIMADO", "sublimados", "Playera sublimada", "pieza", 30000, 18000, 5, true, false],
+  ["DEMO-TERMO", "productos-linea", "Termo deportivo", "pieza", 25000, 15000, 1, true, false],
+  ["DEMO-GORRA", "productos-linea", "Gorra de entrenamiento", "pieza", 16000, 8000, 1, true, false],
+  ["DEMO-MALETA", "productos-linea", "Maleta deportiva", "pieza", 38000, 18000, 1, false, false],
+  ["DEMO-EVENTO", "uniformes-empresariales", "Uniforme para eventos", "juego", 48000, 27000, 20, true, true],
+] as const;
+products.forEach(([sku, category, name, unit, price, cost, minimum, eligible, quote], index) => {
+  sql.push(`insert into public.store_products (id, category_id, sku, name, description, unit, public_price_cents, min_quantity, benefit_eligible, requires_quote, sort_order) select ${q(uuid())}, id, ${q(sku)}, ${q(name)}, 'Producto ficticio de demostración.', ${q(unit)}, ${price}, ${minimum}, ${eligible}, ${quote}, ${index + 1} from public.benefit_categories where slug = ${q(category)};`);
+  sql.push(`insert into public.store_product_costs (product_id, direct_cost_cents) select id, ${cost} from public.store_products where sku = ${q(sku)};`);
+});
+sql.push(`insert into public.partner_agreements (id, kind, partner_name, benefit_text, status, is_public) values (${q(uuid())}, 'venue', 'Cancha Ficticia Demo', 'Texto ficticio para pruebas.', 'negotiating', true);`);
 sql.push("commit;\n");
 
 const out = resolve(import.meta.dirname, "../supabase/seed/seed.sql");

@@ -10,6 +10,7 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | P-04 | Evaluar volver privado el repositorio | P | — | — | — | ADR-0009 actualizado | — | ⏳ |
 | R-01 | Revisión independiente de arquitectura, BD y RLS | G | C | `supabase/migrations`, `docs/ARCHITECTURE.md` | P-01 | Hallazgos registrados en HANDOFF | — | ✅ (001) |
 | F-01 | Revisión independiente del modelo financiero y de precios | G | P | `docs/BUSINESS_MODEL.md`, `billing.ts` | P-01 | Observaciones registradas | Unitarias | ✅ (001, M14) |
+| B-08 | Beneficios Silkka y Silkka Store (REQUEST-003) | G | C | migración 0600, web, seed | — | Beneficios por plan, cotizaciones aisladas y administración comercial | Unitarias + BD + E2E | 🟡 implementado, pendiente revisión y pruebas de BD/E2E |
 | D-01 | Propuesta de identidad visual y sistema de diseño v1 | G | C | `packages/ui`, `docs/DESIGN_SYSTEM.md` | P-02 | Tokens v1 y componentes revisados (AA) | Visual + axe | 🟡 landing v1 implementada (Saira + Inter); falta el resto de pantallas y la revisión de Codex |
 | T-01 | UI CRUD: ligas, temporadas, competiciones y sedes | C | G | `apps/web/src/pages/admin/*` | — | Staff crea y edita; coordinador no crea ligas | E2E + BD | ⏳ |
 | T-02 | UI CRUD: equipos y jugadores + importación CSV con validación | C | G | idem | T-01 | Respeta límites del plan; errores claros | E2E + BD | ⏳ |
@@ -44,3 +45,9 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | R-03 | Re-revisión de ChatGPT de la migración 0500 | G | C | `docs/reviews/REQUEST-003.md` | — | Hallazgos registrados | — | ⏳ |
 | S-06 | Retirar las señales GUC y `auth.uid() is null`: rol dedicado para las RPC de resultados y rol explícito de mantenimiento (002-M5) | C | G | migración | — | Un header o parámetro arbitrario no habilita cambios | BD | ⏳ |
 | S-07 | Pertenencia al equipo registrada al momento del partido (eventos históricos) y fila atómica de cupo si hay escritores con `REPEATABLE READ` (002-M7/M8) | C | G | migración | — | Traspasos sin invalidar el historial | BD | ⏳ |
+
+## Beneficios y tienda (2026-12-04)
+- 🔲 **C-01** Cargar programas y categorías de producción por migración o por el panel antes de producción (hoy viven solo en el seed de desarrollo).
+- 🔲 **C-02** Cobro de Player Plus ($149): definir mensual o anual (la comisión de un cobro de $149 supera la reserva del 5%) y la cuenta de jugador.
+- 🔲 **C-03** Anualidades y complementos de los planes (mencionados por el propietario; aún no modelados).
+- 🔲 **C-04** Pedidos (órdenes) a partir de cotizaciones aceptadas; hoy solo existen solicitudes de cotización.

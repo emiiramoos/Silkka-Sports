@@ -1,6 +1,16 @@
 # Changelog
 
 ## [0.2.2] — 2026-12-04
+### Agregado (REQUEST-003)
+- Beneficios desplegables por plan y sección de convenios públicos vigentes.
+- Silkka Store con catálogo, cálculo de precio y ahorro desde la BD y solicitudes de cotización.
+- Administración de programas, categorías, asignaciones, productos, costos, margen mínimo y convenios. Las excepciones de cotización requieren un motivo.
+- Seed ficticio, pruebas de permisos y precios, y pasos E2E de apertura y cierre de beneficios.
+### Cambiado (propietario)
+- Planes Starter $699, Pro $1,299 y Elite $2,099 (antes Organizador, Profesional y Empresarial); Player Plus $149. Starter sin Beneficios Silkka (se activan desde Pro); Pro 10% y Elite 15%.
+- "Sports" en Chakra Petch 400 verde junto a las letras del logo.
+- Corregidos desbordes horizontales a 360 px.
+
 ### Cambiado (diseño, indicación del propietario)
 - Tipografía Plus Jakarta Sans (sustituye a Saira e Inter); titulares en negrita sin mayúsculas sostenidas y "de fútbol" en itálica verde.
 - Paleta muestreada de la referencia original: `#8BFB1B` (botones), `#7AF521` (acento), `#011A1D` (fondo noche).

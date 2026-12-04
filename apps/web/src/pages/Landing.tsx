@@ -7,12 +7,13 @@
 import { Link } from "react-router";
 import {
   ArrowRight, Building2, PlayCircle, CalendarDays, ChartColumnIncreasing, Check, Coins, Crown, Gift, QrCode,
-  ShieldCheck, Smartphone, Trophy, User, Users, WifiOff,
+  Lock, ShieldCheck, Smartphone, Trophy, User, Users, WifiOff,
 } from "lucide-react";
 import { formatMXN } from "@silkka/shared";
-import { Alert, Skeleton } from "@silkka/ui";
+import { Alert, Disclosure, Skeleton } from "@silkka/ui";
 import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { loadBenefits, PARTNER_LABELS, TIER_LABELS } from "../lib/store-data.ts";
 import "./landing.css";
 
 const FEATURE_LABELS: Record<string, string> = {
@@ -66,6 +67,7 @@ const FACTS = [
 
 export function Landing() {
   const plans = useAsync(async () => must(await supabase.from("plans").select("*").order("sort_order")), []);
+  const benefits = useAsync(loadBenefits, []);
   return (
     <div className="lp">
       {/* ── Hero ─────────────────────────────────────────────── */}
@@ -134,6 +136,17 @@ export function Landing() {
                 const featured = p.id === "profesional";
                 const Icon = PLAN_ICON[p.id as keyof typeof PLAN_ICON] ?? User;
                 const feats = Object.entries(p.features as Record<string, boolean>).filter(([, v]) => v).slice(0, 3);
+                const program = benefits.data?.programs.find((b) => b.plan_id === p.id);
+                // Estrategia: un plan sin beneficios muestra desde qué plan se activan (venta cruzada).
+                const firstProgram = benefits.data?.programs
+                  .filter((b) => b.audience === "organization" && b.plan_id)
+                  .sort((a, b) => a.discount_pct - b.discount_pct)[0];
+                const upsell = firstProgram && {
+                  pct: firstProgram.discount_pct.toLocaleString("es-MX"),
+                  planName: plans.data?.find((x) => x.id === firstProgram.plan_id)?.name ?? firstProgram.name,
+                };
+                const categories = benefits.data?.categories.filter((c) =>
+                  benefits.data?.assignments.some((a) => a.program_id === program?.id && a.category_id === c.id)) ?? [];
                 return (
                   <article key={p.id} className={`lp-plan ${featured ? "lp-plan--featured" : ""}`} aria-label={`Plan ${p.name}`}>
                     {featured && <span className="lp-plan__tag">Más popular</span>}
@@ -148,12 +161,69 @@ export function Landing() {
                     <Link to={`/entrar?modo=registro&plan=${p.id}`} className={`sk-btn sk-btn--block ${featured ? "sk-btn--accent" : "lp-btn-outline"}`}>
                       Probar {p.trial_days} días gratis
                     </Link>
+                    {!program && upsell && (
+                      <div className="lp-benefits lp-benefits--locked">
+                        <h4><Lock size={18} aria-hidden /> Beneficios Silkka</h4>
+                        <p>Disponibles desde <strong>{upsell.planName}</strong>: {upsell.pct}% en uniformes, personalización y productos de línea Silkka.</p>
+                      </div>
+                    )}
+                    {program && (
+                      <div className="lp-benefits">
+                        <h4><Gift size={18} aria-hidden /> Beneficios Silkka</h4>
+                        <strong>{program.discount_pct.toLocaleString("es-MX")}%</strong>
+                        <p>Beneficios exclusivos en Silkka</p>
+                        <Disclosure>
+                          <p className="lp-benefits__summary">{program.summary}</p>
+                          {Object.entries(TIER_LABELS).map(([group, label]) => {
+                            const items = categories.filter((c) => c.tier_group === group);
+                            return items.length > 0 && (
+                              <div key={group}>
+                                <h5>{label}</h5>
+                                <ul className="lp-benefits__list">
+                                  {items.map((c) => (
+                                    <li key={c.id}>
+                                      <Check size={15} aria-hidden />
+                                      <span>{c.name}{group === "product_line" && <small>{c.description}</small>}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            );
+                          })}
+                          <p className="lp-benefits__terms">
+                            {[...new Set(categories.flatMap((c) => [c.conditions, c.exclusions]).filter(Boolean))].join(" ")}{" "}
+                            Proyectos especiales, producción masiva y productos de aliados sujetos a cotización y elegibilidad. Los descuentos no se acumulan.
+                          </p>
+                        </Disclosure>
+                      </div>
+                    )}
                   </article>
                 );
               })}
             </div>
           )}
         </div>
+
+        {benefits.error && <div className="sk-container"><Alert tone="warning">No se pudieron cargar los beneficios.</Alert></div>}
+        <div className="sk-container lp-store-link">
+          <Link to="/tienda" className="sk-btn lp-btn-outline">Ver Silkka Store <ArrowRight size={18} aria-hidden /></Link>
+        </div>
+
+        {!!benefits.data?.agreements.length && (
+          <section className="sk-container lp-section" aria-labelledby="convenios-title">
+            <h2 id="convenios-title" className="lp-h2">Convenios</h2>
+            <ul className="lp-features">
+              {benefits.data.agreements.map((a) => (
+                <li key={a.id} className="lp-feature">
+                  <span>{a.kind && PARTNER_LABELS[a.kind]}</span>
+                  <h3>{a.partner_name}</h3>
+                  <p>{a.benefit_text}</p>
+                  {a.discount_pct !== null && <strong>{a.discount_pct.toLocaleString("es-MX")}% de descuento</strong>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <div className="sk-container">
           <ul className="lp-facts" aria-label="Datos clave">

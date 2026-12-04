@@ -16,6 +16,7 @@ export function Layout() {
             {!session && <a className="app-nav__link" href="/#producto">Producto</a>}
             {!session && <a className="app-nav__link" href="/#precios">Planes</a>}
             <NavLink className="app-nav__link" to="/ligas">Ligas</NavLink>
+            <NavLink className="app-nav__link" to="/tienda">Tienda</NavLink>
             {memberships.length > 0 && <NavLink to="/panel">Mi panel</NavLink>}
             {isReferee && <NavLink to="/arbitro">Arbitraje</NavLink>}
             {isPlatformAdmin && <NavLink to="/admin">Superadmin</NavLink>}

@@ -38,6 +38,44 @@ async function login(page, email) {
 
 const browser = await chromium.launch();
 
+async function checkBenefits(page) {
+  const card = (name) => page.getByRole("article", { name: `Plan ${name}` });
+  const button = (name) => card(name).getByRole("button", { name: /Saber más|Ver menos/ });
+  async function assertState(name, open) {
+    const control = button(name);
+    if ((await control.getAttribute("aria-expanded")) !== String(open) ||
+        (await control.textContent()).trim() !== (open ? "Ver menos" : "Saber más")) {
+      throw new Error(`Estado de beneficios inesperado en ${name}`);
+    }
+  }
+  await page.goto(BASE);
+  await card("Starter").getByText(/Disponibles desde/).waitFor();
+  if (await card("Starter").getByRole("button", { name: /Saber más/ }).count()) throw new Error("Starter no debe tener desplegable de beneficios");
+  await button("Pro").waitFor();
+  await button("Elite").waitFor();
+  await assertState("Pro", false);
+  await assertState("Elite", false);
+  await button("Pro").focus();
+  await button("Pro").press("Enter");
+  await assertState("Pro", true);
+  await assertState("Elite", false);
+  await button("Elite").press("Space");
+  await assertState("Pro", true);
+  await assertState("Elite", true);
+  await card("Elite").getByText(/^Productos de línea Silkka/).first().waitFor();
+  if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) {
+    throw new Error("Los beneficios abiertos desbordan el ancho de pantalla");
+  }
+  await button("Pro").click();
+  await assertState("Pro", false);
+  await assertState("Elite", true);
+  await button("Elite").click();
+  await assertState("Elite", false);
+  if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) {
+    throw new Error("La landing desborda el ancho de pantalla");
+  }
+}
+
 // ---------- Escritorio ----------
 {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 }, deviceScaleFactor: 1 });
@@ -47,11 +85,13 @@ const browser = await chromium.launch();
 
   await step("landing muestra los 3 planes desde la BD", async () => {
     await page.goto(BASE);
-    await page.getByRole("heading", { name: "Organizador", exact: true }).waitFor();
-    for (const p of ["Profesional", "Empresarial"]) await page.getByRole("heading", { name: p, exact: true }).waitFor();
-    if (!(await page.getByText("$2,499", { exact: true }).count())) throw new Error("precio no visible");
+    await page.getByRole("heading", { name: "Starter", exact: true }).waitFor();
+    for (const p of ["Pro", "Elite"]) await page.getByRole("heading", { name: p, exact: true }).waitFor();
+    if (!(await page.getByText("$699", { exact: true }).count())) throw new Error("precio no visible");
     await shot(page, "01-landing");
   });
+
+  await step("beneficios de dos planes se abren y cierran de forma independiente", () => checkBenefits(page));
 
   await step("directorio y portal público con tabla calculada", async () => {
     await page.goto(`${BASE}/ligas`);
@@ -92,6 +132,18 @@ const browser = await chromium.launch();
   });
   await ctx.close();
 }
+
+await step("beneficios en móvil y tablet (360, 390 y 768 px)", async () => {
+  const page = await browser.newPage();
+  try {
+    for (const width of [360, 390, 768]) {
+      await page.setViewportSize({ width, height: 800 });
+      await checkBenefits(page);
+    }
+  } finally {
+    await page.close();
+  }
+});
 
 // ---------- Móvil: árbitro con captura offline ----------
 {

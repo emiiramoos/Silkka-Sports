@@ -15,7 +15,7 @@
     "lint": "pnpm -r lint",
     "test": "pnpm --filter @silkka/shared test",
     "test:db": "pnpm --filter @silkka/db-tests test",
-    "seed:generate": "pnpm --filter @silkka/shared exec tsx ../../scripts/generate-seed.ts",
+    "seed:generate": "pnpm --filter @silkka/shared exec node --import tsx ../../scripts/generate-seed.ts",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:stop": "supabase stop",

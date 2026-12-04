@@ -43,7 +43,7 @@
 .lp-checks svg { color: var(--sk-pitch-500); flex: none; margin-top: 2px; }
 @media (min-width: 1024px) { .lp-platform { grid-template-columns: 1.15fr 1fr; } }
 
-.lp-devices { position: relative; padding: 0 0 var(--sk-space-6); max-width: 620px; }
+.lp-devices { position: relative; padding: 0 0 var(--sk-space-6); max-width: 620px; overflow-x: clip; overflow-y: visible; padding-inline: 4%; }
 .lp-laptop__screen { display: grid; grid-template-columns: 92px 1fr; background: var(--sk-ink-900); color: var(--sk-chalk-50); border: 10px solid #1b2129; border-radius: 14px 14px 0 0; aspect-ratio: 16 / 10; overflow: hidden; font-size: 11px; }
 .lp-laptop__base { height: 14px; margin: 0 -6%; background: linear-gradient(#c9ced4, #8d949c); border-radius: 0 0 14px 14px; }
 .lp-mock-nav { display: flex; flex-direction: column; gap: 9px; padding: 12px 10px; background: #0a0d11; color: var(--sk-ink-300); }
@@ -63,7 +63,7 @@
 .lp-dark { color: var(--sk-chalk-50); background: radial-gradient(ellipse at 50% 0%, #06402a 0%, var(--lp-night) 60%); }
 .lp-pricing { display: grid; gap: var(--sk-space-6); }
 .lp-pricing__intro p { color: var(--sk-chalk-100); max-width: 40ch; }
-.lp-plans { display: grid; gap: var(--sk-space-4); grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+.lp-plans { display: grid; align-items: start; gap: var(--sk-space-4); grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
 .lp-plan { position: relative; display: flex; flex-direction: column; gap: var(--sk-space-3); padding: var(--sk-space-5); border-radius: var(--sk-radius-lg); border: 1px solid rgb(245 247 242 / 0.16); background: rgb(14 17 22 / 0.55); }
 .lp-plan--featured { border: 2px solid var(--sk-volt-400); box-shadow: 0 0 0 6px rgb(139 251 27 / 0.1), 0 0 40px rgb(139 251 27 / 0.12); }
 .lp-plan__tag { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: var(--sk-volt-400); color: var(--sk-ink-900); font-size: var(--sk-text-xs); font-weight: 800; padding: 3px 12px; border-radius: var(--sk-radius-pill); white-space: nowrap; }
@@ -74,7 +74,7 @@
 .lp-plan__list { list-style: none; margin: 0 0 var(--sk-space-3); padding: 0; display: grid; gap: 6px; font-size: var(--sk-text-sm); flex: 1; }
 .lp-plan__list li { display: flex; gap: var(--sk-space-2); align-items: flex-start; }
 .lp-plan__list svg { color: var(--sk-volt-400); flex: none; margin-top: 2px; }
-@media (min-width: 1024px) { .lp-pricing { grid-template-columns: 1fr 3fr; align-items: center; } }
+@media (min-width: 1024px) { .lp-pricing { grid-template-columns: 1fr 3fr; align-items: start; } }
 
 .lp-facts { list-style: none; margin: 0; padding: var(--sk-space-5) var(--sk-space-4); display: grid; gap: var(--sk-space-4); grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); border-block: 1px solid rgb(245 247 242 / 0.12); }
 .lp-facts li { display: flex; align-items: center; gap: var(--sk-space-3); }
@@ -83,3 +83,23 @@
 
 .lp-cta { text-align: center; padding-block: clamp(3rem, 7vw, 5rem); display: flex; flex-direction: column; align-items: center; gap: var(--sk-space-3); }
 .lp-cta p { color: var(--sk-chalk-100); margin: 0 0 var(--sk-space-3); }
+
+.lp-benefits { border-top: 1px solid rgb(245 247 242 / 0.16); padding-top: var(--sk-space-3); overflow-wrap: anywhere; }
+.lp-benefits h4 { display: flex; align-items: center; gap: var(--sk-space-2); margin-block: 0 var(--sk-space-2); }
+.lp-benefits h4 svg, .lp-benefits > strong { color: var(--sk-volt-400); }
+.lp-benefits > strong { font-size: var(--sk-text-xl); }
+.lp-benefits p, .lp-benefits li { font-size: var(--sk-text-sm); }
+.lp-benefits h5 { margin-block: var(--sk-space-3) var(--sk-space-2); font-size: var(--sk-text-sm); }
+.lp-benefits__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lp-benefits__list li { display: flex; gap: var(--sk-space-2); align-items: flex-start; margin: 0; }
+.lp-benefits__list svg { color: var(--sk-volt-400); flex: none; margin-top: 3px; }
+.lp-benefits__list small { display: block; color: var(--sk-ink-300); font-size: var(--sk-text-xs); }
+.lp-benefits__summary { color: var(--sk-chalk-100); }
+.lp-benefits__terms { margin-top: var(--sk-space-3); font-size: var(--sk-text-xs) !important; color: var(--sk-ink-300); }
+.lp-benefits .sk-disclosure__button { color: var(--sk-chalk-50); border-color: var(--sk-ink-500); }
+.lp-store-link { padding-bottom: var(--sk-space-5); }
+.lp-platform > *, .lp-intro > *, .lp-pricing > * { min-width: 0; }
+.lp-mock-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lp-benefits--locked h4 svg { color: var(--sk-ink-300); }
+.lp-benefits--locked p { color: var(--sk-chalk-100); margin: 0; }
+.lp-benefits--locked strong { color: var(--sk-volt-400); }

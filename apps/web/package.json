@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "@fontsource/chakra-petch": "^5.3.0",
     "@silkka/shared": "workspace:*",
     "@silkka/types": "workspace:*",
     "@silkka/ui": "workspace:*",

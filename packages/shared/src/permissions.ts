@@ -4,7 +4,7 @@
  * datos (RLS + RPC). Cualquier cambio aquí debe reflejarse en las políticas.
  */
 
-export type OrgRole = "owner" | "league_admin" | "coordinator" | "referee" | "coach" | "player";
+export type OrgRole = "owner" | "league_admin" | "coordinator" | "referee" | "coach" | "player" | "finance";
 
 export type Permission =
   | "org.update_branding"
@@ -18,6 +18,7 @@ export type Permission =
   | "players.view_private"
   | "match.capture_result" // árbitro asignado o staff
   | "match.approve_result"
+  | "store.request_quote"
   | "finance.view"
   | "finance.manage"
   | "sponsors.manage"
@@ -38,6 +39,7 @@ export const PERMISSION_MATRIX: Record<Permission, OrgRole[]> = {
   "players.view_private": STAFF,
   "match.capture_result": [...STAFF, "referee"],
   "match.approve_result": STAFF,
+  "store.request_quote": [...FINANCE, "finance"],
   "finance.view": FINANCE,
   "finance.manage": FINANCE,
   "sponsors.manage": FINANCE,
@@ -51,6 +53,7 @@ export function can(roles: readonly OrgRole[], permission: Permission): boolean 
 
 export const ROLE_LABELS: Record<OrgRole, string> = {
   owner: "Propietario",
+  finance: "Finanzas",
   league_admin: "Administrador de liga",
   coordinator: "Coordinador",
   referee: "Árbitro",

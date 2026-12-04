@@ -50,3 +50,10 @@ Contraseña común: `SilkkaDemo2026`. Es una credencial **solo para el entorno l
 - Accesibilidad automatizada (axe-core) en E2E.
 - Pruebas de regresión visual responsive (360/768/1366).
 - Pruebas del ciclo de suscripción con webhooks de Stripe en modo test (requiere cuenta de Stripe, gratuita en modo test).
+
+
+## REQUEST-003 · Beneficios Silkka y tienda
+
+`pnpm typecheck` terminó sin errores y `pnpm test` aprobó 52 pruebas unitarias. Se añadieron casos de integración en `supabase/tests/benefits-store.test.ts` y secciones de humo para comprobar el despliegue independiente mediante teclado y clic en escritorio y en anchos de 360, 390 y 768 px.
+
+La ejecución de `pnpm test:db` queda pendiente en Supabase local con la migración 0600 y el seed regenerado. Docker denegó el acceso al socket en Codex. El intento de `pnpm test:e2e` terminó al arrancar Chromium, con `shutdown: Operation not permitted`. La revisión visual queda pendiente.

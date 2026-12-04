@@ -1,0 +1,170 @@
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router";
+import { ShoppingBag } from "lucide-react";
+import { formatMXN } from "@silkka/shared";
+import { Alert, Button, Card, Disclosure, Skeleton } from "@silkka/ui";
+import { useSession, type MembershipInfo } from "../lib/session.tsx";
+import { friendlyError, supabase, type Tables } from "../lib/supabase.ts";
+import { must, useAsync } from "../lib/useAsync.ts";
+import "./store.css";
+
+type Category = Tables<"benefit_categories">;
+type Product = Tables<"store_products">;
+const MAX_QUANTITY = 2_147_483_647;
+
+export function Store() {
+  const { session, memberships } = useSession();
+  const [selectedOrg, setSelectedOrg] = useState("");
+  const org = session ? memberships.find((m) => m.organizationId === selectedOrg) ?? memberships[0] : undefined;
+  const catalog = useAsync(async () => {
+    const [categories, products] = await Promise.all([
+      supabase.from("benefit_categories").select("*").eq("is_active", true).order("sort_order"),
+      supabase.from("store_products").select("*").eq("is_active", true).order("sort_order"),
+    ]);
+    return { categories: must(categories), products: must(products) };
+  }, []);
+
+  const data = catalog.data;
+  return (
+    <div className="store-theme">
+      <div className="sk-container section sk-stack">
+        <h1><ShoppingBag aria-hidden /> Silkka Store</h1>
+        {org && (
+          <label className="sk-field">
+            Organización para calcular beneficios
+            <select className="sk-select store-org" value={org.organizationId} onChange={(e) => setSelectedOrg(e.target.value)}>
+              {memberships.map((m) => <option key={m.organizationId} value={m.organizationId}>{m.organizationName}</option>)}
+            </select>
+          </label>
+        )}
+        {catalog.loading && <Skeleton />}
+        {catalog.error && <Alert tone="danger">{catalog.error}</Alert>}
+        {data?.categories.map((category) => {
+          const products = data.products.filter((p) => p.category_id === category.id);
+          const requiresQuote = category.requires_quote || category.tier_group === "special";
+          if (!products.length && !requiresQuote) return null;
+          return (
+            <section key={category.id} className="sk-stack" aria-labelledby={`store-category-${category.id}`}>
+              <div className="store-category">
+                <h2 id={`store-category-${category.id}`}>{category.name}</h2>
+                <p>{category.description}</p>
+                {category.conditions && <p><strong>Condiciones.</strong> {category.conditions}</p>}
+                {category.exclusions && <p><strong>Exclusiones.</strong> {category.exclusions}</p>}
+                {category.wholesale_terms && <p><strong>Mayoreo.</strong> {category.wholesale_terms}</p>}
+                {category.min_quantity && <p>Pedido mínimo de {category.min_quantity} unidades.</p>}
+              </div>
+              <div className="store-grid">
+                {products.map((p) => (
+                  <StoreProduct key={`${p.id}-${org?.organizationId ?? ""}`} product={p} category={category}
+                    org={org} signedIn={!!session} requiresQuote={requiresQuote || p.requires_quote} />
+                ))}
+              </div>
+              {requiresQuote && (
+                <QuoteAction key={org?.organizationId} org={org} category={category} signedIn={!!session} />
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function StoreProduct({ product, category, org, signedIn, requiresQuote }: {
+  product: Product;
+  category: Category;
+  org?: MembershipInfo | undefined;
+  signedIn: boolean;
+  requiresQuote: boolean;
+}) {
+  const [quantity, setQuantity] = useState(String(Math.max(product.min_quantity, category.min_quantity ?? 1)));
+  const amount = Number(quantity);
+  const validQuantity = Number.isInteger(amount) && amount > 0 && amount <= MAX_QUANTITY;
+  const price = useAsync(async () => {
+    if (!org || !validQuantity) return null;
+    const quote = must(await supabase.rpc("store_price_quote", {
+      p_product: product.id, p_quantity: amount, p_org: org.organizationId,
+    }).single());
+    return { amount, quote };
+  }, [product.id, org?.organizationId, amount, validQuantity]);
+  const quote = !price.error && validQuantity && price.data?.amount === amount ? price.data.quote : null;
+
+  return (
+    <Card title={product.name} className="store-product">
+      <p>{product.description}</p>
+      <p>Precio público por {product.unit} <strong>{formatMXN(product.public_price_cents)}</strong></p>
+      {org && (
+        <label className="sk-field">
+          Cantidad
+          <input className="sk-input" type="number" min={1} max={MAX_QUANTITY} step={1} value={quantity}
+            onChange={(e) => setQuantity(e.target.value)} />
+        </label>
+      )}
+      {org && price.loading && <p role="status">Calculando precio…</p>}
+      {price.error && <Alert tone="danger">{price.error}</Alert>}
+      {quote && (
+        <dl className="store-prices">
+          <div><dt>Descuento</dt><dd>{quote.discount_pct.toLocaleString("es-MX")}%</dd></div>
+          <div><dt>Precio final por {product.unit}</dt><dd>{formatMXN(quote.final_unit_price_cents)}</dd></div>
+          <div><dt>Ahorro total</dt><dd>{formatMXN(quote.savings_cents)}</dd></div>
+          <div><dt>Total</dt><dd>{formatMXN(quote.total_cents)}</dd></div>
+        </dl>
+      )}
+      {quote?.reason && <Alert tone="warning">{quote.reason}</Alert>}
+      {(requiresQuote || quote?.requires_quote || quote?.needs_commercial_review) && (
+        <QuoteAction org={org} category={category} product={product} signedIn={signedIn} quantity={quantity} />
+      )}
+    </Card>
+  );
+}
+
+function QuoteAction({ org, category, product, signedIn, quantity }: {
+  org?: MembershipInfo | undefined;
+  category: Category;
+  product?: Product;
+  signedIn: boolean;
+  quantity?: string;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [result, setResult] = useState<{ message: string; error: boolean }>();
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!org) return;
+    const form = new FormData(event.currentTarget);
+    const amount = Number(quantity ?? form.get("quantity"));
+    if (!Number.isInteger(amount) || amount < 1 || amount > MAX_QUANTITY) {
+      setResult({ message: "Indica una cantidad válida.", error: true });
+      return;
+    }
+    setSaving(true);
+    const { error } = await supabase.rpc("create_quote_request", {
+      p_org: org.organizationId, p_category: category.id, p_product: product?.id,
+      p_quantity: amount, p_notes: String(form.get("notes") ?? "").trim() || undefined,
+    });
+    setSaving(false);
+    setResult({ message: friendlyError(error) ?? "Solicitud de cotización enviada.", error: !!error });
+  }
+
+  return (
+    <Disclosure openLabel="Solicitar cotización" closeLabel="Cerrar solicitud">
+      {!signedIn ? <p><Link to="/entrar">Inicia sesión</Link> para enviar tu solicitud.</p> :
+        !org?.canRequestStoreQuotes ? <p>Tu organización debe darte permiso para solicitar cotizaciones.</p> : (
+          <form className="store-quote-form sk-stack" onSubmit={(event) => void submit(event)}>
+            {quantity === undefined && (
+              <label className="sk-field">
+                Cantidad
+                <input className="sk-input" name="quantity" type="number" min={1} max={MAX_QUANTITY}
+                  defaultValue={category.min_quantity ?? 1} required />
+              </label>
+            )}
+            <label className="sk-field">
+              Notas del pedido
+              <textarea className="sk-input" name="notes" maxLength={4000} rows={3} />
+            </label>
+            <Button type="submit" variant="accent" disabled={saving || result?.error === false}>Enviar solicitud</Button>
+            {result && <Alert tone={result.error ? "danger" : undefined}>{result.message}</Alert>}
+          </form>
+        )}
+    </Disclosure>
+  );
+}

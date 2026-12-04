@@ -7,8 +7,8 @@
 .app-nav a.active, .app-nav a:hover { color: var(--sk-chalk-50); }
 .app-nav .sk-btn--accent { color: var(--sk-ink-900); }
 .app-nav .app-nav__login { background: transparent; color: var(--sk-chalk-50); border-color: var(--sk-volt-400); }
-@media (max-width: 720px) { .app-nav__link { display: none; } .app-nav { gap: var(--sk-space-2); } .app-header__inner { flex-wrap: nowrap; } .app-nav { flex-wrap: nowrap; } .app-header .sk-btn { white-space: nowrap; } .app-header .sk-brand { font-size: 1.1rem; } .app-header .sk-btn { padding-inline: 0.75rem; font-size: 0.8125rem; min-height: 40px; } }
-@media (max-width: 380px) { .app-header .sk-brand__sub { display: none; } }
+@media (max-width: 720px) { .app-nav__link { display: none; } .app-nav { gap: var(--sk-space-2); } .app-header__inner { flex-wrap: nowrap; } .app-nav { flex-wrap: nowrap; } .app-header .sk-btn { white-space: nowrap; } .app-header .sk-btn { padding-inline: 0.75rem; font-size: 0.8125rem; min-height: 40px; } }
+
 .app-main { min-height: 70vh; }
 .app-footer { border-top: 1px solid var(--sk-border); padding: var(--sk-space-5) 0; margin-top: var(--sk-space-8); font-size: var(--sk-text-sm); }
 .section { padding-block: var(--sk-space-7); }
@@ -66,7 +66,19 @@
 @media (min-width: 900px) { .capture-grid { grid-template-columns: 1fr 1fr; } .referee { max-width: 1100px; } }
 .app-nav__short { display: none; }
 @media (max-width: 720px) {
-  .app-header .sk-brand__word { height: 17px; }
-  .app-header .sk-brand__sub { font-size: 0.46rem; }
+  .app-header .sk-brand { --brand-h: 15px; }
 }
 @media (max-width: 430px) { .app-nav__long { display: none; } .app-nav__short { display: inline; } }
+
+.admin-store { border-radius: var(--sk-radius-lg); padding: var(--sk-space-4); }
+.admin-store-heading { display: flex; align-items: center; gap: var(--sk-space-2); margin: 0; }
+.admin-store-heading svg { color: var(--sk-volt-400); }
+.admin-store-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); align-items: start; gap: var(--sk-space-4); }
+.admin-store-editor > form, .admin-store-editor > button { margin-top: var(--sk-space-3); }
+.admin-store-request { border-top: 1px solid var(--sk-border); padding-block: var(--sk-space-3); overflow-wrap: anywhere; }
+.admin-store-request h3 { margin-block: 0 var(--sk-space-2); }
+@media (max-width: 380px) {
+  .app-header .sk-brand { --brand-h: 13px; }
+  .app-nav { gap: 6px; }
+  .app-header .sk-btn { padding-inline: 0.6rem; font-size: 0.78rem; }
+}

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import type { OrgRole } from "@silkka/shared";
+import { can, type OrgRole } from "@silkka/shared";
 import { supabase } from "./supabase.ts";
 
 export interface MembershipInfo {
@@ -8,6 +8,7 @@ export interface MembershipInfo {
   organizationName: string;
   organizationSlug: string;
   roles: OrgRole[];
+  canRequestStoreQuotes: boolean;
 }
 
 interface SessionState {
@@ -36,7 +37,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return;
     }
     const [mem, admin, refs] = await Promise.all([
-      supabase.from("memberships").select("role, organization_id, organizations(name, slug)").eq("user_id", s.user.id),
+      supabase.from("memberships").select("role, organization_id, league_id, team_id, organizations(name, slug)").eq("user_id", s.user.id),
       supabase.from("platform_admins").select("user_id").eq("user_id", s.user.id).maybeSingle(),
       supabase.from("referees").select("id").eq("user_id", s.user.id).limit(1),
     ]);
@@ -48,8 +49,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         organizationName: org?.name ?? "",
         organizationSlug: org?.slug ?? "",
         roles: [],
+        canRequestStoreQuotes: false,
       };
       cur.roles.push(m.role);
+      if (!m.league_id && !m.team_id && can([m.role], "store.request_quote")) cur.canRequestStoreQuotes = true;
       byOrg.set(m.organization_id, cur);
     }
     setMemberships([...byOrg.values()]);

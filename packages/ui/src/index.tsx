@@ -1,3 +1,4 @@
+import { useId, useState } from "react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { WORDMARK_PATH, WORDMARK_VIEWBOX } from "./wordmark.ts";
 
@@ -78,5 +79,26 @@ export function Brand({ href = "/" }: { href?: string }) {
       </svg>
       <span className="sk-brand__sub">Sports</span>
     </a>
+  );
+}
+
+export function Disclosure({ children, openLabel = "Saber más", closeLabel = "Ver menos" }: {
+  children: ReactNode;
+  openLabel?: string;
+  closeLabel?: string;
+}) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="sk-disclosure">
+      <Button id={`${id}-button`} type="button" variant="ghost" className="sk-disclosure__button"
+        aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+        {open ? closeLabel : openLabel}<span className="sk-disclosure__arrow" aria-hidden="true" />
+      </Button>
+      <div id={id} role="region" aria-labelledby={`${id}-button`} inert={!open}
+        className={`sk-disclosure__panel${open ? " sk-disclosure__panel--open" : ""}`}>
+        <div className="sk-disclosure__content">{children}</div>
+      </div>
+    </div>
   );
 }

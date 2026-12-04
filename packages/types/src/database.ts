@@ -77,6 +77,66 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"benefit_categories": {
+                  Row: {
+                    "conditions": string | null,"description": string,"exclusions": string | null,"id": string,"is_active": boolean,"min_quantity": number | null,"name": string,"requires_quote": boolean,"slug": string,"sort_order": number,"tier_group": string,"wholesale_terms": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conditions"?: string | null,"description": string,"exclusions"?: string | null,"id"?: string,"is_active"?: boolean,"min_quantity"?: number | null,"name": string,"requires_quote"?: boolean,"slug": string,"sort_order"?: number,"tier_group": string,"wholesale_terms"?: string | null
+                  }
+                  Update: {
+                    "conditions"?: string | null,"description"?: string,"exclusions"?: string | null,"id"?: string,"is_active"?: boolean,"min_quantity"?: number | null,"name"?: string,"requires_quote"?: boolean,"slug"?: string,"sort_order"?: number,"tier_group"?: string,"wholesale_terms"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"benefit_program_categories": {
+                  Row: {
+                    "category_id": string,"program_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id": string,"program_id": string
+                  }
+                  Update: {
+                    "category_id"?: string,"program_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "benefit_program_categories_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "benefit_categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "benefit_program_categories_program_id_fkey"
+      columns: ["program_id"]
+isOneToOne: false
+      referencedRelation: "benefit_programs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"benefit_programs": {
+                  Row: {
+                    "audience": string,"discount_pct": number,"id": string,"is_active": boolean,"membership_price_cents": number | null,"name": string,"plan_id": string | null,"sort_order": number,"summary": string,"updated_at": string,"valid_from": string | null,"valid_until": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "audience": string,"discount_pct": number,"id": string,"is_active"?: boolean,"membership_price_cents"?: number | null,"name": string,"plan_id"?: string | null,"sort_order"?: number,"summary": string,"updated_at"?: string,"valid_from"?: string | null,"valid_until"?: string | null
+                  }
+                  Update: {
+                    "audience"?: string,"discount_pct"?: number,"id"?: string,"is_active"?: boolean,"membership_price_cents"?: number | null,"name"?: string,"plan_id"?: string | null,"sort_order"?: number,"summary"?: string,"updated_at"?: string,"valid_from"?: string | null,"valid_until"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "benefit_programs_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: true
+      referencedRelation: "plans"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"competitions": {
                   Row: {
                     "category": string | null,"created_at": string,"format": Database["public"]['Enums']["competition_format"],"id": string,"name": string,"organization_id": string,"rules": NonNullable<Json>,"season_id": string,"status": Database["public"]['Enums']["record_status"]
@@ -379,6 +439,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"partner_agreements": {
+                  Row: {
+                    "benefit_text": string,"discount_pct": number | null,"id": string,"internal_notes": string | null,"is_public": boolean,"kind": string,"partner_name": string,"status": string,"valid_from": string | null,"valid_until": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "benefit_text": string,"discount_pct"?: number | null,"id"?: string,"internal_notes"?: string | null,"is_public"?: boolean,"kind": string,"partner_name": string,"status"?: string,"valid_from"?: string | null,"valid_until"?: string | null
+                  }
+                  Update: {
+                    "benefit_text"?: string,"discount_pct"?: number | null,"id"?: string,"internal_notes"?: string | null,"is_public"?: boolean,"kind"?: string,"partner_name"?: string,"status"?: string,"valid_from"?: string | null,"valid_until"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"plans": {
                   Row: {
                     "billing_interval": string,"created_at": string,"currency": string,"description": string | null,"features": NonNullable<Json>,"grace_days": number,"id": string,"is_active": boolean,"is_public": boolean,"max_active_leagues": number,"max_players": number,"max_teams": number,"name": string,"price_cents": number,"sort_order": number,"trial_days": number,"updated_at": string
@@ -671,6 +745,90 @@ isOneToOne: false
       referencedColumns: ["organization_id","id"]
     }
                   ]
+                },"store_product_costs": {
+                  Row: {
+                    "direct_cost_cents": number,"product_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "direct_cost_cents": number,"product_id": string
+                  }
+                  Update: {
+                    "direct_cost_cents"?: number,"product_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_product_costs_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: true
+      referencedRelation: "store_products"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"store_products": {
+                  Row: {
+                    "benefit_eligible": boolean,"category_id": string,"description": string,"id": string,"is_active": boolean,"min_quantity": number,"name": string,"public_price_cents": number,"requires_quote": boolean,"sku": string,"sort_order": number,"unit": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "benefit_eligible"?: boolean,"category_id": string,"description": string,"id"?: string,"is_active"?: boolean,"min_quantity"?: number,"name": string,"public_price_cents": number,"requires_quote"?: boolean,"sku": string,"sort_order"?: number,"unit": string
+                  }
+                  Update: {
+                    "benefit_eligible"?: boolean,"category_id"?: string,"description"?: string,"id"?: string,"is_active"?: boolean,"min_quantity"?: number,"name"?: string,"public_price_cents"?: number,"requires_quote"?: boolean,"sku"?: string,"sort_order"?: number,"unit"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_products_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "benefit_categories"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"store_quote_requests": {
+                  Row: {
+                    "category_id": string,"created_at": string,"discount_pct": number,"exception_approved_by": string | null,"exception_reason": string | null,"final_unit_price_cents": number | null,"id": string,"margin_ok": boolean | null,"notes": string | null,"organization_id": string,"product_id": string | null,"program_id": string | null,"public_unit_price_cents": number | null,"quantity": number,"requested_by": string | null,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id": string,"created_at"?: string,"discount_pct"?: number,"exception_approved_by"?: string | null,"exception_reason"?: string | null,"final_unit_price_cents"?: number | null,"id"?: string,"margin_ok"?: boolean | null,"notes"?: string | null,"organization_id": string,"product_id"?: string | null,"program_id"?: string | null,"public_unit_price_cents"?: number | null,"quantity": number,"requested_by"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "category_id"?: string,"created_at"?: string,"discount_pct"?: number,"exception_approved_by"?: string | null,"exception_reason"?: string | null,"final_unit_price_cents"?: number | null,"id"?: string,"margin_ok"?: boolean | null,"notes"?: string | null,"organization_id"?: string,"product_id"?: string | null,"program_id"?: string | null,"public_unit_price_cents"?: number | null,"quantity"?: number,"requested_by"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_quote_requests_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "benefit_categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_quote_requests_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_quote_requests_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "public_organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_quote_requests_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "store_products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_quote_requests_program_id_fkey"
+      columns: ["program_id"]
+isOneToOne: false
+      referencedRelation: "benefit_programs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"subscriptions": {
                   Row: {
                     "cancel_at_period_end": boolean,"created_at": string,"current_period_end": string | null,"current_period_start": string | null,"grace_ends_at": string | null,"id": string,"organization_id": string,"plan_id": string,"provider": string,"provider_customer_id": string | null,"provider_subscription_id": string | null,"status": Database["public"]['Enums']["subscription_status"],"trial_ends_at": string | null,"updated_at": string
@@ -790,7 +948,51 @@ isOneToOne: false
                 }
           }
           Views: {
-            "public_match_events": {
+            "admin_store_quote_requests": {
+                  Row: {
+                    "category_id": string,"created_at": string,"discount_pct": number,"exception_approved_by": string | null,"exception_reason": string | null,"final_unit_price_cents": number | null,"id": string,"margin_ok": boolean | null,"notes": string | null,"organization_id": string,"product_id": string | null,"program_id": string | null,"public_unit_price_cents": number | null,"quantity": number,"requested_by": string | null,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "category_id"?: string | null,"created_at"?: string | null,"discount_pct"?: number | null,"exception_approved_by"?: string | null,"exception_reason"?: string | null,"final_unit_price_cents"?: number | null,"id"?: string | null,"margin_ok"?: boolean | null,"notes"?: string | null,"organization_id"?: string | null,"product_id"?: string | null,"program_id"?: string | null,"public_unit_price_cents"?: number | null,"quantity"?: number | null,"requested_by"?: string | null,"status"?: string | null,"updated_at"?: string | null
+                         }
+                        Update: {
+                           "category_id"?: string | null,"created_at"?: string | null,"discount_pct"?: number | null,"exception_approved_by"?: string | null,"exception_reason"?: string | null,"final_unit_price_cents"?: number | null,"id"?: string | null,"margin_ok"?: boolean | null,"notes"?: string | null,"organization_id"?: string | null,"product_id"?: string | null,"program_id"?: string | null,"public_unit_price_cents"?: number | null,"quantity"?: number | null,"requested_by"?: string | null,"status"?: string | null,"updated_at"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "store_quote_requests_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "benefit_categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_quote_requests_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_quote_requests_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "public_organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_quote_requests_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "store_products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_quote_requests_program_id_fkey"
+      columns: ["program_id"]
+isOneToOne: false
+      referencedRelation: "benefit_programs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"public_match_events": {
                   Row: {
                     "id": string,"match_id": string,"minute": number | null,"player_id": string | null,"related_player_id": string | null,"team_id": string,"type": Database["public"]['Enums']["match_event_type"]
                   }
@@ -864,6 +1066,20 @@ isOneToOne: false
                          }
                         Update: {
                            "city"?: string | null,"id"?: string | null,"logo_path"?: string | null,"name"?: string | null,"primary_color"?: string | null,"secondary_color"?: string | null,"slug"?: string | null
+                         }
+                        Relationships: [
+                    
+                  ]
+                },"public_partner_agreements": {
+                  Row: {
+                    "benefit_text": string,"discount_pct": number | null,"id": string,"kind": string,"partner_name": string,"valid_from": string | null,"valid_until": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "benefit_text"?: string | null,"discount_pct"?: number | null,"id"?: string | null,"kind"?: string | null,"partner_name"?: string | null,"valid_from"?: string | null,"valid_until"?: string | null
+                         }
+                        Update: {
+                           "benefit_text"?: string | null,"discount_pct"?: number | null,"id"?: string | null,"kind"?: string | null,"partner_name"?: string | null,"valid_from"?: string | null,"valid_until"?: string | null
                          }
                         Relationships: [
                     
@@ -993,17 +1209,28 @@ isOneToOne: false
 "approve_match_result":
 { Args: { "p_match": string }; Returns: undefined
                            },
+"approve_quote_exception":
+{ Args: { "p_reason": string,"p_request": string }; Returns: undefined
+                           },
 "correct_match_result":
 { Args: { "p_administrative": boolean,"p_away": number,"p_home": number,"p_match": string,"p_reason": string }; Returns: undefined
                            },
 "create_organization":
 { Args: { "p_name": string,"p_plan_id": string,"p_slug": string }; Returns: string
                            },
+"create_quote_request":
+{ Args: { "p_category": string,"p_notes"?: string,"p_org": string,"p_product"?: string,"p_quantity": number }; Returns: string
+                           },
 "platform_metrics":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "set_match_status":
 { Args: { "p_match": string,"p_reason": string,"p_status": Database["public"]['Enums']["match_status"] }; Returns: undefined
+                           },
+"store_price_quote":
+{ Args: { "p_org"?: string,"p_product": string,"p_quantity": number }; Returns: {
+              "discount_pct": number,"eligible": boolean,"final_unit_price_cents": number,"needs_commercial_review": boolean,"program_id": string,"public_unit_price_cents": number,"reason": string,"requires_quote": boolean,"savings_cents": number,"total_cents": number
+            }[]
                            },
 "submit_match_result":
 { Args: { "p_away": number,"p_home": number,"p_match": string,"p_note"?: string }; Returns: Database["public"]['Enums']["match_status"]
@@ -1018,7 +1245,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "competition_format": "round_robin"|"double_round_robin"|"groups"|"knockout","finance_kind": "income"|"expense","finance_status": "pending"|"paid"|"void","gender_branch": "varonil"|"femenil"|"mixto","match_event_type": "goal"|"own_goal"|"penalty_goal"|"assist"|"yellow_card"|"red_card"|"substitution"|"incident","match_status": "scheduled"|"in_progress"|"submitted"|"approved"|"suspended"|"cancelled"|"forfeit","modality": "f7"|"f11","org_role": "owner"|"league_admin"|"coordinator"|"referee"|"coach"|"player","org_status": "active"|"suspended"|"archived","record_status": "active"|"archived","subscription_status": "trialing"|"active"|"past_due"|"grace"|"suspended"|"canceled","team_status": "active"|"withdrawn","ticket_status": "open"|"in_progress"|"resolved"|"closed"
+            "competition_format": "round_robin"|"double_round_robin"|"groups"|"knockout","finance_kind": "income"|"expense","finance_status": "pending"|"paid"|"void","gender_branch": "varonil"|"femenil"|"mixto","match_event_type": "goal"|"own_goal"|"penalty_goal"|"assist"|"yellow_card"|"red_card"|"substitution"|"incident","match_status": "scheduled"|"in_progress"|"submitted"|"approved"|"suspended"|"cancelled"|"forfeit","modality": "f7"|"f11","org_role": "owner"|"league_admin"|"coordinator"|"referee"|"coach"|"player"|"finance","org_status": "active"|"suspended"|"archived","record_status": "active"|"archived","subscription_status": "trialing"|"active"|"past_due"|"grace"|"suspended"|"canceled","team_status": "active"|"withdrawn","ticket_status": "open"|"in_progress"|"resolved"|"closed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1134,7 +1361,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "competition_format": ["round_robin", "double_round_robin", "groups", "knockout"],"finance_kind": ["income", "expense"],"finance_status": ["pending", "paid", "void"],"gender_branch": ["varonil", "femenil", "mixto"],"match_event_type": ["goal", "own_goal", "penalty_goal", "assist", "yellow_card", "red_card", "substitution", "incident"],"match_status": ["scheduled", "in_progress", "submitted", "approved", "suspended", "cancelled", "forfeit"],"modality": ["f7", "f11"],"org_role": ["owner", "league_admin", "coordinator", "referee", "coach", "player"],"org_status": ["active", "suspended", "archived"],"record_status": ["active", "archived"],"subscription_status": ["trialing", "active", "past_due", "grace", "suspended", "canceled"],"team_status": ["active", "withdrawn"],"ticket_status": ["open", "in_progress", "resolved", "closed"]
+            "competition_format": ["round_robin", "double_round_robin", "groups", "knockout"],"finance_kind": ["income", "expense"],"finance_status": ["pending", "paid", "void"],"gender_branch": ["varonil", "femenil", "mixto"],"match_event_type": ["goal", "own_goal", "penalty_goal", "assist", "yellow_card", "red_card", "substitution", "incident"],"match_status": ["scheduled", "in_progress", "submitted", "approved", "suspended", "cancelled", "forfeit"],"modality": ["f7", "f11"],"org_role": ["owner", "league_admin", "coordinator", "referee", "coach", "player", "finance"],"org_status": ["active", "suspended", "archived"],"record_status": ["active", "archived"],"subscription_status": ["trialing", "active", "past_due", "grace", "suspended", "canceled"],"team_status": ["active", "withdrawn"],"ticket_status": ["open", "in_progress", "resolved", "closed"]
           }
         }
 } as const

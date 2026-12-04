@@ -1,0 +1,19 @@
+.store-theme {
+  background: var(--sk-ink-950);
+  color: var(--sk-chalk-50);
+  --sk-text: var(--sk-chalk-50);
+  --sk-text-muted: var(--sk-ink-300);
+  --sk-surface: var(--sk-ink-900);
+  --sk-surface-2: var(--sk-ink-800);
+  --sk-border: var(--sk-ink-700);
+}
+.store-theme h1 { display: flex; align-items: center; gap: var(--sk-space-3); }
+.store-theme h1 svg, .store-prices dd, .store-theme a { color: var(--sk-volt-400); }
+.store-org { max-width: 28rem; }
+.store-grid { display: grid; gap: var(--sk-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); align-items: start; }
+.store-category, .store-product { overflow-wrap: anywhere; }
+.store-category p, .store-product p { margin-block: var(--sk-space-2); }
+.store-prices div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sk-space-2); }
+.store-prices dd { font-weight: 700; margin-inline-start: 0; }
+.store-product .sk-disclosure { margin-top: var(--sk-space-3); }
+.store-quote-form { margin-top: var(--sk-space-3); }

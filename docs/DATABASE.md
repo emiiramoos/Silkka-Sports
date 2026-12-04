@@ -59,3 +59,12 @@ Desde la migración 0400 el visitante anónimo **no** lee las tablas base `match
 ## Respaldos y restauración
 - **Local:** `supabase db dump` (esquema y datos).
 - **Producción (pendiente):** el plan Pro de Supabase incluye respaldos diarios. Además, un dump lógico diario cifrado hacia Cloudflare R2 mediante un Worker con cron, y una prueba de restauración mensual documentada en `DEPLOYMENT.md`. No se activa hasta que exista producción.
+
+## Beneficios, catálogo y cotizaciones (migración 0600)
+
+- `benefit_programs` vincula un programa organizacional a un plan y guarda porcentaje y vigencia. `benefit_categories` contiene mínimos, condiciones, mayoreo y exclusiones. `benefit_program_categories` materializa las asignaciones de cada programa.
+- `store_products` guarda precios públicos en centavos de MXN. `store_product_costs` guarda los costos directos con acceso de superadmin. `platform_settings` almacena el margen mínimo bruto como un porcentaje numérico de 0 a 100.
+- `partner_agreements` guarda el estado comercial y las notas internas. `public_partner_agreements` proyecta únicamente los datos públicos de convenios activos y vigentes.
+- `store_quote_requests` aísla las solicitudes con `organization_id` y guarda el programa, descuento y precios aplicados. La alta se realiza por `create_quote_request`, que devuelve el UUID. Para solicitudes sin producto, los precios y el indicador de margen quedan sin valor. El estado inicial es `commercial_review` para categorías que requieren cotización, categorías especiales o precios por debajo del margen mínimo. Las demás comienzan en `submitted`.
+- Para consultar solicitudes de una organización, selecciona explícitamente las columnas concedidas. `admin_store_quote_requests` muestra también el indicador de margen y los datos de excepción, con un filtro de superadmin. Los valores internos de la solicitud quedan excluidos de la auditoría visible al propietario.
+- `store_price_quote` calcula el precio y elegibilidad. Si la organización es ajena, inexistente u omitida, devuelve la misma proyección de precio público. `approve_quote_exception` exige una solicitud en revisión y registra el actor y el motivo al pasar a `quoted`.

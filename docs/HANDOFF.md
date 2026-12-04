@@ -2,9 +2,19 @@
 
 **Última actualización:** 2026-12-04 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## REQUEST-003 · Entrega de Codex
+
+- Implementados Beneficios Silkka, catálogo, programas y convenios en la migración 0600, con precios y margen calculados en BD, solicitudes aisladas por organización y aprobación de excepciones por superadmin. `league_admin` conserva el rol administrativo existente. Se agregó `finance` con alcance organizacional para cotizaciones.
+- La landing muestra beneficios dentro de las tarjetas. `/tienda` consulta el catálogo y recibe solicitudes. El superadmin puede administrar programas, categorías, asignaciones, productos, costos, margen y convenios. El seed es ficticio, con ocho productos y sin convenios activos.
+- `pnpm typecheck` sin errores y `pnpm test` con 52 pruebas aprobadas. Se regeneró el seed y se incorporaron pruebas de BD y pasos de humo en escritorio, móvil y tablet.
+- El entorno de Codex denegó el socket de Docker y Chromium terminó con un error de permisos al arrancar.
+- **Auditoría de Claude (2026-12-04):** migración revisada (RLS forzado, costos solo para superadmin, respuestas iguales para organización ajena o inexistente, auditoría redactada). Correcciones: `p_product` y `p_notes` con valor por omisión en `create_quote_request` (tipos generados desde la BD), 2 errores de tipos en `Store.tsx`, desbordes a 360 px (encabezado y maqueta de la laptop, detectados por la prueba nueva de Codex) y lista de beneficios condensada (condiciones una sola vez). Resultados reales: typecheck sin errores, 52 unitarias ✔, **79** de BD ✔, lint de BD sin hallazgos, **8/8** pasos E2E ✔.
+- **Cambios del propietario aplicados por Claude:** migración 0700 (Starter $699, Pro $1,299, Elite $2,099; Player Plus $149 en `benefit_programs.membership_price_cents`), Starter sin Beneficios Silkka con venta cruzada hacia Pro, y "Sports" en Chakra Petch 400 verde junto a las letras del logo.
+- El entorno montó `.git` en modo de solo lectura e impidió crear `codex/request-003`. Los cambios quedaron en el checkout de trabajo sin commit.
+
 ## Estado actual
 - Repositorio `emiiramoos/Silkka-Sports`: estaba **vacío** al iniciar, así que no había trabajo previo que preservar. Es **público** (ADR-0009).
-- Supabase local funcionando (Docker) con 5 migraciones aplicadas y seed ficticio.
+- Supabase local funcionando (Docker) con 7 migraciones aplicadas y seed ficticio.
 - App web funcional y conectada al backend local real (sin datos estáticos).
 - **Revisiones 001 y 002 de ChatGPT recibidas y atendidas** (0 críticos en ambas). La 002 verificó las correcciones de la 001 y encontró 3 altos nuevos, que ya están corregidos (detalle en §Registro de revisiones).
 - Pruebas reales (2026-12-04): 50 unitarias ✔, 65 de aislamiento y permisos ✔, 6 pasos E2E ✔, lint de BD sin hallazgos y typecheck sin errores. CI de GitHub en verde hasta `db06c93`.
