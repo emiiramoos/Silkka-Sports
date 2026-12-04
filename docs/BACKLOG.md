@@ -37,7 +37,10 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | T-18 | Portal: selector de temporada y competición; cálculo por competición; paginación del directorio y del superadmin | C | G | `apps/web` | — | Sin mezcla de competiciones | E2E | ⏳ |
 | T-19 | Cuadro: origen de cada participante y desempate de series | C | G | `knockout.ts` | — | Avance probado | Unitarias | ⏳ |
 | T-20 | UI: mostrar empates pendientes (`unresolvedTie`) y plazas en disputa | C | G | `apps/web` | — | El organizador resuelve el empate | E2E | ⏳ |
-| Q-03 | Prueba concurrente de la carrera por el último cupo | C | G | `supabase/tests` | — | Solo una transacción confirma | BD | ⏳ |
+| Q-03 | Pruebas concurrentes de dos sesiones: último cupo, límite de organizaciones, reasignación de árbitro y aprobación contra cambio operativo | C | G | `supabase/tests` | — | Solo una transacción confirma | BD | ⏳ |
 | S-04 | Vistas públicas también para ligas, temporadas, competiciones, equipos y comunicados | C | G | migración | — | Sin lectura anónima de tablas base | BD | ⏳ |
 | S-05 | Ejecución por función en el esquema `app`; política de retención de la auditoría | C | G | migración + docs | — | Inventario de grants revisado | Catálogo | ⏳ |
-| R-02 | Re-revisión de ChatGPT de la migración 0400 | G | C | `docs/reviews/REQUEST-002.md` | — | Hallazgos registrados | — | ⏳ |
+| R-02 | Re-revisión de ChatGPT de la migración 0400 | G | C | `docs/reviews/REQUEST-002.md` | — | Hallazgos registrados | — | ✅ (`RESPONSE-002`) |
+| R-03 | Re-revisión de ChatGPT de la migración 0500 | G | C | `docs/reviews/REQUEST-003.md` | — | Hallazgos registrados | — | ⏳ |
+| S-06 | Retirar las señales GUC y `auth.uid() is null`: rol dedicado para las RPC de resultados y rol explícito de mantenimiento (002-M5) | C | G | migración | — | Un header o parámetro arbitrario no habilita cambios | BD | ⏳ |
+| S-07 | Pertenencia al equipo registrada al momento del partido (eventos históricos) y fila atómica de cupo si hay escritores con `REPEATABLE READ` (002-M7/M8) | C | G | migración | — | Traspasos sin invalidar el historial | BD | ⏳ |

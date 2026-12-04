@@ -40,6 +40,13 @@ export interface StandingsConfig {
    * - "keep": se conservan los resultados ya disputados.
    */
   withdrawnPolicy?: "annul" | "keep";
+  /**
+   * Enfrentamientos oficiales esperados entre cada par para que el criterio
+   * `head_to_head` decida (1 = una vuelta, 2 = ida y vuelta). Si se indica y
+   * algún par de empatados tiene otro número de partidos oficiales (p. ej. la
+   * vuelta aún no se genera o se canceló), el criterio no decide.
+   */
+  headToHeadMeetings?: number;
 }
 
 export const DEFAULT_STANDINGS_CONFIG: StandingsConfig = {
@@ -185,6 +192,16 @@ export function computeStandings(
           (m) => ids.has(m.homeTeamId) && ids.has(m.awayTeamId) && !countsForStandings(m) && m.status !== "cancelled",
         );
         if (pendingAmong) return 0;
+        if (cfg.headToHeadMeetings !== undefined) {
+          const tiedIds = [...ids];
+          for (let x = 0; x < tiedIds.length; x++) {
+            for (let y = x + 1; y < tiedIds.length; y++) {
+              const pair = new Set([tiedIds[x], tiedIds[y]]);
+              const met = valid.filter((m) => pair.has(m.homeTeamId) && pair.has(m.awayTeamId)).length;
+              if (met !== cfg.headToHeadMeetings) return 0;
+            }
+          }
+        }
         const mini = new Map(
           tied.map((r) => [r.teamId, emptyRow({ id: r.teamId, name: r.teamName })]),
         );

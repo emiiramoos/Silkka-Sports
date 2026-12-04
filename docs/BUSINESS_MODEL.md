@@ -55,9 +55,12 @@ Comisión estimada por cobro = (3.6% × total cobrado + $3) × 1.16. Con el prom
 | Total cobrado al cliente | $6,958.84 | $5,999.00 |
 | Comisión + IVA sobre la comisión | ≈ $294.08 | ≈ $254.00 |
 | Comisión como % del ingreso sin IVA | ≈ 4.90% | ≈ 4.91% |
-| Clientes para margen ≥ 30% amortizando $90k en 24 meses | **3** (32.49%) | **4** (3 clientes: 22.49%) |
+| Reserva restante tras la comisión, antes de Billing | ≈ 0.098 pp | ≈ 0.089 pp |
+| Clientes para margen ≥ 30% amortizando $90k en 24 meses (**reserva del 5%, antes de Billing**) | **3** (32.49%) | **4** (40.62%; con 3: 22.49%) |
+| Mismo cálculo con solo la comisión estimada (sin reserva), 3 clientes | 32.59% | 22.58% |
 
 Lectura:
+- Todos los márgenes de este documento usan la **reserva del 5%** y aún no incluyen el cargo de Billing (aclaración de la revisión 002).
 - Con precio + IVA, la tabla anterior se sostiene (confirmado por la revisión: 3 clientes → $5,847.15 al mes y margen de 32.49%; recuperación simple de 9.38 meses con 3 clientes y 23.09 con 2).
 - Con IVA incluido se necesitan **4** clientes promedio para superar el 30% tras amortizar.
 - En ambos casos la comisión consume ≈ 4.9% de la reserva de 5%: **queda casi sin espacio para el cargo de Stripe Billing**, que aún no se ha verificado ni sumado (tarifa por confirmar en stripe.com/mx/pricing antes de T-11). Si Billing se cobra aparte, la reserva debe subir o el precio absorberlo.

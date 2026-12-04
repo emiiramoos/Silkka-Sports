@@ -39,7 +39,7 @@ Notas:
 8. Solo en partidos asignados y mientras estén `scheduled` o `in_progress`. Una vez enviado (`submitted`), solo el staff recaptura o corrige. Nadie escribe el resultado directamente: todo pasa por RPC.
 9. Solo credenciales de jugadores de la misma organización.
 
-10. **Roles acotados (desde la migración 0400):** una membresía de administrador de liga, coordinador o árbitro con `league_id`, o de entrenador o jugador con `team_id`, **no** concede permisos de toda la organización; hoy falla cerrado. Los permisos propios de su liga se implementarán en T-16. El propietario nunca se acota.
+10. **Roles acotados (desde la migración 0400):** una membresía de administrador de liga, coordinador o árbitro con `league_id`, o de entrenador o jugador con `team_id`, **no** concede permisos de toda la organización; hoy falla cerrado, incluso para la **lectura** interna (partidos, eventos, sanciones, historial e incluso la organización; migración 0500). Los permisos propios de su liga se implementarán en T-16. El propietario nunca se acota.
 11. Los importes de patrocinio solo los ven finanzas (propietario y administrador de liga), mediante `sponsor_contracts`.
 12. El propietario edita solo nombre, logo, colores, contacto y ciudad de su organización (grant por columna). `created_by` y `status` no son editables.
 

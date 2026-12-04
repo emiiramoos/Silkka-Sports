@@ -23,6 +23,13 @@
 - `supabase db lint`: sin hallazgos. Typecheck: sin errores.
 - **No probado todavía:** la carrera por el último cupo entre dos transacciones simultáneas (el candado está implementado, pero no existe una prueba concurrente; Q-03).
 
+**2026-12-04**, tras la re-revisión 002 (migración 0500):
+- Unitarias: **50/50** ✔.
+- Aislamiento y permisos: **65/65** ✔ (10 nuevas en `review-002.test.ts` y 2 en `review-001.test.ts`, que además se endureció: códigos de error concretos, identidad verificada al iniciar sesión, restauración del valor original y estructura exacta de la auditoría).
+- Las pruebas nuevas detectaron un error real antes del commit: `block_reparent` usaba `and` para elegir la rama de cada tabla, pero PL/pgSQL no hace corto circuito al resolver campos de `NEW` (`42703`). Se corrigió con un `case` por tabla.
+- E2E: **6/6** ✔. Lint y typecheck limpios.
+- **Siguen sin prueba automatizada:** las carreras entre dos sesiones (último cupo, reasignación de árbitro, aprobación contra cambio operativo) (Q-03).
+
 ## Datos ficticios
 `pnpm seed:generate` → `supabase/seed/seed.sql` (determinista, semilla 20261203):
 3 organizaciones (una por plan), 3 ligas, 60 equipos, 1,080 jugadores (~5% menores ficticios), 30 árbitros, 570 partidos (5 jornadas aprobadas por liga y la 6.ª capturada), ~800 eventos, finanzas, patrocinadores y comunicados.

@@ -1,6 +1,6 @@
 /** Casos de la revisión independiente 001 (M12, M13, L16). */
 import { describe, expect, it } from "vitest";
-import { buildBracket, computeStandings, qualifiers, roundRobin, type MatchResult } from "./index.ts";
+import { assignSlots, buildBracket, computeStandings, qualifiers, roundRobin, type MatchResult } from "./index.ts";
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
 
@@ -58,5 +58,42 @@ describe("[M12] empates sin resolver y corte de liguilla", () => {
     const a = t.find((r) => r.teamId === "A");
     expect(a?.points).toBe(3);
     expect(a?.unresolvedTie).toBe(true);
+  });
+});
+
+describe("[002-11, 002-14] re-revisión 002: contratos del motor", () => {
+  const m = (id: string, h: string, a: string, hs: number, as: number): MatchResult =>
+    ({ id, homeTeamId: h, awayTeamId: a, homeScore: hs, awayScore: as, status: "approved" });
+
+  it("ida y vuelta esperada: el enfrentamiento directo no decide con la vuelta ausente", () => {
+    const teams = ["A", "B", "C"].map((id) => ({ id, name: id }));
+    // A y B empatan a 3 puntos; solo existe la ida A–B (la vuelta aún no se genera).
+    const matches = [m("1", "A", "B", 1, 0), m("2", "B", "C", 1, 0), m("3", "C", "A", 1, 0)];
+    const base = { points: { win: 3, draw: 1, loss: 0 }, tiebreakers: ["points", "head_to_head"] as const };
+    const one = computeStandings(teams, matches, { ...base, tiebreakers: [...base.tiebreakers] });
+    const two = computeStandings(teams, matches, { ...base, tiebreakers: [...base.tiebreakers], headToHeadMeetings: 2 });
+    expect(one.every((r) => r.unresolvedTie)).toBe(true); // triple empate circular, sin desempate posible
+    expect(two.every((r) => r.unresolvedTie)).toBe(true);
+    const ab = [m("1", "A", "B", 2, 0), m("2", "C", "A", 1, 0), m("3", "B", "C", 1, 0), m("4", "C", "B", 0, 0)];
+    // A: 3 pts; B: 4; C: 4 → B y C empatados, se enfrentaron 2 veces (1-0 B y 0-0).
+    const t2 = computeStandings(teams, ab, { ...base, tiebreakers: [...base.tiebreakers], headToHeadMeetings: 2 });
+    expect(t2[0]?.teamId).toBe("B");
+    expect(t2[0]?.unresolvedTie).toBe(false);
+    const t1 = computeStandings(teams, ab.slice(0, 3), { ...base, tiebreakers: [...base.tiebreakers], headToHeadMeetings: 2 });
+    // Sin la vuelta B–C, A, B y C quedan a 3 y el criterio no decide.
+    expect(t1.every((r) => r.unresolvedTie)).toBe(true);
+  });
+  it("qualifiers valida n y reporta vacantes", () => {
+    const rows = ["A", "B"].map((teamId) => ({ teamId, withdrawn: false, tieGroup: null }));
+    expect(() => qualifiers(rows, 1.5)).toThrow();
+    expect(qualifiers(rows, 3)).toEqual({ qualified: ["A", "B"], pending: [], openSpots: 1 });
+  });
+  it("roundRobin rechaza el identificador reservado del descanso", () => {
+    expect(() => roundRobin(["A", "__BYE__", "C"])).toThrow(/reservado/);
+  });
+  it("assignSlots rechaza horarios o canchas duplicados", () => {
+    const fx = roundRobin(["A", "B", "C", "D"]);
+    expect(() => assignSlots(fx, { firstDate: "2027-01-10", kickoffTimes: ["09:00", "09:00"], venues: ["C1"] })).toThrow(/Horarios/);
+    expect(() => assignSlots(fx, { firstDate: "2027-01-10", kickoffTimes: ["09:00"], venues: ["C1", "C1"] })).toThrow(/Canchas/);
   });
 });

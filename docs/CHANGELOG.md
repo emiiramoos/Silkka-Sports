@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.1] — 2026-12-04
+### Seguridad (re-revisión 002 de ChatGPT/Codex)
+- Migración `20261204000500_review_002_hardening.sql`: los roles acotados a una liga ya no leen datos internos de la organización.
+- Resultados oficiales protegidos frente a la escritura directa y al borrado, incluido el borrado en cascada; nueva RPC `void_match_result`.
+- Las RPC de resultados bloquean la fila y vuelven a verificar autorización y estado, con una matriz de transiciones explícita.
+- El propietario de una organización suspendida no edita su identidad.
+- Fechas de suscripción obligatorias y `past_due` con plazo.
+- Límite de organizaciones serializado y auditoría de jugadores con campos permitidos.
+- Vistas de solo lectura y protección contra el cambio de padre en registros con dependencias.
+### Motor
+- `headToHeadMeetings` (el enfrentamiento directo exige el calendario esperado).
+- `qualifiers` valida `n` y reporta vacantes.
+- Se rechaza el ID reservado del descanso y los horarios o canchas duplicados.
+### Docs
+- Márgenes etiquetados como "reserva del 5%, antes de Billing".
+
 ## [0.2.0] — 2026-12-04
 ### Seguridad (revisión independiente 001 de ChatGPT/Codex)
 - Migración `20261204000400_review_001_hardening.sql` (no se editaron migraciones anteriores).

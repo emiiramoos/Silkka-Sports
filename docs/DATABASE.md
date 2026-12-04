@@ -8,6 +8,7 @@ PostgreSQL 17 (Supabase). Las migraciones en `supabase/migrations/` son la fuent
 | `20261203000100_core_tenancy.sql` | Tipos, perfiles, superadmins, planes, organizaciones, suscripciones, membresías, auditoría, helpers de seguridad, `create_organization()` |
 | `20261203000200_sports_domain.sql` | Ligas, temporadas, competiciones, sedes, equipos, atletas, jugadores, historial, árbitros, partidos, eventos, sanciones, comunicados, patrocinadores, finanzas, límites de plan, vistas públicas, RPC de partido y credencial |
 | `20261203000300_plans_and_platform.sql` | Planes iniciales, configuración global, gastos de plataforma, soporte, `platform_metrics()`, `admin_set_subscription_status()` |
+| `20261204000500_review_002_hardening.sql` | Re-revisión 002: lectura interna cerrada para roles acotados a liga; resultados oficiales protegidos (nota, equipos, competición, eventos y borrado, también en cascada); RPC con bloqueo y nueva verificación; `void_match_result`; edición de la organización solo si es escribible; fechas obligatorias y `past_due` con plazo; cupo de organizaciones serializado; auditoría de jugadores con campos permitidos; vistas de solo lectura; protección contra el cambio de padre en registros con dependencias |
 | `20261204000400_review_001_hardening.sql` | Endurecimiento por la revisión 001: vistas públicas de partidos/eventos/sedes, roles acotados que fallan cerrado, validación de equipos y eventos, `organization_id` inmutable, bloqueo por suscripción en todas las escrituras, cupos por reactivación y con candado, flujo de resultados solo por RPC, grants por columna, auditoría sin PII, `FORCE RLS` en todas las tablas |
 
 ## Entidades principales
@@ -49,6 +50,7 @@ Desde la migración 0400 el visitante anónimo **no** lee las tablas base `match
 | `submit_match_result(match, home, away, note)` | árbitro asignado o staff | Captura el resultado (ambos marcadores obligatorios). El árbitro solo en `scheduled`/`in_progress`; el staff también recaptura `submitted`. Aprobación según configuración |
 | `approve_match_result(match)` | staff | Aprueba el resultado capturado |
 | `correct_match_result(match, home, away, administrativo, motivo)` | staff | Corrige o fija un resultado administrativo (`forfeit`); motivo obligatorio, auditado |
+| `void_match_result(match, motivo)` | staff | Anula un resultado capturado u oficial (queda `cancelled` sin marcador). Sustituye al borrado directo |
 | `set_match_status(match, estado, motivo)` | staff | Programar, iniciar, suspender o cancelar (sin resultado); motivo obligatorio para suspender o cancelar |
 | `verify_credential(token)` | staff o árbitro de la org | Valida la credencial QR y la sanción vigente |
 | `platform_metrics()` | superadmin | MRR, ARR, totales y estados |

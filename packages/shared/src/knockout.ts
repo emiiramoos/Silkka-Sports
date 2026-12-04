@@ -68,7 +68,7 @@ export interface QualifiersResult {
   qualified: string[];
   /** Empatados sin resolver que compiten por las plazas restantes. */
   pending: string[];
-  /** Plazas que siguen sin asignar (las decide el organizador o un criterio adicional). */
+  /** Plazas sin asignar: en disputa entre `pending` o vacantes si faltan equipos. */
   openSpots: number;
 }
 
@@ -77,16 +77,21 @@ export interface QualifiersResult {
  * plaza por orden alfabético: si el corte cae dentro de un empate no resuelto,
  * esos equipos quedan en `pending`.
  */
-export function qualifiers<T extends { teamId: string; withdrawn: boolean; tieGroup?: number | null }>(
+export function qualifiers<T extends { teamId: string; withdrawn: boolean; tieGroup: number | null }>(
   table: readonly T[],
   n: number,
 ): QualifiersResult {
+  if (!Number.isInteger(n) || n < 0) throw new Error("El número de plazas debe ser un entero no negativo");
   const active = table.filter((r) => !r.withdrawn);
   const atCut = active[n - 1];
   const afterCut = active[n];
   const splitGroup =
     atCut?.tieGroup != null && afterCut?.tieGroup != null && atCut.tieGroup === afterCut.tieGroup ? atCut.tieGroup : null;
-  if (splitGroup === null) return { qualified: active.slice(0, n).map((r) => r.teamId), pending: [], openSpots: 0 };
+  if (splitGroup === null) {
+    const qualified = active.slice(0, n).map((r) => r.teamId);
+    // Si hay menos equipos activos que plazas, las restantes quedan vacantes.
+    return { qualified, pending: [], openSpots: n - qualified.length };
+  }
   const qualified = active.slice(0, n).filter((r) => r.tieGroup !== splitGroup).map((r) => r.teamId);
   const pending = active.filter((r) => r.tieGroup === splitGroup).map((r) => r.teamId);
   return { qualified, pending, openSpots: n - qualified.length };

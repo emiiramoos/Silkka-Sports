@@ -25,8 +25,10 @@ describe("[H1] lectura pública solo por proyecciones", () => {
   const c = anon();
   it("las tablas base de partidos, eventos y sedes no son legibles para anónimos", async () => {
     for (const t of ["matches", "match_events", "venues"]) {
-      const { data } = await c.from(t).select("*").limit(1);
-      expect(data ?? [], t).toHaveLength(0);
+      const { data, error } = await c.from(t).select("*").limit(1);
+      // Sin grant: PostgREST responde 42501; nunca filas.
+      expect(error?.code, t).toBe("42501");
+      expect(data, t).toBeNull();
     }
   });
   it("public_matches expone columnas exactas y oculta marcadores no aprobados", async () => {
@@ -51,14 +53,19 @@ describe("[H1] lectura pública solo por proyecciones", () => {
 
 describe("[H5] vista pública de jugadores", () => {
   let target: { id: string; athlete_id: string; birthdate: string | null; guardian_consent_at: string | null };
+  let originalProfile: boolean;
   beforeAll(async () => {
     const { data } = await svc.from("players").select("id, athlete_id, birthdate, guardian_consent_at")
       .eq("organization_id", orgId[ORG.valle] as string).lt("birthdate", "2000-01-01").limit(1).single();
     target = data as typeof target;
+    const { data: a, error } = await svc.from("athletes").select("public_profile").eq("id", target.athlete_id).single();
+    if (error) throw error;
+    originalProfile = a.public_profile as boolean;
   });
   afterAll(async () => {
-    await svc.from("players").update({ birthdate: target.birthdate, guardian_consent_at: target.guardian_consent_at }).eq("id", target.id);
-    await svc.from("athletes").update({ public_profile: true }).eq("id", target.athlete_id);
+    const r1 = await svc.from("players").update({ birthdate: target.birthdate, guardian_consent_at: target.guardian_consent_at }).eq("id", target.id);
+    const r2 = await svc.from("athletes").update({ public_profile: originalProfile }).eq("id", target.athlete_id);
+    expect(r1.error ?? r2.error).toBeNull();
   });
 
   it("ya no publica el identificador deportivo global", async () => {
@@ -91,7 +98,9 @@ describe("[H2] alcance por liga y coherencia de eventos", () => {
     const m = await svc.from("memberships").insert({ organization_id: orgId[ORG.valle], user_id: u.user.id, role: "league_admin", league_id: lg?.id });
     if (m.error) throw m.error;
     scoped = anon();
-    await scoped.auth.signInWithPassword({ email: mail, password: PASSWORD });
+    const login = await scoped.auth.signInWithPassword({ email: mail, password: PASSWORD });
+    if (login.error) throw login.error;
+    expect(login.data.user?.id).toBe(u.user.id);
   });
 
   it("un rol acotado a una liga no obtiene poderes de toda la organización", async () => {
@@ -99,6 +108,13 @@ describe("[H2] alcance por liga y coherencia de eventos", () => {
     expect(players ?? []).toHaveLength(0);
     const { data: fin } = await scoped.from("finance_entries").select("id").limit(1);
     expect(fin ?? []).toHaveLength(0);
+  });
+  it("[002-A1] tampoco lee partidos, eventos ni sanciones internos de la organización", async () => {
+    for (const t of ["matches", "match_events", "sanctions", "player_team_history"]) {
+      const { data, error } = await scoped.from(t).select("id").limit(1);
+      expect(error, t).toBeNull();
+      expect(data, t).toEqual([]);
+    }
   });
   it("la BD rechaza membresías con alcance inválido (propietario acotado)", async () => {
     const { data: lg } = await svc.from("leagues").select("id").eq("organization_id", orgId[ORG.valle] as string).limit(1).single();
@@ -209,6 +225,8 @@ describe("[H6] flujo de resultados", () => {
     expect(data?.status).toBe("forfeit");
     expect(data?.is_administrative_result).toBe(true);
     expect(data?.approved_by).not.toBeNull();
+    const audited = psql(`select count(*) from public.audit_log where entity = 'matches' and entity_id = '${matchId}' and data->'new'->>'status' = 'forfeit'`);
+    expect(Number(audited)).toBeGreaterThan(0);
   });
 });
 
@@ -217,6 +235,8 @@ describe("[M7–M10] grants, auditoría y respuestas indistinguibles", () => {
     const owner = await signIn(email("owner", ORG.valle));
     const r1 = await owner.from("organizations").update({ created_by: randomUUID() }).eq("id", orgId[ORG.valle] as string);
     expect(r1.error?.code).toBe("42501");
+    const r0 = await owner.from("organizations").update({ status: "active" }).eq("id", orgId[ORG.valle] as string);
+    expect(r0.error?.code).toBe("42501");
     const r2 = await owner.from("organizations").update({ city: "Ciudad Ficticia" }).eq("id", orgId[ORG.valle] as string);
     expect(r2.error).toBeNull();
   });
@@ -234,7 +254,7 @@ describe("[M7–M10] grants, auditoría y respuestas indistinguibles", () => {
     const { data: org } = await c.rpc("create_organization", { p_name: "Prueba Vencida", p_slug: `vencida-${Date.now()}`, p_plan_id: "organizador" });
     const past = new Date(Date.now() - 30 * 86_400_000).toISOString();
     await svc.from("subscriptions").update({ trial_ends_at: past }).eq("organization_id", org);
-    const r = await c.from("leagues").insert({ organization_id: org, name: "Liga tardía" });
+    const r = await c.from("leagues").insert({ organization_id: org, name: "Liga tardía", slug: "liga-tardia" });
     expect(r.error?.message).toMatch(/no permite cambios/);
   });
   it("los importes de patrocinio solo los ve finanzas", async () => {
@@ -246,19 +266,24 @@ describe("[M7–M10] grants, auditoría y respuestas indistinguibles", () => {
     const owner = await signIn(email("owner", ORG.valle));
     expect((await owner.from("sponsor_contracts").select("amount_cents")).data?.length).toBe(1);
   });
-  it("la auditoría no guarda tokens de credencial ni datos de contacto", async () => {
-    const rows = psql("select count(*) from public.audit_log where data::text ~ '(credential_token|birthdate|\"phone\"|\"email\")'");
-    expect(rows).toBe("0");
+  it("la auditoría no guarda tokens de credencial ni datos de contacto (estructura exacta)", async () => {
+    const sensitive = "array['credential_token','email','phone','birthdate','guardian_name','first_name','last_name','photo_path','athlete_id']";
+    const leaks = psql(`select count(*) from public.audit_log where data ?| ${sensitive} or coalesce(data->'old', '{}') ?| ${sensitive} or coalesce(data->'new', '{}') ?| ${sensitive}`);
+    expect(leaks).toBe("0");
+    // Debe haber filas de jugadores auditadas (la prueba no pasa vacía).
+    expect(Number(psql("select count(*) from public.audit_log where entity = 'players'"))).toBeGreaterThan(0);
   });
   it("captura y aprobación responden igual para partidos inexistentes y ajenos", async () => {
     const referee = await signIn(email("arbitro", ORG.valle));
     const { data: foreign } = await svc.from("matches").select("id").eq("organization_id", orgId[ORG.cumbres] as string).limit(1).single();
     const a = await referee.rpc("submit_match_result", { p_match: foreign?.id, p_home: 1, p_away: 0 });
     const b = await referee.rpc("submit_match_result", { p_match: randomUUID(), p_home: 1, p_away: 0 });
+    expect(a.error?.code).toBe("42501");
     expect([a.error?.code, a.error?.message]).toEqual([b.error?.code, b.error?.message]);
     const coord = await signIn(email("coordinador", ORG.valle));
     const c1 = await coord.rpc("approve_match_result", { p_match: foreign?.id });
     const c2 = await coord.rpc("approve_match_result", { p_match: randomUUID() });
+    expect(c1.error?.code).toBe("42501");
     expect([c1.error?.code, c1.error?.message]).toEqual([c2.error?.code, c2.error?.message]);
   });
 });
@@ -271,6 +296,10 @@ describe("[L15] comprobación de catálogo", () => {
   it("anon no tiene privilegios de escritura sobre ninguna tabla de public", () => {
     const writes = psql("select count(*) from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public' and privilege_type in ('INSERT','UPDATE','DELETE','TRUNCATE')");
     expect(writes).toBe("0");
+  });
+  it("[002-M6] ninguna vista de public es escribible por roles de API", () => {
+    const w = psql("select count(*) from pg_class c cross join (values ('anon'),('authenticated')) r(role) cross join (values ('INSERT'),('UPDATE'),('DELETE')) p(priv) where c.relnamespace = 'public'::regnamespace and c.relkind = 'v' and has_table_privilege(r.role, c.oid, p.priv)");
+    expect(w).toBe("0");
   });
   it("las funciones SECURITY DEFINER fijan search_path", () => {
     const bad = psql("select string_agg(p.proname, ',') from pg_proc p where p.pronamespace in ('public'::regnamespace, 'app'::regnamespace) and p.prosecdef and not coalesce(p.proconfig::text like '%search_path%', false)");

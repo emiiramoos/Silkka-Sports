@@ -47,6 +47,7 @@ export function shuffle<T>(items: readonly T[], seed: number): T[] {
 export function roundRobin(teamIds: readonly string[], opts: RoundRobinOptions = {}): Fixture[] {
   const unique = new Set(teamIds);
   if (unique.size !== teamIds.length) throw new Error("IDs de equipo duplicados");
+  if (unique.has(BYE)) throw new Error(`"${BYE}" es un identificador reservado`);
   if (teamIds.length < 2) return [];
 
   const teams = opts.seed === undefined ? [...teamIds] : shuffle(teamIds, opts.seed);
@@ -112,6 +113,8 @@ export interface ScheduledFixture extends Fixture {
 export function assignSlots(fixtures: readonly Fixture[], opts: SlotOptions): ScheduledFixture[] {
   const days = opts.daysBetweenRounds ?? 7;
   const offset = opts.utcOffset ?? "-06:00";
+  if (new Set(opts.kickoffTimes).size !== opts.kickoffTimes.length) throw new Error("Horarios duplicados");
+  if (new Set(opts.venues).size !== opts.venues.length) throw new Error("Canchas duplicadas");
   const capacity = opts.kickoffTimes.length * opts.venues.length;
   if (capacity === 0) throw new Error("Se requiere al menos un horario y una cancha");
 

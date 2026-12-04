@@ -4,10 +4,10 @@
 
 ## Estado actual
 - Repositorio `emiiramoos/Silkka-Sports`: estaba **vacío** al iniciar, así que no había trabajo previo que preservar. Es **público** (ADR-0009).
-- Supabase local funcionando (Docker) con 4 migraciones aplicadas y seed ficticio.
+- Supabase local funcionando (Docker) con 5 migraciones aplicadas y seed ficticio.
 - App web funcional y conectada al backend local real (sin datos estáticos).
-- **Revisión independiente 001 de ChatGPT recibida y atendida.** Están corregidos todos los hallazgos altos y la mayoría de los medios (detalle en §Registro de revisiones).
-- Pruebas reales (2026-12-04): 46 unitarias ✔, 53 de aislamiento y permisos ✔, 6 pasos E2E ✔, lint de BD sin hallazgos y typecheck sin errores.
+- **Revisiones 001 y 002 de ChatGPT recibidas y atendidas** (0 críticos en ambas). La 002 verificó las correcciones de la 001 y encontró 3 altos nuevos, que ya están corregidos (detalle en §Registro de revisiones).
+- Pruebas reales (2026-12-04): 50 unitarias ✔, 65 de aislamiento y permisos ✔, 6 pasos E2E ✔, lint de BD sin hallazgos y typecheck sin errores. CI de GitHub en verde hasta `db06c93`.
 - Gasto: **$0**.
 
 ## Integración con ChatGPT (estado real)
@@ -17,7 +17,7 @@
 | CLI de Codex | ✅ `@openai/codex` instalado en el contenedor (gratis) |
 | Red | ✅ Entorno `silkka-sports` con los hosts de OpenAI (aprobado por el propietario) |
 | Autenticación | ✅ Completada por el propietario con su cuenta de ChatGPT (login por dispositivo, tercer intento). Sin API key y sin costo adicional por API. |
-| Comunicaciones | 1 solicitud enviada (`REQUEST-001`) y 1 respuesta recibida (`RESPONSE-001`, transcripción fiel). |
+| Comunicaciones | 2 solicitudes (`REQUEST-001`, `REQUEST-002`) y 2 respuestas (`RESPONSE-001`, `RESPONSE-002`), transcritas fielmente. En la 002, Codex no pudo usar Docker (socket denegado) y revisó solo por lectura del código. |
 
 **Canal alterno:** GitHub. Las solicitudes viven en `docs/reviews/REQUEST-NNN.md` y las respuestas en `RESPONSE-NNN.md`.
 
@@ -36,11 +36,12 @@
 3. Evaluar volver privado el repositorio (P-04).
 
 ## Siguientes pasos (Claude, sin costo)
-R-02 (re-revisión de la migración 0400 por ChatGPT), T-16 (permisos por liga), T-01/T-02 (CRUD), T-03 (calendario persistido con duración y disponibilidad), T-06 (plantilla del árbitro), T-08 (invitaciones), T-10 (exportación). Ver `BACKLOG.md`.
+R-03 (re-revisión de la migración 0500), Q-03 (pruebas concurrentes), S-06 (retirar las señales GUC y UID nulo), T-16 (permisos por liga), T-01/T-02 (CRUD), T-03 (calendario persistido con duración y disponibilidad), T-06 (plantilla del árbitro), T-08 (invitaciones), T-10 (exportación). Ver `BACKLOG.md`.
 
 ## Registro de revisiones de ChatGPT
 | # | Fecha | Alcance | Observaciones | Acciones |
 |---|---|---|---|---|
+| 002 | 2026-12-04 | `REQUEST-002`: re-revisión de la migración 0400, sus pruebas, el motor y el IVA (commit `ca4386c`) | `RESPONSE-002.md`: 0 críticos, 3 altos, 8 medios y 4 bajos. Confirmó por lectura H1, H3–H6, M7, M9, M10 y el motor. | Migración `20261204000500`, motor, pruebas endurecidas y 16 casos nuevos (detalle abajo) |
 | 001 | 2026-12-04 | `REQUEST-001`: seguridad multi-tenant, arquitectura, motor, finanzas y diseño (commit `1974572`) | `RESPONSE-001.md`: 0 críticos, 6 altos, 8 medios y 4 bajos | Migración `20261204000400`, motor, portal y 36 pruebas nuevas (detalle abajo) |
 
 ### Seguimiento de la revisión 001
@@ -67,5 +68,24 @@ R-02 (re-revisión de la migración 0400 por ChatGPT), T-16 (permisos por liga),
 | L17 Servicios solo con necesidad | ✅ | Ya era la política (`PROVIDERS.md`); sin cambios | — |
 | L18 Identidad visual v1 | ➡️ | Propuesta aceptada como base de D-01 (paleta "noche de estadio", lima con texto tinta, Barlow Condensed autohospedada, contraste validado en el portal) | Implementación con ChatGPT como líder de diseño (D-01) |
 
+### Seguimiento de la revisión 002
+| Hallazgo | Estado | Qué se hizo | Pendiente |
+|---|---|---|---|
+| A1 Lectura interna de roles acotados | ✅ | `is_org_member` solo cuenta membresías sin liga; un admin acotado no lee partidos, eventos, sanciones ni historial | Permisos por liga (T-16) |
+| A2 Resultado oficial alterable | ✅ | Nota, equipos, competición, eventos y borrado (también en cascada) protegidos; `void_match_result` con motivo | — |
+| A3 Autorización obsoleta bajo bloqueo | ✅ | `app.lock_match_for`: filtro, bloqueo y nueva verificación; matriz de transiciones en las 5 RPC | Prueba de dos sesiones (Q-03) |
+| M4 Organización suspendida editable | ✅ | La política del propietario exige `org_is_writable` | — |
+| M5 GUC y UID nulo como señales | 📝 | Confirmado sin bypass HTTP en el commit; riesgo condicionado registrado | S-06 |
+| M6 Vistas privilegiadas | ✅ | Escritura revocada en todas las vistas para `public`, `anon` y `authenticated`; prueba con `has_table_privilege` | — |
+| M7 Candado de cupos | 🟡 | Límite de 5 organizaciones serializado | Prueba concurrente (Q-03); fila atómica si se usa `REPEATABLE READ` (S-07) |
+| M8 Padres que invalidan referencias | 🟡 | Se bloquea el cambio de liga, temporada o equipos con dependencias | Pertenencia histórica del jugador (S-07) |
+| M9 Escritura con fechas vencidas | 🟡 | Fechas obligatorias; `past_due` limitado por `grace_days` | `active` sin límite hasta el job T-13 |
+| M10 Datos personales en auditoría | ✅ | Jugadores con campos permitidos y lista `changed`; historial redactado; prueba de estructura exacta | Retención (S-05) |
+| M11 Enfrentamiento directo con calendario incompleto | 🟡 | `headToHeadMeetings` en la configuración | Pasarlo por competición desde el portal (T-18) |
+| L12 Pruebas débiles | ✅ | Códigos concretos, identidad, restauración, auditoría verificada e intento de cambiar `status` | — |
+| L13 Inventario de ejecución | ⏳ | — | S-05 |
+| L14 Contratos del motor | ✅ | `n` validado, vacantes, ID de descanso reservado, slots únicos | Duración y disponibilidad (T-03) |
+| L15 Etiquetas del margen | ✅ | "Reserva del 5%, antes de Billing" y márgenes solo con la comisión | — |
+
 ## Archivos de este bloque
-`supabase/migrations/20261204000400_review_001_hardening.sql`, `supabase/tests/review-001.test.ts`, `supabase/tests/tenant-isolation.test.ts`, `packages/shared/src/{scheduler,standings,knockout}.ts`, `packages/shared/src/review-001.test.ts`, `packages/types/src/database.ts`, `apps/web/src/lib/league-data.ts`, `docs/reviews/RESPONSE-001.md` y `docs/*`.
+`supabase/migrations/20261204000400_review_001_hardening.sql`, `supabase/migrations/20261204000500_review_002_hardening.sql`, `supabase/tests/review-001.test.ts`, `supabase/tests/review-002.test.ts`, `docs/reviews/{REQUEST,RESPONSE}-002.md`, `supabase/tests/tenant-isolation.test.ts`, `packages/shared/src/{scheduler,standings,knockout}.ts`, `packages/shared/src/review-001.test.ts`, `packages/types/src/database.ts`, `apps/web/src/lib/league-data.ts`, `docs/reviews/RESPONSE-001.md` y `docs/*`.

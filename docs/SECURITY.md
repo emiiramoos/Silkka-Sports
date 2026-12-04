@@ -25,6 +25,9 @@
 | Flujo de resultados | Columnas oficiales solo por RPC; captura, aprobación y corrección separadas; marcador obligatorio | [H6] |
 | Respuestas indistinguibles | Las RPC responden igual a "no existe" y "no autorizado" | [M10] |
 | Auditoría sin PII | Se omiten tokens de credencial, contacto y fecha de nacimiento | [M9] |
+| Resultados oficiales inalterables por escritura directa | Nota, equipos, competición, eventos y borrado (también en cascada) protegidos; anulación por RPC con motivo | `review-002.test.ts` [A2] |
+| RPC con bloqueo verificado | Filtro de autorización, bloqueo de fila, nueva verificación y matriz de transiciones | [A3] (la carrera entre dos sesiones aún no está automatizada) |
+| Vistas de solo lectura | Sin `INSERT/UPDATE/DELETE` para los roles de API (verificado con `has_table_privilege`) | [002-M6] |
 | Catálogo | `FORCE RLS` en todas las tablas de `public`, sin escritura de `anon` y `search_path` fijo en `SECURITY DEFINER` (verificado por consulta al catálogo) | [L15] |
 
 ## Pendiente antes de producción (BACKLOG)

@@ -1012,6 +1012,9 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: {
               "display_name": string,"is_suspended": boolean,"jersey_number": number,"photo_path": string,"player_id": string,"team_name": string
             }[]
+                           },
+"void_match_result":
+{ Args: { "p_match": string,"p_reason": string }; Returns: undefined
                            }
           }
           Enums: {
