@@ -1,6 +1,11 @@
 import { plans, refereeCapture } from "./data.ts";
 
 const token = "DEMOABCDEFGHIJKLMNOPQRST";
+/** Token ficticio por jugador demo: Camila usa el de "Mi credencial"; el resto se deriva del id. */
+const demoToken = (playerId: string) => playerId === "cima-1" ? token
+  : `DEMO${playerId.replace(/[^A-Za-z0-9]/g, "").toUpperCase()}`.padEnd(24, "X").slice(0, 24);
+const sha256 = async (value: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))),
+  (byte) => byte.toString(16).padStart(2, "0")).join("");
 const until = "2030-12-07T18:00:00Z";
 const organization = "Liga Horizonte Ficticia";
 
@@ -29,7 +34,7 @@ export const credentialDirectory = {
 export function printCredential(playerId: string) {
   const player = credentialDirectory.players.find((row) => row.id === playerId);
   if (!player) throw new Error("Credencial de demostración no encontrada.");
-  return { ...player, token, organization, photo: null };
+  return { ...player, token: demoToken(player.id), organization, photo: null };
 }
 
 export const pendingDemoCheckins = [{
@@ -37,7 +42,7 @@ export const pendingDemoCheckins = [{
   match: "Jornada 6 · Club Cima Ficticio vs Club Brisa Ficticio", reason: "Registro sin QR",
 }];
 
-export function demoCapture(matchId: string) {
+export async function demoCapture(matchId: string) {
   const capture = refereeCapture(matchId);
   return {
     ...capture,
@@ -47,10 +52,11 @@ export function demoCapture(matchId: string) {
       { player_id: "cima-1", review_status: "not_required" },
       { player_id: "brisa-3", review_status: "pending" },
     ] : [],
-    roster: capture.roster.map((row) => ({
+    roster: await Promise.all(capture.roster.map(async (row) => ({
       player_id: row.id, team_id: row.team_id, jersey_number: row.jersey_number,
-      display_name: row.display_name, photo_path: null, credential_valid_until: row.id === "cima-2" ? null : until,
-      is_suspended: row.id === "brisa-2", token_sha256: "", require_checkin: true,
-    })),
+      display_name: credentialDirectory.players.find((item) => item.id === row.id)?.name ?? row.display_name,
+      photo_path: null, credential_valid_until: row.id === "cima-2" ? null : until,
+      is_suspended: row.id === "brisa-2", token_sha256: await sha256(demoToken(row.id)), require_checkin: true,
+    }))),
   };
 }

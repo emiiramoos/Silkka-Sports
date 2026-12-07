@@ -11,6 +11,7 @@ export function CredentialScanner({ onRead }: { onRead: (value: string) => void 
   const [torchAvailable, setTorchAvailable] = useState(false);
   const [torch, setTorch] = useState(false);
   const [message, setMessage] = useState("Abriendo cámara…");
+  const [reading, setReading] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -83,8 +84,8 @@ export function CredentialScanner({ onRead }: { onRead: (value: string) => void 
         if (alive) {
           setTorchAvailable(false);
           setMessage(error instanceof DOMException && error.name === "NotAllowedError"
-            ? "Permite el acceso a la cámara en los permisos de este sitio y vuelve a abrir el escáner. También puedes usar el registro manual."
-            : "Cámara no disponible. Comprueba que el sitio use HTTPS o usa el registro manual.");
+            ? "Permite el acceso a la cámara en los permisos de este sitio, lee el QR desde una foto o usa el registro manual."
+            : "Cámara no disponible. Lee el QR desde una foto o usa el registro manual.");
         }
       }
     }
@@ -108,9 +109,54 @@ export function CredentialScanner({ onRead }: { onRead: (value: string) => void 
     }
   }
 
+  async function readPhoto(file: File | undefined) {
+    if (!file) return;
+    setReading(true);
+    setMessage("Buscando el código QR en la foto…");
+    try {
+      const value = await decodeQrImage(file);
+      if (value) {
+        track.current?.stop();
+        onRead(value);
+      } else {
+        setMessage("No se encontró un código QR en la foto. Toma otra más de cerca y con buena luz.");
+      }
+    } catch {
+      setMessage("No se pudo abrir la foto. Intenta con otra imagen o usa el registro manual.");
+    } finally {
+      setReading(false);
+    }
+  }
+
   return <div className="sk-stack">
     <video ref={video} className="credential-camera" muted playsInline aria-label="Vista de la cámara" />
     <p role="status">{message}</p>
-    {torchAvailable && <Button aria-pressed={torch} onClick={() => void toggleTorch()}>Linterna</Button>}
+    <div className="sk-row">
+      {torchAvailable && <Button aria-pressed={torch} onClick={() => void toggleTorch()}>Linterna</Button>}
+      <label className="sk-btn sk-btn--ghost credential-photo-input">
+        <input type="file" accept="image/*" disabled={reading}
+          onChange={(event) => { void readPhoto(event.target.files?.[0]); event.target.value = ""; }} />
+        <span>{reading ? "Leyendo foto…" : "Leer QR desde una foto"}</span>
+      </label>
+    </div>
   </div>;
+}
+
+/** Lee un QR desde una imagen (foto de la cámara o captura de pantalla). */
+export async function decodeQrImage(file: Blob): Promise<string | undefined> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return undefined;
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    const decode = (await import("jsqr")).default;
+    return decode(pixels.data, pixels.width, pixels.height, { inversionAttempts: "attemptBoth" })?.data;
+  } finally {
+    bitmap.close();
+  }
 }

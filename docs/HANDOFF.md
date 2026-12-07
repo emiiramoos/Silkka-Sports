@@ -2,6 +2,13 @@
 
 **Última actualización:** 2026-12-07 · **Por:** Codex · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## Lectura de QR desde foto y demo probable · Claude (2026-12-07)
+
+- `CredentialScanner` agrega un input de archivo (`decodeQrImage`, jsQR con `attemptBoth`) junto a la cámara. La vista previa (artefacto de claude.ai) bloquea `getUserMedia`, así que esta es la vía para probar ahí; también ayuda en campo si se niegan permisos.
+- Vista previa: tokens ficticios por jugador y `token_sha256` real en `demoCapture`; el árbitro puede registrar en la demo sin escribir en localStorage.
+- Verificado: typecheck, 76 unitarias, 136/136 BD tras reset, E2E 30/30 con cámara simulada, prueba Playwright de la demo (QR de Mi credencial → foto → "Registro guardado para Camila Ficticia"). Artefacto republicado (versión `1796671421-0c63`).
+- La prueba real entre dos dispositivos con sincronización necesita una versión de prueba en internet (Supabase gratis + Cloudflare Pages gratis) con aprobación del propietario.
+
 ## REQUEST-012 · Entrega de Codex (2026-12-07)
 
 - Credenciales del organizador con saldo y precios de la RPC, paquetes simulados, selección por equipo, activación, renovación y reemisión. La ficha imprimible usa el diálogo del navegador. Mi credencial guarda la última consulta vigente por cuenta.

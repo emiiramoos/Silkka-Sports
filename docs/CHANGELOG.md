@@ -1,5 +1,10 @@
 # Changelog
 
+## Sin publicar · Lectura de QR desde foto
+
+- El escáner del árbitro agrega "Leer QR desde una foto": sirve cuando el navegador bloquea la cámara en vivo (vista previa en claude.ai, permisos denegados o celulares viejos). Usa el mismo lector jsQR y la misma validación por hash.
+- La vista previa ahora permite probar el registro: el QR de "Mi credencial" (Camila Ficticia) se reconoce en el partido demo "Jornada 7" y queda como "Por sincronizar" solo en pantalla.
+
 ## Sin publicar · REQUEST-012
 
 - El panel permite consultar saldo, comprar paquetes simulados, activar o renovar en lote, reemitir el QR e imprimir credenciales. Mi credencial muestra el QR de la cuenta con respaldo local.

@@ -263,9 +263,13 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
 
   function register(player: RosterPlayer, method: CheckinItem["method"]) {
     if (busy || !isCurrentCredential(player.credential_valid_until) || registered.some((row) => row.player_id === player.player_id)) return false;
-    const items = enqueueCheckin(readLocal<CheckinItem[]>(checkinKey) ?? [], {
-      client_checkin_id: crypto.randomUUID(), player_id: player.player_id, method, checked_in_at: new Date().toISOString(),
-    });
+    const item: CheckinItem = { client_checkin_id: crypto.randomUUID(), player_id: player.player_id, method, checked_in_at: new Date().toISOString() };
+    if (preview) {
+      // Demo: el registro queda solo en pantalla; no hay servidor con quien sincronizar.
+      setCheckins((current) => enqueueCheckin(current, item));
+      return true;
+    }
+    const items = enqueueCheckin(readLocal<CheckinItem[]>(checkinKey) ?? [], item);
     if (!writeLocal(checkinKey, items)) {
       setError("No se pudo guardar el registro en este dispositivo.");
       return false;
@@ -326,7 +330,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
         <Button disabled={busy} onClick={() => setRetry((current) => current + 1)}>Reintentar sincronización</Button>}
       {(requiresCheckin || registered.length > 0) && <MatchCheckin roster={roster} downloadedAt={downloadedAt} registered={registered}
         results={outcomes} home={match.home_team_id} away={match.away_team_id} teamName={tName}
-        disabled={preview || !editable} syncing={busy} pending={checkins.length} onConfirm={register} />}
+        disabled={!editable} syncing={busy} pending={checkins.length} onConfirm={register} />}
 
       {editable ? (
         <div className="capture-grid">
