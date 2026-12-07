@@ -4,6 +4,7 @@ import { Alert, Brand, Button, Card, GradientMeter, Skeleton } from "@silkka/ui"
 import { formatMXN } from "@silkka/shared";
 import { CredentialIdentity, CredentialQr, PlayerPhoto } from "../components/CredentialCard.tsx";
 import { credentialDate, isCurrentCredential, readLocal, writeLocal } from "../lib/credentials.ts";
+import { removePlayerPhoto, uploadPlayerPhoto } from "../lib/player-photos.ts";
 import { useSession } from "../lib/session.tsx";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
@@ -29,7 +30,7 @@ async function loadCredentials(orgId: string) {
   if (!manage && !permissions.includes("finance.view")) throw new Error("No tienes acceso a credenciales de esta organización.");
   const [balance, players, periods] = await Promise.all([
     supabase.rpc("credential_balance", { p_org: orgId }).then((result) => must(result)[0]),
-    manage ? pages((from, to) => supabase.from("players").select("id, first_name, last_name, jersey_number, team:teams!players_organization_id_team_id_fkey(id, name)")
+    manage ? pages((from, to) => supabase.from("players").select("id, first_name, last_name, jersey_number, photo_path, team:teams!players_organization_id_team_id_fkey(id, name)")
       .eq("organization_id", orgId).eq("status", "active").order("id").range(from, to)) : [],
     manage ? pages((from, to) => supabase.from("player_credentials").select("player_id, starts_at, expires_at")
       .eq("organization_id", orgId)
@@ -43,9 +44,48 @@ async function loadCredentials(orgId: string) {
     if (!previous || Date.parse(previous) < Date.parse(period.expires_at)) map.set(period.player_id, period.expires_at);
   }
   return { balance, manage, finance, players: players.map((player) => ({
-    id: player.id, name: `${player.first_name} ${player.last_name}`, number: player.jersey_number,
+    id: player.id, name: `${player.first_name} ${player.last_name}`, number: player.jersey_number, photo: player.photo_path,
     team: player.team?.name ?? "Sin equipo", teamId: player.team?.id ?? "", until: expires.get(player.id) ?? null, renewedUntil: renewed.get(player.id) ?? null,
   })) };
+}
+
+function PlayerPhotoControl({ orgId, playerId, name, photo, disabled, onChanged }: {
+  orgId: string; playerId: string; name: string; photo: string | null; disabled: boolean;
+  onChanged: (message: string, failed: boolean) => void;
+}) {
+  const [working, setWorking] = useState(false);
+  async function change(file: File | undefined) {
+    if (!file) return;
+    setWorking(true);
+    try {
+      await uploadPlayerPhoto(orgId, playerId, file, photo);
+      onChanged(`Foto guardada para ${name}.`, false);
+    } catch (cause) {
+      onChanged(cause instanceof Error ? cause.message : "No se pudo guardar la foto.", true);
+    } finally {
+      setWorking(false);
+    }
+  }
+  async function remove() {
+    setWorking(true);
+    try {
+      await removePlayerPhoto(playerId, photo);
+      onChanged(`Foto eliminada para ${name}.`, false);
+    } catch (cause) {
+      onChanged(cause instanceof Error ? cause.message : "No se pudo quitar la foto.", true);
+    } finally {
+      setWorking(false);
+    }
+  }
+  return <div className="credential-photo-control">
+    <PlayerPhoto key={photo} path={photo} name={name} />
+    <label className={`sk-btn sk-btn--ghost credential-photo-input${disabled || working ? " is-disabled" : ""}`}>
+      <input type="file" accept="image/*" disabled={disabled || working} aria-label={`${photo ? "Cambiar" : "Agregar"} foto de ${name}`}
+        onChange={(event) => { void change(event.target.files?.[0]); event.target.value = ""; }} />
+      <span>{working ? "Guardando…" : photo ? "Cambiar foto" : "Agregar foto"}</span>
+    </label>
+    {photo && <Button variant="ghost" disabled={disabled || working} onClick={() => void remove()} aria-label={`Quitar foto de ${name}`}>Quitar</Button>}
+  </div>;
 }
 
 export function OrganizerCredentials() {
@@ -145,6 +185,10 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
               const current = player.until && isCurrentCredential(player.until) ? player.until : null;
               const soon = current && !isCurrentCredential(player.until, Date.now() + days30);
               return <li key={player.id} className="credential-row">
+                <PlayerPhotoControl orgId={orgId} playerId={player.id} name={player.name} photo={player.photo ?? null}
+                  disabled={preview || busy} onChanged={(text, failed) => {
+                    if (failed) { setMessage(""); setError(text); } else { setError(""); setMessage(text); state.reload(); }
+                  }} />
                 <label className="credential-select">
                   <input type="checkbox" checked={selected.includes(player.id)} disabled={preview || busy || (current && !soon) || !!player.renewedUntil}
                     onChange={(event) => {

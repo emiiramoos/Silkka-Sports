@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAsync } from "../lib/useAsync.ts";
 import { credentialDate, localPhotoPath } from "../lib/credentials.ts";
+import { isStoragePhoto, signedPhotoUrl } from "../lib/player-photos.ts";
 
 export function CredentialQr({ token }: { token: string }) {
   const qr = useAsync(async () => {
@@ -22,8 +23,14 @@ export function CredentialQr({ token }: { token: string }) {
 
 export function PlayerPhoto({ path, name, downloaded }: { path: string | null; name: string; downloaded?: string }) {
   const [failed, setFailed] = useState(false);
-  // T-09 aún no proporciona URLs firmadas para rutas de Storage.
-  const src = downloaded ?? localPhotoPath(path);
+  const [signed, setSigned] = useState<string>();
+  useEffect(() => {
+    let alive = true;
+    if (!downloaded && isStoragePhoto(path)) void signedPhotoUrl(path).then((url) => { if (alive) setSigned(url); });
+    return () => { alive = false; };
+  }, [path, downloaded]);
+  // Orden: copia descargada en el teléfono (sin señal) → URL firmada de Storage → ruta local heredada.
+  const src = downloaded ?? signed ?? localPhotoPath(path);
   return src && !failed
     ? <img className="credential-photo" src={src} alt={`Foto de ${name}`} onError={() => setFailed(true)} />
     : <span className="credential-photo credential-photo--empty">Sin foto</span>;

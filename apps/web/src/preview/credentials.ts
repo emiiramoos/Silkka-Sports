@@ -25,9 +25,9 @@ export const credentialDirectory = {
     bulk_threshold: plan.credential_bulk_threshold, purchased_last_year: 25, pack_sizes: plan.credential_pack_sizes,
   },
   players: [
-    { id: "cima-1", name: "Camila Ficticia", team: "Club Cima Ficticio", teamId: "cima", number: 1, until, renewedUntil: null },
-    { id: "cima-2", name: "Renata Ficticia", team: "Club Cima Ficticio", teamId: "cima", number: 2, until: null, renewedUntil: null },
-    { id: "brisa-3", name: "Valeria Ficticia", team: "Club Brisa Ficticio", teamId: "brisa", number: 3, until, renewedUntil: null },
+    { id: "cima-1", photo: null as string | null, name: "Camila Ficticia", team: "Club Cima Ficticio", teamId: "cima", number: 1, until, renewedUntil: null },
+    { id: "cima-2", photo: null as string | null, name: "Renata Ficticia", team: "Club Cima Ficticio", teamId: "cima", number: 2, until: null, renewedUntil: null },
+    { id: "brisa-3", photo: null as string | null, name: "Valeria Ficticia", team: "Club Brisa Ficticio", teamId: "brisa", number: 3, until, renewedUntil: null },
   ],
 };
 

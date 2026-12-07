@@ -2,6 +2,14 @@
 
 **Última actualización:** 2026-12-07 · **Por:** Codex · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## T-09 Fotos de jugadores y señal al escanear · Claude (2026-12-07)
+
+- El propietario probó el QR real en su celular: "jaló perfecto", pero no se sentía cuando leía. Se agregó vibración, tono, destello y desplazamiento a la tarjeta.
+- Migración `20261208001500_player_photos.sql` y pruebas en `supabase/tests/player-photos.test.ts` (9 pruebas: escritura, rutas inválidas, menores, lectura por rol, aislamiento, bucket privado).
+- Verificado: typecheck, 76 unitarias, 145/145 BD tras reset, E2E 31/31 con cámara simulada. Una corrida previa tuvo un fallo intermitente en "Escenas, órbita… 1366 px" (foco); pasó 3/3 aislado y 31/31 en la corrida completa siguiente.
+- Sitio de pruebas actualizado (migración 1500 + Worker). Verificado allí: el organizador sube la foto y el árbitro la ve al leer el QR. La foto ficticia se retiró.
+- El partido demo de Cumbres quedó aprobado tras la prueba del propietario. `supabase/snippets/reset-demo-checkin-match.sql` lo reabre (programado a +20 h).
+
 ## Versión de pruebas en internet · Claude (2026-12-07)
 
 - Aprobada por el propietario ("haz lo que necesites", sin compras). Supabase Free (14 migraciones + seed, contraseñas demo rotadas) y Cloudflare Worker `silkka-pruebas`. Detalles en `docs/HOSTING.md`.

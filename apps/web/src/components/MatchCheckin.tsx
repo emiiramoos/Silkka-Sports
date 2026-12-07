@@ -1,9 +1,10 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Button, Card } from "@silkka/ui";
 import type { Database } from "@silkka/types";
 import { findScannedPlayer, isCurrentCredential, type CheckinItem } from "../lib/credentials.ts";
 import { PlayerPhoto } from "./CredentialCard.tsx";
 import { CredentialScanner } from "./CredentialScanner.tsx";
+import { primeScanFeedback, scanFeedback } from "../lib/scan-feedback.ts";
 import "../pages/credentials.css";
 
 export type RosterPlayer = Database["public"]["Functions"]["referee_match_roster"]["Returns"][number] & { downloadedPhoto?: string };
@@ -29,18 +30,36 @@ export function MatchCheckin({ roster, downloadedAt, registered, results, home, 
   const [scanned, setScanned] = useState<{ value: RosterPlayer; method: CheckinItem["method"] }>();
   const [search, setSearch] = useState("");
   const [feedback, setFeedback] = useState("");
+  const [flash, setFlash] = useState<"ok" | "error" | null>(null);
+  const result = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Al leer un QR, lleva la vista a la tarjeta con la foto para comparar la cara sin deslizar.
+    if (!scanned || scanned.method !== "qr") return;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    result.current?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  }, [scanned]);
+  const signal = useCallback((ok: boolean) => {
+    scanFeedback(ok);
+    setFlash(ok ? "ok" : "error");
+    window.setTimeout(() => setFlash(null), 900);
+  }, []);
   const read = useCallback((value: string) => {
     setScanning(false);
     setFeedback("Validando código QR…");
     void findScannedPlayer(value, roster).then((player) => {
       if (!player) {
+        signal(false);
         setFeedback("El código QR no pertenece a la plantilla descargada de este partido.");
         return;
       }
+      signal(true);
       setScanned({ value: player, method: "qr" });
       setFeedback(`Código leído para ${player.display_name}.`);
-    }).catch(() => setFeedback("No se pudo validar el QR en este dispositivo. Usa el registro manual."));
-  }, [roster]);
+    }).catch(() => {
+      signal(false);
+      setFeedback("No se pudo validar el QR en este dispositivo. Usa el registro manual.");
+    });
+  }, [roster, signal]);
 
   const player = scanned?.value;
   const current = isCurrentCredential(player?.credential_valid_until);
@@ -57,7 +76,7 @@ export function MatchCheckin({ roster, downloadedAt, registered, results, home, 
     <p>Plantilla descargada a las <time dateTime={downloadedAt}>{new Date(downloadedAt).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }).replace(/\.$/, "")}</time>.</p>
     <p aria-live="polite">Local {byTeam(home).length} · Visitante {byTeam(away).length}{pending > 0 && ` · ${pending} por sincronizar`}</p>
     {!disabled && <>
-      <div><Button aria-expanded={scanning} onClick={() => { setScanned(undefined); setFeedback(""); setScanning(!scanning); }}>
+      <div><Button aria-expanded={scanning} onClick={() => { primeScanFeedback(); setScanned(undefined); setFeedback(""); setScanning(!scanning); }}>
         {scanning ? "Cerrar escáner" : "Escanear QR"}
       </Button></div>
       {scanning && <CredentialScanner onRead={read} />}
@@ -75,9 +94,9 @@ export function MatchCheckin({ roster, downloadedAt, registered, results, home, 
         </li>)}
       </ul>}
     </>}
-    <div aria-live="polite">
-      {feedback && <p>{feedback}</p>}
-      {player && scanned && !disabled && <Card title={player.display_name} className="sk-stack">
+    <div aria-live="polite" ref={result} className="checkin-result">
+      {feedback && <p className={flash ? `scan-feedback scan-feedback--${flash}` : undefined}>{feedback}</p>}
+      {player && scanned && !disabled && <Card title={player.display_name} className={`sk-stack${flash === "ok" ? " scan-flash" : ""}`}>
         <PlayerPhoto key={player.photo_path} path={player.photo_path} downloaded={player.downloadedPhoto} name={player.display_name} />
         <p>{teamName(player.team_id)} · N.º {player.jersey_number ?? "—"}</p>
         <p>{!current ? "Sin credencial vigente" : player.is_suspended ? "Suspendido" : "Credencial vigente"}</p>

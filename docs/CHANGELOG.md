@@ -1,5 +1,11 @@
 # Changelog
 
+## Sin publicar · Fotos de jugadores (T-09) y señal al escanear
+
+- Migración 1500: bucket privado `player-photos` con políticas por organización. Lectura para staff, entrenador, el propio jugador y el árbitro asignado (partido de -1 a +7 días). Escritura solo para staff. Menores o fecha de nacimiento desconocida: requiere consentimiento del tutor. `players.photo_path` solo acepta fotos subidas de ese jugador.
+- Credenciales: "Agregar / Cambiar / Quitar foto" por jugador (recorte cuadrado de 320 px, ~20 KB). El árbitro descarga las fotos con la plantilla para verlas sin señal.
+- Escáner: vibración, tono y destello verde al leer un QR. La pantalla baja sola a la tarjeta con la foto.
+
 ## Sin publicar · Versión de pruebas en internet
 
 - Primera versión de pruebas en internet, gratis y con datos ficticios: Supabase Free + Cloudflare Worker (ver `docs/HOSTING.md`).

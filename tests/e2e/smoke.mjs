@@ -13,6 +13,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 // Resuelve playwright del proyecto o, si no está, el preinstalado (NODE_PATH).
 const { chromium, devices } = createRequire(import.meta.url)("playwright");
 
@@ -837,6 +838,43 @@ await step("Credenciales Cumbres: compra, renovación, impresión, QR y revisió
     await withinViewport(organizer);
   } finally {
     await Promise.all([organizer.close(), player.close(), referee.close()]);
+  }
+});
+
+await step("Fotos de jugadores: el organizador sube la foto y el árbitro la ve al leer el QR desde una foto", async () => {
+  const organizer = await browser.newPage({ viewport: { width: 1366, height: 860 } });
+  const player = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  const referee = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  const dir = mkdtempSync(join(tmpdir(), "silkka-photo-"));
+  try {
+    await login(organizer, "owner.academia-cumbres@demo.silkka.test", /\/panel\//);
+    await organizer.getByRole("link", { name: "Credenciales", exact: true }).click();
+    const fixture = fileURLToPath(new URL("../../apps/web/public/brand/hero-cancha-960.webp", import.meta.url));
+    await organizer.getByLabel(`Agregar foto de ${demoPlayer}`).setInputFiles(fixture);
+    await organizer.getByText(`Foto guardada para ${demoPlayer}.`).waitFor();
+    await organizer.getByRole("img", { name: `Foto de ${demoPlayer}` }).waitFor();
+    await withinViewport(organizer);
+
+    await login(player, "jugadora.credencial@demo.silkka.test", /\/player-plus/);
+    await player.getByRole("navigation", { name: "Aplicación" }).getByRole("link", { name: "Credencial" }).click();
+    const qrFile = join(dir, "qr.png");
+    await player.getByRole("img", { name: "Código QR de la credencial" }).screenshot({ path: qrFile });
+
+    await openCumbresMatch(referee);
+    await referee.getByRole("button", { name: "Escanear QR" }).click();
+    await referee.locator(".credential-photo-input input[type=file]").setInputFiles(qrFile);
+    await referee.getByText(`Código leído para ${demoPlayer}.`).waitFor();
+    const photo = referee.getByRole("img", { name: `Foto de ${demoPlayer}` });
+    await photo.waitFor();
+    await referee.waitForFunction((name) => {
+      const img = document.querySelector(`img[alt="Foto de ${name}"]`);
+      return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0;
+    }, demoPlayer);
+    await withinViewport(referee);
+    await shot(referee, "registro-arbitral-foto-360");
+  } finally {
+    await Promise.all([organizer.close(), player.close(), referee.close()]);
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 
