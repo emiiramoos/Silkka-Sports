@@ -160,7 +160,9 @@ export function Layout() {
     {preview && <div className="preview-banner">Vista previa con datos ficticios</div>}
     <header className="app-header" data-app={inApp}>
       <div className="sk-container app-header__inner">
-        <Brand href={`${preview ? "#" : ""}${inApp ? "/inicio?espacios=1" : "/"}`} {...(inApp ? { tone: "dark" as const } : {})} />
+        <span className="app-brand-slot" onClickCapture={(event) => { if (preview) { event.preventDefault(); nav(inApp ? "/inicio?espacios=1" : "/"); } }}>
+          <Brand href={inApp ? "/inicio?espacios=1" : "/"} {...(inApp ? { tone: "dark" as const } : {})} />
+        </span>
         <nav aria-label={inApp ? "Aplicación" : "Principal"} className="app-nav">{navLinks}</nav>
         <div className="app-header__actions" data-app={inApp}>{accountLinks}</div>
         {!inApp && <button ref={trigger} className="sk-btn sk-btn--ghost app-menu-toggle" aria-label="Abrir menú"
@@ -227,7 +229,7 @@ export function Layout() {
     </div></footer> : <footer className="app-footer">
       <div className="sk-container">
         <div className="app-footer__grid">
-          <div><Brand href={preview ? "#/" : "/"} /><p>Gestión de ligas de fútbol.</p></div>
+          <div><span onClickCapture={(event) => { if (preview) { event.preventDefault(); nav("/"); } }}><Brand href="/" /></span><p>Gestión de ligas de fútbol.</p></div>
           <nav aria-label="Producto"><strong>Producto</strong><PageLink to="/como-funciona">Cómo funciona</PageLink><PageLink to="/precios">Precios</PageLink><PageLink to="/ligas">Ligas</PageLink><PageLink to="/player-plus">Player Plus</PageLink></nav>
           <nav aria-label="Empresa"><strong>Empresa</strong><PageLink to="/nosotros">Nosotros</PageLink><PageLink to="/tienda">Tienda</PageLink></nav>
           <nav aria-label="Legal"><strong>Legal</strong>{Object.values(legalPages).map(({ path, label }) => <PageLink key={path} to={path}>{label}</PageLink>)}</nav>

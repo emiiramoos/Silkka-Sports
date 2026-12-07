@@ -86,6 +86,7 @@ html { scroll-padding-top: 8rem; }
 .app-header { position: sticky; z-index: 10; top: 0; background: #011a1df5; backdrop-filter: blur(12px); border-bottom: 1px solid var(--sk-border); }
 .app-header__inner { display: flex; align-items: center; gap: .55rem; min-height: 64px; }
 .app-header .sk-brand { --brand-h: 16px; flex: none; }
+.app-brand-slot { display: inline-flex; flex: none; }
 .app-nav { display: none; }
 .app-header__actions { margin-left: auto; display: flex; gap: .4rem; flex: none; }
 .app-header__actions .sk-btn { padding-inline: .65rem; font-size: .75rem; white-space: nowrap; }

@@ -1,6 +1,6 @@
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, createHashRouter, createRoutesFromElements, Route } from "react-router";
+import { createBrowserRouter, createMemoryRouter, createRoutesFromElements, Route } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/plus-jakarta-sans/wght-italic.css";
@@ -38,7 +38,9 @@ const CheckinReview = lazy(() => import("./pages/CheckinReview.tsx").then((m) =>
 const RefereeHome = lazy(() => import("./pages/Referee.tsx").then((m) => ({ default: m.RefereeHome })));
 const MatchCapture = lazy(() => import("./pages/Referee.tsx").then((m) => ({ default: m.MatchCapture })));
 
-const createRouter = preview ? createHashRouter : createBrowserRouter;
+// La vista previa vive dentro del marco de claude.ai: cambiar la URL (#/ruta) hace que la app móvil
+// recargue o bloquee la página, así que ahí la navegación vive solo en memoria.
+const createRouter: typeof createBrowserRouter = preview ? (routes) => createMemoryRouter(routes) : createBrowserRouter;
 const PreviewUnavailable = preview ? lazy(() => import("./preview/Pages.tsx").then((m) => ({ default: m.PreviewUnavailable }))) : () => null;
 const PreviewAccount = preview ? lazy(() => import("./preview/Pages.tsx").then((m) => ({ default: m.PreviewAccount }))) : () => null;
 const PreviewDirectory = preview ? lazy(() => import("./preview/Pages.tsx").then((m) => ({ default: m.PreviewDirectory }))) : () => null;
