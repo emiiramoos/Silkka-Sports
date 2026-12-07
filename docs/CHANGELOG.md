@@ -1,5 +1,12 @@
 # Changelog
 
+## Sin publicar · Suspensiones automáticas por tarjetas
+
+- Migración 1700: al aprobar un acta (o resolverla por mesa) se crean solas las sanciones: roja directa, doble amarilla y acumulación de amarillas. Reglas por torneo (`competitions.rules`) con respaldo en la liga; por defecto roja = 1, doble amarilla = 1, 5 amarillas = 1 partido.
+- Un partido cuenta como cumplido si es del equipo del jugador, se aprobó después de la sanción y se jugó después de la tarjeta. Anular un resultado retira sus sanciones automáticas; anular una sanción la conserva en el historial y no se recrea.
+- Nueva pantalla **Sanciones**: suspendidos ahora (con partidos pendientes), historial, sanción manual, anulación y reglas por torneo.
+- Escáner del árbitro: si el jugador está suspendido o su credencial venció, aviso ámbar "Jugador suspendido"/"Credencial vencida" en lugar de la palomita verde.
+
 ## Sin publicar · Importar jugadores desde Excel/CSV (T-02)
 
 - Nueva pantalla **Jugadores** en el panel: subir Excel (.xlsx) o CSV, revisar fila por fila y guardar; también alta de un jugador a mano y plantillas por equipo.

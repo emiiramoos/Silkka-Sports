@@ -119,3 +119,8 @@ La ejecución de `pnpm test:db` queda pendiente en Supabase local con la migraci
 - `pnpm test:db` tras `supabase db reset`: 150/150 (5 nuevas en `player-import.test.ts`).
 - E2E con `CHECKIN_CAMERA=1`: 31/32. Falló solo "Escenas, órbita y teléfonos con teclado a 1366 px" (foco), intermitente conocido: aislado pasó 2/2 y luego 1/2. El paso nuevo "Importar jugadores" pasó (requiere BD recién reiniciada: usa números 66/77/88).
 - Sitio de pruebas: detección comprobada con un CSV ficticio sin importar.
+
+## Suspensiones por tarjetas · Claude (2026-12-07)
+
+- `pnpm typecheck` OK; `pnpm test` 86 + 4; `pnpm test:db` tras reset 155/155 (5 nuevas en `card-suspensions.test.ts`: roja, doble amarilla, acumulación, cumplimiento, anulación de resultado y de sanción, sanción manual, permisos, plantilla del árbitro).
+- E2E con `CHECKIN_CAMERA=1` tras reset: 33/33.

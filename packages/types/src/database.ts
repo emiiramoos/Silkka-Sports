@@ -885,17 +885,23 @@ isOneToOne: false
                   ]
                 },"sanctions": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"id": string,"match_id": string | null,"matches_suspended": number,"organization_id": string,"player_id": string,"reason": string,"starts_on": string
+                    "auto_key": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"competition_id": string | null,"created_at": string,"created_by": string | null,"id": string,"match_id": string | null,"matches_suspended": number,"organization_id": string,"player_id": string,"reason": string,"source": string,"starts_on": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"match_id"?: string | null,"matches_suspended"?: number,"organization_id": string,"player_id": string,"reason": string,"starts_on"?: string
+                    "auto_key"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"competition_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"match_id"?: string | null,"matches_suspended"?: number,"organization_id": string,"player_id": string,"reason": string,"source"?: string,"starts_on"?: string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"match_id"?: string | null,"matches_suspended"?: number,"organization_id"?: string,"player_id"?: string,"reason"?: string,"starts_on"?: string
+                    "auto_key"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"competition_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"match_id"?: string | null,"matches_suspended"?: number,"organization_id"?: string,"player_id"?: string,"reason"?: string,"source"?: string,"starts_on"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "sanctions_competition_fk"
+      columns: ["organization_id","competition_id"]
+isOneToOne: false
+      referencedRelation: "competitions"
+      referencedColumns: ["organization_id","id"]
+    },{
       foreignKeyName: "sanctions_organization_id_fkey"
       columns: ["organization_id"]
 isOneToOne: false
@@ -1569,6 +1575,9 @@ isOneToOne: false
 "activate_player_plus":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"add_sanction":
+{ Args: { "p_matches": number,"p_org": string,"p_player": string,"p_reason": string }; Returns: string
+                           },
 "admin_set_subscription_status":
 { Args: { "p_org": string,"p_reason": string,"p_status": Database["public"]['Enums']["subscription_status"] }; Returns: undefined
                            },
@@ -1587,6 +1596,9 @@ isOneToOne: false
 "cancel_player_plus":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"cancel_sanction":
+{ Args: { "p_sanction": string }; Returns: undefined
+                           },
 "correct_match_result":
 { Args: { "p_administrative": boolean,"p_away": number,"p_home": number,"p_match": string,"p_reason": string }; Returns: undefined
                            },
@@ -1602,6 +1614,11 @@ isOneToOne: false
 "credential_balance":
 { Args: { "p_org": string }; Returns: {
               "available": number,"bulk_price_cents": number,"bulk_threshold": number,"included_total": number,"included_used": number,"pack_sizes": (number)[],"purchased_last_year": number,"purchased_total": number,"purchased_used": number,"unit_price_cents": number
+            }[]
+                           },
+"discipline_rules":
+{ Args: { "p_org": string }; Returns: {
+              "competition_id": string,"competition_name": string,"double_yellow_matches": number,"league_name": string,"red_card_matches": number,"yellow_cards_for_suspension": number,"yellow_suspension_matches": number
             }[]
                            },
 "import_players":
@@ -1674,6 +1691,11 @@ isOneToOne: false
               "id": string,"opponent": string,"position": string,"scheduled_at": string,"venue": string
             }[]
                            },
+"org_sanctions":
+{ Args: { "p_include_finished"?: boolean,"p_org": string }; Returns: {
+              "cancelled_at": string | null,"created_at": string,"id": string,"jersey_number": number | null,"match_label": string | null,"matches_suspended": number,"player_id": string,"player_name": string,"reason": string,"remaining": number,"served": number,"source": "manual" | "red_card" | "double_yellow" | "yellow_accumulation","sport_name": string | null,"team_name": string | null
+            }[]
+                           },
 "platform_metrics":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1716,6 +1738,9 @@ isOneToOne: false
                            },
 "set_admin_permissions":
 { Args: { "p_membership": string,"p_permissions": (string)[] }; Returns: undefined
+                           },
+"set_discipline_rules":
+{ Args: { "p_competition": string,"p_double": number,"p_every": number,"p_red": number,"p_yellow": number }; Returns: undefined
                            },
 "set_league_timezone":
 { Args: { "p_org": string,"p_timezone": string }; Returns: undefined

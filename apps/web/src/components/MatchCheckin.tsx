@@ -31,7 +31,8 @@ export function MatchCheckin({ roster, downloadedAt, registered, results, home, 
   const [search, setSearch] = useState("");
   const [feedback, setFeedback] = useState("");
   const [flash, setFlash] = useState<"ok" | "error" | null>(null);
-  const [phase, setPhase] = useState<"idle" | "loading" | "ok" | "error">("idle");
+  const [phase, setPhase] = useState<"idle" | "loading" | "ok" | "warn" | "error">("idle");
+  const [verdict, setVerdict] = useState("");
   const result = useRef<HTMLDivElement>(null);
   const reading = useRef(0);
   useEffect(() => {
@@ -63,8 +64,12 @@ export function MatchCheckin({ roster, downloadedAt, registered, results, home, 
         setFeedback("El código QR no pertenece a la plantilla descargada de este partido.");
         return;
       }
-      setPhase("ok");
-      signal(true);
+      // Suspendido o con credencial vencida: aviso ámbar, no palomita verde.
+      const problem = player.is_suspended ? "Jugador suspendido"
+        : !isCurrentCredential(player.credential_valid_until) ? "Credencial vencida" : "";
+      setPhase(problem ? "warn" : "ok");
+      setVerdict(problem || "Credencial válida");
+      signal(!problem);
       setScanned({ value: player, method: "qr" });
       setFeedback(`Código leído para ${player.display_name}.`);
     }).catch(async () => {
@@ -116,14 +121,14 @@ export function MatchCheckin({ roster, downloadedAt, registered, results, home, 
         <span className="scan-spinner" aria-hidden="true" />
         <strong>Verificando credencial…</strong>
       </div>}
-      {(phase === "ok" || phase === "error") && <div className={`scan-status scan-status--${phase}`}>
+      {(phase === "ok" || phase === "warn" || phase === "error") && <div className={`scan-status scan-status--${phase}`}>
         <svg className="scan-mark" viewBox="0 0 52 52" aria-hidden="true">
           <circle className="scan-mark__circle" cx="26" cy="26" r="23" />
-          {phase === "ok"
-            ? <path className="scan-mark__path" d="M15 27.5l7.5 7.5L38 19" />
+          {phase === "ok" ? <path className="scan-mark__path" d="M15 27.5l7.5 7.5L38 19" />
+            : phase === "warn" ? <path className="scan-mark__path" d="M26 14v15M26 37v.5" />
             : <path className="scan-mark__path" d="M18 18l16 16M34 18L18 34" />}
         </svg>
-        <strong>{phase === "ok" ? "Credencial válida" : "QR no válido"}</strong>
+        <strong>{phase === "error" ? "QR no válido" : verdict}</strong>
       </div>}
       {feedback && phase !== "loading" && <p className={flash ? `scan-feedback scan-feedback--${flash}` : undefined}>{feedback}</p>}
       {player && scanned && !disabled && <Card title={player.display_name} className={`sk-stack${flash === "ok" ? " scan-flash" : ""}`}>

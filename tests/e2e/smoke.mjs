@@ -925,6 +925,47 @@ await step("Importar jugadores: detecta número, nombre, apellidos y apodo desde
   }
 });
 
+await step("Sanciones: suspensión manual, aviso al escanear y anulación", async () => {
+  const organizer = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  const player = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  const referee = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  const dir = mkdtempSync(join(tmpdir(), "silkka-sanction-"));
+  try {
+    await login(organizer, "owner.academia-cumbres@demo.silkka.test", /\/panel\//);
+    await organizer.getByRole("link", { name: "Sanciones", exact: true }).click();
+    await organizer.getByRole("heading", { name: /Suspendidos ahora/ }).waitFor();
+    await organizer.getByLabel("Buscar jugador").fill("Camila Credencial");
+    const option = await organizer.locator("#sanction-player option").filter({ hasText: demoPlayer }).first().getAttribute("value");
+    await organizer.locator("#sanction-player").selectOption(option);
+    await organizer.getByLabel("Partidos de suspensión").fill("1");
+    await organizer.getByLabel("Motivo").fill("Conducta antideportiva ficticia");
+    await organizer.getByRole("button", { name: "Suspender" }).click();
+    await organizer.getByText(`${demoPlayer} quedó suspendido 1 partido.`).waitFor();
+    await organizer.getByText("Falta 1 de 1").waitFor();
+    await withinViewport(organizer);
+    await shot(organizer, "sanciones-360");
+
+    await login(player, "jugadora.credencial@demo.silkka.test", /\/player-plus/);
+    await player.getByRole("navigation", { name: "Aplicación" }).getByRole("link", { name: "Credencial" }).click();
+    const qrFile = join(dir, "qr.png");
+    await player.getByRole("img", { name: "Código QR de la credencial" }).screenshot({ path: qrFile });
+    await openCumbresMatch(referee);
+    await referee.getByRole("button", { name: "Escanear QR" }).click();
+    await referee.locator(".credential-photo-input input[type=file]").setInputFiles(qrFile);
+    await referee.getByText("Jugador suspendido").waitFor();
+    if (await referee.getByText("Credencial válida").count()) throw new Error("Muestra palomita a un jugador suspendido.");
+    await shot(referee, "registro-arbitral-suspendido-360");
+
+    await organizer.getByRole("button", { name: `Anular sanción de ${demoPlayer}` }).click();
+    await organizer.getByRole("button", { name: "Sí, anular" }).click();
+    await organizer.getByText(`Sanción anulada para ${demoPlayer}.`).waitFor();
+    await organizer.getByText("Nadie suspendido").waitFor();
+  } finally {
+    await Promise.all([organizer.close(), player.close(), referee.close()]);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 if (process.env.CHECKIN_CAMERA === "1") {
   await step("Credenciales Cumbres: cámara simulada y lector jsQR sin señal", async () => {
     const fixtureDir = mkdtempSync(join(tmpdir(), "silkka-camera-"));

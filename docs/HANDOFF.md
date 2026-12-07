@@ -2,6 +2,16 @@
 
 **Última actualización:** 2026-12-07 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## Suspensiones automáticas por tarjetas · Claude (2026-12-07)
+
+- Migración `20261209001700_card_suspensions.sql`: columnas `source`, `competition_id`, `auto_key` (única), `cancelled_at/by` en `sanctions`; `app.sanction_served`, `app.player_is_suspended` (redefinida), `app.discipline_rule`, `app.apply_card_sanctions` y disparador `matches_card_sanctions`; RPC `org_sanctions`, `add_sanction`, `cancel_sanction`, `set_discipline_rules`, `discipline_rules` (permiso `results.manage`; lectura también con `sports.manage`).
+- Decisión: "cumplido" = partido del equipo aprobado después de crear la sanción (y jugado después del partido de origen). El seed tiene partidos ficticios aprobados con fecha 2027; por eso se exige `approved_at <= now()`.
+- No se generaron sanciones retroactivas para actas ya aprobadas (evita suspender jugadores demo en el sitio de pruebas).
+- UI: `/panel/:orgId/sanciones` (`Sanctions.tsx`) y aviso ámbar en `MatchCheckin.tsx`.
+- Verificado: typecheck; 90 unitarias; 155/155 BD tras reset (5 nuevas en `card-suspensions.test.ts`); E2E 33/33 con cámara simulada (paso nuevo: sanción manual → el árbitro ve "Jugador suspendido" → anulación).
+- Sitio de pruebas: migración 1700 aplicada y Worker actualizado. Vista previa actualizada.
+- Siguiente: reprogramar/suspender partidos.
+
 ## Importar jugadores (T-02) y palomita al escanear · Claude (2026-12-07)
 
 - Pedido del propietario: al detectar el QR, ~1 s "cargando" y luego palomita verde. Hecho en `MatchCheckin.tsx` + `credentials.css` (respeta `prefers-reduced-motion`).

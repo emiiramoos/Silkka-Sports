@@ -141,6 +141,7 @@ export function OrgDashboard() {
         {(manageTeam || administrator) && <Link className="sk-btn sk-btn--accent" to="#equipo-de-trabajo">Equipo de trabajo</Link>}
         {(canBuild || import.meta.env.VITE_PREVIEW === "1") && <Link className="sk-btn" to={`/panel/${orgId}/jugadores`}>Jugadores</Link>}
         {viewCredentials && <Link className="sk-btn" to={`/panel/${orgId}/credenciales`}>Credenciales</Link>}
+        {(reviewRegistrations || permissions.includes("sports.manage")) && <Link className="sk-btn" to={`/panel/${orgId}/sanciones`}>Sanciones</Link>}
         {reviewRegistrations && <Link className="sk-btn" to={`/panel/${orgId}/registros-por-revisar`}>
           Registros por revisar{checkins.data != null && !checkins.loading && ` (${checkins.data})`}
         </Link>}
