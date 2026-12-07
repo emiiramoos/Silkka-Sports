@@ -112,3 +112,10 @@ La ejecución de `pnpm test:db` queda pendiente en Supabase local con la migraci
 
 - Pasaron `pnpm typecheck`, las 62 pruebas de `pnpm test`, `pnpm build` y `pnpm --filter @silkka/web build:preview`. La revisión estática de ambos builds confirmó las fotos locales idénticas al original, las referencias relativas de la vista previa, su CSP sin conexiones y la separación de los datos de muestra.
 - `pnpm test:e2e` con `SHOTS_DIR` se detuvo en el arranque de Chromium por `shutdown: Operation not permitted`. Docker denegó el socket. Quedan pendientes las capturas, la comprobación visual a los tres anchos y la ejecución del humo con Supabase y Mailpit.
+
+## Importar jugadores y palomita al escanear · Claude (2026-12-07)
+
+- `pnpm typecheck` OK. `pnpm test`: 86 (shared, incluye 14 nuevas de importación y lectura de CSV/XLSX) + 4 (web).
+- `pnpm test:db` tras `supabase db reset`: 150/150 (5 nuevas en `player-import.test.ts`).
+- E2E con `CHECKIN_CAMERA=1`: 31/32. Falló solo "Escenas, órbita y teléfonos con teclado a 1366 px" (foco), intermitente conocido: aislado pasó 2/2 y luego 1/2. El paso nuevo "Importar jugadores" pasó (requiere BD recién reiniciada: usa números 66/77/88).
+- Sitio de pruebas: detección comprobada con un CSV ficticio sin importar.

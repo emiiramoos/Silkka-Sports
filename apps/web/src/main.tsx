@@ -34,6 +34,7 @@ const LeagueEditor = preview ? () => null : lazy(() => import("./pages/LeagueEdi
 const OrganizerCredentials = lazy(() => import("./pages/Credentials.tsx").then((m) => ({ default: m.OrganizerCredentials })));
 const PrintableCredential = lazy(() => import("./pages/Credentials.tsx").then((m) => ({ default: m.PrintableCredential })));
 const MyCredential = lazy(() => import("./pages/Credentials.tsx").then((m) => ({ default: m.MyCredential })));
+const OrganizerPlayers = lazy(() => import("./pages/Players.tsx").then((m) => ({ default: m.OrganizerPlayers })));
 const CheckinReview = lazy(() => import("./pages/CheckinReview.tsx").then((m) => ({ default: m.CheckinReview })));
 const RefereeHome = lazy(() => import("./pages/Referee.tsx").then((m) => ({ default: m.RefereeHome })));
 const MatchCapture = lazy(() => import("./pages/Referee.tsx").then((m) => ({ default: m.MatchCapture })));
@@ -71,6 +72,7 @@ const router = createRouter(createRoutesFromElements(
     <Route path="panel/:orgId" element={<RequireAuth><OrgDashboard /></RequireAuth>} />
     <Route path="panel/:orgId/armar-liga" element={preview ? <PreviewUnavailable /> : <RequireAuth><LeagueBuilder /></RequireAuth>} />
     <Route path="panel/:orgId/ligas/:leagueId" element={preview ? <PreviewUnavailable /> : <RequireAuth><LeagueEditor /></RequireAuth>} />
+    <Route path="panel/:orgId/jugadores" element={<RequireAuth><OrganizerPlayers /></RequireAuth>} />
     <Route path="panel/:orgId/credenciales" element={<RequireAuth><OrganizerCredentials /></RequireAuth>} />
     <Route path="panel/:orgId/credenciales/:playerId/imprimir" element={<RequireAuth><PrintableCredential /></RequireAuth>} />
     <Route path="panel/:orgId/registros-por-revisar" element={<RequireAuth><CheckinReview /></RequireAuth>} />

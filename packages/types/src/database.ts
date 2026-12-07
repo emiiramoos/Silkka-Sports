@@ -1604,6 +1604,9 @@ isOneToOne: false
               "available": number,"bulk_price_cents": number,"bulk_threshold": number,"included_total": number,"included_used": number,"pack_sizes": (number)[],"purchased_last_year": number,"purchased_total": number,"purchased_used": number,"unit_price_cents": number
             }[]
                            },
+"import_players":
+{ Args: { "p_org": string,"p_rows": Json }; Returns: Json
+                           },
 "invitation_players":
 { Args: { "p_org": string,"p_team": string }; Returns: {
               "first_name": string,"id": string,"last_name": string

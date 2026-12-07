@@ -9,3 +9,5 @@ export * from "./wellness.ts";
 export * from "./account-destination.ts";
 
 export * from "./competition-fixtures.ts";
+export * from "./spreadsheet.ts";
+export * from "./player-import.ts";

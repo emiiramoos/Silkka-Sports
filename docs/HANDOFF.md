@@ -1,6 +1,16 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-07 · **Por:** Codex · **Rama:** `claude/awesome-franklin-ejyjl0`
+**Última actualización:** 2026-12-07 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
+
+## Importar jugadores (T-02) y palomita al escanear · Claude (2026-12-07)
+
+- Pedido del propietario: al detectar el QR, ~1 s "cargando" y luego palomita verde. Hecho en `MatchCheckin.tsx` + `credentials.css` (respeta `prefers-reduced-motion`).
+- Pedido del propietario: importar jugadores desde Excel detectando nombre, apellido, número y apodos. Lectura sin dependencias nuevas en `packages/shared/src/spreadsheet.ts` (CSV con detección de separador y Windows-1252; XLSX con `DecompressionStream`) e interpretación en `player-import.ts` (encabezados, nombres mexicanos, apodos, fechas dd/mm/aaaa y seriales de Excel, posiciones). Pantalla `/panel/:orgId/jugadores` (`Players.tsx`).
+- Migración `20261209001600_player_import.sql`: `import_players(p_org, p_rows)` SECURITY DEFINER con `search_path = ''`, todo o nada. Pruebas en `supabase/tests/player-import.test.ts` (5).
+- `.xls` antiguo, `.ods` y `.numbers` piden guardar como .xlsx o .csv. Límite 5 MB y 500 jugadores por archivo.
+- Verificado: typecheck, 90 unitarias (86 shared + 4 web), 150/150 BD tras reset, E2E 31/32 con cámara simulada; el único fallo fue el intermitente "Escenas, órbita… 1366 px" (aislado: 2/2 y luego 1/2; no toca esta entrega). El paso nuevo de importación pasó.
+- Sitio de pruebas: migración 1600 aplicada y Worker actualizado. Comprobada la detección con un CSV ficticio (sin guardar). Vista previa de claude.ai actualizada; allí la importación funciona solo en pantalla.
+- Pendiente de la siguiente tarea: suspensiones automáticas por tarjetas, luego reprogramar/suspender partidos.
 
 ## T-09 Fotos de jugadores y señal al escanear · Claude (2026-12-07)
 

@@ -878,6 +878,53 @@ await step("Fotos de jugadores: el organizador sube la foto y el árbitro la ve 
   }
 });
 
+await step("Importar jugadores: detecta número, nombre, apellidos y apodo desde un CSV", async () => {
+  const organizer = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  const dir = mkdtempSync(join(tmpdir(), "silkka-import-"));
+  try {
+    const csv = join(dir, "plantilla.csv");
+    const suffix = randomUUID().slice(0, 6);
+    writeFileSync(csv, "\uFEFFLista ficticia de prueba\r\n\r\n"
+      + "No.;Jugador;Sobrenombre;Fecha de nac.;Posición;Equipo\r\n"
+      + `88;"Raúl ""Tanque"" Prueba${suffix} Ficticio";;03/04/1998;Delantero;Unión Fuentes\r\n`
+      + `77;PÉREZ${suffix} LÓPEZ, JOSÉ LUIS;Chepo;15/08/2001;Portero;\r\n`
+      + `66;Solo${suffix};;;;Unión Fuentes\r\n`);
+    await login(organizer, "owner.academia-cumbres@demo.silkka.test", /\/panel\//);
+    await organizer.getByRole("link", { name: "Jugadores", exact: true }).click();
+    await organizer.getByRole("heading", { name: "Importar desde Excel o CSV" }).waitFor();
+    const value = await organizer.locator("#import-team option").filter({ hasText: "Atlético Centro" }).first().getAttribute("value");
+    await organizer.locator("#import-team").selectOption(value);
+    await organizer.getByLabel("Subir lista de jugadores (Excel o CSV)").setInputFiles(csv);
+    const detected = organizer.getByLabel("Columnas detectadas");
+    for (const label of ["Número", "Nombre completo", "Apodo", "Fecha de nacimiento", "Posición", "Equipo"]) {
+      await detected.getByText(label, { exact: true }).waitFor();
+    }
+    if (await organizer.getByLabel("Apodo, fila 4").inputValue() !== "Tanque") throw new Error("No separó el apodo entre comillas.");
+    if (await organizer.getByLabel("Apellidos, fila 4").inputValue() !== `Prueba${suffix} Ficticio`) throw new Error("No separó los apellidos.");
+    if (await organizer.getByLabel("Nombre, fila 5").inputValue() !== "José Luis") throw new Error("No interpretó «Apellidos, Nombre».");
+    if (await organizer.getByLabel("Apodo, fila 5").inputValue() !== "Chepo") throw new Error("No leyó la columna de apodos.");
+    await organizer.getByText("Falta el apellido").waitFor();
+    const importButton = organizer.getByRole("button", { name: /^Importar \d+ jugador/ });
+    if (await importButton.isEnabled()) throw new Error("Permite importar con filas en error.");
+    await organizer.getByLabel("Apellidos, fila 6").fill("Ficticio");
+    await organizer.getByRole("button", { name: "Importar 3 jugadores" }).waitFor();
+    await withinViewport(organizer);
+    await shot(organizer, "importar-jugadores-360");
+    await organizer.getByRole("button", { name: "Importar 3 jugadores" }).click();
+    await organizer.getByText("Listo: se agregaron 3 jugadores.").waitFor();
+    await organizer.locator("summary").filter({ hasText: "Unión Fuentes" }).click();
+    await organizer.getByText(`Raúl Prueba${suffix} Ficticio`).waitFor();
+    await organizer.getByText("«Tanque»").waitFor();
+
+    await organizer.getByLabel("Subir lista de jugadores (Excel o CSV)").setInputFiles(csv);
+    await organizer.getByLabel("Apellidos, fila 6").fill("Ficticio");
+    await organizer.getByText("3 ya registrados (se omiten)").waitFor();
+  } finally {
+    await organizer.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 if (process.env.CHECKIN_CAMERA === "1") {
   await step("Credenciales Cumbres: cámara simulada y lector jsQR sin señal", async () => {
     const fixtureDir = mkdtempSync(join(tmpdir(), "silkka-camera-"));

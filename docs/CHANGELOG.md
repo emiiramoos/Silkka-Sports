@@ -1,5 +1,13 @@
 # Changelog
 
+## Sin publicar · Importar jugadores desde Excel/CSV (T-02)
+
+- Nueva pantalla **Jugadores** en el panel: subir Excel (.xlsx) o CSV, revisar fila por fila y guardar; también alta de un jugador a mano y plantillas por equipo.
+- Detecta columnas por su encabezado (Número/No./#/Dorsal, Nombre, Apellido paterno/materno, Nombre completo/Jugador, Apodo/Alias/Sobrenombre, Fecha de nacimiento, Posición, Equipo, Correo, Teléfono) aunque haya títulos arriba; sin encabezados, adivina por contenido.
+- Separa nombres completos con la convención mexicana ("Juan Carlos Pérez López", "Pérez López, Juan Carlos", partículas "de la") y saca el apodo de comillas, paréntesis o "alias".
+- Migración 1600: RPC `import_players` todo o nada (permiso `sports.manage`, suscripción activa, hasta 500 filas, cupo del plan, números de playera sin repetir por equipo; omite jugadores ya registrados).
+- Escáner: 1 s de "Verificando credencial…" y luego una palomita verde animada (X roja si el QR no es válido).
+
 ## Sin publicar · Fotos de jugadores (T-09) y señal al escanear
 
 - Migración 1500: bucket privado `player-photos` con políticas por organización. Lectura para staff, entrenador, el propio jugador y el árbitro asignado (partido de -1 a +7 días). Escritura solo para staff. Menores o fecha de nacimiento desconocida: requiere consentimiento del tutor. `players.photo_path` solo acepta fotos subidas de ese jugador.
