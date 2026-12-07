@@ -139,6 +139,9 @@ export function OrgDashboard() {
 
       <nav className="sk-row" aria-label="Acciones de la organización">
         {(manageTeam || administrator) && <Link className="sk-btn sk-btn--accent" to="#equipo-de-trabajo">Equipo de trabajo</Link>}
+        {(permissions.includes("results.manage") || import.meta.env.VITE_PREVIEW === "1") && <Link className="sk-btn" to={`/panel/${orgId}/partidos`}>
+          Partidos{d.pending > 0 && ` (${d.pending} por aprobar)`}
+        </Link>}
         {(canBuild || import.meta.env.VITE_PREVIEW === "1") && <Link className="sk-btn" to={`/panel/${orgId}/jugadores`}>Jugadores</Link>}
         {viewCredentials && <Link className="sk-btn" to={`/panel/${orgId}/credenciales`}>Credenciales</Link>}
         {(reviewRegistrations || permissions.includes("sports.manage")) && <Link className="sk-btn" to={`/panel/${orgId}/sanciones`}>Sanciones</Link>}

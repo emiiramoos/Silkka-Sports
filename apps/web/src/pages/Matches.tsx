@@ -1,0 +1,235 @@
+import { useMemo, useState } from "react";
+import type { FormEvent } from "react";
+import { Link, useParams } from "react-router";
+import { Alert, Badge, Button, Card, EmptyState, Field, Skeleton } from "@silkka/ui";
+import { isoToZonedInput, normalizeText, zonedInputToIso } from "@silkka/shared";
+import type { Database } from "@silkka/types";
+import { fmtDate } from "../lib/league-data.ts";
+import { friendlyError, supabase } from "../lib/supabase.ts";
+import { must, useAsync } from "../lib/useAsync.ts";
+import "./players.css";
+
+const preview = import.meta.env.VITE_PREVIEW === "1";
+type Status = Database["public"]["Enums"]["match_status"];
+
+interface Venue { id: string; name: string; fields_count: number }
+interface Match {
+  id: string; round: number; stage: string; status: Status; scheduled_at: string | null; venue_id: string | null; field_number: number | null;
+  home_score: number | null; away_score: number | null; result_note: string | null; competition: string; home: string; away: string; changes: number;
+}
+
+const STATUS: Record<Status, { label: string; tone?: "success" | "warning" | "danger" | "provisional" }> = {
+  scheduled: { label: "Programado" }, in_progress: { label: "En juego", tone: "provisional" },
+  submitted: { label: "Acta por aprobar", tone: "warning" }, approved: { label: "Finalizado", tone: "success" },
+  suspended: { label: "Suspendido", tone: "danger" }, cancelled: { label: "Cancelado", tone: "danger" },
+  forfeit: { label: "Por default", tone: "success" },
+};
+const TABS = [
+  { key: "review", label: "Por aprobar", statuses: ["submitted"] },
+  { key: "upcoming", label: "Próximos", statuses: ["scheduled", "in_progress"] },
+  { key: "stopped", label: "Suspendidos", statuses: ["suspended", "cancelled"] },
+  { key: "played", label: "Jugados", statuses: ["approved", "forfeit"] },
+] as const;
+type Tab = (typeof TABS)[number]["key"];
+
+async function load(orgId: string) {
+  if (preview) return (await import("../preview/matches.ts")).demoMatches();
+  const [org, permissions, venues, rows, changes] = await Promise.all([
+    supabase.from("organizations").select("timezone").eq("id", orgId).single().then(must),
+    supabase.rpc("my_permissions", { p_org: orgId }).then(must),
+    supabase.from("venues").select("id, name, fields_count").eq("organization_id", orgId).order("name").then(must),
+    supabase.from("matches").select(`id, round, stage, status, scheduled_at, venue_id, field_number, home_score, away_score, result_note,
+      competition:competitions!matches_organization_id_competition_id_fkey(name),
+      home:teams!matches_organization_id_home_team_id_fkey(name), away:teams!matches_organization_id_away_team_id_fkey(name)`)
+      .eq("organization_id", orgId).order("scheduled_at", { nullsFirst: true }).limit(2000).then(must),
+    supabase.from("match_schedule_changes").select("match_id").eq("organization_id", orgId).limit(5000).then(must),
+  ]);
+  const count = new Map<string, number>();
+  for (const change of changes) count.set(change.match_id, (count.get(change.match_id) ?? 0) + 1);
+  return {
+    timezone: org.timezone, canEdit: permissions.includes("results.manage"), venues,
+    matches: rows.map((m) => ({
+      id: m.id, round: m.round, stage: m.stage, status: m.status, scheduled_at: m.scheduled_at, venue_id: m.venue_id, field_number: m.field_number,
+      home_score: m.home_score, away_score: m.away_score, result_note: m.result_note, competition: m.competition?.name ?? "",
+      home: m.home?.name ?? "Local", away: m.away?.name ?? "Visitante", changes: count.get(m.id) ?? 0,
+    })) as Match[],
+  };
+}
+
+export function OrganizerMatches() {
+  const { orgId = "" } = useParams();
+  const state = useAsync(() => load(orgId), [orgId]);
+  const [local, setLocal] = useState<Match[] | null>(null);
+  const [tab, setTab] = useState<Tab | null>(null);
+  const [search, setSearch] = useState("");
+  const [limit, setLimit] = useState(40);
+  const [message, setMessage] = useState<{ tone: "ok" | "danger"; text: string } | null>(null);
+  const matches = local ?? state.data?.matches ?? [];
+  const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t.key, matches.filter((m) => (t.statuses as readonly Status[]).includes(m.status)).length])), [matches]);
+  const current: Tab = tab ?? (counts.review ? "review" : "upcoming");
+  const statuses = TABS.find((t) => t.key === current)!.statuses as readonly Status[];
+  const query = normalizeText(search);
+  const visible = matches.filter((m) => statuses.includes(m.status) && (!query || normalizeText(`${m.home} ${m.away} ${m.competition}`).includes(query)));
+  if (current === "played") visible.reverse();
+
+  async function act(match: Match, run: () => PromiseLike<{ error: { code?: string; message: string; hint?: string } | null }>, ok: string, demo: Partial<Match>) {
+    setMessage(null);
+    if (preview) {
+      setLocal(matches.map((m) => m.id === match.id ? { ...m, ...demo } : m));
+      setMessage({ tone: "ok", text: ok });
+      return true;
+    }
+    const { error } = await run();
+    if (error) { setMessage({ tone: "danger", text: friendlyError(error) ?? error.message }); return false; }
+    setMessage({ tone: "ok", text: ok });
+    setLocal(null);
+    state.reload();
+    return true;
+  }
+
+  return (
+    <div className="sk-container section sk-stack players-page">
+      <Link to={`/panel/${orgId}`}>← Volver al panel</Link>
+      <div>
+        <h1 style={{ margin: 0 }}>Partidos</h1>
+        <p className="sk-muted" style={{ margin: 0 }}>Aprueba actas, reprograma, suspende o resuelve por default. Los cambios se ven al momento en el portal y en la app del árbitro.</p>
+      </div>
+      {preview && <Alert tone="warning">Vista previa: los cambios solo se ven en pantalla.</Alert>}
+      {message && <div className={message.tone === "ok" ? "sk-alert import-ok" : "sk-alert sk-alert--danger"} role={message.tone === "ok" ? "status" : "alert"}>{message.text}</div>}
+      {state.error ? <Alert tone="danger">{state.error}</Alert> : !state.data ? <Skeleton lines={6} /> : <>
+        <div className="match-tabs" role="tablist" aria-label="Filtrar partidos">
+          {TABS.map((t) => <button key={t.key} type="button" role="tab" aria-selected={current === t.key}
+            className={`sk-btn ${current === t.key ? "sk-btn--primary" : "sk-btn--ghost"}`} onClick={() => { setTab(t.key); setLimit(40); }}>
+            {t.label} ({counts[t.key]})
+          </button>)}
+        </div>
+        <Field label="Buscar equipo" htmlFor="match-search">
+          <input id="match-search" type="search" className="sk-input" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </Field>
+        {visible.length === 0 ? <EmptyState title="Sin partidos aquí" />
+          : <ul className="plain-list match-list">
+            {visible.slice(0, limit).map((m) => <MatchItem key={m.id} match={m} venues={state.data!.venues} timezone={state.data!.timezone} canEdit={state.data!.canEdit} act={act} />)}
+          </ul>}
+        {visible.length > limit && <Button variant="ghost" onClick={() => setLimit(limit + 40)}>Ver más partidos ({visible.length - limit} restantes)</Button>}
+      </>}
+    </div>
+  );
+}
+
+type Mode = null | "reschedule" | "suspend" | "cancel" | "void" | "forfeit" | "reopen";
+
+function MatchItem({ match, venues, timezone, canEdit, act }: {
+  match: Match; venues: Venue[]; timezone: string; canEdit: boolean;
+  act: (match: Match, run: () => PromiseLike<{ error: { code?: string; message: string; hint?: string } | null }>, ok: string, demo: Partial<Match>) => Promise<boolean>;
+}) {
+  const [mode, setMode] = useState<Mode>(null);
+  const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState("");
+  const [when, setWhen] = useState(isoToZonedInput(match.scheduled_at, timezone));
+  const [venue, setVenue] = useState(match.venue_id ?? "");
+  const [field, setField] = useState(match.field_number ? String(match.field_number) : "");
+  const [score, setScore] = useState<{ home: number; away: number }>({ home: 3, away: 0 });
+  const [error, setError] = useState("");
+  const status = STATUS[match.status];
+  const venueName = venues.find((v) => v.id === match.venue_id)?.name;
+  const fields = venues.find((v) => v.id === venue)?.fields_count ?? 0;
+  const label = `${match.home} vs ${match.away}`;
+
+  function open(next: Mode) { setMode(next); setReason(""); setError(""); }
+  async function run(work: () => Promise<boolean>) {
+    setBusy(true);
+    const ok = await work();
+    setBusy(false);
+    if (ok) setMode(null);
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = reason.trim();
+    if (mode !== "reopen" && text.length < 3) return setError("Escribe el motivo.");
+    if (mode === "reschedule") {
+      const iso = zonedInputToIso(when, timezone);
+      if (!iso) return setError("Elige fecha y hora.");
+      const fieldNumber = field ? Number(field) : null;
+      void run(() => act(match, () => supabase.rpc("reschedule_match", { p_match: match.id, p_scheduled_at: iso, p_venue: venue || null, p_field: fieldNumber, p_reason: text }),
+        `${label} se reprogramó para el ${fmtDate(iso, timezone)}`,
+        { scheduled_at: iso, venue_id: venue || null, field_number: fieldNumber, status: "scheduled", result_note: text, changes: match.changes + 1, home_score: null, away_score: null }));
+    } else if (mode === "suspend" || mode === "cancel") {
+      const next = mode === "suspend" ? "suspended" : "cancelled";
+      void run(() => act(match, () => supabase.rpc("set_match_status", { p_match: match.id, p_status: next, p_reason: text }),
+        `${label} quedó ${mode === "suspend" ? "suspendido" : "cancelado"}.`, { status: next, result_note: text }));
+    } else if (mode === "void") {
+      void run(() => act(match, () => supabase.rpc("void_match_result", { p_match: match.id, p_reason: text }),
+        `Se anuló el resultado de ${label}. La tabla ya no lo cuenta.`, { status: "cancelled", home_score: null, away_score: null, result_note: text }));
+    } else if (mode === "forfeit") {
+      void run(() => act(match, () => supabase.rpc("correct_match_result", { p_match: match.id, p_home: score.home, p_away: score.away, p_administrative: true, p_reason: text }),
+        `${label} quedó ${score.home}-${score.away} por default.`, { status: "forfeit", home_score: score.home, away_score: score.away, result_note: text }));
+    } else if (mode === "reopen") {
+      void run(() => act(match, () => supabase.rpc("set_match_status", { p_match: match.id, p_status: "scheduled", p_reason: text || "Acta devuelta al árbitro" }),
+        `El acta de ${label} se devolvió al árbitro.`, { status: "scheduled", home_score: null, away_score: null }));
+    }
+  }
+
+  const editable = ["scheduled", "suspended", "cancelled"].includes(match.status);
+  return <li className={`match-item match-item--${match.status}`}>
+    <div className="match-item__head">
+      <span className="sk-muted">Jornada {match.round} · {match.competition}</span>
+      <Badge tone={status.tone}>{status.label}</Badge>
+    </div>
+    <strong className="match-item__teams">
+      {match.home} {match.home_score != null && match.away_score != null ? <span className="match-score">{match.home_score} – {match.away_score}</span> : "vs"} {match.away}
+    </strong>
+    <span className="sk-muted">{fmtDate(match.scheduled_at, timezone)} · {venueName ?? "Sede por definir"}{match.field_number ? ` · Cancha ${match.field_number}` : ""}
+      {match.changes > 0 && <> · <Badge>Reprogramado</Badge></>}</span>
+    {match.result_note && ["suspended", "cancelled", "forfeit", "scheduled"].includes(match.status) && <span className="sk-help">Motivo: {match.result_note}</span>}
+
+    {canEdit && !mode && <div className="sk-row match-actions">
+      {match.status === "submitted" && <>
+        <Button disabled={busy} onClick={() => void run(() => act(match, () => supabase.rpc("approve_match_result", { p_match: match.id }),
+          `Acta aprobada: ${match.home} ${match.home_score}-${match.away_score} ${match.away}.`, { status: "approved" }))}>Aprobar acta</Button>
+        <Button variant="ghost" onClick={() => open("reopen")}>Devolver al árbitro</Button>
+      </>}
+      {editable && <Button variant={match.status === "scheduled" ? "ghost" : "primary"} onClick={() => open("reschedule")}>Reprogramar</Button>}
+      {["scheduled", "in_progress"].includes(match.status) && <Button variant="ghost" onClick={() => open("suspend")}>Suspender</Button>}
+      {match.status === "scheduled" && <Button variant="ghost" onClick={() => open("cancel")}>Cancelar</Button>}
+      {match.status !== "cancelled" && !["approved", "forfeit"].includes(match.status) && <Button variant="ghost" onClick={() => { setScore({ home: 3, away: 0 }); open("forfeit"); }}>Por default</Button>}
+      {["approved", "forfeit"].includes(match.status) && <Button variant="ghost" onClick={() => open("void")}>Anular resultado</Button>}
+    </div>}
+
+    {mode && <form className="match-form" onSubmit={submit}>
+      {mode === "reschedule" && <div className="add-player">
+        <Field label="Nueva fecha y hora" htmlFor={`when-${match.id}`} help={`Hora de la liga (${timezone.replace("_", " ")})`}>
+          <input id={`when-${match.id}`} type="datetime-local" className="sk-input" value={when} onChange={(e) => setWhen(e.target.value)} />
+        </Field>
+        <Field label="Sede" htmlFor={`venue-${match.id}`}>
+          <select id={`venue-${match.id}`} className="sk-select" value={venue} onChange={(e) => { setVenue(e.target.value); setField(""); }}>
+            <option value="">Por definir</option>
+            {venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+          </select>
+        </Field>
+        {fields > 1 && <Field label="Cancha" htmlFor={`field-${match.id}`}>
+          <select id={`field-${match.id}`} className="sk-select" value={field} onChange={(e) => setField(e.target.value)}>
+            <option value="">Sin asignar</option>
+            {Array.from({ length: fields }, (_, i) => <option key={i} value={i + 1}>Cancha {i + 1}</option>)}
+          </select>
+        </Field>}
+      </div>}
+      {mode === "forfeit" && <div className="sk-row">
+        <Button type="button" variant={score.home > score.away ? "primary" : "ghost"} onClick={() => setScore({ home: 3, away: 0 })}>Gana {match.home} 3-0</Button>
+        <Button type="button" variant={score.away > score.home ? "primary" : "ghost"} onClick={() => setScore({ home: 0, away: 3 })}>Gana {match.away} 0-3</Button>
+      </div>}
+      {mode === "void" && <Alert tone="warning">Se quita el resultado de la tabla y las sanciones automáticas de este partido.</Alert>}
+      <Field label={mode === "reopen" ? "Motivo (opcional)" : "Motivo"} htmlFor={`reason-${match.id}`}>
+        <input id={`reason-${match.id}`} className="sk-input" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)}
+          placeholder={mode === "reschedule" ? "Ej. lluvia, cancha no disponible" : mode === "forfeit" ? "Ej. no se presentó el equipo" : ""} />
+      </Field>
+      {error && <p className="sk-error" role="alert">{error}</p>}
+      <div className="sk-row">
+        <Button type="submit" variant={mode === "void" || mode === "cancel" ? "danger" : "primary"} disabled={busy}>
+          {busy ? "Guardando…" : { reschedule: "Guardar nueva fecha", suspend: "Suspender partido", cancel: "Cancelar partido", void: "Anular resultado", forfeit: "Guardar resultado por default", reopen: "Devolver acta" }[mode]}
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => setMode(null)}>Cerrar</Button>
+      </div>
+    </form>}
+  </li>;
+}

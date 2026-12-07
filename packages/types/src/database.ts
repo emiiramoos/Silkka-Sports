@@ -505,6 +505,44 @@ isOneToOne: false
       referencedColumns: ["organization_id","id"]
     }
                   ]
+                },"match_schedule_changes": {
+                  Row: {
+                    "changed_by": string | null,"created_at": string,"id": string,"match_id": string,"new_at": string | null,"new_field": number | null,"new_venue": string | null,"organization_id": string,"previous_at": string | null,"previous_field": number | null,"previous_status": Database["public"]['Enums']["match_status"],"previous_venue": string | null,"reason": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changed_by"?: string | null,"created_at"?: string,"id"?: string,"match_id": string,"new_at"?: string | null,"new_field"?: number | null,"new_venue"?: string | null,"organization_id": string,"previous_at"?: string | null,"previous_field"?: number | null,"previous_status": Database["public"]['Enums']["match_status"],"previous_venue"?: string | null,"reason": string
+                  }
+                  Update: {
+                    "changed_by"?: string | null,"created_at"?: string,"id"?: string,"match_id"?: string,"new_at"?: string | null,"new_field"?: number | null,"new_venue"?: string | null,"organization_id"?: string,"previous_at"?: string | null,"previous_field"?: number | null,"previous_status"?: Database["public"]['Enums']["match_status"],"previous_venue"?: string | null,"reason"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "match_schedule_changes_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_schedule_changes_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "public_organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_schedule_changes_organization_id_match_id_fkey"
+      columns: ["organization_id","match_id"]
+isOneToOne: false
+      referencedRelation: "matches"
+      referencedColumns: ["organization_id","id"]
+    },{
+      foreignKeyName: "match_schedule_changes_organization_id_match_id_fkey"
+      columns: ["organization_id","match_id"]
+isOneToOne: false
+      referencedRelation: "public_matches"
+      referencedColumns: ["organization_id","id"]
+    }
+                  ]
                 },"matches": {
                   Row: {
                     "approved_at": string | null,"approved_by": string | null,"away_score": number | null,"away_team_id": string,"competition_id": string,"created_at": string,"duration_minutes": number | null,"field_number": number | null,"home_score": number | null,"home_team_id": string,"id": string,"is_administrative_result": boolean,"organization_id": string,"referee_id": string | null,"result_note": string | null,"round": number,"scheduled_at": string | null,"stage": string,"status": Database["public"]['Enums']["match_status"],"submitted_at": string | null,"updated_at": string,"venue_id": string | null,"version": number
@@ -1720,6 +1758,9 @@ isOneToOne: false
                            },
 "remove_team_member":
 { Args: { "p_id": string,"p_org": string }; Returns: undefined
+                           },
+"reschedule_match":
+{ Args: { "p_field": number | null,"p_match": string,"p_reason": string,"p_scheduled_at": string,"p_venue": string | null }; Returns: undefined
                            },
 "review_match_checkin":
 { Args: { "p_approve": boolean,"p_checkin": string,"p_note"?: string }; Returns: undefined

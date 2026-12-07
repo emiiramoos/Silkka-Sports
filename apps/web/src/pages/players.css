@@ -48,3 +48,18 @@
 .sanction-remaining { color: var(--sk-danger); }
 .rule-form { display: grid; gap: var(--sk-space-3); padding-bottom: var(--sk-space-3); border-bottom: 1px solid var(--sk-border); }
 .rule-form:last-child { border-bottom: 0; }
+
+/* Partidos del organizador */
+.match-tabs { display: flex; flex-wrap: wrap; gap: var(--sk-space-2); }
+.match-list { gap: var(--sk-space-3); }
+.match-item { display: grid; gap: .35rem; padding: var(--sk-space-3); border: 1px solid var(--sk-border);
+  border-left: 4px solid var(--sk-border); border-radius: var(--sk-radius-md); }
+.match-item--submitted { border-left-color: var(--sk-warning); }
+.match-item--suspended, .match-item--cancelled { border-left-color: var(--sk-danger); }
+.match-item--approved, .match-item--forfeit { border-left-color: var(--sk-success); }
+.match-item__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--sk-space-2); }
+.match-item__teams { font-size: 1.05rem; overflow-wrap: anywhere; }
+.match-score { font-family: var(--sk-font-data); padding: 0 .35rem; }
+.match-actions { margin-top: var(--sk-space-1); }
+.match-form { display: grid; gap: var(--sk-space-3); margin-top: var(--sk-space-2); padding-top: var(--sk-space-3); border-top: 1px dashed var(--sk-border); }
+@media (min-width: 720px) { .match-form .add-player { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

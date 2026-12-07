@@ -1,5 +1,12 @@
 # Changelog
 
+## Sin publicar · Reprogramar y suspender partidos (T-04)
+
+- Nueva pantalla **Partidos** en el panel: pestañas Por aprobar / Próximos / Suspendidos / Jugados y búsqueda por equipo.
+- Acciones: aprobar acta, devolverla al árbitro, reprogramar (fecha y hora en la zona de la liga, sede y cancha), suspender, cancelar, resultado por default 3-0 y anular resultado. Todas piden motivo.
+- Migración 1800: RPC `reschedule_match`. Rechaza el cambio si uno de los equipos ya juega a esa hora o si la cancha está ocupada (choque por duración del partido). Guarda cada cambio en `match_schedule_changes` (fecha y sede anterior y nueva, estado previo, motivo y quién lo hizo).
+- El panel muestra "Partidos (N por aprobar)".
+
 ## Sin publicar · Suspensiones automáticas por tarjetas
 
 - Migración 1700: al aprobar un acta (o resolverla por mesa) se crean solas las sanciones: roja directa, doble amarilla y acumulación de amarillas. Reglas por torneo (`competitions.rules`) con respaldo en la liga; por defecto roja = 1, doble amarilla = 1, 5 amarillas = 1 partido.

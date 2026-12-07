@@ -10,6 +10,13 @@
 
 ## Resultados reales registrados
 
+**2026-12-07**, Reprogramar/suspender partidos (Claude)
+
+- `pnpm typecheck` correcto. `pnpm test`: 89 de shared y 4 de web, todas pasan. `pnpm test:db` tras `supabase db reset`: 159/159 (16 archivos).
+- E2E con `CHECKIN_CAMERA=1` tras reset: 34/34, incluido "Partidos: el organizador suspende y reprograma un partido sin choques".
+- Sitio de pruebas: la pantalla Partidos carga con la cuenta de organizador sin errores de JavaScript. Vista previa: "Aprobar acta" funciona en pantalla.
+
+
 **2026-12-07**, REQUEST-012 (Codex)
 
 - Typecheck completo, 76 unitarias, ambos builds y sintaxis del E2E correctos. PostgreSQL 16 aislado aplicó migraciones y seed. Se comprobaron compra, renovación, plantilla, registro manual, filtro de captura y aprobación.

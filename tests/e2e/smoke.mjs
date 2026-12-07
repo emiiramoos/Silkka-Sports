@@ -966,6 +966,36 @@ await step("Sanciones: suspensión manual, aviso al escanear y anulación", asyn
   }
 });
 
+await step("Partidos: el organizador suspende y reprograma un partido sin choques", async () => {
+  const organizer = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  try {
+    await login(organizer, "owner.academia-cumbres@demo.silkka.test", /\/panel\//);
+    await organizer.getByRole("link", { name: /^Partidos/ }).click();
+    await organizer.getByRole("heading", { name: "Partidos", exact: true }).waitFor();
+    await organizer.getByLabel("Buscar equipo").fill("Leones Mirador");
+    const card = () => organizer.locator(".match-item").filter({ hasText: "Leones Mirador vs Atlético Río" }).last();
+    await card().getByRole("button", { name: "Suspender" }).click();
+    await card().getByLabel("Motivo").fill("Lluvia ficticia");
+    await card().getByRole("button", { name: "Suspender partido" }).click();
+    await organizer.getByText("Leones Mirador vs Atlético Río quedó suspendido.").waitFor();
+
+    await organizer.getByRole("tab", { name: /Suspendidos/ }).click();
+    await card().getByRole("button", { name: "Reprogramar" }).click();
+    await card().getByLabel("Nueva fecha y hora").fill("2027-05-22T10:00");
+    await card().getByLabel("Motivo").fill("Se repone la jornada por lluvia");
+    await shot(organizer, "partidos-reprogramar-360");
+    await card().getByRole("button", { name: "Guardar nueva fecha" }).click();
+    await organizer.getByText(/Leones Mirador vs Atlético Río se reprogramó para/).waitFor();
+    await organizer.getByRole("tab", { name: /Próximos/ }).click();
+    await card().getByText("Reprogramado").waitFor();
+    await card().getByText(/22 de may.*10:00/i).waitFor();
+    await withinViewport(organizer);
+    await shot(organizer, "partidos-360");
+  } finally {
+    await organizer.close();
+  }
+});
+
 if (process.env.CHECKIN_CAMERA === "1") {
   await step("Credenciales Cumbres: cámara simulada y lector jsQR sin señal", async () => {
     const fixtureDir = mkdtempSync(join(tmpdir(), "silkka-camera-"));

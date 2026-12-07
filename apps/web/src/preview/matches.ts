@@ -1,0 +1,27 @@
+/** Partidos ficticios para la vista previa de "Partidos". Nada se guarda. */
+const day = 24 * 60 * 60 * 1000;
+const at = (days: number, hour: number) => {
+  const date = new Date(Date.now() + days * day);
+  date.setUTCHours(hour + 6, 0, 0, 0);
+  return date.toISOString();
+};
+
+export function demoMatches() {
+  return {
+    timezone: "America/Mexico_City",
+    canEdit: true,
+    venues: [{ id: "sede-norte", name: "Cancha Ficticia Norte", fields_count: 2 }, { id: "sede-sur", name: "Unidad Deportiva Ficticia Sur", fields_count: 1 }],
+    matches: [
+      { id: "p-1", round: 6, stage: "regular", status: "submitted" as const, scheduled_at: at(-1, 10), venue_id: "sede-norte", field_number: 1,
+        home_score: 2, away_score: 1, result_note: null, competition: "Torneo Apertura", home: "Club Cima Ficticio", away: "Club Brisa Ficticio", changes: 0 },
+      { id: "p-2", round: 7, stage: "regular", status: "scheduled" as const, scheduled_at: at(5, 9), venue_id: "sede-norte", field_number: 2,
+        home_score: null, away_score: null, result_note: null, competition: "Torneo Apertura", home: "Club Brisa Ficticio", away: "Club Roble Ficticio", changes: 0 },
+      { id: "p-3", round: 7, stage: "regular", status: "scheduled" as const, scheduled_at: at(5, 11), venue_id: "sede-sur", field_number: 1,
+        home_score: null, away_score: null, result_note: null, competition: "Torneo Apertura", home: "Club Cima Ficticio", away: "Club Delta Ficticio", changes: 0 },
+      { id: "p-4", round: 5, stage: "regular", status: "suspended" as const, scheduled_at: at(-8, 10), venue_id: "sede-sur", field_number: 1,
+        home_score: null, away_score: null, result_note: "Lluvia ficticia", competition: "Torneo Apertura", home: "Club Delta Ficticio", away: "Club Roble Ficticio", changes: 0 },
+      { id: "p-5", round: 5, stage: "regular", status: "approved" as const, scheduled_at: at(-8, 12), venue_id: "sede-norte", field_number: 1,
+        home_score: 0, away_score: 3, result_note: null, competition: "Torneo Apertura", home: "Club Brisa Ficticio", away: "Club Cima Ficticio", changes: 1 },
+    ],
+  };
+}
