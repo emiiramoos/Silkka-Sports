@@ -1,11 +1,19 @@
 # ¿Dónde vamos? — Guía para el propietario
 
-**Se actualiza al cerrar cada bloque.** Última actualización: 2026-12-04 (transiciones de cine).
+**Se actualiza al cerrar cada bloque.** Última actualización: 2026-12-07 (armado de liga, credenciales y QR).
 Lenguaje simple, sin tecnicismos. El detalle técnico vive en `HANDOFF.md`.
 
 
 
-## Terminado hoy ✅ — Transiciones de cine (tu video)
+## Terminado hoy ✅ — Armado de liga, credenciales y QR (2026-12-07)
+- **Armar liga en 7 pasos:** liga, temporada, torneo, canchas con días y horarios, equipos (pegando la lista), calendario automático sin encimar partidos, y publicar. Todo se puede editar después.
+- **Credenciales:** compra de paquetes (simulada), activación por 12 meses, reemisión del QR y credencial para imprimir o guardar en PDF.
+- **Mi credencial:** el jugador ve su QR en el celular, incluso sin señal.
+- **Registro al partido:** el árbitro descarga la plantilla, escanea el QR sin señal, compara los datos y confirma. Si no hay QR, lo registra a mano y el organizador lo revisa. Solo los registrados pueden meter gol o tener tarjeta.
+- **Seguridad:** el organizador no puede apagar el registro por QR de su liga.
+- Probado: 136 pruebas de base de datos, 76 de lógica y 30 recorridos en el navegador, incluido el escaneo con cámara simulada.
+
+## Terminado antes ✅ — Transiciones de cine (tu video)
 - **Portada con 3 escenas** (Organiza, Arbitra y Juega) que cambian con una cortina de franjas. Tiene botón de pausa y reflectores que se encienden la primera vez.
 - **"Del silbatazo al resultado oficial":** una estela de balón se dibuja al bajar, se trazan las líneas de la cancha y el marcador cambia con paletas, como en el estadio.
 - **Órbita de funciones:** once tarjetas giran en 3D; al elegir una, se abre su detalle. En el celular es un carrusel.

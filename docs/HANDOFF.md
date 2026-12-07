@@ -1,6 +1,32 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-07 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
+**Última actualización:** 2026-12-07 · **Por:** Codex · **Rama:** `claude/awesome-franklin-ejyjl0`
+
+## REQUEST-012 · Entrega de Codex (2026-12-07)
+
+- Credenciales del organizador con saldo y precios de la RPC, paquetes simulados, selección por equipo, activación, renovación y reemisión. La ficha imprimible usa el diálogo del navegador. Mi credencial guarda la última consulta vigente por cuenta.
+- El árbitro descarga la plantilla por cuenta y partido, incluida la huella SHA-256. El lector usa cámara trasera con `BarcodeDetector` o `jsQR`. El respaldo manual busca jugadores con vigencia. Los registros se envían antes de los eventos y la bandeja del organizador resuelve los pendientes. Se siguió la regla explícita de REQUEST-012 y la migración para suspensión con revisión.
+- La migración 1400 y sus pruebas originales se conservaron. La interfaz muestra renovaciones futuras ya creadas para evitar repetir el cargo desde el directorio. Con el contrato actual, la reemisión del QR se refleja en el teléfono arbitral en la siguiente descarga. La integración de fotos privadas de Storage depende de T-09. Con rutas de foto del sitio, el árbitro guarda una copia local de las miniaturas compatibles cuando caben en la plantilla.
+- Seed de Academia Cumbres con credenciales incluidas vigentes para sus 360 jugadoras, un partido en las próximas dos horas al cargar el seed y una cuenta ficticia de jugadora. El directorio muestra una renovación programable para la prueba de compra. Los ejemplos de la vista previa viven en su propio módulo.
+- Verificación real: `pnpm typecheck`, `pnpm test` (76 pruebas), build normal, build de vista previa, sintaxis del E2E y `git diff --check` correctos. PostgreSQL 16 aislado aplicó las migraciones y el seed. Se comprobó saldo, compra, renovación, QR propio, huella arbitral, registro manual, gol autorizado, rechazo de gol sin registro y aprobación. Los datos de la vista previa quedaron fuera del build normal.
+- Claude tiene pendientes la revisión cruzada, `pnpm test:db`, `pnpm test:e2e` con el seed recién cargado, el escáner en navegador y la revisión visual a 360 px y escritorio. `CHECKIN_CAMERA=1` agrega el paso con video ficticio. `SHOTS_DIR` habilita capturas.
+- La rama del checkout es `claude/awesome-franklin-ejyjl0`. El montaje de `.git` impidió crear `codex/request-012`. La entrega queda en el árbol de trabajo, sin commit.
+
+## REQUEST-012 · Auditoría de Claude (2026-12-07)
+
+- Revisé las pantallas de credenciales, Mi credencial, la credencial imprimible, el registro del árbitro y la revisión del organizador, con capturas a 360 y 1366 px. El árbitro solo recibe la huella SHA-256, nunca el código en claro.
+- **Ajustes:**
+  - "Reemitir QR" y "Cancelar" pasan a botón secundario: reemitir invalida el código anterior y ya pide confirmación.
+  - Se quitó el punto doble en la hora de descarga de la plantilla.
+  - El E2E del árbitro sin conexión ahora espera a que el marcador se recalcule tras sincronizar registros y eventos. Antes había una carrera intermitente.
+  - La prueba de ligas demo refleja que Cumbres exige registro.
+- **Verificación real:**
+  - `pnpm typecheck` correcto; 76 pruebas unitarias.
+  - `pnpm test:db` **136/136** tras `db reset`. Si se corre justo después del E2E, sin reiniciar, quedan 7 omitidas por el estado que deja el E2E.
+  - Build normal y de vista previa correctos.
+  - E2E **30/30 dos veces** con `CHECKIN_CAMERA=1`: la cámara simulada de Chromium lee el QR con jsQR.
+  - Sin datos de la vista previa en el bundle de producción. El texto `sb_secret_` que aparece es la validación de prefijos de supabase-js, no una llave.
+- **Pendiente:** fotos de jugadores (T-09) para comparar la cara al escanear y prueba en teléfonos reales (iPhone y Android) con luz de noche.
 
 ## Credenciales, QR y REQUEST-005 · Auditoría de Claude (2026-12-07)
 

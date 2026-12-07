@@ -1627,7 +1627,7 @@ isOneToOne: false
                            },
 "my_credentials":
 { Args: Record<PropertyKey, never>; Returns: {
-              "credential_token": string,"display_name": string,"jersey_number": number,"organization_name": string,"player_id": string,"team_name": string,"valid_until": string
+              "credential_token": string,"display_name": string,"jersey_number": number | null,"organization_name": string,"player_id": string,"team_name": string | null,"valid_until": string | null
             }[]
                            },
 "my_organization_roles":
@@ -1687,7 +1687,7 @@ isOneToOne: false
                            },
 "referee_match_roster":
 { Args: { "p_match": string }; Returns: {
-              "credential_valid_until": string,"display_name": string,"is_suspended": boolean,"jersey_number": number,"photo_path": string,"player_id": string,"require_checkin": boolean,"team_id": string,"token_sha256": string
+              "credential_valid_until": string | null,"display_name": string,"is_suspended": boolean,"jersey_number": number | null,"photo_path": string | null,"player_id": string,"require_checkin": boolean,"team_id": string,"token_sha256": string
             }[]
                            },
 "regenerate_league_schedule":
@@ -1736,7 +1736,7 @@ isOneToOne: false
                            },
 "sync_match_checkins":
 { Args: { "p_items": Json,"p_match": string }; Returns: {
-              "client_checkin_id": string,"message": string,"outcome": string
+              "client_checkin_id": string | null,"message": string | null,"outcome": "accepted" | "pending_review" | "duplicate" | "rejected"
             }[]
                            },
 "verify_credential":

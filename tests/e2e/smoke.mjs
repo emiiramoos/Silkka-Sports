@@ -9,7 +9,9 @@
  */
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createRequire } from "node:module";
 // Resuelve playwright del proyecto o, si no está, el preinstalado (NODE_PATH).
 const { chromium, devices } = createRequire(import.meta.url)("playwright");
@@ -177,6 +179,9 @@ await step("beneficios en móvil y tablet (360, 390 y 768 px)", async () => {
     await ctx.setOffline(false);
     await page.getByText(/evento\(s\) sincronizado/).waitFor({ timeout: 10_000 });
     const [h, a] = before.split("–").map((x) => Number(x.trim()));
+    // El marcador se recalcula tras la sincronización (registros y luego eventos).
+    await page.waitForFunction((expected) => document.querySelector(".sk-score__value")?.textContent?.trim() === expected,
+      `${h + 1} – ${a}`, { timeout: 10_000 }).catch(() => {});
     const after = (await scoreEl.textContent()).trim();
     if (after !== `${h + 1} – ${a}`) throw new Error(`marcador ${before} → ${after}`);
     // Recarga: el gol sincronizado se mantiene una sola vez.
@@ -751,6 +756,132 @@ await step("un organizador publica una liga F7 ficticia de ocho equipos a 390 px
     await publicPage.close();
   }
 });
+
+const demoPlayer = "Camila Credencial Ficticia";
+const demoFixture = "Atlético Centro vs Unión Fuentes";
+
+async function openCumbresMatch(page) {
+  await login(page, "arbitro.academia-cumbres@demo.silkka.test", /\/arbitro$/);
+  await page.getByRole("link", { name: new RegExp(demoFixture) }).click();
+  await page.getByText(/Plantilla descargada a las/).waitFor();
+}
+
+await step("Credenciales Cumbres: compra, renovación, impresión, QR y revisión de registro manual offline", async () => {
+  const organizer = await browser.newPage({ viewport: { width: 1366, height: 860 } });
+  const player = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  const referee = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  const context = referee.context();
+  try {
+    await login(organizer, "owner.academia-cumbres@demo.silkka.test", /\/panel\//);
+    const panel = organizer.url();
+    await organizer.getByRole("link", { name: "Credenciales", exact: true }).click();
+    await organizer.getByRole("button", { name: "Comprar paquete", exact: true }).click();
+    await organizer.getByRole("button", { name: "Confirmar compra simulada" }).click();
+    await organizer.getByText("Compra simulada confirmada.").waitFor();
+    await organizer.getByText("25 compradas disponibles").waitFor();
+    const row = organizer.getByRole("listitem").filter({ hasText: demoPlayer });
+    await row.getByRole("checkbox").check();
+    await organizer.getByRole("button", { name: "Activar seleccionadas (1)" }).click();
+    await row.getByText(/Renovación programada/).waitFor();
+    await organizer.getByText("24 compradas disponibles").waitFor();
+    for (const width of [1366, 360]) {
+      await organizer.setViewportSize({ width, height: 860 });
+      await withinViewport(organizer);
+      await shot(organizer, `credenciales-cumbres-${width}`);
+    }
+    await row.getByRole("link", { name: "Imprimir credencial" }).click();
+    await organizer.getByRole("img", { name: "Código QR de la credencial" }).waitFor();
+    await organizer.emulateMedia({ media: "print" });
+    if (await organizer.getByRole("button", { name: "Imprimir o guardar como PDF" }).isVisible()) {
+      throw new Error("La vista impresa conserva los controles.");
+    }
+    await organizer.emulateMedia({ media: "screen" });
+
+    await login(player, "jugadora.credencial@demo.silkka.test", /\/player-plus/);
+    await player.getByRole("navigation", { name: "Aplicación" }).getByRole("link", { name: "Credencial" }).click();
+    await player.getByRole("heading", { name: demoPlayer }).waitFor();
+    const qr = player.getByRole("img", { name: "Código QR de la credencial" });
+    await qr.waitFor();
+    await withinViewport(player);
+    await shot(player, "mi-credencial-360");
+    await player.route("**/rest/v1/rpc/my_credentials", (route) => route.abort("internetdisconnected"));
+    await player.reload();
+    await player.getByText(/credencial descargada en este dispositivo/).waitFor();
+    await qr.waitFor();
+
+    await openCumbresMatch(referee);
+    const goals = referee.locator("button[aria-label^='Gol de ']");
+    if (await goals.count()) throw new Error("El acta ofrece jugadores sin registrar.");
+    await context.setOffline(true);
+    await referee.getByText(/Sin conexión/).waitFor();
+    await referee.getByRole("searchbox", { name: /Registro manual/ }).fill(demoPlayer);
+    await referee.getByRole("button", { name: new RegExp(demoPlayer) }).click();
+    await referee.getByText(/revisará este registro sin QR/).waitFor();
+    await referee.getByRole("button", { name: "Confirmar registro" }).click();
+    await referee.getByText(/Local 1 · Visitante 0 · 1 por sincronizar/).waitFor();
+    await referee.getByRole("button", { name: `Gol de ${demoPlayer}` }).click();
+    if (await goals.count() !== 1) throw new Error("La captura incluye jugadores sin registro.");
+    await withinViewport(referee);
+    await shot(referee, "registro-arbitral-offline-360");
+    await context.setOffline(false);
+    await referee.getByText(/1 evento\(s\) sincronizado/).waitFor();
+    await referee.getByText(/Pendiente de revisión/).first().waitFor();
+
+    await organizer.goto(panel);
+    await organizer.getByRole("link", { name: "Registros por revisar (1)" }).click();
+    await organizer.getByRole("heading", { name: demoPlayer }).waitFor();
+    await organizer.getByLabel("Nota para el registro").fill("Registro manual ficticio verificado.");
+    await organizer.getByRole("button", { name: "Aprobar", exact: true }).click();
+    await organizer.getByText("Registro aprobado.").waitFor();
+    await organizer.getByText("No hay registros pendientes.").waitFor();
+    await withinViewport(organizer);
+  } finally {
+    await Promise.all([organizer.close(), player.close(), referee.close()]);
+  }
+});
+
+if (process.env.CHECKIN_CAMERA === "1") {
+  await step("Credenciales Cumbres: cámara simulada y lector jsQR sin señal", async () => {
+    const fixtureDir = mkdtempSync(join(tmpdir(), "silkka-camera-"));
+    let cameraBrowser;
+    try {
+      const { encode } = createRequire(new URL("../../apps/web/package.json", import.meta.url))("uqr");
+      const qr = encode("SLK1.DEMOABCDEFGHIJKLMNOPQRST", { border: 4, ecc: "M" });
+      const width = 320;
+      const scale = 8;
+      const offset = Math.floor((width - qr.size * scale) / 2);
+      const frame = Buffer.alloc(width * width * 3 / 2, 128);
+      frame.fill(235, 0, width * width);
+      for (let y = 0; y < qr.size * scale; y++) {
+        for (let x = 0; x < qr.size * scale; x++) {
+          if (qr.data[Math.floor(y / scale)][Math.floor(x / scale)]) frame[(y + offset) * width + x + offset] = 16;
+        }
+      }
+      const file = join(fixtureDir, "credencial.y4m");
+      const videoFrame = Buffer.concat([Buffer.from("FRAME\n"), frame]);
+      writeFileSync(file, Buffer.concat([Buffer.from(`YUV4MPEG2 W${width} H${width} F10:1 Ip A1:1 C420jpeg\n`),
+        ...Array.from({ length: 10 }, () => videoFrame)]));
+      cameraBrowser = await chromium.launch({
+        args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-video-capture=${file}`],
+      });
+      const ctx = await cameraBrowser.newContext({ permissions: ["camera"], viewport: { width: 360, height: 800 } });
+      await ctx.addInitScript(() => {
+        Object.defineProperty(globalThis, "BarcodeDetector", { configurable: true, value: undefined });
+      });
+      const page = await ctx.newPage();
+      await openCumbresMatch(page);
+      await ctx.setOffline(true);
+      await page.getByRole("button", { name: "Escanear QR" }).click();
+      await page.getByText(`Código leído para ${demoPlayer}.`).waitFor();
+      await page.getByText("Compara la foto con el jugador antes de confirmar.").waitFor();
+      await withinViewport(page);
+      await shot(page, "registro-arbitral-qr-360");
+    } finally {
+      await cameraBrowser?.close();
+      rmSync(fixtureDir, { recursive: true, force: true });
+    }
+  });
+}
 
 await browser.close();
 for (const r of results) console.log(r.join("  "));

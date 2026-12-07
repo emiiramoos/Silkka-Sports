@@ -3,12 +3,18 @@
 ## Suites
 | Suite | Comando | Qué cubre |
 |---|---|---|
-| Unitarias de dominio | `pnpm test` | Calendario, slots, tabla y desempates, retirados, forfeit, sanciones, eliminatorias, estadísticas, cola offline, ciclo de suscripción, límites, fórmulas de margen, matriz de permisos |
+| Unitarias de dominio y web | `pnpm test` | Calendario, slots, tabla y desempates, retirados, forfeit, sanciones, eliminatorias, estadísticas, cola offline, ciclo de suscripción, límites, fórmulas de margen, matriz de permisos, decodificación de credenciales por QR y cola de registros |
 | Aislamiento y permisos (integración) | `pnpm test:db` | API real local (GoTrue + PostgREST + RLS): anónimo, owner, coordinador, entrenador, árbitro, superadmin, suspensión, autoservicio |
 | E2E de humo | `pnpm test:e2e` | Navegador real (Chromium), escritorio y móvil (Pixel 7): landing, portal, paneles y árbitro offline |
 | Lint BD | `pnpm exec supabase db lint` | Funciones PL/pgSQL |
 
 ## Resultados reales registrados
+
+**2026-12-07**, REQUEST-012 (Codex)
+
+- Typecheck completo, 76 unitarias, ambos builds y sintaxis del E2E correctos. PostgreSQL 16 aislado aplicó migraciones y seed. Se comprobaron compra, renovación, plantilla, registro manual, filtro de captura y aprobación.
+- Claude ejecutará `pnpm test:db` y el humo E2E con el seed recién cargado. Para incluir la cámara ficticia, ejecuta `CHECKIN_CAMERA=1 pnpm test:e2e`. El paso genera un Y4M temporal a partir del QR ficticio y fuerza `jsQR` con Chromium sin red. `SHOTS_DIR` guarda las capturas. La cámara real, impresión y revisión visual a 360 px y escritorio requieren navegador.
+
 
 **2026-12-07**, REQUEST-005 (Codex)
 

@@ -48,8 +48,8 @@ export class OfflineEventQueue {
     if (pending.length === 0) return { sent: 0, remaining: 0 };
     const { acceptedIds } = await send(pending);
     const accepted = new Set(acceptedIds);
-    const remaining = pending.filter((e) => !accepted.has(e.clientEventId));
+    const remaining = this.storage.load().filter((e) => !accepted.has(e.clientEventId));
     this.storage.save(remaining);
-    return { sent: pending.length - remaining.length, remaining: remaining.length };
+    return { sent: pending.filter((e) => accepted.has(e.clientEventId)).length, remaining: remaining.length };
   }
 }

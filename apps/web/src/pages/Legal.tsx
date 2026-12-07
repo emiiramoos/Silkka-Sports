@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { readLocal, writeLocal } from "../lib/credentials.ts";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Alert, Button, Card } from "@silkka/ui";
 import { useSession } from "../lib/session.tsx";
@@ -45,23 +46,37 @@ export function LegalPage({ kind }: { kind: keyof typeof legalPages }) {
   </section>;
 }
 
-export function LegalGate({ children, organizer = false }: { children: ReactNode; organizer?: boolean }) {
+export function LegalGate({ children, organizer = false, offline = false }: { children: ReactNode; organizer?: boolean; offline?: boolean }) {
   const { session } = useSession();
   if (import.meta.env.VITE_PREVIEW === "1" || !session) return children;
-  return <SignedInLegalGate key={`${session.user.id}:${organizer}`} organizer={organizer}>{children}</SignedInLegalGate>;
+  return <SignedInLegalGate key={`${session.user.id}:${organizer}`} organizer={organizer} offlineKey={offline ? `silkka.legal-verified.${session.user.id}.${organizer}` : undefined}>{children}</SignedInLegalGate>;
 }
 
-function SignedInLegalGate({ children, organizer }: { children: ReactNode; organizer: boolean }) {
-  const pending = useAsync(async () => must(await supabase.rpc("my_pending_legal", { p_organizer: organizer })), [organizer]);
+function SignedInLegalGate({ children, organizer, offlineKey }: { children: ReactNode; organizer: boolean; offlineKey?: string }) {
+  const pending = useAsync(async () => {
+    const result = await supabase.rpc("my_pending_legal", { p_organizer: organizer });
+    if (result.error && result.status === 0 && offlineKey && readLocal<boolean>(offlineKey) === true) return { documents: [], cached: true };
+    const documents = must(result);
+    if (offlineKey) writeLocal(offlineKey, documents.length === 0);
+    return { documents, cached: false };
+  }, [organizer, offlineKey]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!pending.data?.cached) return;
+    const refresh = () => pending.reload();
+    window.addEventListener("online", refresh);
+    return () => window.removeEventListener("online", refresh);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending.data?.cached]);
 
   async function accept() {
     if (!pending.data || busy) return;
     setBusy(true);
     setMessage("");
     const { error } = await supabase.rpc("accept_current_legal", {
-      p_organizer: organizer, p_document_ids: pending.data.map(({ id }) => id),
+      p_organizer: organizer, p_document_ids: pending.data.documents.map(({ id }) => id),
     });
     setBusy(false);
     if (error) setMessage(error.message);
@@ -70,12 +85,12 @@ function SignedInLegalGate({ children, organizer }: { children: ReactNode; organ
 
   if (pending.loading) return <p className="sk-container section" role="status">Consultando documentos…</p>;
   if (pending.error) return <div className="sk-container auth"><Alert tone="danger">No pudimos consultar los documentos.</Alert><Button onClick={pending.reload}>Reintentar</Button></div>;
-  if (!pending.data?.length) return children;
+  if (!pending.data?.documents.length) return children;
   return <div className="account-theme"><section className="sk-container section legal-page">
     <h1>Revisa y acepta los documentos</h1>
     <p>Para continuar, acepta las versiones vigentes.</p>
     <div className="sk-stack">
-      {pending.data.map((document) => <Card key={document.id} title={document.title}>
+      {pending.data.documents.map((document) => <Card key={document.id} title={document.title}>
         <Version document={document} />
         <details><summary>Leer {document.title}</summary><DocumentBody body={document.body} /></details>
       </Card>)}

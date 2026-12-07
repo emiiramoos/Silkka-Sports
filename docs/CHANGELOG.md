@@ -1,5 +1,11 @@
 # Changelog
 
+## Sin publicar · REQUEST-012
+
+- El panel permite consultar saldo, comprar paquetes simulados, activar o renovar en lote, reemitir el QR e imprimir credenciales. Mi credencial muestra el QR de la cuenta con respaldo local.
+- El árbitro descarga la plantilla, valida el QR sin señal y puede registrar manualmente a jugadores con credencial vigente. La sincronización envía los registros antes del acta. La bandeja del organizador permite resolver los registros pendientes.
+- Academia Cumbres incorpora un partido, una jugadora con cuenta y credenciales ficticias. La vista previa incluye los recorridos de credenciales y registro en solo lectura.
+
 ## Sin publicar · REQUEST-005
 
 - El asistente guarda un borrador local y publica liga, temporada, competición, sedes, equipos y calendario en una transacción.

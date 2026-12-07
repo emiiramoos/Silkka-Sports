@@ -31,6 +31,10 @@ const DashboardIndex = lazy(() => import("./pages/Dashboard.tsx").then((m) => ({
 const OrgDashboard = lazy(() => import("./pages/Dashboard.tsx").then((m) => ({ default: m.OrgDashboard })));
 const LeagueBuilder = preview ? () => null : lazy(() => import("./pages/LeagueBuilder.tsx").then((m) => ({ default: m.LeagueBuilder })));
 const LeagueEditor = preview ? () => null : lazy(() => import("./pages/LeagueEditor.tsx").then((m) => ({ default: m.LeagueEditor })));
+const OrganizerCredentials = lazy(() => import("./pages/Credentials.tsx").then((m) => ({ default: m.OrganizerCredentials })));
+const PrintableCredential = lazy(() => import("./pages/Credentials.tsx").then((m) => ({ default: m.PrintableCredential })));
+const MyCredential = lazy(() => import("./pages/Credentials.tsx").then((m) => ({ default: m.MyCredential })));
+const CheckinReview = lazy(() => import("./pages/CheckinReview.tsx").then((m) => ({ default: m.CheckinReview })));
 const RefereeHome = lazy(() => import("./pages/Referee.tsx").then((m) => ({ default: m.RefereeHome })));
 const MatchCapture = lazy(() => import("./pages/Referee.tsx").then((m) => ({ default: m.MatchCapture })));
 
@@ -65,8 +69,12 @@ const router = createRouter(createRoutesFromElements(
     <Route path="panel/:orgId" element={<RequireAuth><OrgDashboard /></RequireAuth>} />
     <Route path="panel/:orgId/armar-liga" element={preview ? <PreviewUnavailable /> : <RequireAuth><LeagueBuilder /></RequireAuth>} />
     <Route path="panel/:orgId/ligas/:leagueId" element={preview ? <PreviewUnavailable /> : <RequireAuth><LeagueEditor /></RequireAuth>} />
+    <Route path="panel/:orgId/credenciales" element={<RequireAuth><OrganizerCredentials /></RequireAuth>} />
+    <Route path="panel/:orgId/credenciales/:playerId/imprimir" element={<RequireAuth><PrintableCredential /></RequireAuth>} />
+    <Route path="panel/:orgId/registros-por-revisar" element={<RequireAuth><CheckinReview /></RequireAuth>} />
+    <Route path="mi-credencial" element={<RequireAuth offline><MyCredential /></RequireAuth>} />
     <Route path="arbitro" element={<RequireAuth><RefereeHome /></RequireAuth>} />
-    <Route path="arbitro/partido/:matchId" element={<RequireAuth><MatchCapture /></RequireAuth>} />
+    <Route path="arbitro/partido/:matchId" element={<RequireAuth offline><MatchCapture /></RequireAuth>} />
     <Route path="admin/player-plus" element={preview ? <PreviewUnavailable /> : <RequireAuth><AdminPlayerPlus /></RequireAuth>} />
     <Route path="admin" element={preview ? <PreviewUnavailable /> : <RequireAuth><Admin /></RequireAuth>} />
     <Route path="*" element={<div className="sk-container section"><h1>Página no encontrada</h1></div>} />

@@ -29,6 +29,7 @@ const LAST = ["García", "Hernández", "López", "Martínez", "González", "Pér
 const TEAM_A = ["Atlético", "Deportivo", "Real", "Club", "Unión", "Racing", "Sporting", "Juventud", "Halcones", "Leones", "Toros", "Pumas", "Lobos", "Águilas", "Titanes"];
 const TEAM_B = ["Norte", "Sur", "Centro", "Oriente", "Poniente", "Lomas", "Valle", "Colinas", "Bosque", "Río", "Laguna", "Sierra", "Pradera", "Arboleda", "Mirador", "Cumbres", "Jardines", "Alameda", "Fuentes", "Olivos"];
 const POS = ["POR", "DEF", "DEF", "DEF", "MED", "MED", "MED", "DEL", "DEL"] as const;
+const CUMBRES_PLAYER = "d1000000-0000-4000-8000-000000000003";
 const PASSWORD = "SilkkaDemo2026"; // SOLO entorno local. Nunca usar en producción.
 
 const sql: string[] = [
@@ -57,6 +58,7 @@ const ORGS: OrgSpec[] = [
 const orgSql: string[] = [];
 ORGS.forEach((o, oi) => {
   const orgId = uuid();
+  const checkinDemo = o.slug === "academia-cumbres";
   const owner = user(`owner.${o.slug}@demo.silkka.test`, `Propietario ${oi + 1} Demo`);
   const coordinator = user(`coordinador.${o.slug}@demo.silkka.test`, `Coordinador ${oi + 1} Demo`);
   const coach = user(`entrenador.${o.slug}@demo.silkka.test`, `Entrenador ${oi + 1} Demo`);
@@ -69,8 +71,7 @@ ORGS.forEach((o, oi) => {
   const leagueId = uuid();
   const seasonId = uuid();
   const compId = uuid();
-  // require_checkin: false porque las ligas demo son anteriores al registro por QR (ADR-0015).
-  orgSql.push(`insert into public.leagues (id, organization_id, slug, name, modality, gender, description, settings) values (${q(leagueId)}, ${q(orgId)}, ${q(o.league.slug)}, ${q(o.league.name)}, '${o.league.modality}', '${o.league.gender}', 'Liga ficticia de demostración.', jsonb_set('{"points":{"win":3,"draw":1,"loss":0},"tiebreakers":["points","goal_difference","goals_for","head_to_head"],"yellow_cards_for_suspension":5,"require_checkin":false}'::jsonb, '{result_approval}', '"${o.league.approval}"'));`);
+  orgSql.push(`insert into public.leagues (id, organization_id, slug, name, modality, gender, description, settings) values (${q(leagueId)}, ${q(orgId)}, ${q(o.league.slug)}, ${q(o.league.name)}, '${o.league.modality}', '${o.league.gender}', 'Liga ficticia de demostración.', jsonb_set('{"points":{"win":3,"draw":1,"loss":0},"tiebreakers":["points","goal_difference","goals_for","head_to_head"],"yellow_cards_for_suspension":5,"require_checkin":${checkinDemo}}'::jsonb, '{result_approval}', '"${o.league.approval}"'));`);
   orgSql.push(`insert into public.seasons (id, organization_id, league_id, name, starts_on, ends_on) values (${q(seasonId)}, ${q(orgId)}, ${q(leagueId)}, 'Temporada 2027-I', '2027-01-09', '2027-06-30');`);
   orgSql.push(`insert into public.competitions (id, organization_id, season_id, name, category, format) values (${q(compId)}, ${q(orgId)}, ${q(seasonId)}, 'Torneo Regular', 'Libre', 'round_robin');`);
 
@@ -117,6 +118,7 @@ ORGS.forEach((o, oi) => {
     kickoffTimes: ["08:00", "10:00", "12:00", "14:00", "16:00"],
     venues: ["0", "1"],
   });
+  const demoFixture = checkinDemo ? fixtures.find((f) => f.round === 7) : undefined;
   for (const f of fixtures) {
     const mid = uuid();
     const played = f.round <= 5;
@@ -124,8 +126,10 @@ ORGS.forEach((o, oi) => {
     const hs = played || submitted ? int(0, 4) : null;
     const as = played || submitted ? int(0, 3) : null;
     const status = played ? "approved" : submitted ? (o.league.approval === "auto" ? "approved" : "submitted") : "scheduled";
-    const ref = referees[(f.round + teamIds.indexOf(f.home)) % referees.length] as string;
-    orgSql.push(`insert into public.matches (id, organization_id, competition_id, round, home_team_id, away_team_id, venue_id, referee_id, scheduled_at, status, home_score, away_score, submitted_at, approved_at) values (${q(mid)}, ${q(orgId)}, ${q(compId)}, ${f.round}, ${q(f.home)}, ${q(f.away)}, ${q(venues[Number(f.venue)])}, ${q(ref)}, '${f.scheduledAt}', '${status}', ${hs ?? "null"}, ${as ?? "null"}, ${hs === null ? "null" : `'${f.scheduledAt}'::timestamptz + interval '2 hours'`}, ${status === "approved" ? `'${f.scheduledAt}'::timestamptz + interval '3 hours'` : "null"});`);
+    const demoMatch = f === demoFixture;
+    const ref = referees[demoMatch ? 0 : (f.round + teamIds.indexOf(f.home)) % referees.length] as string;
+    const scheduledAt = demoMatch ? "now() + interval '2 hours'" : q(f.scheduledAt);
+    orgSql.push(`insert into public.matches (id, organization_id, competition_id, round, home_team_id, away_team_id, venue_id, referee_id, scheduled_at, status, home_score, away_score, submitted_at, approved_at) values (${q(mid)}, ${q(orgId)}, ${q(compId)}, ${f.round}, ${q(f.home)}, ${q(f.away)}, ${q(venues[Number(f.venue)])}, ${q(ref)}, ${scheduledAt}, '${status}', ${hs ?? "null"}, ${as ?? "null"}, ${hs === null ? "null" : `'${f.scheduledAt}'::timestamptz + interval '2 hours'`}, ${status === "approved" ? `'${f.scheduledAt}'::timestamptz + interval '3 hours'` : "null"});`);
     if (hs !== null && as !== null) {
       const ev: string[] = [];
       const addGoals = (n: number, team: string) => {
@@ -148,11 +152,28 @@ ORGS.forEach((o, oi) => {
     const paid = i % 3 !== 0;
     orgSql.push(`insert into public.finance_entries (organization_id, league_id, kind, category, description, amount_cents, team_id, due_on, status, paid_at, payment_method) values (${q(orgId)}, ${q(leagueId)}, 'income', 'team_registration', 'Inscripción Temporada 2027-I', 350000, ${q(tid)}, '2027-01-05', '${paid ? "paid" : "pending"}', ${paid ? "'2027-01-03'" : "null"}, ${paid ? "'transfer'" : "null"});`);
   });
+  if (demoFixture) {
+    const player = roster.get(demoFixture.home)?.[0];
+    if (!player) throw new Error("Falta la jugadora ficticia de credenciales.");
+    orgSql.push(`update public.players set first_name = 'Camila', last_name = 'Credencial Ficticia',
+      birthdate = '1998-02-01', credential_token = 'DEMOABCDEFGHIJKLMNOPQRST' where id = ${q(player)};`);
+    orgSql.push(`update public.athletes set user_id = ${q(CUMBRES_PLAYER)} where id = (
+      select athlete_id from public.players where id = ${q(player)}
+    );`);
+    orgSql.push(`insert into public.memberships (organization_id, user_id, role, team_id)
+      values (${q(orgId)}, ${q(CUMBRES_PLAYER)}, 'player', ${q(demoFixture.home)});`);
+    orgSql.push(`insert into public.player_credentials (organization_id, player_id, source, activated_at, starts_at, expires_at)
+      select organization_id, id, 'included', now() - interval '1 day', now() - interval '1 day',
+        now() + case when id = ${q(player)} then interval '15 days' else interval '12 months' end
+      from public.players where organization_id = ${q(orgId)};`);
+  }
+
   orgSql.push(`insert into public.finance_entries (organization_id, league_id, kind, category, description, amount_cents, due_on, status, paid_at, payment_method) values (${q(orgId)}, ${q(leagueId)}, 'expense', 'venue_rental', 'Renta de cancha — enero', 1200000, '2027-01-31', 'paid', '2027-01-31', 'transfer'), (${q(orgId)}, ${q(leagueId)}, 'expense', 'referee_fee', 'Arbitrajes — enero', 900000, '2027-01-31', 'pending', null, null);`);
   orgSql.push(`insert into public.sponsors (organization_id, league_id, name, website_url, tier, amount_cents) values (${q(orgId)}, ${q(leagueId)}, 'Patrocinador Ficticio ${oi + 1}', null, 'gold', 1500000);`);
   orgSql.push(`insert into public.announcements (organization_id, league_id, title, body, published_at) values (${q(orgId)}, ${q(leagueId)}, '¡Arranca la Temporada 2027-I!', 'Consulta el calendario completo y la tabla de posiciones en el portal de la liga. (Comunicado de demostración)', now() - interval '3 days');`);
 });
 
+user("jugadora.credencial@demo.silkka.test", "Camila Credencial Ficticia", CUMBRES_PLAYER);
 const adult = user("player-plus-adulto@demo.silkka.test", "Jugador Adulto Ficticio", "d1000000-0000-4000-8000-000000000001");
 const minor = user("player-plus-menor@demo.silkka.test", "Jugador Menor Ficticio", "d1000000-0000-4000-8000-000000000002");
 orgSql.push(`update public.athletes a set user_id = ${q(adult)} from public.players p

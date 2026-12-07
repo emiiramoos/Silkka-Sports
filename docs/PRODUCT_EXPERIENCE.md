@@ -156,3 +156,9 @@ Cada bloque cierra con: pruebas de BD y E2E del recorrido completo de ese usuari
 | G — Legal y lanzamiento | Todos | Aviso de privacidad, términos, consentimiento de tutores, exportar y borrar datos; revisión legal y de seguridad externas (gastos a aprobar) |
 
 **Orden recomendado:** A → B → C → D → E → F, con G en paralelo en cuanto el propietario apruebe la revisión legal. A va primero porque cada bloque siguiente necesita que las personas puedan entrar con su rol.
+
+## Credenciales y registro al partido · REQUEST-012
+
+- **Organizador.** El panel enlaza a Credenciales y Registros por revisar. Credenciales agrupa jugadores por equipo, muestra el saldo y avisa de los vencimientos de los próximos 30 días. Los permisos determinan quién puede activar, renovar, imprimir y comprar paquetes simulados. La bandeja muestra la causa y la hora del registro, con aprobación o rechazo y un campo para la nota.
+- **Jugador.** Mi credencial presenta su QR vigente, con selector cuando tiene varias fichas. Después de la primera consulta con señal, la cuenta puede abrir la copia local mediante la app ya cargada. El navegador puede imprimir o guardar como PDF la credencial desde el panel.
+- **Árbitro.** Descarga la plantilla al abrir el partido con señal. Escanea con la cámara trasera o busca por nombre o número a jugadores con credencial vigente. El respaldo manual y los registros con suspensión quedan para revisión. Si el partido exige registro, el acta solo ofrece a quienes están registrados, incluso con un registro por sincronizar. El servidor valida los registros antes de recibir los eventos de la cola. Se muestra el motivo de los rechazos.

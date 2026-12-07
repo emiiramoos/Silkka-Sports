@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { PageLink, PageNavLink } from "./PageLink.tsx";
-import { ClipboardList, House, Menu, ShoppingBag, Trophy, UserRound, Users, X, Zap, Shield } from "lucide-react";
+import { ClipboardList, House, Menu, ShoppingBag, Trophy, UserRound, Users, X, Zap, Shield, IdCard } from "lucide-react";
 import { accountDestination, ROLE_LABELS, type OrgRole } from "@silkka/shared";
 import { Brand } from "@silkka/ui";
 import { useSession } from "../lib/session.tsx";
@@ -30,7 +30,7 @@ export function Layout() {
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
-  const inApp = Boolean(session) && (/^\/(?:inicio|cuenta|onboarding|panel|arbitro|admin)(?:\/|$)/.test(pathname)
+  const inApp = Boolean(session) && (/^\/(?:inicio|cuenta|onboarding|panel|arbitro|admin|mi-credencial)(?:\/|$)/.test(pathname)
     || (pathname === "/tienda" && (!preview || new URLSearchParams(search).get("app") === "1")) || (pathname === "/player-plus" && new URLSearchParams(search).get("app") === "1"));
   const destination = useMemo(() => accountDestination(isPlatformAdmin, memberships, isReferee), [isPlatformAdmin, memberships, isReferee]);
 
@@ -39,7 +39,7 @@ export function Layout() {
   const orgId = panelMatch?.[1] ?? workspace?.organizationId ?? memberships.find((item) => item.roles.some((role) => role !== "player" && role !== "referee"))?.organizationId;
   const panelPath = orgId ? `/panel/${orgId}` : "/panel";
   const organizing = memberships.some((item) => item.roles.some((role) => role !== "player" && role !== "referee"));
-  const rolePath = pathname.startsWith("/arbitro") ? "referee" : pathname === "/player-plus" ? "player" : panelMatch ? "organizer" : workspace?.role;
+  const rolePath = pathname.startsWith("/arbitro") ? "referee" : ["/player-plus", "/mi-credencial"].includes(pathname) ? "player" : panelMatch ? "organizer" : workspace?.role;
   const refereeSpace = rolePath === "referee";
   const playerSpace = rolePath === "player";
   const storePath = preview ? "/tienda?app=1" : "/tienda";
@@ -49,7 +49,7 @@ export function Layout() {
     : undefined;
   const chosenContext = destination.kind === "select" ? destination.choices.findIndex((choice) => {
     if (pathname.startsWith("/arbitro")) return choice.role === "referee";
-    if (pathname === "/player-plus") return choice.role === "player";
+    if (["/player-plus", "/mi-credencial"].includes(pathname)) return choice.role === "player";
     if (panelMatch) return choice.path === panelPath && choice.role === panelRole;
     return choice.role === workspace?.role && choice.organizationId === workspace.organizationId;
   }) : -1;
@@ -59,6 +59,7 @@ export function Layout() {
       ? [{ to: "/arbitro", label: "Partidos", Icon: ClipboardList, active: pathname.startsWith("/arbitro") }]
       : playerSpace || (!organizing && memberships.some((item) => item.roles.includes("player")))
         ? [{ to: "/player-plus?app=1", label: "Player Plus", Icon: Zap, active: pathname === "/player-plus" },
+           { to: "/mi-credencial", label: "Credencial", Icon: IdCard, active: pathname === "/mi-credencial" },
            { to: storePath, label: "Tienda", Icon: ShoppingBag, active: pathname === "/tienda" }]
         : isPlatformAdmin && !organizing
           ? [{ to: "/admin", label: "Superadmin", Icon: Shield, active: pathname.startsWith("/admin") }]
@@ -119,7 +120,7 @@ export function Layout() {
     ["/inicio?espacios=1", "Inicio"],
     ...(memberships.some((item) => item.roles.some((role) => role !== "player" && role !== "referee")) ? [["/panel", "Organizaciones"] as const] : []),
     ...(isReferee ? [["/arbitro", "Arbitraje"] as const] : []),
-    ...(memberships.some((item) => item.roles.includes("player")) ? [["/player-plus?app=1", "Player Plus"] as const] : []),
+    ...(memberships.some((item) => item.roles.includes("player")) ? [["/player-plus?app=1", "Player Plus"] as const, ["/mi-credencial", "Mi credencial"] as const] : []),
     ...(isPlatformAdmin ? [["/admin", "Superadmin"] as const] : []),
     [storePath, "Tienda"],
   ] : PUBLIC_LINKS;
@@ -238,10 +239,10 @@ export function Layout() {
   </>;
 }
 
-export function RequireAuth({ children, organizer = false }: { children: React.ReactNode; organizer?: boolean }) {
+export function RequireAuth({ children, organizer = false, offline = false }: { children: React.ReactNode; organizer?: boolean; offline?: boolean }) {
   const { session, loading } = useSession();
   const location = useLocation();
   if (loading) return <div className="sk-container"><p className="sk-muted">Cargando…</p></div>;
   if (!session) return <div className="sk-container sk-stack"><p>Necesitas iniciar sesión.</p><PageLink className="sk-btn sk-btn--primary" to="/entrar">Entrar</PageLink></div>;
-  return <LegalGate key={location.pathname} organizer={organizer}>{children}</LegalGate>;
+  return <LegalGate key={location.pathname} organizer={organizer} offline={offline}>{children}</LegalGate>;
 }

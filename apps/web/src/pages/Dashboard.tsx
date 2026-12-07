@@ -52,7 +52,7 @@ export function OrgDashboard() {
   }, []);
   const access = useAsync(async () => {
     if (import.meta.env.VITE_PREVIEW === "1") return {
-      orgId, userId, permissions: ["members.manage"], writable: false, editTeams: false, organizationAdmin: [],
+      orgId, userId, permissions: ["members.manage", "sports.manage", "results.manage"], writable: false, editTeams: false, organizationAdmin: [],
     };
     const [permissionResult, teamResult, sportsResult, adminResult] = await Promise.all([
       supabase.rpc("my_permissions", { p_org: orgId }),
@@ -75,6 +75,16 @@ export function OrgDashboard() {
     && (manageTeam || !orgRoles.length);
   const canReadFinance = owner || orgAccess?.organizationAdmin.includes("finance.view") === true;
 
+  const reviewRegistrations = permissions.includes("results.manage");
+  const viewCredentials = permissions.includes("sports.manage") || permissions.includes("finance.view");
+  const checkins = useAsync(async () => {
+    if (!reviewRegistrations) return null;
+    if (import.meta.env.VITE_PREVIEW === "1") return (await import("../preview/credentials.ts")).pendingDemoCheckins.length;
+    const result = await supabase.from("match_checkins").select("id", { count: "exact", head: true })
+      .eq("organization_id", orgId).eq("review_status", "pending");
+    if (result.error) throw new Error(result.error.message);
+    return result.count;
+  }, [orgId, reviewRegistrations]);
   const state = useAsync(async () => {
     if (import.meta.env.VITE_PREVIEW === "1") return (await import("../preview/data.ts")).dashboard(orgId);
     const [org, sub, leagues, teams, players, pending, finance] = await Promise.all([
@@ -129,6 +139,10 @@ export function OrgDashboard() {
 
       <nav className="sk-row" aria-label="Acciones de la organización">
         {(manageTeam || administrator) && <Link className="sk-btn sk-btn--accent" to="#equipo-de-trabajo">Equipo de trabajo</Link>}
+        {viewCredentials && <Link className="sk-btn" to={`/panel/${orgId}/credenciales`}>Credenciales</Link>}
+        {reviewRegistrations && <Link className="sk-btn" to={`/panel/${orgId}/registros-por-revisar`}>
+          Registros por revisar{checkins.data != null && !checkins.loading && ` (${checkins.data})`}
+        </Link>}
         {canBuild && <Link className="sk-btn sk-btn--primary" to={`/panel/${orgId}/armar-liga`}>Armar liga</Link>}
         <Link className="sk-btn sk-btn--ghost" to="#ligas-organizacion">Ver ligas</Link>
       </nav>

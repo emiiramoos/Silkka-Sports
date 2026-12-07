@@ -259,12 +259,11 @@ describe("La regla de registro la controla Silkka", () => {
   });
 });
 
-describe("Ligas de demostración anteriores al QR", () => {
-  it("no exigen registro (require_checkin = false en el seed)", async () => {
-    const leagues = must(await svc.from("leagues").select("settings").in("organization_id",
-      (must(await svc.from("organizations").select("id").in("slug", Object.values(ORG))) as Row[]).map((o) => o.id as string))
+describe("Ligas de demostración", () => {
+  it("valle y alameda son anteriores al QR; cumbres exige registro (REQUEST-012)", async () => {
+    const leagues = must(await svc.from("leagues").select("slug, settings")
       .in("slug", ["libre-varonil", "femenil-f11", "mixta-sabatina"])) as Row[];
-    expect(leagues).toHaveLength(3);
-    expect(leagues.every((l) => (l.settings as Row).require_checkin === false)).toBe(true);
+    const rule = Object.fromEntries(leagues.map((l) => [l.slug, (l.settings as Row).require_checkin]));
+    expect(rule).toEqual({ "libre-varonil": false, "femenil-f11": true, "mixta-sabatina": false });
   });
 });

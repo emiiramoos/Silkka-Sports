@@ -22,6 +22,12 @@ Leyenda: ✅ permitido · 👁 solo lectura · ⛔ denegado · 🔸 con alcance 
 | Capturar resultado | ⛔ | ✅ | `results.manage` | ✅ | 🔸⁸ | ⛔ | ⛔ | ⛔ |
 | Aprobar resultado | ⛔ | ✅ | `results.manage` | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
 | Validar credencial QR | ⛔ | ✅ | ✅ | ✅ | 🔸⁹ | ⛔ | ⛔ | ⛔ |
+| Consultar saldo de credenciales | ⛔ | ✅ | `sports.manage` o `finance.view` | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
+| Comprar paquete simulado | ⛔ | ✅ | `finance.manage` | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ |
+| Activar, reemitir e imprimir credenciales | ⛔ | ✅ | `sports.manage` | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
+| Ver Mi credencial | ⛔ | 🔸 ficha propia | 🔸 ficha propia | 🔸 ficha propia | 🔸 ficha propia | 🔸 ficha propia | 🔸 ficha propia | ⛔ |
+| Descargar plantilla y registrar jugadores | ⛔ | ✅ | `results.manage` | ✅ | 🔸 partido asignado | ⛔ | ⛔ | ⛔ |
+| Resolver registros pendientes | ⛔ | ✅ | `results.manage` | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
 | Finanzas (ver y gestionar) | 👁 | ✅ | `finance.view` / `finance.manage` | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ |
 | Patrocinadores (gestión) | ⛔ | ✅ | `communications.publish` / `finance.manage` | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ |
 | Comunicados (publicar) | ⛔ | ✅ | `communications.publish` | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
@@ -109,3 +115,5 @@ El propietario asigna y modifica permisos de administradores. Las membresías ad
 El rol organizacional `finance` conserva las cotizaciones y su acceso previo de miembro. Aunque `app.can` reporta `finance.view` para ese rol, el libro financiero, los importes de patrocinio y la suscripción siguen reservados al propietario y a administradores con esa clave explícita, además del superadmin. Esto respeta las políticas vigentes antes de la delegación. Un perfil delegado **Finanzas** sí concede acceso a esos datos. Coordinación conserva operación, resultados y comunicados, con la creación de ligas y la gestión de patrocinadores fuera de su alcance.
 
 El cupo combina membresías administrativas organizacionales o de liga e invitaciones administrativas pendientes y vigentes. Su límite proviene de `plans.max_admins`. Revocar o vencer una invitación libera su lugar. Aceptarla convierte la reserva en una membresía y reintentar no modifica los permisos de una membresía preexistente. La transferencia de propiedad se gestiona con soporte hasta implementar el flujo verificado del BACKLOG.
+
+Para REQUEST-012, `my_credentials` exige que la cuenta sea dueña de la ficha deportiva. La plantilla arbitral entrega la huella del QR y las colas se escriben mediante RPC. La lectura del historial de registros está acotada por RLS, con alcance al equipo para el entrenador. Las pruebas de contrato están en `supabase/tests/credentials-checkin.test.ts` y `supabase/tests/credentials-demo.test.ts`.

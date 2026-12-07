@@ -13,7 +13,7 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm -r --filter '!@silkka/db-tests' typecheck && pnpm --filter @silkka/db-tests typecheck",
     "lint": "pnpm -r lint",
-    "test": "pnpm --filter @silkka/shared test",
+    "test": "pnpm --filter @silkka/shared --filter @silkka/web test",
     "test:db": "pnpm --filter @silkka/db-tests test",
     "seed:generate": "pnpm --filter @silkka/shared exec node --import tsx ../../scripts/generate-seed.ts",
     "db:start": "supabase start",

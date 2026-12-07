@@ -63,6 +63,17 @@ describe("cola offline", () => {
     const r = await q.flush(async () => ({ acceptedIds: ["a"] }));
     expect(r).toEqual({ sent: 1, remaining: 1 });
   });
+
+  it("conserva eventos agregados mientras el lote anterior se sincroniza", async () => {
+    const queue = new OfflineEventQueue(new MemoryStorage());
+    queue.enqueue(ev("a", "goal", "H", "p1"));
+    const result = await queue.flush(async () => {
+      queue.enqueue(ev("b", "yellow_card", "H", "p1"));
+      return { acceptedIds: ["a"] };
+    });
+    expect(result).toEqual({ sent: 1, remaining: 1 });
+    expect(queue.pending().map((event) => event.clientEventId)).toEqual(["b"]);
+  });
 });
 
 describe("suscripciones y límites", () => {

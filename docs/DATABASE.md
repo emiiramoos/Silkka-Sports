@@ -13,6 +13,7 @@ PostgreSQL 17 (Supabase). Las migraciones en `supabase/migrations/` son la fuent
 | `20261204001000_accounts_invitations_legal.sql` | Invitaciones con alcance y expiración, activación de membresías, documentos legales versionados, recibos inmutables y términos requeridos al crear una organización |
 | `20261204001200_delegated_admins.sql` | Catálogo, cupos, asignación y auditoría de permisos de administradores delegados |
 | `20261207001300_league_builder.sql` | Zona horaria, disponibilidad de sedes, canchas numeradas y publicación y regeneración transaccionales |
+| `20261207001400_credentials_checkin.sql` | Cupos y compra simulada de credenciales, vigencias, plantilla arbitral, registro idempotente, revisión y regla de captura |
 
 ## Entidades principales
 
@@ -22,13 +23,16 @@ organizations 1─1 subscriptions *─1 plans
 organizations 1─* leagues 1─* seasons 1─* competitions 1─* matches 1─* match_events
 leagues 1─* teams 1─* players *─1 athletes (identidad deportiva global, sin PII)
 organizations 1─* referees ─(user_id)→ auth.users
+organizations 1─* credential_purchases
+players 1─* player_credentials
+matches 1─* match_checkins *─1 players
 organizations 1─* venues, sanctions, announcements, sponsors, finance_entries, audit_log
 ```
 
 ## Decisiones de modelado
 - **Importes en centavos** (`integer` o `bigint`) y moneda `char(3)`.
 - **`athletes` vs `players`:** `athletes` guarda solo el `sport_code` (SLK-XXXXXXXXXX), el vínculo opcional con la cuenta del jugador y su consentimiento de perfil público. Los datos personales (nombre, nacimiento, contacto, tutor) están en `players`, por organización. El historial deportivo se conserva al cambiar de equipo (`player_team_history`) o de liga.
-- **Credencial QR:** `players.credential_token` es un token aleatorio opaco (18 bytes) y rotable. El QR contiene solo el token. `verify_credential()` responde únicamente a staff o árbitros de la misma organización.
+- **Credencial QR:** `players.credential_token` es un token aleatorio opaco (18 bytes) y rotable. El QR contiene el prefijo `SLK1.` y el token. `verify_credential()` responde únicamente a staff o árbitros de la misma organización.
 - **Eventos idempotentes:** `UNIQUE (match_id, client_event_id)`. Un trigger valida que el equipo del evento juegue el partido y que el jugador pertenezca a ese equipo.
 - **Resultados:** las columnas `status`, marcadores, `approved_by/at` y `submitted_at` solo cambian por las RPC (trigger `protect_match_result`). Un partido nuevo se crea `scheduled` y sin resultado.
 - **Tenant inmutable:** ningún registro cambia de `organization_id` (trigger en todas las tablas de cliente).
@@ -55,7 +59,15 @@ Desde la migración 0400 el visitante anónimo **no** lee las tablas base `match
 | `correct_match_result(match, home, away, administrativo, motivo)` | staff | Corrige o fija un resultado administrativo (`forfeit`); motivo obligatorio, auditado |
 | `void_match_result(match, motivo)` | staff | Anula un resultado capturado u oficial (queda `cancelled` sin marcador). Sustituye al borrado directo |
 | `set_match_status(match, estado, motivo)` | staff | Programar, iniciar, suspender o cancelar (sin resultado); motivo obligatorio para suspender o cancelar |
-| `verify_credential(token)` | staff o árbitro de la org | Valida la credencial QR y la sanción vigente |
+| `verify_credential(token)` | staff o árbitro de la org | Consulta la ficha y la sanción a partir del token |
+| `credential_balance(p_org)` | `sports.manage` o `finance.view` | Cupos, consumo, saldo y precios en centavos |
+| `purchase_credentials(p_org, p_quantity)` | `finance.manage` | Compra simulada de un paquete del plan |
+| `activate_player_credentials(p_org, p_players)` | `sports.manage` | Activación o renovación transaccional de 12 meses |
+| `rotate_player_credential(p_player)` | `sports.manage` | Reemite el token |
+| `my_credentials()` | Cuenta vinculada al atleta | Devuelve solo las fichas propias |
+| `referee_match_roster(p_match)` | Árbitro asignado o `results.manage` | Plantilla con vigencia, suspensión y SHA-256 del token |
+| `sync_match_checkins(p_match, p_items)` | Árbitro asignado o `results.manage` | Lotes de hasta 80 registros, idempotentes por UUID de cliente y únicos por partido y jugador |
+| `review_match_checkin(p_checkin, p_approve, p_note)` | `results.manage` | Aprueba o rechaza con nota |
 | `platform_metrics()` | superadmin | MRR, ARR, totales y estados |
 | `admin_set_subscription_status(org, status, motivo)` | superadmin | Cambio auditado, con motivo obligatorio |
 
@@ -99,3 +111,9 @@ Desde la migración 0400 el visitante anónimo **no** lee las tablas base `match
 - `competitions.rules` guarda `match_duration_minutes` (60 para F7, 105 para F11), `days_between_rounds` (7), `blackout_dates` (fechas ISO), `kickoff_slots` (horas locales en formato HH:MM), `qualifiers` y `group_count`. Una eliminatoria guarda `bracket` con ronda, posición, participantes conocidos y descansos. Los cruces pendientes permanecen en el cuadro hasta conocer los participantes. El avance tras resultados corresponde a T-19.
 - `publish_league` confirma liga, temporada, competición, cambios de sede, equipos y partidos en una transacción. Reintentar con el mismo UUID de liga devuelve la liga publicada. `save_league_venue` guarda la sede y reemplaza su disponibilidad dentro de la misma operación. La edición de disponibilidad y zona se aplica a generaciones futuras. Las fechas guardadas conservan su instante original.
 - `save_schedule` recibe partidos con `round`, `stage`, `home_team_id`, `away_team_id`, `venue_id`, `field_number` y `scheduled_at` con zona. Serializa las escrituras por organización, bloquea competición y partidos, valida horarios y cruces, y devuelve el total creado. Para reemplazar, exige que no haya partidos en curso, con un resultado o con eventos y borra únicamente los programados. Un error revierte también el borrado. `regenerate_league_schedule` actualiza el calendario y el cuadro de eliminatoria de forma atómica.
+
+### Registro al partido
+
+`require_checkin` se resuelve en competición, liga y valor predeterminado. Con la regla activa, el servidor exige un registro vigente para los jugadores de eventos nuevos. El registro manual y la suspensión detectada al sincronizar se envían a revisión. Rechazar un registro conserva los eventos ya guardados.
+
+El dispositivo contrasta el QR con la huella de la última descarga. La RPC recibe identificadores y método de registro. Así, una reemisión surte efecto en el lector al actualizar su plantilla. La aplicación muestra las renovaciones futuras ya programadas y deshabilita repetirlas desde esa pantalla.
