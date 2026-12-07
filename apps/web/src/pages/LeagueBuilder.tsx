@@ -1,0 +1,248 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Link, useParams } from "react-router";
+import { Alert, Button, Card, Skeleton } from "@silkka/ui";
+import {
+  checkSaved, generateCalendar, loadBuilder, newDraft, newVenue, schedulePayload, validateTimezone,
+  type BuilderData, type Calendar, type Draft,
+} from "../lib/league-builder.ts";
+import { useSession } from "../lib/session.tsx";
+import { supabase } from "../lib/supabase.ts";
+import { must, useAsync } from "../lib/useAsync.ts";
+import {
+  BulkTeams, CalendarPreview, CalendarRulesFields, Check, CompetitionFields, FORMATS,
+  Input, LeagueFields, SeasonFields, validateVenue, VenueFields,
+} from "./LeagueBuilderFields.tsx";
+import "./league-builder.css";
+
+const STEPS = ["Liga", "Temporada", "Competición", "Sedes y horarios", "Equipos", "Calendario", "Revisión y publicación"];
+
+export function BuilderPage({ title, children }: { title: string; children: (data: BuilderData, reload: () => void) => ReactNode }) {
+  const { orgId = "" } = useParams();
+  const state = useAsync(() => loadBuilder(orgId), [orgId]);
+  return <section className="sk-container section sk-stack builder">
+    <Link className="sk-btn sk-btn--ghost" to={`/panel/${orgId}`}>Volver al panel</Link>
+    <h1>{title}</h1>
+    {state.error ? <Alert tone="danger">{state.error}</Alert>
+      : state.data?.org.id === orgId ? children(state.data, state.reload) : <Skeleton lines={6} />}
+  </section>;
+}
+
+export function LeagueBuilder() {
+  const { session } = useSession();
+  return <BuilderPage title="Armar liga">{(data) => <Wizard key={`${session?.user.id}:${data.org.id}`} data={data}
+    storageKey={`silkka:league-builder:v1:${session?.user.id}:${data.org.id}`} />}</BuilderPage>;
+}
+
+function readDraft(key: string, timezone: string): Draft {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const draft = JSON.parse(raw) as Draft;
+      if (draft.id && draft.competition && draft.season && Array.isArray(draft.selected) && STEPS[draft.step]) {
+        return { ...draft, teamList: draft.teamList ?? "" };
+      }
+    }
+  } catch { /* El asistente puede continuar si el almacenamiento está deshabilitado. */ }
+  return newDraft(timezone);
+}
+
+function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string }) {
+  const [draft, setDraft] = useState(() => readDraft(storageKey, data.org.timezone));
+  const [saved, setSaved] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [storageAvailable, setStorageAvailable] = useState(true);
+  const [preview, setPreview] = useState<Calendar>();
+  const [checking, setChecking] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const { step } = draft;
+  const needsCalendar = step >= 5;
+  const timezone = draft.timezone?.trim() ?? data.org.timezone;
+  const totalTeams = data.activeTeams + draft.teams.length;
+  const allVenues = new Map(data.venues.map((venue) => [venue.id, venue]));
+  draft.venues.forEach((venue) => allVenues.set(venue.id, venue));
+  const selected = [...allVenues.values()].filter((venue) => draft.selected.includes(venue.id));
+
+  useEffect(() => {
+    try {
+      if (saved) localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey, JSON.stringify(draft));
+    } catch { setStorageAvailable(false); }
+  }, [draft, saved, storageKey]);
+  useEffect(() => { heading.current?.focus(); }, [step]);
+
+  function patch(changes: Partial<Draft>) {
+    setDraft((current) => ({ ...current, ...changes }));
+    setError("");
+  }
+  function calendar(seed: number) {
+    return generateCalendar({ ...draft, seed, venues: selected, timezone, orgId: data.org.id });
+  }
+  // El paso guardado puede abrirse después de recargar el navegador.
+  useEffect(() => {
+    if (!needsCalendar || saved) return;
+    let current = true;
+    setChecking(true);
+    setPreview(undefined);
+    async function prepare() {
+      const existing = await supabase.from("leagues").select("slug").eq("organization_id", data.org.id).eq("id", draft.id).maybeSingle();
+      checkSaved(existing);
+      if (existing.data) {
+        if (current) setSaved(existing.data.slug);
+      } else {
+        const result = await calendar(draft.seed);
+        if (current) setPreview(result);
+      }
+    }
+    prepare().catch((e: unknown) => {
+      if (current) setError(e instanceof Error ? e.message : "No se pudo generar el calendario.");
+    }).finally(() => {
+      if (current) setChecking(false);
+    });
+    return () => { current = false; };
+  }, [needsCalendar, draft.seed, saved]); // La configuración solo se edita en los pasos anteriores.
+
+  async function advance(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || saved) return;
+    setError("");
+    try {
+      if (step === 0 && draft.name.trim().length < 2) throw new Error("Indica el nombre de la liga.");
+      if (step === 1 && !draft.season.name.trim()) throw new Error("Indica el nombre de la temporada.");
+      if (step === 2 && !draft.competition.name.trim()) throw new Error("Indica el nombre de la competición.");
+      if (step === 3) {
+        validateTimezone(timezone);
+        if (!selected.length) throw new Error("Elige o agrega al menos una sede.");
+        for (const venue of selected) {
+          validateVenue(venue);
+          if (!venue.availability.length) throw new Error(`Agrega un horario para ${venue.name}.`);
+        }
+      }
+      if (step === 4) {
+        if (draft.teamList.trim()) throw new Error("Pulsa Agregar equipos para guardar la lista antes de continuar.");
+        const names = draft.teams.map((team) => team.name.trim().toLocaleLowerCase("es-MX"));
+        if (names.length < 2 || names.some((name) => name.length < 2) || new Set(names).size !== names.length) {
+          throw new Error("Agrega al menos dos equipos y verifica que los nombres sean distintos.");
+        }
+        if (totalTeams > data.maxTeams) throw new Error(`${totalTeams} de ${data.maxTeams} equipos de tu plan. Reduce la lista para continuar.`);
+        if (draft.competition.format === "groups" && draft.competition.rules.group_count * 2 > names.length) {
+          throw new Error("Cada grupo necesita al menos dos equipos.");
+        }
+        if (draft.competition.rules.qualifiers > names.length) throw new Error("Hay más plazas de liguilla que equipos.");
+      }
+      if (step === 5 && !preview) throw new Error("Genera un calendario válido para continuar.");
+      if (step < STEPS.length - 1) {
+        patch({ step: step + 1 });
+        return;
+      }
+      if (!preview) throw new Error("Genera un calendario válido para publicar.");
+      const result = preview;
+      setBusy(true);
+      const { selected: _, step: _step, seed: _seed, teamList: _teamList, ...payload } = draft;
+      const publication = await supabase.rpc("publish_league", {
+        p_org: data.org.id,
+        p_draft: {
+          ...payload,
+          settings: { ...payload.settings },
+          timezone: draft.timezone === undefined ? undefined : timezone,
+          venues: payload.venues.filter((venue) => draft.selected.includes(venue.id))
+            .map((venue) => ({ ...venue, availability: venue.availability.map((window) => ({ ...window })) })),
+          competition: { ...draft.competition, rules: {
+            ...draft.competition.rules, bracket: result.bracket?.map((match) => ({ ...match })),
+          } },
+        },
+        p_fixtures: schedulePayload(result),
+      });
+      checkSaved(publication);
+      setSaved(must(publication));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo guardar la liga.");
+    } finally { setBusy(false); }
+  }
+
+  if (saved) return <Card title="Liga creada">
+    <div className="sk-stack">
+      <p role="status">{draft.name} y su calendario están listos.</p>
+      {draft.is_public && <Link className="sk-btn sk-btn--primary" to={`/l/${data.org.slug}/${saved}`}>Abrir portal público</Link>}
+      <Link className="sk-btn sk-btn--ghost" to={`/panel/${data.org.id}/ligas/${draft.id}`}>Editar liga</Link>
+    </div>
+  </Card>;
+
+  return <Card>
+    <form className="sk-stack" onSubmit={advance}>
+      <h2 ref={heading} tabIndex={-1}>{STEPS[step]}</h2>
+      <label className="sk-field">Paso {step + 1} de {STEPS.length}
+        <progress className="builder-progress" value={step + 1} max={STEPS.length} />
+      </label>
+      {!storageAvailable && <Alert tone="warning">El navegador no puede guardar tu borrador. Mantén abierta esta página.</Alert>}
+      {step === 0 && <LeagueFields value={draft} onChange={(league) => patch({
+        ...league,
+        competition: league.modality === draft.modality ? draft.competition : {
+          ...draft.competition, rules: { ...draft.competition.rules, match_duration_minutes: league.modality === "f7" ? 60 : 105 },
+        },
+      })} />}
+      {step === 1 && <SeasonFields value={draft.season} onChange={(season) => patch({ season })} />}
+      {step === 2 && <CompetitionFields value={draft.competition} onChange={(competition) => patch({ competition })} />}
+      {step === 3 && <>
+        <Input label="Zona horaria de la organización" required value={draft.timezone ?? data.org.timezone}
+          onChange={(e) => patch({ timezone: e.target.value })} />
+        <p className="sk-help">Usa un nombre IANA, como America/Mexico_City o America/Tijuana. La zona se guarda al crear la liga.</p>
+        {[...allVenues.values()].map((venue) => {
+          const edited = draft.venues.some((item) => item.id === venue.id);
+          const checked = draft.selected.includes(venue.id);
+          return <fieldset className="builder-box sk-stack" key={venue.id}>
+            <legend>{venue.name || "Sede nueva"}</legend>
+            <Check label={`Usar ${venue.name || "sede nueva"}`} checked={checked}
+              onChange={(e) => patch({ selected: e.target.checked ? [...draft.selected, venue.id] : draft.selected.filter((id) => id !== venue.id) })} />
+            {checked && edited && <VenueFields value={venue} onChange={(value) => patch({
+              venues: draft.venues.map((item) => item.id === value.id ? value : item),
+            })} />}
+            {checked && !edited && <>
+              <p>{venue.fields_count} canchas · {venue.availability.length} horarios</p>
+              <Button type="button" variant="ghost" onClick={() => patch({ venues: [...draft.venues, venue] })}>Configurar sede</Button>
+            </>}
+            {edited && <Button type="button" variant="ghost" onClick={() => patch({
+              venues: draft.venues.filter((item) => item.id !== venue.id),
+              selected: draft.selected.filter((id) => id !== venue.id),
+            })}>Quitar del borrador</Button>}
+          </fieldset>;
+        })}
+        <Button type="button" variant="ghost" onClick={() => {
+          const venue = newVenue();
+          patch({ venues: [...draft.venues, venue], selected: [...draft.selected, venue.id] });
+        }}>Agregar sede</Button>
+        <CalendarRulesFields value={draft.competition.rules} onChange={(rules) => patch({ competition: { ...draft.competition, rules } })} />
+      </>}
+      {step === 4 && <>
+        <p role="status">{totalTeams} de {data.maxTeams} equipos de tu plan · {draft.teams.length} en esta liga</p>
+        <BulkTeams teams={draft.teams} list={draft.teamList} onChange={(teams) => patch({ teams })}
+          onListChange={(teamList) => patch({ teamList })} />
+      </>}
+      {needsCalendar && checking && <p role="status">Consultando horarios y preparando el calendario…</p>}
+      {step === 5 && <>
+        <Button type="button" variant="ghost" disabled={checking} onClick={() => {
+          setPreview(undefined);
+          patch({ seed: draft.seed + 1 });
+        }}>Regenerar</Button>
+        {preview && <CalendarPreview calendar={preview} teams={draft.teams} venues={selected} timezone={timezone} />}
+      </>}
+      {step === 6 && <dl>
+        <dt>Liga</dt><dd>{draft.name} · {draft.modality === "f7" ? "Fútbol 7" : "Fútbol 11"} · {draft.is_public ? "Pública" : "Privada"}</dd>
+        <dt>Temporada</dt><dd>{draft.season.name} · {draft.season.starts_on} a {draft.season.ends_on}</dd>
+        <dt>Competición</dt><dd>{draft.competition.name} · {FORMATS[draft.competition.format].name}</dd>
+        <dt>Sedes</dt><dd>{selected.map((venue) => venue.name).join(", ")}</dd>
+        <dt>Calendario</dt><dd>{draft.teams.length} equipos · {preview?.matches.length ?? 0} partidos</dd>
+      </dl>}
+      {error && <Alert tone="danger">{error}</Alert>}
+      <div className="sk-row">
+        {step > 0 && <Button type="button" variant="ghost" disabled={busy} onClick={() => {
+          if (step === 5) setPreview(undefined);
+          patch({ step: step - 1 });
+        }}>Atrás</Button>}
+        <Button type="submit" disabled={busy || (step >= 5 && !preview)}>
+          {busy ? "Guardando…" : step < STEPS.length - 1 ? "Siguiente" : draft.is_public ? "Publicar liga" : "Crear liga privada"}
+        </Button>
+      </div>
+    </form>
+  </Card>;
+}

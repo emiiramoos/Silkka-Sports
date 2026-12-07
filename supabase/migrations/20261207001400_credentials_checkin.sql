@@ -453,6 +453,36 @@ revoke all on function app.require_event_checkin() from public, anon, authentica
 create trigger match_events_require_checkin before insert or update of player_id, related_player_id
   on public.match_events for each row execute function app.require_event_checkin();
 
+
+-- La regla `require_checkin` la decide Silkka, no el organizador: desactivarla
+-- permitiría jugar sin credenciales. Para usuarios que no son administradores
+-- de la plataforma se conserva el valor anterior (o se quita al crear).
+create function app.protect_checkin_rule() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare v_col text := case when tg_table_name = 'leagues' then 'settings' else 'rules' end;
+        v_new jsonb; v_old jsonb;
+begin
+  if auth.uid() is null or app.is_platform_admin() then
+    return new;
+  end if;
+  v_new := coalesce(to_jsonb(new) -> v_col, '{}'::jsonb) - 'require_checkin';
+  if tg_op = 'UPDATE' then
+    v_old := to_jsonb(old) -> v_col;
+    if v_old ? 'require_checkin' then
+      v_new := v_new || jsonb_build_object('require_checkin', v_old -> 'require_checkin');
+    end if;
+  end if;
+  new := jsonb_populate_record(new, jsonb_build_object(v_col, v_new));
+  return new;
+end;
+$$;
+revoke all on function app.protect_checkin_rule() from public, anon, authenticated, service_role;
+create trigger leagues_protect_checkin_rule before insert or update of settings on public.leagues
+  for each row execute function app.protect_checkin_rule();
+create trigger competitions_protect_checkin_rule before insert or update of rules on public.competitions
+  for each row execute function app.protect_checkin_rule();
+
 -- ---------------------------------------------------------------------------
 -- 8. Permisos de ejecución
 -- ---------------------------------------------------------------------------

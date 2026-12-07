@@ -22,6 +22,7 @@ export interface PublicMatch {
   home_team_id: string;
   away_team_id: string;
   venue_id: string | null;
+  field_number: number | null;
   scheduled_at: string | null;
   status: Tables<"matches">["status"];
   home_score: number | null;
@@ -77,6 +78,7 @@ export async function loadLeague(orgSlug: string, leagueSlug: string): Promise<L
     home_team_id: m.home_team_id as string,
     away_team_id: m.away_team_id as string,
     venue_id: m.venue_id,
+    field_number: m.field_number,
     scheduled_at: m.scheduled_at,
     status: m.status as PublicMatch["status"],
     home_score: m.home_score,
@@ -134,5 +136,5 @@ export async function loadLeague(orgSlug: string, leagueSlug: string): Promise<L
   };
 }
 
-export const fmtDate = (iso: string | null) =>
-  iso ? new Intl.DateTimeFormat("es-MX", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)) : "Por definir";
+export const fmtDate = (iso: string | null, timeZone?: string) =>
+  iso ? new Intl.DateTimeFormat("es-MX", { timeZone, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)) : "Por definir";

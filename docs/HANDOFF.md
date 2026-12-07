@@ -1,6 +1,37 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-04 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
+**Última actualización:** 2026-12-07 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
+
+## Credenciales, QR y REQUEST-005 · Auditoría de Claude (2026-12-07)
+
+- **Migración 1400 (Claude):**
+  - credenciales incluidas por plan y paquetes con pago simulado;
+  - activación de 12 meses, todo o nada, protegida con un candado consultivo (advisory lock) por organización;
+  - plantilla del árbitro con huella SHA-256 para validar sin señal;
+  - registro idempotente con revisión del organizador;
+  - eventos del acta solo para jugadores registrados.
+- **Hallazgo de la auditoría, corregido en la 1400:** el armador guardaba `settings` y `rules` tal como los mandaba el cliente. Con eso, el organizador podía poner `require_checkin=false` y jugar sin comprar credenciales.
+  - Ahora `app.protect_checkin_rule` conserva o quita esa clave para cualquier usuario que no sea administrador de la plataforma.
+  - Hay una prueba de BD que lo cubre.
+- **Otros ajustes:**
+  - Pruebas: `review-001` incluye `field_number` (dato no sensible del portal), y `tenant-isolation` cuenta solo las organizaciones del seed, porque el armador publica ligas en paralelo.
+  - `/inicio` pide los términos de organizador junto con los demás cuando la persona se registró eligiendo un plan. Antes eran dos pantallas seguidas.
+  - En `smoke.mjs`, `STEP=texto` ejecuta un solo paso.
+  - Tipos regenerados y datos de la vista previa con las columnas de credenciales.
+- **Verificación real:**
+  - `pnpm typecheck` correcto y 71 pruebas unitarias.
+  - `pnpm test:db`: **134/134** tras `db reset`.
+  - Build normal y de vista previa correctos.
+  - E2E: **28/28** con la base recién reiniciada.
+- **Dependencias para REQUEST-012:** `jsqr` (Apache-2.0) y `uqr` (MIT), gratuitas.
+
+## REQUEST-005 · Entrega de Codex (2026-12-07)
+
+- El panel incluye el asistente de siete pasos, borrador local por cuenta y organización, publicación con vista previa de jornadas y edición posterior de ligas, temporadas, competiciones, sedes y equipos. El motor compara disponibilidad, reservas, duración, fechas bloqueadas y zona IANA. Se guardan las plazas pendientes de la eliminatoria y se programan los cruces con dos equipos conocidos. El avance por resultados queda en T-19.
+- La migración 1300 añade disponibilidad con RLS forzado, zona horaria, cancha y duración por partido. La publicación usa una sola transacción y tolera reintentos con el mismo UUID. La regeneración valida permisos y suscripción, comprueba cancha y equipo contra otros calendarios y reemplaza solo los partidos programados cuando todavía no hay actividad que lo impida.
+- Pasaron `pnpm typecheck`, 71 unitarias, builds web normal y de vista previa, y la comprobación sintáctica del script E2E. PostgreSQL 16 independiente aplicó las migraciones hasta 1300 y el seed ficticio. La comprobación SQL cubrió publicación, cambio a zona de Tijuana, cupo, cancha inválida, rollback, reintento, regeneración y proyecciones del portal.
+- Pendiente de Claude la revisión cruzada, la regeneración de tipos desde Supabase local, la suite de BD con la migración de credenciales, el E2E completo y la revisión visual en móvil y escritorio. El caso nuevo de humo crea una liga F7 de ocho equipos a 390 px, revisa ancho, abre el portal en una sesión anónima y regenera el calendario. Este entorno no dispone de Docker ni Chromium.
+- `.git` impidió crear `codex/request-005`. Entrega en el checkout actual, sin commit.
 
 ## REQUEST-011 · Auditoría de Claude (2026-12-04)
 

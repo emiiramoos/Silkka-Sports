@@ -1,6 +1,6 @@
 # Matriz de permisos
 
-Autoridad: políticas RLS y RPC en la BD. La app consulta `my_permissions` y el catálogo. Las pruebas están en `tenant-isolation.test.ts` y `delegated-admins.test.ts`.
+Autoridad: políticas RLS y RPC en la BD. La app consulta `my_permissions` y el catálogo. Las pruebas están en `tenant-isolation.test.ts`, `delegated-admins.test.ts` y `league-builder.test.ts`.
 
 Leyenda: ✅ permitido · 👁 solo lectura · ⛔ denegado · 🔸 con alcance (ver nota)
 
@@ -12,6 +12,7 @@ Leyenda: ✅ permitido · 👁 solo lectura · ⛔ denegado · 🔸 con alcance 
 | Ver suscripción y facturación | 👁 | 👁 | `finance.view` | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ |
 | Cambiar plan o estado de suscripción | ✅¹ | vía checkout³ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ |
 | Crear liga | ⛔ | ✅ | `sports.manage` | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ |
+| Publicar desde el armador, regenerar calendario y configurar la zona horaria | ⛔ | ✅ | `sports.manage`¹³ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ |
 | Editar liga | ⛔ | ✅ | `sports.manage` | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
 | Eliminar liga | ⛔ | ✅ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ |
 | Temporadas, equipos, sedes, árbitros, calendario base | 👁 | ✅ | 👁 / `sports.manage` | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
@@ -42,6 +43,7 @@ Notas:
 10. **Roles acotados:** las membresías con liga o equipo usan permisos específicos. El bloque A habilita la gestión de equipo de trabajo en la liga asignada y el acceso del árbitro a sus asignaciones. El resto de las herramientas internas acotadas continúa en T-16. El propietario tiene alcance organizacional.
 11. `sponsor_contracts` muestra importes al propietario, al administrador de organización con `finance.view` y al superadmin.
 12. El propietario edita solo nombre, logo, colores, contacto y ciudad de su organización (grant por columna). `created_by` y `status` no son editables.
+13. Las RPC del armador exigen alcance organizacional y suscripción con escritura. `league_builder_team_limit` devuelve solo el cupo de equipos a esos mismos roles, aunque el administrador tenga únicamente permiso deportivo. La disponibilidad tiene RLS forzado por organización y la escritura directa usa `sports.manage` y el control de suscripción. Cambiar la cancha o duración de un partido ya guardado es reprogramación y exige `results.manage`.
 
 Una persona puede acumular roles. Los permisos se suman por organización y nunca se trasladan entre organizaciones.
 

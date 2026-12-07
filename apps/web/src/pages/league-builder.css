@@ -1,0 +1,11 @@
+.builder { max-inline-size: 54rem; overflow-wrap: anywhere; }
+.builder .sk-field, .builder .sk-input, .builder .sk-select { min-inline-size: 0; }
+.builder .sk-input, .builder .sk-select { inline-size: 100%; }
+.builder-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--sk-space-3); align-items: end; }
+.builder-box { min-inline-size: 0; margin: 0; border: 1px solid var(--sk-border); border-radius: var(--sk-radius-md); padding: var(--sk-space-3); }
+.builder-box > legend { font-weight: 700; }
+.builder-box > summary { min-height: 44px; padding-block: var(--sk-space-2); cursor: pointer; font-weight: 700; }
+.builder-check { display: flex; min-height: 44px; align-items: center; gap: var(--sk-space-2); cursor: pointer; }
+.builder-check > input { inline-size: 1.15rem; block-size: 1.15rem; }
+.builder-textarea { padding-block: var(--sk-space-2); }
+.builder-progress { width: 100%; accent-color: var(--sk-pitch-600); }

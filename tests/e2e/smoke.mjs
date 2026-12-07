@@ -21,11 +21,13 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 const results = [];
 async function step(name, fn) {
+  // STEP=texto ejecuta solo los pasos cuyo nombre lo contiene (depuración).
+  if (process.env.STEP && !name.includes(process.env.STEP)) return;
   try {
     await fn();
     results.push(["✔", name]);
   } catch (e) {
-    results.push(["✘", name, e.message.split("\n")[0]]);
+    results.push(["✘", name, process.env.STEP ? e.message : e.message.split("\n")[0]]);
   }
 }
 const shot = async (page, name) => SHOTS && page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: false });
@@ -670,6 +672,85 @@ for (const width of [360, 1366]) {
     }
   });
 }
+
+await step("un organizador publica una liga F7 ficticia de ocho equipos a 390 px", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
+  const publicPage = await browser.newPage({ viewport: { width: 390, height: 900 } });
+  const tag = randomUUID().slice(0, 8);
+  const address = `armador.e2e.${tag}@demo.silkka.test`;
+  const name = `Liga ficticia F7 ${tag}`;
+  const next = () => page.getByRole("button", { name: "Siguiente", exact: true }).click();
+  try {
+    await page.goto(`${BASE}/entrar?modo=registro&plan=organizador`);
+    await page.getByLabel("Nombre", { exact: true }).fill("Organizador ficticio E2E");
+    await page.getByLabel("Correo electrónico").fill(address);
+    await page.getByLabel("Contraseña").fill(PASSWORD);
+    await page.getByRole("checkbox", { name: /Acepto el Aviso de privacidad/ }).check();
+    await page.getByRole("checkbox", { name: /Acepto los Términos para organizadores/ }).check();
+    await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+    await page.getByRole("heading", { name: "Revisa tu correo para confirmar tu cuenta" }).waitFor();
+    await page.goto(await authMailLink(address, "signup"));
+    await page.getByRole("button", { name: "Aceptar y continuar" }).click();
+    await page.getByLabel("Nombre de la organización").fill(`Organización ficticia ${tag}`);
+    await page.getByRole("button", { name: "Comenzar prueba gratis" }).click();
+    await page.getByRole("link", { name: "Armar liga", exact: true }).click();
+
+    await page.getByLabel("Nombre de la liga").fill(name);
+    await next();
+    await page.getByLabel("Nombre de la temporada").fill("Temporada ficticia");
+    await page.getByLabel("Fecha de inicio").fill("2030-01-05");
+    await page.getByLabel("Fecha de término").fill("2030-03-30");
+    await page.reload();
+    await page.getByRole("heading", { name: "Temporada", exact: true }).waitFor();
+    if (await page.getByLabel("Nombre de la temporada").inputValue() !== "Temporada ficticia") {
+      throw new Error("El borrador perdió la temporada al recargar");
+    }
+    await next();
+    await page.getByLabel("Nombre de la competición").fill("Competición ficticia");
+    await next();
+    await page.getByRole("button", { name: "Agregar sede", exact: true }).click();
+    await page.getByLabel("Nombre de la sede").fill("Sede ficticia de la prueba");
+    await page.getByLabel("Número de canchas").fill("2");
+    await page.getByRole("button", { name: "Agregar horario", exact: true }).click();
+    await page.getByLabel("Día de la semana").selectOption("6");
+    await withinViewport(page);
+    await next();
+    await page.getByLabel("Lista de equipos (uno por renglón)").fill(
+      Array.from({ length: 8 }, (_, index) => `Club ficticio ${index + 1}`).join("\n"),
+    );
+    await page.getByRole("button", { name: "Agregar equipos", exact: true }).click();
+    await page.getByText(/8 en esta liga/).waitFor();
+    await next();
+    await page.getByText(/28 partidos ·/).waitFor();
+    await withinViewport(page);
+    await shot(page, "armador-calendario-390");
+    for (const width of [360, 1366, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await withinViewport(page);
+    }
+    await next();
+    await page.getByRole("button", { name: "Publicar liga", exact: true }).click();
+    const portal = page.getByRole("link", { name: "Abrir portal público" });
+    await portal.waitFor();
+    await publicPage.goto(new URL(await portal.getAttribute("href"), BASE).href);
+    await publicPage.getByRole("heading", { name, exact: true }).waitFor();
+    await publicPage.getByText("8 equipos", { exact: true }).waitFor();
+    await publicPage.getByRole("tab", { name: "Calendario" }).click();
+    await publicPage.getByText(/Sede ficticia de la prueba · Cancha 2/).first().waitFor();
+    await withinViewport(publicPage);
+
+    await page.getByRole("link", { name: "Editar liga", exact: true }).click();
+    await page.locator("summary").filter({ hasText: /^Calendario$/ }).click();
+    await page.getByLabel("Competición para el calendario").selectOption({ label: "Competición ficticia · Temporada ficticia" });
+    await page.getByRole("button", { name: "Regenerar calendario" }).click();
+    await page.getByRole("button", { name: "Guardar calendario" }).click();
+    await page.getByText("28 partidos guardados.", { exact: true }).waitFor();
+    await withinViewport(page);
+  } finally {
+    await page.close();
+    await publicPage.close();
+  }
+});
 
 await browser.close();
 for (const r of results) console.log(r.join("  "));

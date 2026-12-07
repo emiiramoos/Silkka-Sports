@@ -1,0 +1,246 @@
+import type { ComponentProps, ReactNode } from "react";
+import { Button } from "@silkka/ui";
+import type { BracketMatch, Tiebreaker } from "@silkka/shared";
+import {
+  newTeam, type Calendar, type Competition, type League, type Rules, type Season, type Team, type Venue,
+} from "../lib/league-builder.ts";
+
+export function Input({ label, ...props }: ComponentProps<"input"> & { label: string }) {
+  return <label className="sk-field"><span className="sk-label">{label}</span><input {...props} className="sk-input" /></label>;
+}
+
+export function Select({ label, children, ...props }: ComponentProps<"select"> & { label: string }) {
+  return <label className="sk-field"><span className="sk-label">{label}</span><select {...props} className="sk-select">{children}</select></label>;
+}
+
+export function Check({ label, ...props }: ComponentProps<"input"> & { label: string }) {
+  return <label className="builder-check"><input {...props} type="checkbox" />{label}</label>;
+}
+
+const TIEBREAKERS: Record<Tiebreaker, string> = {
+  points: "Puntos", goal_difference: "Diferencia de goles", goals_for: "Goles a favor",
+  goals_against: "Goles en contra", wins: "Victorias", head_to_head: "Enfrentamiento directo", fair_play: "Juego limpio",
+};
+const POINTS = { win: "Victoria", draw: "Empate", loss: "Derrota" } as const;
+export function LeagueFields({ value, onChange }: { value: League; onChange: (value: League) => void }) {
+  const { settings } = value;
+  function changeSettings(patch: Partial<League["settings"]>) {
+    onChange({ ...value, settings: { ...settings, ...patch } });
+  }
+  return <>
+    <Input label="Nombre de la liga" required minLength={2} maxLength={120} value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} />
+    <div className="builder-grid">
+      <Select label="Modalidad" value={value.modality} onChange={(e) => onChange({ ...value, modality: e.target.value as League["modality"] })}>
+        <option value="f7">Fútbol 7</option><option value="f11">Fútbol 11</option>
+      </Select>
+      <Select label="Rama" value={value.gender} onChange={(e) => onChange({ ...value, gender: e.target.value as League["gender"] })}>
+        <option value="mixto">Mixta</option><option value="varonil">Varonil</option><option value="femenil">Femenil</option>
+      </Select>
+    </div>
+    <Check label="Liga pública" checked={value.is_public} onChange={(e) => onChange({ ...value, is_public: e.target.checked })} />
+    <fieldset className="builder-box sk-stack">
+      <legend>Puntos por resultado</legend>
+      <div className="builder-grid">
+        {(Object.keys(POINTS) as (keyof typeof POINTS)[]).map((key) => <Input key={key} label={POINTS[key]} type="number" min={-99} max={99}
+          value={settings.points[key]} required onChange={(e) => changeSettings({ points: { ...settings.points, [key]: Number(e.target.value) } })} />)}
+      </div>
+    </fieldset>
+    <fieldset className="builder-box sk-stack">
+      <legend>Desempate en orden de prioridad</legend>
+      <span className="sk-help">Los puntos se comparan primero.</span>
+      {settings.tiebreakers.filter((key) => key !== "points").map((key, index) =>
+        <div key={key} className="sk-row">
+          <span>{index + 1}. {TIEBREAKERS[key]}</span>
+          {index > 0 && <Button type="button" variant="ghost" aria-label={`Subir ${TIEBREAKERS[key]}`} onClick={() => {
+            const criteria = settings.tiebreakers.filter((item) => item !== "points");
+            [criteria[index - 1], criteria[index]] = [criteria[index]!, criteria[index - 1]!];
+            changeSettings({ tiebreakers: ["points", ...criteria] });
+          }}>Subir</Button>}
+          <Button type="button" variant="ghost" aria-label={`Quitar ${TIEBREAKERS[key]}`}
+            onClick={() => changeSettings({ tiebreakers: settings.tiebreakers.filter((item) => item !== key) })}>Quitar</Button>
+        </div>)}
+      <Select label="Agregar criterio" value="" onChange={(e) => {
+        if (e.target.value) changeSettings({ tiebreakers: [...settings.tiebreakers, e.target.value as Tiebreaker] });
+      }}>
+        <option value="">Elige un criterio</option>
+        {(Object.keys(TIEBREAKERS) as Tiebreaker[]).filter((key) => key !== "points" && !settings.tiebreakers.includes(key))
+          .map((key) => <option value={key} key={key}>{TIEBREAKERS[key]}</option>)}
+      </Select>
+    </fieldset>
+    <div className="builder-grid">
+      <Select label="Aprobación de resultados" value={settings.result_approval} onChange={(e) => changeSettings({ result_approval: e.target.value })}>
+        <option value="required">Revisión del organizador</option><option value="auto">Automática al recibir el acta</option>
+      </Select>
+      <Input label="Amarillas para suspensión" type="number" min={1} max={99} value={settings.yellow_cards_for_suspension} required
+        onChange={(e) => changeSettings({ yellow_cards_for_suspension: Number(e.target.value) })} />
+    </div>
+  </>;
+}
+
+export function SeasonFields({ value, onChange, requireDates = true }: { value: Season; onChange: (value: Season) => void; requireDates?: boolean }) {
+  return <>
+    <Input label="Nombre de la temporada" maxLength={120} required value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} />
+    <div className="builder-grid">
+      <Input label="Fecha de inicio" type="date" required={requireDates} value={value.starts_on ?? ""} onChange={(e) => onChange({ ...value, starts_on: e.target.value || null })} />
+      <Input label="Fecha de término" type="date" min={value.starts_on ?? undefined} required={requireDates} value={value.ends_on ?? ""} onChange={(e) => onChange({ ...value, ends_on: e.target.value || null })} />
+    </div>
+  </>;
+}
+
+export const FORMATS = {
+  round_robin: { name: "Todos contra todos", help: "Cada equipo enfrenta una vez a los demás." },
+  double_round_robin: { name: "Ida y vuelta", help: "Cada pareja juega dos veces, alternando localía." },
+  groups: { name: "Grupos", help: "Los equipos se reparten en serpentina y juegan todos contra todos dentro de su grupo." },
+  knockout: { name: "Eliminatoria", help: "El cuadro muestra las plazas pendientes. Se programan los partidos que ya tienen dos equipos." },
+};
+
+export function CompetitionFields({ value, onChange }: { value: Competition; onChange: (value: Competition) => void }) {
+  return <>
+    <Input label="Nombre de la competición" required maxLength={120} value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} />
+    <Input label="Categoría" maxLength={80} value={value.category ?? ""} onChange={(e) => onChange({ ...value, category: e.target.value })} />
+    <Select label="Formato" value={value.format} onChange={(e) => onChange({ ...value, format: e.target.value as Competition["format"] })}>
+      {Object.entries(FORMATS).map(([key, format]) => <option key={key} value={key}>{format.name}</option>)}
+    </Select>
+    <p className="sk-help">{FORMATS[value.format].help}</p>
+    {value.format === "groups" && <Input label="Número de grupos" type="number" min={2} max={50} required value={value.rules.group_count}
+      onChange={(e) => onChange({ ...value, rules: { ...value.rules, group_count: Number(e.target.value) } })} />}
+    <Input label="Equipos que clasifican a liguilla" type="number" min={0} required value={value.rules.qualifiers}
+      onChange={(e) => onChange({ ...value, rules: { ...value.rules, qualifiers: Number(e.target.value) } })} />
+  </>;
+}
+
+export function CalendarRulesFields({ value, onChange }: { value: Rules; onChange: (value: Rules) => void }) {
+  return <>
+    <div className="builder-grid">
+      <Input label="Duración del partido (minutos)" type="number" min={1} max={720} value={value.match_duration_minutes} required
+        onChange={(e) => onChange({ ...value, match_duration_minutes: Number(e.target.value) })} />
+      <Input label="Días entre jornadas" type="number" min={1} max={365} value={value.days_between_rounds} required
+        onChange={(e) => onChange({ ...value, days_between_rounds: Number(e.target.value) })} />
+    </div>
+    {(["blackout_dates", "kickoff_slots"] as const).map((key) => {
+      const date = key === "blackout_dates";
+      const label = date ? "Fecha bloqueada" : "Hora de inicio";
+      return <fieldset key={key} className="builder-box sk-stack">
+        <legend>{date ? "Fechas sin partidos" : "Horas de inicio fijas"}</legend>
+        {!date && <p className="sk-help">Si dejas la lista vacía, se usan espacios consecutivos desde la apertura de la sede.</p>}
+        {value[key].map((entry, index) => <div key={index} className="builder-grid">
+          <Input label={`${label} ${index + 1}`} required type={date ? "date" : "time"} value={entry}
+            onChange={(e) => onChange({ ...value, [key]: value[key].map((item, i) => i === index ? e.target.value : item) })} />
+          <Button type="button" variant="ghost" aria-label={`Quitar ${label.toLowerCase()} ${index + 1}`}
+            onClick={() => onChange({ ...value, [key]: value[key].filter((_, i) => i !== index) })}>Quitar</Button>
+        </div>)}
+        <Button type="button" variant="ghost" onClick={() => onChange({ ...value, [key]: [...value[key], date ? "" : "09:00"] })}>
+          Agregar {label.toLowerCase()}
+        </Button>
+      </fieldset>;
+    })}
+  </>;
+}
+
+const WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+export function VenueFields({ value, onChange }: { value: Venue; onChange: (value: Venue) => void }) {
+  return <>
+    <Input label="Nombre de la sede" required maxLength={120} value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} />
+    <Input label="Dirección (opcional)" maxLength={200} value={value.address ?? ""} onChange={(e) => onChange({ ...value, address: e.target.value })} />
+    <Input label="Número de canchas" required type="number" min={1} max={50} value={value.fields_count} onChange={(e) => onChange({ ...value, fields_count: Number(e.target.value) })} />
+    {value.availability.map((window, index) => {
+      function change(patch: Partial<typeof window>) {
+        onChange({ ...value, availability: value.availability.map((item, i) => i === index ? { ...item, ...patch } : item) });
+      }
+      return <fieldset className="builder-box sk-stack" key={index}>
+        <legend>Horario {index + 1}</legend>
+        <Select label="Día de la semana" value={window.weekday} onChange={(e) => change({ weekday: Number(e.target.value) })}>
+          {WEEKDAYS.map((weekday, day) => <option value={day} key={weekday}>{weekday}</option>)}
+        </Select>
+        <div className="builder-grid">
+          <Input label="Desde" type="time" required value={window.starts_at.slice(0, 5)} onChange={(e) => change({ starts_at: e.target.value })} />
+          <Input label="Hasta" type="time" required value={window.ends_at.slice(0, 5)} onChange={(e) => change({ ends_at: e.target.value })} />
+        </div>
+        <Button type="button" variant="ghost" aria-label={`Quitar horario ${index + 1}`}
+          onClick={() => onChange({ ...value, availability: value.availability.filter((_, i) => i !== index) })}>Quitar horario</Button>
+      </fieldset>;
+    })}
+    <Button type="button" variant="ghost" onClick={() => onChange({
+      ...value, availability: [...value.availability, { weekday: 6, starts_at: "09:00", ends_at: "13:00" }],
+    })}>Agregar horario</Button>
+  </>;
+}
+
+export function validateVenue(value: Venue) {
+  if (!value.name.trim()) throw new Error("Indica el nombre de la sede.");
+  const windows = value.availability.map((window) => {
+    const normalize = (time: string) => time.length === 5 ? `${time}:00` : time;
+    return { ...window, starts_at: normalize(window.starts_at), ends_at: normalize(window.ends_at) };
+  });
+  const unique = new Set(windows.map((window) => `${window.weekday} ${window.starts_at} ${window.ends_at}`));
+  if (windows.some((window) => !window.starts_at || window.ends_at <= window.starts_at) || unique.size !== windows.length) {
+    throw new Error(`Revisa los horarios de ${value.name}: la hora final debe ser posterior a la inicial y cada horario debe ser distinto.`);
+  }
+}
+
+export function TeamFields({ value, onChange }: { value: Team; onChange: (value: Team) => void }) {
+  return <div className="builder-grid">
+    <Input label="Nombre del equipo" required minLength={2} maxLength={80} value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} />
+    <Input label="Nombre corto" maxLength={5} value={value.short_name ?? ""} onChange={(e) => onChange({ ...value, short_name: e.target.value })} />
+    <Input label="Color" type="color" value={value.primary_color ?? "#176e46"} onChange={(e) => onChange({ ...value, primary_color: e.target.value })} />
+  </div>;
+}
+
+export function BulkTeams({ teams, list, onChange, onListChange }: {
+  teams: Team[]; list: string; onChange: (value: Team[]) => void; onListChange: (value: string) => void;
+}) {
+  return <>
+    <label className="sk-field"><span className="sk-label">Lista de equipos (uno por renglón)</span>
+      <textarea className="sk-input builder-textarea" value={list} rows={4} onChange={(e) => onListChange(e.target.value)} />
+    </label>
+    <Button type="button" variant="ghost" disabled={!list.trim()} onClick={() => {
+      const names = list.split(/\r?\n/).map((name) => name.trim()).filter(Boolean);
+      onChange([...teams, ...names.map((name, i) => newTeam(name, i + teams.length))]);
+      onListChange("");
+    }}>Agregar equipos</Button>
+    {teams.map((team, index) => <fieldset className="builder-box sk-stack" key={team.id}>
+      <legend>Equipo {index + 1}</legend>
+      <TeamFields value={team} onChange={(value) => onChange(teams.map((item) => item.id === value.id ? value : item))} />
+      <Button type="button" variant="ghost" aria-label={`Quitar equipo ${index + 1}`} onClick={() => onChange(teams.filter((item) => item.id !== team.id))}>Quitar equipo</Button>
+    </fieldset>)}
+  </>;
+}
+
+export function CalendarPreview({ calendar, teams, venues, timezone }: { calendar: Calendar; teams: Team[]; venues: Venue[]; timezone: string }) {
+  const format = new Intl.DateTimeFormat("es-MX", { timeZone: timezone, dateStyle: "full", timeStyle: "short" });
+  const names = new Map(teams.map((team) => [team.id, team.name]));
+  const sites = new Map(venues.map((venue) => [venue.id, venue.name]));
+  const rounds = [...new Set(calendar.matches.map((match) => match.round))];
+  return <div className="sk-stack">
+    <p>{calendar.matches.length} partidos · {timezone}</p>
+    {rounds.map((round) => <details key={round} className="builder-box" open={round === rounds[0]}>
+      <summary>Jornada {round}</summary>
+      <ul className="plain-list sk-stack">
+        {calendar.matches.filter((match) => match.round === round).map((match) => <li key={`${match.home}-${match.away}`}>
+          <strong>{names.get(match.home)} vs. {names.get(match.away)}</strong>
+          {match.stage.startsWith("group_") && <div>Grupo {match.stage.slice(6)}</div>}
+          <div>{format.format(new Date(match.scheduledAt))}</div>
+          <div>{sites.get(match.venue)} · Cancha {match.fieldNumber}</div>
+        </li>)}
+      </ul>
+    </details>)}
+    {calendar.bracket && <KnockoutPreview bracket={calendar.bracket} teams={teams} />}
+  </div>;
+}
+
+export function KnockoutPreview({ bracket, teams }: { bracket: BracketMatch[]; teams: Team[] }) {
+  const names = new Map(teams.map((team) => [team.id, team.name]));
+  return <details className="builder-box">
+    <summary>Cuadro de eliminatoria</summary>
+    <ul className="plain-list sk-stack">{bracket.map((match) => <li key={`${match.round}-${match.slot}`}>
+      Ronda {match.round}, cruce {match.slot} · {match.isBye
+        ? `${names.get(match.home ?? match.away ?? "") ?? "Equipo"} avanza por descanso`
+        : `${names.get(match.home ?? "") ?? "Por definir"} vs. ${names.get(match.away ?? "") ?? "Por definir"}`}
+    </li>)}</ul>
+  </details>;
+}
+
+
+export function EditorSection({ title, children }: { title: string; children: ReactNode }) {
+  return <details className="builder-box sk-card"><summary>{title}</summary><div className="sk-stack">{children}</div></details>;
+}

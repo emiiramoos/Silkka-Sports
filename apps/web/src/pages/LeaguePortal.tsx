@@ -108,7 +108,7 @@ function Fixtures({ d, upcoming }: { d: LeagueBundle; upcoming?: boolean }) {
     <div className="sk-stack">
       {shown.map((m) => (
         <article key={m.id} className="sk-card match-card">
-          <p className="sk-meta" style={{ margin: 0 }}>Jornada {m.round} · {fmtDate(m.scheduled_at)} · {d.venues.get(m.venue_id ?? "") ?? "Sede por definir"}</p>
+          <p className="sk-meta" style={{ margin: 0 }}>Jornada {m.round}{m.stage?.startsWith("group_") && ` · Grupo ${m.stage.slice(6)}`} · {fmtDate(m.scheduled_at, d.org.timezone)} · {d.venues.get(m.venue_id ?? "") ?? "Sede por definir"}{m.field_number && ` · Cancha ${m.field_number}`}</p>
           <div className="sk-score">
             <span className="match-card__team">{team.get(m.home_team_id)}</span>
             <span className="sk-score__value">{upcoming ? "vs" : `${m.home_score} – ${m.away_score}`}</span>

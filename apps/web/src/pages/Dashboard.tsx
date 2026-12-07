@@ -113,6 +113,7 @@ export function OrgDashboard() {
   const d = state.data;
   const plan = d.sub?.plans as unknown as { name: string; max_active_leagues: number; max_admins: number; max_teams: number; max_players: number } | null;
   const status = d.sub?.status as SubscriptionStatus | undefined;
+  const canBuild = orgAccess.editTeams && (owner || orgAccess.organizationAdmin.includes("sports.manage"));
 
   return (
     <div className="sk-container section sk-stack">
@@ -128,6 +129,7 @@ export function OrgDashboard() {
 
       <nav className="sk-row" aria-label="Acciones de la organización">
         {(manageTeam || administrator) && <Link className="sk-btn sk-btn--accent" to="#equipo-de-trabajo">Equipo de trabajo</Link>}
+        {canBuild && <Link className="sk-btn sk-btn--primary" to={`/panel/${orgId}/armar-liga`}>Armar liga</Link>}
         <Link className="sk-btn sk-btn--ghost" to="#ligas-organizacion">Ver ligas</Link>
       </nav>
       <div className="kpis">
@@ -157,6 +159,7 @@ export function OrgDashboard() {
                 <li key={l.id} className="sk-row" style={{ justifyContent: "space-between" }}>
                   <strong>{l.name}</strong>
                   <span className="sk-row">
+                    {canBuild && <Link className="sk-btn sk-btn--ghost" to={`/panel/${orgId}/ligas/${l.id}`}>Editar liga<span className="sk-visually-hidden"> {l.name}</span></Link>}
                     {l.is_public && <Link className="sk-btn sk-btn--ghost" to={`/l/${d.org.slug}/${l.slug}`}>Portal público</Link>}
                   </span>
                 </li>

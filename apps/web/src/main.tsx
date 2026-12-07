@@ -13,6 +13,7 @@ import { Layout, RequireAuth } from "./components/Layout.tsx";
 import { SessionProvider } from "./lib/session.tsx";
 import { Auth, RecoverPassword } from "./pages/Auth.tsx";
 import { AccountHome, Invitation, MyAccount, ResetPassword } from "./pages/Account.tsx";
+import { rememberedPlan } from "./lib/account-flow.ts";
 import { LegalGate, LegalPage } from "./pages/Legal.tsx";
 import { About, HowItWorks, Landing } from "./pages/Landing.tsx";
 import { Directory, LeaguePortal } from "./pages/LeaguePortal.tsx";
@@ -28,6 +29,8 @@ const AdminPlayerPlus = preview ? () => null : lazy(() => import("./pages/AdminP
 const Store = lazy(() => import("./pages/Store.tsx").then((m) => ({ default: m.Store })));
 const DashboardIndex = lazy(() => import("./pages/Dashboard.tsx").then((m) => ({ default: m.DashboardIndex })));
 const OrgDashboard = lazy(() => import("./pages/Dashboard.tsx").then((m) => ({ default: m.OrgDashboard })));
+const LeagueBuilder = preview ? () => null : lazy(() => import("./pages/LeagueBuilder.tsx").then((m) => ({ default: m.LeagueBuilder })));
+const LeagueEditor = preview ? () => null : lazy(() => import("./pages/LeagueEditor.tsx").then((m) => ({ default: m.LeagueEditor })));
 const RefereeHome = lazy(() => import("./pages/Referee.tsx").then((m) => ({ default: m.RefereeHome })));
 const MatchCapture = lazy(() => import("./pages/Referee.tsx").then((m) => ({ default: m.MatchCapture })));
 
@@ -44,7 +47,8 @@ const router = createRouter(createRoutesFromElements(
     <Route path="nosotros" element={<About />} />
     <Route path="contacto" element={<Contact />} />
     <Route path="entrar" element={<Auth />} />
-    <Route path="inicio" element={<RequireAuth><AccountHome /></RequireAuth>} />
+    {/* Quien se registró eligiendo un plan acepta de una vez los términos de organizador. */}
+    <Route path="inicio" element={<RequireAuth organizer={!preview && Boolean(rememberedPlan())}><AccountHome /></RequireAuth>} />
     <Route path="cuenta" element={<RequireAuth>{preview ? <PreviewAccount /> : <MyAccount />}</RequireAuth>} />
     <Route path="invitacion" element={preview ? <PreviewUnavailable /> : <Invitation />} />
     <Route path="recuperar" element={preview ? <PreviewUnavailable /> : <RecoverPassword />} />
@@ -59,6 +63,8 @@ const router = createRouter(createRoutesFromElements(
     <Route path="onboarding" element={preview ? <PreviewUnavailable /> : <RequireAuth organizer><Onboarding /></RequireAuth>} />
     <Route path="panel" element={<RequireAuth><DashboardIndex /></RequireAuth>} />
     <Route path="panel/:orgId" element={<RequireAuth><OrgDashboard /></RequireAuth>} />
+    <Route path="panel/:orgId/armar-liga" element={preview ? <PreviewUnavailable /> : <RequireAuth><LeagueBuilder /></RequireAuth>} />
+    <Route path="panel/:orgId/ligas/:leagueId" element={preview ? <PreviewUnavailable /> : <RequireAuth><LeagueEditor /></RequireAuth>} />
     <Route path="arbitro" element={<RequireAuth><RefereeHome /></RequireAuth>} />
     <Route path="arbitro/partido/:matchId" element={<RequireAuth><MatchCapture /></RequireAuth>} />
     <Route path="admin/player-plus" element={preview ? <PreviewUnavailable /> : <RequireAuth><AdminPlayerPlus /></RequireAuth>} />

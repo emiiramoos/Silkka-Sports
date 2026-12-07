@@ -245,6 +245,20 @@ describe("Registro al partido por QR", () => {
   });
 });
 
+describe("La regla de registro la controla Silkka", () => {
+  it("el organizador no puede desactivar require_checkin en liga ni competición", async () => {
+    const s = await sandbox(1);
+    expect((await s.owner.from("leagues").update({ settings: { require_checkin: false, points: { win: 3 } } }).eq("id", s.league)).error).toBeNull();
+    const league = must(await svc.from("leagues").select("settings").eq("id", s.league).single()).settings as Row;
+    expect(league.require_checkin).toBeUndefined();
+    expect(league.points).toEqual({ win: 3 });
+    const comp = must(await svc.from("competitions").select("id").eq("organization_id", s.org).single()).id as string;
+    expect((await s.owner.from("competitions").update({ rules: { require_checkin: false } }).eq("id", comp)).error).toBeNull();
+    expect((must(await svc.from("competitions").select("rules").eq("id", comp).single()).rules as Row).require_checkin).toBeUndefined();
+    expect(must(await s.referee.rpc("referee_match_roster", { p_match: s.match })).every((r: Row) => r.require_checkin === true)).toBe(true);
+  });
+});
+
 describe("Ligas de demostración anteriores al QR", () => {
   it("no exigen registro (require_checkin = false en el seed)", async () => {
     const leagues = must(await svc.from("leagues").select("settings").in("organization_id",

@@ -35,7 +35,7 @@ describe("[H1] lectura pública solo por proyecciones", () => {
     const { data, error } = await c.from("public_matches").select("*").limit(1);
     expect(error).toBeNull();
     expect(Object.keys(data?.[0] ?? {}).sort()).toEqual(
-      ["away_score", "away_team_id", "competition_id", "home_score", "home_team_id", "id", "is_administrative_result",
+      ["away_score", "away_team_id", "competition_id", "field_number", "home_score", "home_team_id", "id", "is_administrative_result",
        "organization_id", "round", "scheduled_at", "stage", "status", "venue_id"].sort());
     const { data: pending } = await svc.from("matches").select("id").eq("status", "submitted").limit(5);
     expect(pending?.length).toBeGreaterThan(0);

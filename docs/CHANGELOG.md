@@ -1,5 +1,11 @@
 # Changelog
 
+## Sin publicar · REQUEST-005
+
+- El asistente guarda un borrador local y publica liga, temporada, competición, sedes, equipos y calendario en una transacción.
+- El calendario admite una o dos vueltas, grupos y eliminatorias con plazas pendientes. Usa los horarios y canchas disponibles en la zona de la organización y muestra ambos datos en el portal.
+- El panel permite editar datos deportivos y regenerar calendarios antes de que haya partidos iniciados, con resultados o con eventos.
+
 ## Sin publicar · REQUEST-011
 
 - Inicio incorpora tres escenas con cortina, jornada lateral, reflectores, una jugada ligada al scroll y el marcador de paletas.

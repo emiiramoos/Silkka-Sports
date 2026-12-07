@@ -30,9 +30,11 @@ describe("visitante anónimo", () => {
     }
   });
   it("SÍ puede ver portales públicos: ligas, equipos, partidos y vista pública de jugadores", async () => {
-    const leagues = await c.from("leagues").select("id, name");
+    // Solo las organizaciones del seed: otras pruebas publican ligas propias en paralelo.
+    const seedOrgs = Object.values(ORG).map((slug) => orgId[slug]!);
+    const leagues = await c.from("leagues").select("id, name").in("organization_id", seedOrgs);
     expect(leagues.data).toHaveLength(3);
-    const teams = await c.from("teams").select("id", { count: "exact", head: true });
+    const teams = await c.from("teams").select("id", { count: "exact", head: true }).in("organization_id", seedOrgs);
     expect(teams.count).toBe(60);
     const players = await c.from("public_players").select("*").limit(5);
     expect(players.data?.length).toBe(5);

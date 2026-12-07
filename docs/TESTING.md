@@ -10,6 +10,12 @@
 
 ## Resultados reales registrados
 
+**2026-12-07**, REQUEST-005 (Codex)
+
+- Typecheck completo, 71 unitarias, builds normal y de vista previa y sintaxis del script E2E correctos.
+- PostgreSQL 16 independiente aplicó las migraciones hasta 1300 y el seed ficticio. La comprobación SQL cubrió publicación, zona de Tijuana, cupo, cancha inválida, rollback, reintento, regeneración y las vistas públicas.
+- Preparadas las pruebas de integración `league-builder.test.ts` y el paso E2E del armador a 390 px. La suite de BD en Supabase y la ejecución E2E con Chromium quedan para Claude, junto con la revisión visual a 360 px y en escritorio.
+
 **2026-12-04**, REQUEST-011 (Codex):
 
 - Typecheck, 62 unitarias y builds normal y de vista previa correctos. Se comprobó el hash CSP del HTML, la existencia de recursos relativos, la identidad de las dos fotos y la separación de los datos de vista previa.
