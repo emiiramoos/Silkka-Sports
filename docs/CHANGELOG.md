@@ -1,5 +1,10 @@
 # Changelog
 
+## Sin publicar · Versión de pruebas en internet
+
+- Primera versión de pruebas en internet, gratis y con datos ficticios: Supabase Free + Cloudflare Worker (ver `docs/HOSTING.md`).
+- La vista previa en claude.ai ya no cambia la URL al navegar ni usa transiciones de vista; en la app móvil de Claude se trababa.
+
 ## Sin publicar · Lectura de QR desde foto
 
 - El escáner del árbitro agrega "Leer QR desde una foto": sirve cuando el navegador bloquea la cámara en vivo (vista previa en claude.ai, permisos denegados o celulares viejos). Usa el mismo lector jsQR y la misma validación por hash.

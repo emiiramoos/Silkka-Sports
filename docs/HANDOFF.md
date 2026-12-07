@@ -2,6 +2,12 @@
 
 **Última actualización:** 2026-12-07 · **Por:** Codex · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## Versión de pruebas en internet · Claude (2026-12-07)
+
+- Aprobada por el propietario ("haz lo que necesites", sin compras). Supabase Free (14 migraciones + seed, contraseñas demo rotadas) y Cloudflare Worker `silkka-pruebas`. Detalles en `docs/HOSTING.md`.
+- Verificado contra el sitio real: jugadora entra y ve su QR en laptop; árbitro en celular emulado con cámara simulada lo escanea, confirma y el registro queda "sincronizado" en la BD. Se borró ese registro después.
+- Demo en claude.ai: router en memoria y sin view transitions; probado tocando 12+ veces dentro de un iframe sandbox en un Pixel emulado sin recargas ni errores. Artefacto versión `1796673577-5f58`.
+
 ## Lectura de QR desde foto y demo probable · Claude (2026-12-07)
 
 - `CredentialScanner` agrega un input de archivo (`decodeQrImage`, jsQR con `attemptBoth`) junto a la cámara. La vista previa (artefacto de claude.ai) bloquea `getUserMedia`, así que esta es la vía para probar ahí; también ayuda en campo si se niegan permisos.
