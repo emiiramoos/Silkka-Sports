@@ -31,31 +31,46 @@ export function MatchCheckin({ roster, downloadedAt, registered, results, home, 
   const [search, setSearch] = useState("");
   const [feedback, setFeedback] = useState("");
   const [flash, setFlash] = useState<"ok" | "error" | null>(null);
+  const [phase, setPhase] = useState<"idle" | "loading" | "ok" | "error">("idle");
   const result = useRef<HTMLDivElement>(null);
+  const reading = useRef(0);
   useEffect(() => {
-    // Al leer un QR, lleva la vista a la tarjeta con la foto para comparar la cara sin deslizar.
-    if (!scanned || scanned.method !== "qr") return;
+    // Al leer un QR, lleva la vista al resultado para comparar la cara sin deslizar.
+    if (phase === "idle") return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     result.current?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
-  }, [scanned]);
+  }, [phase]);
   const signal = useCallback((ok: boolean) => {
     scanFeedback(ok);
     setFlash(ok ? "ok" : "error");
     window.setTimeout(() => setFlash(null), 900);
   }, []);
   const read = useCallback((value: string) => {
+    const id = ++reading.current;
     setScanning(false);
-    setFeedback("Validando código QR…");
-    void findScannedPlayer(value, roster).then((player) => {
+    setScanned(undefined);
+    setPhase("loading");
+    setFeedback("Verificando credencial…");
+    const started = performance.now();
+    // Pausa mínima de 1 s: el árbitro ve que se está verificando antes del resultado.
+    const settle = () => new Promise((resolve) => window.setTimeout(resolve, Math.max(0, 1000 - (performance.now() - started))));
+    void findScannedPlayer(value, roster).then(async (player) => {
+      await settle();
+      if (id !== reading.current) return;
       if (!player) {
+        setPhase("error");
         signal(false);
         setFeedback("El código QR no pertenece a la plantilla descargada de este partido.");
         return;
       }
+      setPhase("ok");
       signal(true);
       setScanned({ value: player, method: "qr" });
       setFeedback(`Código leído para ${player.display_name}.`);
-    }).catch(() => {
+    }).catch(async () => {
+      await settle();
+      if (id !== reading.current) return;
+      setPhase("error");
       signal(false);
       setFeedback("No se pudo validar el QR en este dispositivo. Usa el registro manual.");
     });
@@ -76,7 +91,7 @@ export function MatchCheckin({ roster, downloadedAt, registered, results, home, 
     <p>Plantilla descargada a las <time dateTime={downloadedAt}>{new Date(downloadedAt).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }).replace(/\.$/, "")}</time>.</p>
     <p aria-live="polite">Local {byTeam(home).length} · Visitante {byTeam(away).length}{pending > 0 && ` · ${pending} por sincronizar`}</p>
     {!disabled && <>
-      <div><Button aria-expanded={scanning} onClick={() => { primeScanFeedback(); setScanned(undefined); setFeedback(""); setScanning(!scanning); }}>
+      <div><Button aria-expanded={scanning} onClick={() => { primeScanFeedback(); reading.current++; setPhase("idle"); setScanned(undefined); setFeedback(""); setScanning(!scanning); }}>
         {scanning ? "Cerrar escáner" : "Escanear QR"}
       </Button></div>
       {scanning && <CredentialScanner onRead={read} />}
@@ -89,13 +104,28 @@ export function MatchCheckin({ roster, downloadedAt, registered, results, home, 
           <Button onClick={() => {
             setScanning(false);
             setFeedback("");
+            reading.current++;
+            setPhase("idle");
             setScanned({ value: row, method: "manual" });
           }}>{row.display_name} · N.º {row.jersey_number ?? "—"} · {teamName(row.team_id)}</Button>
         </li>)}
       </ul>}
     </>}
     <div aria-live="polite" ref={result} className="checkin-result">
-      {feedback && <p className={flash ? `scan-feedback scan-feedback--${flash}` : undefined}>{feedback}</p>}
+      {phase === "loading" && <div className="scan-status" role="status">
+        <span className="scan-spinner" aria-hidden="true" />
+        <strong>Verificando credencial…</strong>
+      </div>}
+      {(phase === "ok" || phase === "error") && <div className={`scan-status scan-status--${phase}`}>
+        <svg className="scan-mark" viewBox="0 0 52 52" aria-hidden="true">
+          <circle className="scan-mark__circle" cx="26" cy="26" r="23" />
+          {phase === "ok"
+            ? <path className="scan-mark__path" d="M15 27.5l7.5 7.5L38 19" />
+            : <path className="scan-mark__path" d="M18 18l16 16M34 18L18 34" />}
+        </svg>
+        <strong>{phase === "ok" ? "Credencial válida" : "QR no válido"}</strong>
+      </div>}
+      {feedback && phase !== "loading" && <p className={flash ? `scan-feedback scan-feedback--${flash}` : undefined}>{feedback}</p>}
       {player && scanned && !disabled && <Card title={player.display_name} className={`sk-stack${flash === "ok" ? " scan-flash" : ""}`}>
         <PlayerPhoto key={player.photo_path} path={player.photo_path} downloaded={player.downloadedPhoto} name={player.display_name} />
         <p>{teamName(player.team_id)} · N.º {player.jersey_number ?? "—"}</p>
@@ -110,9 +140,10 @@ export function MatchCheckin({ roster, downloadedAt, registered, results, home, 
             navigator.vibrate?.(50);
             setFeedback(`Registro guardado para ${player.display_name}.`);
             setScanned(undefined);
+            setPhase("idle");
             setSearch("");
           }}>Confirmar registro</Button>
-          <Button onClick={() => setScanned(undefined)}>Cancelar</Button>
+          <Button onClick={() => { setScanned(undefined); setPhase("idle"); setFeedback(""); }}>Cancelar</Button>
         </div>
       </Card>}
       {results.length > 0 && <ul>
