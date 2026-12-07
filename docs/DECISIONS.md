@@ -43,3 +43,13 @@ El lanzamiento es solo de futbol y se mantendrá así ~1 año; después vendrán
 
 ### ADR-0014 · Una persona, una cuenta; roles por organización — Aceptada
 Cada persona tiene una sola cuenta y acumula roles por organización (`memberships`, `referees.user_id`, `athletes.user_id`). Player Plus es una membresía de la cuenta del jugador, no otra cuenta. El equipo Silkka usa cuentas normales con permiso de plataforma (`platform_admins`), y se propone separar `superadmin`, `support` y `operations` (bloque F). Al entrar, la app lleva a cada quien a su pantalla según su rol y ofrece un selector cuando tiene varios. Detalle en `PRODUCT_EXPERIENCE.md`.
+
+### ADR-0015 · Registro de jugadores al partido por QR — Aceptada (propietario, 2026-12-07)
+Antes de cada partido, el árbitro escanea el QR de la credencial de cada jugador. **Solo los jugadores registrados así quedan en el acta**, y solo ellos pueden tener goles o tarjetas. Reglas de diseño:
+1. **Funciona sin señal.** Con conexión, el árbitro descarga las plantillas de sus partidos: nombre, número, foto, estado de suspensión y la huella (hash) del código. Cada escaneo se valida en el teléfono y se sincroniza después, igual que el acta.
+2. **El QR no lleva datos personales.** Solo contiene un código aleatorio, que se puede revocar y volver a emitir.
+3. **Contra la suplantación,** al escanear aparece la foto grande del jugador para que el árbitro la compare. Por eso la foto es requisito de la credencial (T-09).
+4. **Respaldo sin celular.** Hay credencial imprimible en PDF. Si no hay QR, el árbitro puede buscar al jugador por nombre, pero **solo entre los que tienen credencial activa**. Ese registro queda marcado como "sin QR" para que el organizador lo revise, y cada liga decide si lo permite.
+5. **Lector compatible con iPhone.** Usa `BarcodeDetector` donde exista y, si no, una librería gratuita de lectura de QR.
+6. **Llegadas tarde.** Se permite registrar jugadores durante el partido según la regla que configure la liga.
+7. **Suspensiones.** El escaneo bloquea a los suspendidos. Sin señal se usa el estado al momento de descargar, y al sincronizar se marcan los conflictos.

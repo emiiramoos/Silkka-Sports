@@ -96,3 +96,32 @@ Para productos con costo directo, la BD compara el margen bruto sobre el precio 
 ### Player Plus · fase 1
 
 El precio mensual de referencia es $299 MXN. La activación de 30 días y el descuento personal del 5% se simulan según el programa y el catálogo vigentes. El plan semanal usa reglas deterministas y contenido local. Validación profesional, revisión legal y fotos profesionales pueden generar costos sujetos a aprobación previa del propietario.
+
+## Propuesta: credenciales de jugador con cobro (2026-12-07) — ⏳ pendiente de aprobación del propietario
+**Motivo (propietario):** "Con el plan caro ya puedes hacer muchísimo. Un solo cliente puede hacer muchísimos torneos y ganar mucho con nuestra infraestructura." Hoy Elite cobra $2,099 por hasta 4,000 jugadores, unos $0.52 por jugador al mes. El cobro debe crecer con el tamaño real del cliente sin ser abusivo.
+
+**Propuesta de Claude:**
+- La suscripción sigue igual. **Cada plan incluye pocas credenciales:** Starter 40, Pro 120 y Elite 300.
+- Cada credencial adicional cuesta **$35 MXN con IVA** ($30.17 neto) y es **por jugador, vigente 12 meses** en todos los torneos de esa organización.
+- Lo que no se cobra:
+  - reimprimirla, revocarla o pasar al jugador a otro equipo de la misma organización;
+  - entrenadores, árbitros y aficionados.
+- **No se cobran de una en una:** la comisión fija de Stripe se comería el 16% de una credencial suelta. Se venden en paquetes (25, 50, 100 o 250) o se suman a la siguiente mensualidad. Con un paquete de 50, la comisión baja a ≈5%.
+- **Opcional, para no espantar a los clientes grandes:** a partir de 1,000 credenciales al año, $29 cada una.
+- Sin credencial activa no hay registro al partido (ADR-0015), ni con QR ni a mano. Así no queda un hueco para evitar el cobro.
+- **Por qué es justo:**
+  - Equivale a ≈ $2.92 por jugador al mes.
+  - El organizador puede trasladarlo a la cuota del jugador; muchas ligas ya cobran credencial.
+  - A cambio recibe identidad con foto, control de suspensiones y estadísticas por jugador.
+
+**Ingreso neto estimado (supuesto: 18 jugadores por equipo; por validar con ligas reales):**
+| Caso | Jugadores | Credenciales pagadas al año | Suscripción neta/mes | Credenciales neto/mes | Total neto/mes | Múltiplo |
+|---|---:|---:|---:|---:|---:|---:|
+| Starter, 1 liga de 16 equipos | 288 | 248 | $603 | $624 | $1,226 | ×2.0 |
+| Pro, ~600 jugadores | 600 | 480 | $1,120 | $1,207 | $2,327 | ×2.1 |
+| Elite, ~1,500 jugadores | 1,500 | 1,200 | $1,809 | $3,017 | $4,827 | ×2.7 |
+| Elite al tope (sin descuento) | 4,000 | 3,700 | $1,809 | $9,303 | $11,113 | ×6.1 |
+
+**Alternativa descartada:** cobrar por equipo y torneo (p. ej. $99). Ligaría el ingreso al número de torneos y no al de personas, y no se apoya en el QR.
+
+**Sin cambios en los límites de equipos:** el cobro por credencial ya escala con el tamaño, y recortar equipos empujaría a los clientes a irse. Al aprobarse, los números viven en `plans` (`included_credentials`, `credential_price_cents`), no en el código.

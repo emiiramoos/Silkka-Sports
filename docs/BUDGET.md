@@ -58,3 +58,18 @@ El propietario **sí** invertirá. El orden es: primero todo lo que se pueda hac
 
 ## Solicitud de gasto (formato obligatorio)
 1. Proveedor. 2. Servicio. 3. Precio oficial (con enlace y fecha). 4. Precio presupuestado en MXN. 5. Motivo. 6. Alternativas gratuitas. 7. Consecuencias de aplazar. 8. Momento en que será realmente necesario. → Aprobación del propietario y registro en la tabla "Gasto real".
+
+## Solicitud de gasto: Higgsfield (2026-12-07) — ⏳ pendiente de aprobación
+1. **Proveedor:** Higgsfield.
+2. **Servicio:** suscripción para generar video, fotos y 3D del sitio y de la app.
+3. **Precio oficial**, consultado en la herramienta de precios de Higgsfield el 2026-12-07, en USD:
+   - **Plus:** $49 al mes, o $25 al mes pagando el año ($300 de una vez). Incluye 1,000 créditos al mes.
+   - **Ultra:** $129 al mes ($99 el primer mes), o $45 al mes pagando el año ($540). Incluye 3,000 créditos al mes.
+4. **Presupuestado en MXN**, a un tipo de cambio aproximado de $19 que hay que confirmar al pagar:
+   - Plus mensual: ≈ $930 al mes, o **≈ $1,210 con el colchón ×1.30**.
+   - Plus anual: ≈ $5,700 de una vez.
+5. **Motivo:** recursos visuales profesionales y sin marcas de terceros. El propietario lo pidió.
+6. **Alternativas gratuitas:** composiciones HTML, CSS y SVG (lo que hay hoy) y la foto propia.
+7. **Consecuencias de aplazar:** el sitio sigue sin fotos ni video propios de alta calidad.
+8. **Cuándo hace falta:** en el bloque de recursos visuales, después del armado de la liga y del QR.
+- **Recomendación de Claude:** Plus mensual solo durante los 1–2 meses de producción, y luego cancelar. Si después se quiere contenido continuo para redes, conviene sumarlo como costo fijo mensual. Con el colchón, la operación pasaría de $9,750 a ≈ $10,960.
