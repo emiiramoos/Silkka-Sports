@@ -69,7 +69,8 @@ ORGS.forEach((o, oi) => {
   const leagueId = uuid();
   const seasonId = uuid();
   const compId = uuid();
-  orgSql.push(`insert into public.leagues (id, organization_id, slug, name, modality, gender, description, settings) values (${q(leagueId)}, ${q(orgId)}, ${q(o.league.slug)}, ${q(o.league.name)}, '${o.league.modality}', '${o.league.gender}', 'Liga ficticia de demostración.', jsonb_set('{"points":{"win":3,"draw":1,"loss":0},"tiebreakers":["points","goal_difference","goals_for","head_to_head"],"yellow_cards_for_suspension":5}'::jsonb, '{result_approval}', '"${o.league.approval}"'));`);
+  // require_checkin: false porque las ligas demo son anteriores al registro por QR (ADR-0015).
+  orgSql.push(`insert into public.leagues (id, organization_id, slug, name, modality, gender, description, settings) values (${q(leagueId)}, ${q(orgId)}, ${q(o.league.slug)}, ${q(o.league.name)}, '${o.league.modality}', '${o.league.gender}', 'Liga ficticia de demostración.', jsonb_set('{"points":{"win":3,"draw":1,"loss":0},"tiebreakers":["points","goal_difference","goals_for","head_to_head"],"yellow_cards_for_suspension":5,"require_checkin":false}'::jsonb, '{result_approval}', '"${o.league.approval}"'));`);
   orgSql.push(`insert into public.seasons (id, organization_id, league_id, name, starts_on, ends_on) values (${q(seasonId)}, ${q(orgId)}, ${q(leagueId)}, 'Temporada 2027-I', '2027-01-09', '2027-06-30');`);
   orgSql.push(`insert into public.competitions (id, organization_id, season_id, name, category, format) values (${q(compId)}, ${q(orgId)}, ${q(seasonId)}, 'Torneo Regular', 'Libre', 'round_robin');`);
 

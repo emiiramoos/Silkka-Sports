@@ -4,11 +4,18 @@
 **Modo:** Codex escribe; Claude audita, ejecuta `pnpm test:db` y E2E y corrige.
 **Origen:** el propietario pidió "desarrollar bien el armador de ligas". Cubre BACKLOG T-01, T-03 y parte de T-02 y M13.
 
+## Actualización (2026-12-07)
+- **Prioridad: funcionalidad primero.** El propietario pidió terminar toda la funcionalidad y adaptar el diseño al final. Usa los componentes y estilos existentes del tema `day` de la app, limpios y accesibles, sin efectos nuevos.
+- **Sedes:** la organización no es dueña de las canchas, sino que las renta o tiene convenios. Una sede tiene **una o varias canchas numeradas** (`venues.fields_count` ya existe). Captura nombre, dirección opcional, número de canchas y disponibilidad. Los convenios de Silkka con canchas (descuentos) son otro bloque y quedan fuera.
+- **Permisos delegados (REQUEST-008):** usa `app.can(org, 'sports.manage')` donde aplique, además de `owner`/`league_admin`.
+- **Router de datos (REQUEST-011):** registra las rutas nuevas en `main.tsx` con el router actual y agrega lo necesario a la vista previa (`apps/web/src/preview`) para que `build:preview` siga funcionando sin red.
+- **E2E:** los 27 pasos existentes deben seguir pasando.
+
 ## Objetivo
 Que un organizador, desde el celular o la computadora, arme una liga completa en minutos y sin ayuda: liga → temporada → competición → sedes y horarios → equipos → calendario → publicar. Después puede editar todo, y el calendario es regenerable mientras no haya partidos jugados.
 
 ## Reglas no negociables (AGENTS.md y CLAUDE.md)
-1. Una migración nueva: `supabase/migrations/20261204001300_league_builder.sql` (renumerada: 1000 bloque A, 1100 contacto, 1200 administradores). No edites migraciones existentes.
+1. Una migración nueva: `supabase/migrations/20261207001300_league_builder.sql`. Claude escribe en paralelo `20261207001400_credentials_checkin.sql` (credenciales y registro por QR): no la toques. No edites migraciones existentes.
 2. RLS habilitado y forzado en tablas nuevas; `SECURITY DEFINER` con `set search_path = ''`. Revisa y reutiliza las políticas existentes de `leagues`, `seasons`, `competitions`, `venues`, `teams` y `matches`, los triggers de cupos (`app.enforce_plan_limits`), de escritura (`app.enforce_writable`), de integridad de partidos (`validate_match_teams`, `protect_match_result`, `block_reparent`) y `app.lock_match_for`. **No los debilites.**
 3. Permisos: `owner` y `league_admin` de alcance organizacional crean y editan; `coordinator` no crea ligas; nadie fuera de la organización ve borradores. El frontend no es la barrera.
 4. Límites del plan siempre desde la BD (`plans`), con mensajes claros ("17 de 20 equipos de tu plan").
