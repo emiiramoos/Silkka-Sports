@@ -1,5 +1,14 @@
 # Changelog
 
+## Sin publicar · Un jugador en varias ligas e historial por torneo (T-27)
+
+- Una misma persona puede jugar en varias ligas y torneos. Lo único que no se permite es estar en dos equipos de la misma liga (y por tanto del mismo torneo) al mismo tiempo; para cambiar de equipo dentro de la liga está **Transferir**.
+- Jugadores → Editar → **Inscribir en otra liga**: solo muestra equipos de otras ligas; se elige equipo y número. Cada inscripción tiene su propio número, credencial (QR), foto y sanciones, y ocupa un lugar en el plan.
+- **Historial por torneo** en el editor: torneo, liga, equipo, partidos jugados, goles y tarjetas, con la marca "Actual". La plantilla muestra "También en…".
+- **Portal público**: al tocar a un goleador se ven sus goles en cada torneo (solo torneos públicos).
+- **Mi credencial** (jugador con cuenta): "Mi historial" con goles por torneo; partidos jugados, tarjetas y promedio de goles solo con **Player Plus**.
+- Migración 2300: el disparador `players_guard_league` y las RPC `register_player_in_team`, `player_history`, `public_player_history`, `my_player_history` y `my_player_metrics`.
+
 ## Sin publicar · Los partidos solo se inician desde su hora programada
 
 - Nadie (árbitro, organizador ni administrador) puede iniciar un partido antes de su fecha y hora: el inicio sigue siendo manual (lo marca el árbitro), pero solo desde la hora calendarizada. Un partido sin fecha y hora no se puede iniciar.

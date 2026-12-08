@@ -10,6 +10,20 @@
 
 ## Resultados reales registrados
 
+**2026-12-08**, Un jugador en varias ligas e historial por torneo (Claude)
+
+- `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 4 de web, todas pasan. `pnpm test:db` tras `supabase db reset`: 188/188 (20 archivos). El archivo nuevo `multi-league-players.test.ts` tiene 7 pruebas:
+  - inscripción en otra liga;
+  - bloqueo en la misma liga por inscripción, transferencia, reactivación e insert directo;
+  - validaciones;
+  - otra organización (42501);
+  - membresía de la cuenta;
+  - historial del staff, público y propio;
+  - métricas solo con Player Plus.
+- E2E con `CHECKIN_CAMERA=1` tras reset: 39/39. Paso nuevo: "Jugadores en varias ligas: inscribir en otra liga, historial por torneo y goles en el portal" (390 px).
+- `supabase db lint`: sin avisos en las funciones nuevas.
+- Ajuste visual encontrado en la captura: el historial en tabla no cabía a 390 px. Se cambió a una lista y se limitó la cuadrícula de la plantilla a sus filas directas.
+
 **2026-12-08**, Inicio de partido solo desde su hora programada (Claude)
 
 - `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 4 de web, todas pasan. `pnpm test:db` tras `supabase db reset`: 181/181. Prueba nueva en `match-clock.test.ts`: árbitro y organizador no inician antes de la hora; sin fecha tampoco; reloj sin señal con inicio previo, rechazado; en su hora, sí.

@@ -36,14 +36,14 @@
 @media (min-width: 980px) { .add-player { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .add-player__submit { display: flex; align-items: end; }
 .roster-team summary { cursor: pointer; padding-block: var(--sk-space-2); }
-.roster-list li { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: var(--sk-space-2); padding-block: .35rem;
+.roster-list > li { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: var(--sk-space-2); padding-block: .35rem;
   border-bottom: 1px solid var(--sk-border); }
 .roster-number { font-family: var(--sk-font-data); text-align: right; }
-.roster-list li { align-items: center; }
+.roster-list > li { align-items: center; }
 .roster-side { display: flex; align-items: center; gap: var(--sk-space-2); justify-content: flex-end; }
 .roster-side .sk-btn { min-height: 36px; padding-inline: .75rem; }
 .roster-full { grid-column: 1 / -1; }
-.roster-list li.is-editing { background: var(--sk-surface-2); border-radius: var(--sk-radius-md); padding-inline: var(--sk-space-2); }
+.roster-list > li.is-editing { background: var(--sk-surface-2); border-radius: var(--sk-radius-md); padding-inline: var(--sk-space-2); }
 .roster-archived summary { color: var(--sk-text-muted); }
 .player-editor { display: grid; gap: var(--sk-space-3); padding: var(--sk-space-3) 0; }
 .player-editor .sk-field { margin: 0; }
@@ -80,3 +80,8 @@
 .match-form { display: grid; gap: var(--sk-space-3); margin-top: var(--sk-space-2); padding-top: var(--sk-space-3); border-top: 1px dashed var(--sk-border); }
 @media (min-width: 720px) { .match-form .add-player { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
+
+.roster-also { display: block; font-size: .8125rem; color: var(--sk-text-muted); }
+.player-extra { border-top: 1px solid var(--sk-border); padding-top: var(--sk-space-2); }
+.player-extra summary { cursor: pointer; font-weight: 600; padding-block: var(--sk-space-1); }
+.player-extra .add-player { margin-top: var(--sk-space-2); }

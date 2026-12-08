@@ -1180,6 +1180,59 @@ async function apiAs(address) {
 }
 const ok = (result) => { if (result.error) throw new Error(result.error.message); return result.data; };
 
+await step("Jugadores en varias ligas: inscribir en otra liga, historial por torneo y goles en el portal", async () => {
+  // Segunda liga ficticia de Cumbres (otra categoría) con un equipo.
+  const api = await apiAs("owner.academia-cumbres@demo.silkka.test");
+  const org = ok(await api.from("organizations").select("id").eq("slug", "academia-cumbres").single()).id;
+  const existing = ok(await api.from("leagues").select("id").eq("organization_id", org).eq("slug", "veteranos-e2e"));
+  const leagueId = existing[0]?.id ?? ok(await api.from("leagues").insert({ organization_id: org, name: "Veteranos E2E", slug: "veteranos-e2e", is_public: false }).select("id").single()).id;
+  const teams = ok(await api.from("teams").select("id").eq("league_id", leagueId));
+  if (!teams.length) ok(await api.from("teams").insert({ organization_id: org, league_id: leagueId, name: "Olmo Veteranos E2E" }).select("id"));
+
+  const organizer = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const portal = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    const name = "Camila Castillo González";
+    await login(organizer, "owner.academia-cumbres@demo.silkka.test", /\/panel\//);
+    await organizer.getByRole("link", { name: "Jugadores", exact: true }).click();
+    await organizer.locator("summary").filter({ hasText: "Atlético Centro" }).click();
+    await organizer.getByRole("button", { name: `Editar a ${name}` }).click();
+    await organizer.locator("summary").filter({ hasText: "Inscribir en otra liga" }).click();
+    const team = organizer.locator("select[id^='register-']");
+    // Solo ofrece equipos de otras ligas (en la suya ya juega).
+    if (await team.locator("option").filter({ hasText: "Unión Fuentes" }).count()) throw new Error("Ofrece un equipo de la misma liga");
+    await team.selectOption({ label: "Olmo Veteranos E2E" });
+    await organizer.getByLabel("Número en ese equipo").fill("21");
+    await withinViewport(organizer);
+    await shot(organizer, "jugadores-otra-liga-390");
+    await organizer.getByRole("button", { name: "Inscribir", exact: true }).click();
+    await organizer.getByText(`${name} también juega ahora en Olmo Veteranos E2E (Veteranos E2E).`).waitFor();
+    const row = organizer.locator(".roster-team:not(.roster-archived) .roster-list li").filter({ hasText: name }).first();
+    await row.getByText("También en Olmo Veteranos E2E (Veteranos E2E)").waitFor();
+
+    // Historial por torneo (todas sus ligas).
+    await organizer.getByRole("button", { name: `Editar a ${name}` }).first().click();
+    await organizer.locator("summary").filter({ hasText: "Historial por torneo" }).click();
+    const history = organizer.getByRole("list", { name: `Historial de ${name} por torneo` });
+    await history.getByText("Actual").first().waitFor();
+    await history.scrollIntoViewIfNeeded();
+    await shot(organizer, "jugadores-historial-torneos-390");
+
+    // Portal público: tocar a un goleador muestra sus goles por torneo.
+    await portal.goto(`${BASE}/l/liga-del-valle/libre-varonil`);
+    await portal.getByRole("tab", { name: "Goleadores" }).click();
+    const scorer = portal.locator(".scorer-name").first();
+    await scorer.click();
+    await portal.getByText(/^Goles de .+ por torneo$/).waitFor();
+    if (await scorer.getAttribute("aria-expanded") !== "true") throw new Error("El goleador no indica que se abrió su historial");
+    await withinViewport(portal);
+    await shot(portal, "portal-goles-por-torneo-390");
+  } finally {
+    await organizer.close();
+    await portal.close();
+  }
+});
+
 await step("Temporada: tabla, liguilla con penales, final automática y campeón en el portal", async () => {
   const api = await apiAs("owner.liga-del-valle@demo.silkka.test");
   const league = ok(await api.from("leagues").select("id, slug, organization_id, organizations(slug)").eq("slug", "libre-varonil").single());

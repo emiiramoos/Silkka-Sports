@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { Alert, Brand, Button, Card, GradientMeter, Skeleton } from "@silkka/ui";
 import { formatMXN } from "@silkka/shared";
 import { CredentialIdentity, CredentialQr, PlayerPhoto } from "../components/CredentialCard.tsx";
+import { MyHistory } from "../components/MyHistory.tsx";
 import { credentialDate, isCurrentCredential, readLocal, writeLocal } from "../lib/credentials.ts";
 import { removePlayerPhoto, uploadPlayerPhoto } from "../lib/player-photos.ts";
 import { useSession } from "../lib/session.tsx";
@@ -302,5 +303,6 @@ function PlayerCredential({ userId }: { userId: string }) {
         <p>Sube el brillo de tu pantalla para que el árbitro pueda escanear el QR.</p>
       </Card>
     </> : <Alert>No tienes una credencial vigente. Consulta con tu organización.</Alert>}
+    {!state.data?.cached && <MyHistory />}
   </div>;
 }

@@ -1846,6 +1846,29 @@ isOneToOne: false
 "update_player":
 { Args: { "p_data": Json,"p_player": string }; Returns: Json
                            },
+"register_player_in_team":
+{ Args: { "p_jersey"?: number,"p_player": string,"p_team": string }; Returns: string
+                           },
+"player_history":
+{ Args: { "p_player": string }; Returns: {
+              "competition_id": string,"competition_name": string,"is_current": boolean,"league_name": string,"season_name": string,"team_name": string,"goals": number,"played": number,"red_cards": number,"team_id": string,"yellow_cards": number
+            }[]
+                           },
+"public_player_history":
+{ Args: { "p_player": string }; Returns: {
+              "competition_id": string,"competition_name": string,"is_current": boolean,"league_name": string,"season_name": string,"team_name": string,"goals": number,"played": number
+            }[]
+                           },
+"my_player_history":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "competition_id": string,"competition_name": string,"is_current": boolean,"league_name": string,"season_name": string,"team_name": string,"goals": number,"organization_name": string
+            }[]
+                           },
+"my_player_metrics":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "competition_id": string,"competition_name": string,"is_current": boolean,"league_name": string,"season_name": string,"team_name": string,"goals": number,"organization_name": string,"played": number,"red_cards": number,"yellow_cards": number
+            }[]
+                           },
 "verify_credential":
 { Args: { "p_token": string }; Returns: {
               "display_name": string,"is_suspended": boolean,"jersey_number": number,"photo_path": string,"player_id": string,"team_name": string

@@ -234,3 +234,17 @@ html { scroll-padding-top: 8rem; }
 .portal-competition .sk-select { width: auto; min-width: 16rem; }
 .portal-champion { padding: var(--sk-space-3) var(--sk-space-4); border-radius: var(--sk-radius-lg, 16px); font-size: 1.1rem;
   background: color-mix(in srgb, var(--org-primary, #176e46) 12%, transparent); border: 1px solid color-mix(in srgb, var(--org-primary, #176e46) 40%, transparent); }
+
+/* Portal: goles por torneo al tocar a un goleador */
+.scorer-name { all: unset; cursor: pointer; text-decoration: underline; text-decoration-color: var(--sk-border); text-underline-offset: 3px; }
+.scorer-name:focus-visible { outline: 2px solid var(--sk-focus, currentColor); outline-offset: 2px; border-radius: 2px; }
+.scorer-history-row td { background: var(--sk-surface-2, transparent); }
+.scorer-history { display: grid; gap: var(--sk-space-2); font-size: var(--sk-text-sm); }
+.scorer-history li { display: flex; justify-content: space-between; gap: var(--sk-space-3); padding-block: var(--sk-space-1); border-bottom: 1px solid var(--sk-border); }
+.scorer-history li:last-child { border-bottom: 0; }
+/* Historial del jugador por torneo (panel y "Mi credencial") */
+.history-list li { display: grid; gap: 2px; padding-block: var(--sk-space-2); border-bottom: 1px solid var(--sk-border); font-size: var(--sk-text-sm); }
+.history-list li:last-child { border-bottom: 0; }
+.history-list__title { font-weight: 600; }
+.history-list__stats { color: var(--sk-text-muted); }
+.history-list__stats strong { color: var(--sk-text); }

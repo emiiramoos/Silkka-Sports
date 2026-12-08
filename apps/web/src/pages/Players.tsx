@@ -13,11 +13,13 @@ import "./players.css";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
 
-interface Team { id: string; name: string; league: string }
+interface Team { id: string; name: string; league: string; leagueId: string }
 interface RosterPlayer {
   id: string; team_id: string | null; first_name: string; last_name: string; sport_name: string | null;
   jersey_number: number | null; position: string | null;
   status?: "active" | "archived"; birthdate?: string | null; photo_path?: string | null;
+  /** Misma persona en varias ligas: cada inscripción es un jugador con la misma identidad deportiva. */
+  athlete_id?: string;
 }
 const isActive = (player: RosterPlayer) => player.status !== "archived";
 
@@ -29,17 +31,17 @@ async function loadRoster(orgId: string): Promise<{ teams: Team[]; players: Rost
   if (!must(await supabase.rpc("can_edit_teams", { p_org: orgId }))) {
     throw new Error("No tienes permiso para gestionar jugadores en esta organización, o la suscripción está en solo lectura.");
   }
-  const teams = must(await supabase.from("teams").select("id, name, league:leagues!teams_organization_id_league_id_fkey(name)")
+  const teams = must(await supabase.from("teams").select("id, name, league_id, league:leagues!teams_organization_id_league_id_fkey(name)")
     .eq("organization_id", orgId).eq("status", "active").order("name"));
   const players: RosterPlayer[] = [];
   for (let start = 0; ; start += 1000) {
     const page = must(await supabase.from("players")
-      .select("id, team_id, first_name, last_name, sport_name, jersey_number, position, status, birthdate, photo_path")
+      .select("id, team_id, first_name, last_name, sport_name, jersey_number, position, status, birthdate, photo_path, athlete_id")
       .eq("organization_id", orgId).order("id").range(start, start + 999));
     players.push(...page);
     if (page.length < 1000) break;
   }
-  return { teams: teams.map((team) => ({ id: team.id, name: team.name, league: team.league?.name ?? "" })), players };
+  return { teams: teams.map((team) => ({ id: team.id, name: team.name, league: team.league?.name ?? "", leagueId: team.league_id })), players };
 }
 
 interface Draft {
@@ -97,9 +99,11 @@ export function OrganizerPlayers() {
   const players = useMemo(() => everyone.filter(isActive), [everyone]);
 
   /** En la vista previa los cambios viven solo en memoria; con sesión real se recarga la plantilla. */
-  function changed(id: string, next: RosterPlayer | null) {
-    if (preview) setEdited((current) => ({ ...current, [id]: next }));
-    else state.reload();
+  function changed(id: string, next: RosterPlayer | null, created?: RosterPlayer) {
+    if (preview) {
+      if (created) setAdded((current) => [...current, created]);
+      else setEdited((current) => ({ ...current, [id]: next }));
+    } else state.reload();
   }
 
   function saved(rows: ImportRow[]) {
@@ -410,33 +414,40 @@ async function runAction(player: RosterPlayer, action: Action): Promise<void> {
 const fullName = (player: RosterPlayer) => `${player.first_name} ${player.last_name}`;
 
 function RosterList({ teams, players, onChanged }: {
-  teams: Team[]; players: RosterPlayer[]; onChanged: (id: string, next: RosterPlayer | null) => void;
+  teams: Team[]; players: RosterPlayer[]; onChanged: (id: string, next: RosterPlayer | null, created?: RosterPlayer) => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const active = players.filter(isActive);
   const archived = players.filter((player) => !isActive(player)).sort((a, b) => a.last_name.localeCompare(b.last_name, "es"));
   const teamName = (id: string | null) => teams.find((team) => team.id === id)?.name ?? "Sin equipo";
+  const manyLeagues = new Set(teams.map((team) => team.leagueId)).size > 1;
+  const ordered = manyLeagues ? [...teams].sort((a, b) => a.league.localeCompare(b.league, "es") || a.name.localeCompare(b.name, "es")) : teams;
+  /** Otras inscripciones activas de la misma persona (otra liga). */
+  const elsewhere = (player: RosterPlayer) => player.athlete_id
+    ? active.filter((other) => other.id !== player.id && other.athlete_id === player.athlete_id) : [];
 
-  function done(player: RosterPlayer, next: RosterPlayer | null, text: string) {
+  function done(player: RosterPlayer, next: RosterPlayer | null, text: string, created?: RosterPlayer) {
     setEditing(null);
     setNotice(text);
-    onChanged(player.id, next);
+    onChanged(player.id, next, created);
   }
 
   return (
     <Card title={`Plantillas (${active.length})`}>
       <div className="sk-stack">
         {notice && <div className="sk-alert import-ok" role="status">{notice}</div>}
-        {teams.map((team) => {
+        {ordered.map((team) => {
           const roster = active.filter((player) => player.team_id === team.id)
             .sort((a, b) => (a.jersey_number ?? 999) - (b.jersey_number ?? 999) || a.last_name.localeCompare(b.last_name, "es"));
           return <details key={team.id} className="roster-team">
-            <summary><strong>{team.name}</strong> <span className="sk-muted">· {roster.length} jugador{roster.length === 1 ? "" : "es"}</span></summary>
+            <summary><strong>{team.name}</strong> <span className="sk-muted">{manyLeagues ? `· ${team.league} ` : ""}· {roster.length} jugador{roster.length === 1 ? "" : "es"}</span></summary>
             {roster.length ? <ul className="plain-list roster-list">
               {roster.map((player) => <li key={player.id} className={editing === player.id ? "is-editing" : undefined}>
                 <span className="roster-number">{player.jersey_number ?? "–"}</span>
-                <span>{fullName(player)}{player.sport_name ? <em className="sk-muted"> «{player.sport_name}»</em> : null}</span>
+                <span>{fullName(player)}{player.sport_name ? <em className="sk-muted"> «{player.sport_name}»</em> : null}
+                  {elsewhere(player).map((other) => <span key={other.id} className="roster-also">También en {teamName(other.team_id)}
+                    {" "}({teams.find((team) => team.id === other.team_id)?.league})</span>)}</span>
                 <span className="roster-side">
                   {player.position && <span className="sk-muted">{POSITION_LABEL[player.position] ?? player.position}</span>}
                   <Button variant="ghost" aria-expanded={editing === player.id} aria-label={`Editar a ${fullName(player)}`}
@@ -444,8 +455,11 @@ function RosterList({ teams, players, onChanged }: {
                     {editing === player.id ? "Cerrar" : "Editar"}
                   </Button>
                 </span>
-                {editing === player.id && <PlayerEditor player={player} teams={teams} roster={active}
-                  teamName={teamName} onDone={done} onCancel={() => setEditing(null)} />}
+                {editing === player.id && <div className="roster-full sk-stack">
+                  <PlayerEditor player={player} teams={teams} roster={active} teamName={teamName} onDone={done} onCancel={() => setEditing(null)} />
+                  <OtherLeagues player={player} teams={teams} roster={active} onDone={done} />
+                  <PlayerHistory player={player} />
+                </div>}
               </li>)}
             </ul> : <p className="sk-muted">Sin jugadores todavía.</p>}
           </details>;
@@ -541,7 +555,7 @@ function PlayerEditor({ player, teams, roster, teamName, onDone, onCancel }: {
   }
 
   return (
-    <form className="player-editor roster-full" onSubmit={save} aria-label={`Editar a ${fullName(player)}`}>
+    <form className="player-editor" onSubmit={save} aria-label={`Editar a ${fullName(player)}`}>
       <div className="add-player">
         <Field label="Nombre(s)" htmlFor={id("first")}><input id={id("first")} className="sk-input" maxLength={80} value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} /></Field>
         <Field label="Apellidos" htmlFor={id("last")}><input id={id("last")} className="sk-input" maxLength={80} value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} /></Field>
@@ -595,4 +609,99 @@ function PlayerEditor({ player, teams, roster, teamName, onDone, onCancel }: {
       </div>}
     </form>
   );
+}
+
+/**
+ * Inscribir a la misma persona en un equipo de otra liga (otra categoría o torneo).
+ * En una misma liga solo puede estar en un equipo a la vez: para eso está Transferir.
+ */
+function OtherLeagues({ player, teams, roster, onDone }: {
+  player: RosterPlayer; teams: Team[]; roster: RosterPlayer[];
+  onDone: (player: RosterPlayer, next: RosterPlayer | null, text: string, created?: RosterPlayer) => void;
+}) {
+  const leagueOf = (teamId: string | null) => teams.find((team) => team.id === teamId)?.leagueId;
+  const taken = new Set(roster.filter((other) => other.id === player.id || (player.athlete_id && other.athlete_id === player.athlete_id))
+    .map((other) => leagueOf(other.team_id)));
+  const options = teams.filter((team) => !taken.has(team.leagueId));
+  const [team, setTeam] = useState("");
+  const [jersey, setJersey] = useState(player.jersey_number == null ? "" : String(player.jersey_number));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!options.length) return null;
+  const leagues = [...new Set(options.map((option) => option.league))];
+  const id = `register-${player.id}`;
+
+  async function register() {
+    const number = parseJersey(jersey);
+    const target = teams.find((option) => option.id === team);
+    const clash = number != null && roster.find((other) => other.team_id === team && other.jersey_number === number);
+    const problem = !target ? "Elige el equipo." : number === undefined ? "El número debe estar entre 0 y 99."
+      : clash ? `El ${number} ya lo usa ${fullName(clash)} en ${target.name}.` : null;
+    if (problem || !target) { setError(problem); return; }
+    setBusy(true);
+    setError(null);
+    let created: RosterPlayer = { ...player, id: `demo-${Date.now()}`, team_id: team, jersey_number: number ?? null, photo_path: null };
+    if (!preview) {
+      const { data, error: failure } = await supabase.rpc("register_player_in_team", { p_player: player.id, p_team: team, ...(number == null ? {} : { p_jersey: number }) });
+      if (failure) {
+        setError(friendlyError(failure) ?? failure.message);
+        setBusy(false);
+        return;
+      }
+      created = { ...created, id: data };
+    }
+    onDone(player, player, `${fullName(player)} también juega ahora en ${target.name} (${target.league}). Su foto y credencial de esa liga se agregan aparte.`, created);
+  }
+
+  return <details className="player-extra">
+    <summary>Inscribir en otra liga</summary>
+    <p className="sk-help">La misma persona puede jugar en varias ligas y torneos, pero en una misma liga solo en un equipo a la vez.
+      Conserva su historial: sus goles de cada torneo se suman a su perfil.</p>
+    <div className="add-player">
+      <Field label="Equipo" htmlFor={`${id}-team`}>
+        <select id={`${id}-team`} className="sk-select" value={team} onChange={(e) => setTeam(e.target.value)}>
+          <option value="">Elige…</option>
+          {leagues.map((league) => <optgroup key={league} label={league}>
+            {options.filter((option) => option.league === league).map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+          </optgroup>)}
+        </select>
+      </Field>
+      <Field label="Número en ese equipo" htmlFor={`${id}-number`}>
+        <input id={`${id}-number`} className="sk-input" inputMode="numeric" value={jersey} onChange={(e) => setJersey(e.target.value)} />
+      </Field>
+      <div className="add-player__submit"><Button type="button" disabled={busy} onClick={() => void register()}>{busy ? "Inscribiendo…" : "Inscribir"}</Button></div>
+    </div>
+    {error && <p className="sk-error" role="alert">{error}</p>}
+  </details>;
+}
+
+interface HistoryRow {
+  league_name: string; competition_id: string; competition_name: string; season_name: string; team_name: string;
+  is_current: boolean; played: number; goals: number; yellow_cards: number; red_cards: number;
+}
+
+/** Goles, partidos y tarjetas de la persona en cada torneo de la organización (todas sus ligas). */
+function PlayerHistory({ player }: { player: RosterPlayer }) {
+  const [open, setOpen] = useState(false);
+  const state = useAsync(async (): Promise<HistoryRow[]> => {
+    if (!open) return [];
+    if (preview) return [
+      { league_name: "Libre Ficticia", competition_id: "apertura", competition_name: "Apertura Ficticio", season_name: "Temporada ficticia", team_name: "Club Cima Ficticio", is_current: true, played: 6, goals: 4, yellow_cards: 1, red_cards: 0 },
+    ];
+    return must(await supabase.rpc("player_history", { p_player: player.id })) as HistoryRow[];
+  }, [open, player.id]);
+  return <details className="player-extra" onToggle={(event) => setOpen((event.target as HTMLDetailsElement).open)}>
+    <summary>Historial por torneo</summary>
+    {!open ? null : state.error ? <p className="sk-error" role="alert">{state.error}</p>
+      : !state.data || state.loading ? <Skeleton lines={2} />
+      : state.data.length === 0 ? <p className="sk-muted">Todavía no tiene partidos en ningún torneo.</p>
+      : <ul className="plain-list history-list" aria-label={`Historial de ${fullName(player)} por torneo`}>
+        {state.data.map((row) => <li key={`${row.competition_id}-${row.team_name}`}>
+          <span className="history-list__title">{row.competition_name} <span className="sk-muted">· {row.league_name}</span>
+            {row.is_current && <> <Badge tone="success">Actual</Badge></>}</span>
+          <span className="history-list__stats">{row.team_name} · {row.played} PJ · <strong>{row.goals} {row.goals === 1 ? "gol" : "goles"}</strong>
+            {" "}· {row.yellow_cards} <abbr title="tarjetas amarillas">TA</abbr> · {row.red_cards} <abbr title="tarjetas rojas">TR</abbr></span>
+        </li>)}
+      </ul>}
+  </details>;
 }

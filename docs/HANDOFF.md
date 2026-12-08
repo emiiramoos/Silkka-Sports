@@ -2,6 +2,61 @@
 
 **Última actualización:** 2026-12-08 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## Varias ligas por jugador, historial por torneo e inicio a la hora (T-27, T-30) · Claude (2026-12-08)
+
+Decisiones del propietario (2026-12-08):
+- Un mismo jugador puede jugar en varios torneos. Lo único que no puede es estar en dos equipos del mismo torneo a la vez.
+- Ningún partido se inicia antes de su hora programada. No arranca solo: lo inicia el árbitro, y solo a partir de esa hora.
+- Le gusta la inscripción en línea con foto obligatoria, ligada al QR, y con cuenta obligatoria para entrar a la plantilla. Pidió que **se le defina antes de implementarla**: la propuesta está abajo.
+- Cobranza a equipos: le interesa, y preguntó si Silkka cobra por multa. Respuesta: no. Silkka no cobra por multa ni custodia dinero; solo registra adeudos y pagos que la liga cobra directamente.
+- Las imágenes de resultados, tabla y goleadores no se envían por WhatsApp: se publican en la página de la liga o del torneo, en el portal.
+
+Modelo (migración `20261214002300_multi_league_players.sql`):
+- Los equipos son de una liga, y todos los torneos de esa liga se juegan con esos equipos. Por eso la regla se aplica por liga: **una inscripción activa por liga**. Cubre "no dos equipos del mismo torneo".
+- Cada inscripción es una fila de `players` con su equipo, número, credencial (QR), foto, sanciones y su lugar en el plan. Las inscripciones de una persona comparten `athlete_id`.
+- Se quitó `unique(organization_id, athlete_id)`.
+- El disparador `players_guard_league` aplica la regla en todos los caminos: alta, transferencia, reactivación e insert directo. Responde con el hint `player_same_league`.
+- Ese mismo disparador impide ligar a mano una identidad de otra organización (código 42501).
+- `register_player_in_team(p_player, p_team, p_jersey)`:
+  - copia los datos personales;
+  - no copia la foto (vive en Storage por inscripción);
+  - si la cuenta está vinculada, agrega su membresía al equipo nuevo;
+  - registra `player.register` en la bitácora.
+- Historial con `app.athlete_history`. Solo cuenta partidos con resultado oficial y eventos no anulados.
+  - `player_history`: personal de la organización.
+  - `public_player_history`: anónimo; goles y PJ, solo de torneos públicos.
+  - `my_player_history`: el jugador con cuenta ve sus goles.
+  - `my_player_metrics`: PJ, tarjetas y promedios, solo con Player Plus activo (hint `player_plus_required`).
+- Web:
+  - **Jugadores**: el editor tiene "Inscribir en otra liga" (solo ofrece equipos de otras ligas) e "Historial por torneo". La plantilla muestra "También en…" y el nombre de la liga cuando hay varias.
+  - **Portal**: al tocar a un goleador se ven sus goles por torneo.
+  - **Mi credencial**: "Mi historial", con promedios solo para Player Plus.
+- Limitación conocida: si la persona reclama su cuenta con varias inscripciones ya creadas, solo recibe la membresía del equipo de la invitación. Igual ve todas sus inscripciones, porque RLS usa `athlete_id`.
+
+Inicio a la hora (migración `20261213002200_match_kickoff_time.sql`):
+- El disparador `matches_guard_kickoff` bloquea pasar de scheduled a in_progress antes de `scheduled_at` o sin fecha. Responde con los hints `match_too_early` y `match_not_scheduled`.
+- Un reloj iniciado sin señal tampoco puede marcar un inicio previo a la hora; la tolerancia es de 1 minuto.
+- `Referee.tsx`: el botón queda deshabilitado con la hora programada. Si el servidor rechaza un inicio sin señal, el reloj local vuelve a cero.
+- Seed: el calendario se recorre a la fecha de carga, en semanas completas. La jornada 7 cae el sábado pasado.
+
+Propuesta para el propietario: **inscripción en línea con foto y QR** (no implementada; espera su confirmación):
+1. El organizador genera un **link de inscripción por equipo**, con vigencia y cupo, y el delegado lo comparte en el grupo del equipo.
+2. El jugador abre el link y **crea su cuenta**: correo confirmado y aceptación de términos. Si ya tiene cuenta de Silkka (juega en otra liga), entra con ella y se conserva **su mismo historial**.
+3. Llena sus datos: nombre, apellidos, fecha de nacimiento, apodo, posición y número deseado. **La foto es obligatoria**: se toma con la cámara o desde la galería, se recorta a cuadro y se comprime en el teléfono; se pide la cara visible, sin lentes oscuros ni gorra.
+4. Queda **pendiente de aprobación**. El organizador revisa foto y datos y aprueba o rechaza con motivo. Al aprobar, entra a la plantilla y ocupa su lugar en el plan.
+5. **QR**: Silkka lo genera al aprobar.
+   - Contiene solo un código aleatorio: ningún dato personal.
+   - Lo ve únicamente el jugador con su sesión, en "Mi credencial", y funciona sin señal.
+   - Al escanearlo, el árbitro ve **la foto**, nombre, equipo y si está suspendido. La foto es lo que impide que otro use una captura del QR.
+   - El organizador puede invalidarlo y generar otro cuando quiera.
+   - Está vigente con su credencial incluida en el torneo (T-29).
+6. Si el jugador cambia su foto después de aprobado, vuelve a revisión.
+7. Menores de 18: los inscribe su madre, padre o tutor desde su propia cuenta (recomendado), o quedan para una fase posterior.
+- Preguntas abiertas para el propietario:
+  - ¿Aprueba solo el organizador, o también el delegado o entrenador del equipo?
+  - ¿Cómo se manejan los menores?
+  - ¿Foto solo con cámara en el momento, o también de la galería?
+
 ## Jugadores: editar, transferir, baja y borrar (T-26) · Claude (2026-12-08)
 
 - Migración `20261212002100_player_management.sql`: `update_player(p_player, p_data)`, `set_player_active(p_player, p_active)`, `delete_player(p_player)`. Permiso `sports.manage` y suscripción escribible; todo queda en `audit_log` (solo ids, sin datos personales).
@@ -12,7 +67,7 @@
 - Tipos: se agregaron a mano las 3 funciones nuevas en `packages/types` (el generador actual quita los ajustes manuales de nulabilidad de otras RPC; no regenerar a ciegas).
 - `tests/e2e/smoke.mjs`: `STEP` acepta varios pasos separados por `|`.
 - Decisiones del propietario (2026-12-08): **ligas ilimitadas** en todos los planes; el límite 1/3/10 es de torneos **al mismo tiempo**: al terminar uno puede abrir otro; uno adicional encima del límite se paga aparte ($300 IVA incluido).
-- Pendiente: T-27 (plantilla por torneo e historial global), T-28/T-29.
+- Pendiente: T-28/T-29 (T-27 quedó resuelto arriba).
 
 ## Temporada completa: liguilla, penales y campeón · Claude (2026-12-08)
 

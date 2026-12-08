@@ -167,6 +167,7 @@ function Fixtures({ d, matches, seeds, upcoming }: { d: LeagueBundle; matches: P
 }
 
 function Scorers({ scorers }: { scorers: Scorer[] }) {
+  const [open, setOpen] = useState<string | null>(null);
   if (!scorers.length) return <EmptyState title="Sin goles registrados" />;
   return (
     <div className="sk-card sk-card--flush sk-table-wrap">
@@ -174,13 +175,40 @@ function Scorers({ scorers }: { scorers: Scorer[] }) {
         <caption className="sk-visually-hidden">Tabla de goleadores</caption>
         <thead><tr><th>#</th><th>Jugador</th><th>Equipo</th><th className="num">Goles</th><th className="num">Asist.</th></tr></thead>
         <tbody>
-          {scorers.map((s, i) => (
-            <tr key={s.playerId}><td className="pos">{i + 1}</td><th scope="row" style={{ fontWeight: 600 }}>{s.name}</th><td>{s.team}</td><td className="num"><strong>{s.goals}</strong></td><td className="num">{s.assists}</td></tr>
-          ))}
+          {scorers.map((s, i) => [
+            <tr key={s.playerId}><td className="pos">{i + 1}</td>
+              <th scope="row" style={{ fontWeight: 600 }}>
+                <button type="button" className="scorer-name" aria-expanded={open === s.playerId} aria-controls={`historial-${s.playerId}`}
+                  onClick={() => setOpen(open === s.playerId ? null : s.playerId)}>{s.name}<span className="sk-visually-hidden">: ver goles por torneo</span></button>
+              </th>
+              <td>{s.team}</td><td className="num"><strong>{s.goals}</strong></td><td className="num">{s.assists}</td></tr>,
+            open === s.playerId && <tr key={`${s.playerId}-historial`} id={`historial-${s.playerId}`} className="scorer-history-row">
+              <td colSpan={5}><ScorerHistory playerId={s.playerId} name={s.name} /></td></tr>,
+          ])}
         </tbody>
       </table>
     </div>
   );
+}
+
+/** Goles por torneo de la misma persona en esta organización (solo torneos públicos). */
+function ScorerHistory({ playerId, name }: { playerId: string; name: string }) {
+  const state = useAsync(async () => {
+    const { data, error } = await supabase.rpc("public_player_history", { p_player: playerId });
+    if (error) throw new Error("No pudimos cargar su historial.");
+    return data ?? [];
+  }, [playerId]);
+  if (state.loading) return <Skeleton lines={2} />;
+  if (state.error || !state.data) return <p className="sk-muted">{state.error}</p>;
+  return <div className="scorer-history">
+    <strong>Goles de {name} por torneo</strong>
+    <ul className="plain-list">
+      {state.data.map((row) => <li key={`${row.competition_id}-${row.team_name}`}>
+        <span>{row.competition_name} <span className="sk-muted">· {row.league_name} · {row.team_name}</span></span>
+        <span className="num"><strong>{row.goals}</strong> {row.goals === 1 ? "gol" : "goles"} <span className="sk-muted">en {row.played} PJ</span></span>
+      </li>)}
+    </ul>
+  </div>;
 }
 
 export function Directory() {
