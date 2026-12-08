@@ -12,6 +12,20 @@ export const legalPages = {
   terms_user: { path: "/legal/terminos-usuarios", label: "Términos de uso" },
 };
 
+/** Casillas marcadas al crear la cuenta: se registran como aceptación en el primer inicio de sesión. */
+const SIGNUP_CONSENT = "silkka.signup-consent";
+type SignupConsent = { email: string; organizer: boolean; at: number };
+export function rememberSignupConsent(email: string, organizer: boolean) {
+  writeLocal(SIGNUP_CONSENT, { email: email.trim().toLowerCase(), organizer, at: Date.now() });
+}
+function signupConsentFor(email: string | undefined, organizer: boolean, documents: { published_at: string | null }[]) {
+  const consent = readLocal<SignupConsent>(SIGNUP_CONSENT);
+  if (!consent || !email || consent.email !== email.toLowerCase()) return false;
+  if (Date.now() - consent.at > 14 * 24 * 3600 * 1000 || (organizer && !consent.organizer)) return false;
+  // Solo cubre las versiones que estaban publicadas cuando marcó las casillas.
+  return documents.every((d) => d.published_at != null && new Date(d.published_at).getTime() <= consent.at);
+}
+
 export const accountDate = (value: string) =>
   new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeZone: "America/Mexico_City" }).format(new Date(value));
 
@@ -49,14 +63,21 @@ export function LegalPage({ kind }: { kind: keyof typeof legalPages }) {
 export function LegalGate({ children, organizer = false, offline = false }: { children: ReactNode; organizer?: boolean; offline?: boolean }) {
   const { session } = useSession();
   if (import.meta.env.VITE_PREVIEW === "1" || !session) return children;
-  return <SignedInLegalGate key={`${session.user.id}:${organizer}`} organizer={organizer} offlineKey={offline ? `silkka.legal-verified.${session.user.id}.${organizer}` : undefined}>{children}</SignedInLegalGate>;
+  return <SignedInLegalGate key={`${session.user.id}:${organizer}`} email={session.user.email} organizer={organizer} offlineKey={offline ? `silkka.legal-verified.${session.user.id}.${organizer}` : undefined}>{children}</SignedInLegalGate>;
 }
 
-function SignedInLegalGate({ children, organizer, offlineKey }: { children: ReactNode; organizer: boolean; offlineKey?: string }) {
+function SignedInLegalGate({ children, organizer, offlineKey, email }: { children: ReactNode; organizer: boolean; offlineKey?: string; email?: string }) {
   const pending = useAsync(async () => {
     const result = await supabase.rpc("my_pending_legal", { p_organizer: organizer });
     if (result.error && result.status === 0 && offlineKey && readLocal<boolean>(offlineKey) === true) return { documents: [], cached: true };
-    const documents = must(result);
+    let documents = must(result);
+    if (documents.length && signupConsentFor(email, organizer, documents)) {
+      const accepted = await supabase.rpc("accept_current_legal", { p_organizer: organizer, p_document_ids: documents.map(({ id }) => id) });
+      if (!accepted.error) {
+        documents = [];
+        if (organizer || !readLocal<SignupConsent>(SIGNUP_CONSENT)?.organizer) localStorage.removeItem(SIGNUP_CONSENT);
+      }
+    }
     if (offlineKey) writeLocal(offlineKey, documents.length === 0);
     return { documents, cached: false };
   }, [organizer, offlineKey]);

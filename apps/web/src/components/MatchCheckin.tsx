@@ -104,6 +104,9 @@ export function MatchCheckin({ roster, downloadedAt, registered, results, home, 
         <input type="search" className="sk-input" value={search} onChange={(event) => setSearch(event.target.value)} />
       </label>
       {query && !manual.length && <p>No hay coincidencias con credencial vigente.</p>}
+      {roster.length > 0 && !roster.some((row) => isCurrentCredential(row.credential_valid_until)) && <p className="sk-help" role="note">
+        Ningún jugador de este partido tiene credencial vigente, así que no se pueden registrar. El organizador las activa en Panel → Credenciales.
+      </p>}
       {manual.length > 0 && <ul className="plain-list">
         {manual.map((row) => <li key={row.player_id}>
           <Button onClick={() => {

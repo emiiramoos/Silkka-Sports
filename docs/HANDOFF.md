@@ -1,6 +1,36 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-07 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
+**Última actualización:** 2026-12-08 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
+
+## Temporada completa: liguilla, penales y campeón · Claude (2026-12-08)
+
+- Petición del propietario: hacer el recorrido completo de una temporada (crear liga → equipos → jugadores → calendario → partidos → tabla → liguilla → campeón) y corregir lo que falte.
+- Huecos encontrados y corregidos:
+  1. No había forma de armar la liguilla, registrar penales ni marcar campeón.
+  2. No se podía asignar árbitro desde el panel.
+  3. Partidos sin fecha no se podían fechar.
+  4. Se pedía dos veces aceptar documentos legales.
+  5. Correos de Auth en inglés.
+  6. Slug de liga con sufijo aleatorio.
+  7. Tiempo reservado F7 igual al de juego.
+  8. El portal mezclaba torneos.
+- Migración `20261211002000_season_flow.sql`:
+  - columnas `playoff_round/slot`, `shootout_*`, `playoff_seeds`, `champion_team_id`, `finished_at`, protegidas por disparador (solo vía RPC con `silkka.playoff_rpc`);
+  - motor `app.playoff_advance` idempotente y disparador de progreso;
+  - RPC `start_playoffs`, `cancel_playoffs`, `set_match_shootout`, `org_referees`, `assign_match_referee`;
+  - `app.league_slug` y `publish_league` redefinida;
+  - `public_matches` con columnas de liguilla (penales solo si el resultado es oficial).
+- Web: `Tournament.tsx` (tabla, sembrado, cuadro, campeón); Partidos con árbitro, penales y "Poner fecha"; Referee con penales; portal con selector de torneo y pestaña Liguilla; Dashboard con torneos por liga; `SignedInLegalGate` aplica el consentimiento guardado al registrarse.
+- Verificado:
+  - typecheck;
+  - 98 + 4 unitarias;
+  - 170/170 BD tras reset (`season-flow.test.ts` nuevo; `review-001` actualizado por las columnas nuevas de `public_matches`);
+  - E2E 36/36 con cámara simulada; el paso nuevo es "Temporada: tabla, liguilla con penales, final automática y campeón en el portal", y los pasos de registro ahora exigen que no reaparezca la aceptación legal.
+- Pendiente:
+  - asignar árbitro en bloque por jornada;
+  - lista del árbitro en la zona horaria de la liga;
+  - aviso en el panel de jugadores sin credencial;
+  - las ligas viejas conservan su slug con sufijo.
 
 ## Reloj del partido, quitar goles y tiempo agregado · Claude (2026-12-08)
 

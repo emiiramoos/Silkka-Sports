@@ -9,7 +9,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
@@ -643,10 +643,12 @@ for (const width of [360, 1366]) {
       await page.getByRole("heading", { name: "Revisa tu correo para confirmar tu cuenta" }).waitFor();
       const confirmation = await invited.newPage();
       await confirmation.goto(await authMailLink(address, "signup"));
-      await confirmation.getByRole("heading", { name: "Revisa y acepta los documentos" }).waitFor();
+      // Las casillas marcadas al crear la cuenta se registran al primer inicio de sesión:
+      // no se vuelve a pedir la aceptación.
+      await confirmation.getByRole("button", { name: "Aceptar invitación" }).waitFor();
+      if (await confirmation.getByRole("heading", { name: "Revisa y acepta los documentos" }).count()) throw new Error("Se pidió otra vez aceptar los documentos");
       await withinViewport(confirmation);
       await shot(confirmation, `aceptacion-legal-${width}`);
-      await confirmation.getByRole("button", { name: "Aceptar y continuar" }).click();
       await confirmation.getByRole("button", { name: "Aceptar invitación" }).click();
       await confirmation.waitForURL(/\/arbitro$/);
       await confirmation.getByRole("heading", { name: "Mis partidos" }).waitFor();
@@ -718,7 +720,8 @@ for (const width of [360, 1366]) {
       await registration.getByRole("heading", { name: "Revisa tu correo para confirmar tu cuenta" }).waitFor();
       const panel = await delegate.newPage();
       await panel.goto(await authMailLink(address, "signup"));
-      await panel.getByRole("button", { name: "Aceptar y continuar" }).click();
+      await panel.getByRole("button", { name: "Aceptar invitación" }).waitFor();
+      if (await panel.getByRole("heading", { name: "Revisa y acepta los documentos" }).count()) throw new Error("Se pidió otra vez aceptar los documentos");
       await panel.getByRole("button", { name: "Aceptar invitación" }).click();
       await panel.waitForURL(/\/panel\//);
       await panel.getByRole("heading", { name: "Finanzas de la organización" }).waitFor();
@@ -779,7 +782,8 @@ await step("un organizador publica una liga F7 ficticia de ocho equipos a 390 px
     await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
     await page.getByRole("heading", { name: "Revisa tu correo para confirmar tu cuenta" }).waitFor();
     await page.goto(await authMailLink(address, "signup"));
-    await page.getByRole("button", { name: "Aceptar y continuar" }).click();
+    await page.getByLabel("Nombre de la organización").waitFor();
+    if (await page.getByRole("heading", { name: "Revisa y acepta los documentos" }).count()) throw new Error("Se pidió otra vez aceptar los documentos");
     await page.getByLabel("Nombre de la organización").fill(`Organización ficticia ${tag}`);
     await page.getByRole("button", { name: "Comenzar prueba gratis" }).click();
     await page.getByRole("link", { name: "Armar liga", exact: true }).click();
@@ -1078,6 +1082,85 @@ await step("Partidos: el organizador suspende y reprograma un partido sin choque
     await shot(organizer, "partidos-360");
   } finally {
     await organizer.close();
+  }
+});
+
+// Cliente de la API con la llave pública (la misma de la app), para jugar partidos ficticios
+// como lo haría el organizador desde su panel.
+async function apiAs(address) {
+  const env = Object.fromEntries(readFileSync(new URL("../../apps/web/.env.local", import.meta.url), "utf8")
+    .split("\n").filter((line) => line.includes("=")).map((line) => [line.slice(0, line.indexOf("=")).trim(), line.slice(line.indexOf("=") + 1).trim()]));
+  const { createClient } = createRequire(new URL("../../apps/web/package.json", import.meta.url))("@supabase/supabase-js");
+  const client = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const { error } = await client.auth.signInWithPassword({ email: address, password: PASSWORD });
+  if (error) throw error;
+  return client;
+}
+const ok = (result) => { if (result.error) throw new Error(result.error.message); return result.data; };
+
+await step("Temporada: tabla, liguilla con penales, final automática y campeón en el portal", async () => {
+  const api = await apiAs("owner.liga-del-valle@demo.silkka.test");
+  const league = ok(await api.from("leagues").select("id, slug, organization_id, organizations(slug)").eq("slug", "libre-varonil").single());
+  const org = league.organization_id;
+  const teams = ok(await api.from("teams").select("id, name").eq("league_id", league.id).eq("status", "active").order("name").limit(4));
+  const season = ok(await api.from("seasons").insert({ organization_id: org, league_id: league.id, name: "Relámpago E2E", starts_on: "2027-08-01", ends_on: "2027-08-31" }).select("id").single());
+  const competition = ok(await api.from("competitions").insert({ organization_id: org, season_id: season.id, name: "Copa Relámpago E2E", rules: { qualifiers: 4 } }).select("id").single());
+  // Fase regular: todos contra todos; gana siempre el de menor índice (el orden de la tabla es predecible).
+  let round = 0;
+  for (let i = 0; i < teams.length; i++) for (let j = i + 1; j < teams.length; j++) {
+    const match = ok(await api.from("matches").insert({ organization_id: org, competition_id: competition.id, round: ++round,
+      home_team_id: teams[i].id, away_team_id: teams[j].id, scheduled_at: new Date(Date.now() - round * 3_600_000).toISOString() }).select("id").single());
+    ok(await api.rpc("submit_match_result", { p_match: match.id, p_home: 2, p_away: 0 }));
+    const approved = await api.rpc("approve_match_result", { p_match: match.id });
+    if (approved.error && !/pendiente de aprobación/.test(approved.error.message)) throw new Error(approved.error.message);
+  }
+
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    await login(page, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
+    await page.getByRole("link", { name: /Copa Relámpago E2E/ }).click();
+    await page.getByRole("heading", { name: "Copa Relámpago E2E" }).waitFor();
+    await page.getByText(`${teams[0].name} vs ${teams[3].name}`).waitFor();
+    await page.getByRole("button", { name: "Armar liguilla con 4 equipos" }).click();
+    await page.getByRole("button", { name: "Sí, armar liguilla" }).click();
+    await page.getByRole("heading", { name: "Liguilla" }).waitFor();
+    await withinViewport(page);
+    await shot(page, "temporada-liguilla-390");
+
+    const semis = ok(await api.from("matches").select("id").eq("competition_id", competition.id).eq("playoff_round", 1).order("playoff_slot"));
+    ok(await api.rpc("submit_match_result", { p_match: semis[0].id, p_home: 1, p_away: 0 }));
+    ok(await api.rpc("approve_match_result", { p_match: semis[0].id }));
+    ok(await api.rpc("submit_match_result", { p_match: semis[1].id, p_home: 1, p_away: 1 }));
+
+    // Empate de liguilla: no se aprueba sin penales.
+    await page.goto(`${BASE}/panel/${org}/partidos`);
+    await page.getByRole("tab", { name: /Por aprobar/ }).click();
+    const tied = page.locator(".match-item").filter({ hasText: `${teams[1].name} 1 – 1 ${teams[2].name}` });
+    if (!(await tied.getByRole("button", { name: "Aprobar acta" }).isDisabled())) throw new Error("Se puede aprobar un empate de liguilla sin penales");
+    await tied.getByLabel(`Penales ${teams[1].name}`).fill("3");
+    await tied.getByLabel(`Penales ${teams[2].name}`).fill("4");
+    await tied.getByRole("button", { name: "Guardar penales" }).click();
+    await page.getByText(/Penales guardados/).waitFor();
+    await tied.getByRole("button", { name: "Aprobar acta" }).click();
+    await page.getByText(/Acta aprobada/).waitFor();
+
+    const final = ok(await api.from("matches").select("id, home_team_id, away_team_id").eq("competition_id", competition.id).eq("playoff_round", 2).single());
+    if (final.home_team_id !== teams[0].id || final.away_team_id !== teams[2].id) throw new Error("La final no se armó con los ganadores");
+    ok(await api.rpc("submit_match_result", { p_match: final.id, p_home: 2, p_away: 1 }));
+    ok(await api.rpc("approve_match_result", { p_match: final.id }));
+
+    await page.goto(`${BASE}/panel/${org}/torneos/${competition.id}`);
+    await page.getByText("Campeón").first().waitFor();
+    await page.locator(".champion-card").getByText(teams[0].name).waitFor();
+    await shot(page, "temporada-campeon-390");
+    await page.goto(`${BASE}/l/${league.organizations.slug}/${league.slug}?torneo=${competition.id}`);
+    await page.getByText(`Campeón del Copa Relámpago E2E: ${teams[0].name}`).waitFor();
+    await page.getByRole("tab", { name: "Liguilla", selected: true }).waitFor();
+    await page.getByText("1 – 1 (3-4 pen.)").waitFor();
+    await withinViewport(page);
+    await shot(page, "temporada-portal-liguilla-390");
+  } finally {
+    await page.close();
   }
 });
 

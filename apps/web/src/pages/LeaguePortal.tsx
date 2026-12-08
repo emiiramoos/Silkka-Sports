@@ -1,20 +1,28 @@
 import { useState, type CSSProperties } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { Alert, Badge, Card, EmptyState, Skeleton } from "@silkka/ui";
-import { fmtDate, loadLeague, type LeagueBundle } from "../lib/league-data.ts";
+import { buildBracket, playoffRoundName, playoffWinner } from "@silkka/shared";
+import { competitionView, fmtDate, loadLeague, type LeagueBundle, type PublicCompetition, type PublicMatch, type Scorer } from "../lib/league-data.ts";
 import { supabase } from "../lib/supabase.ts";
 import { useAsync } from "../lib/useAsync.ts";
 
-type Tab = "tabla" | "calendario" | "resultados" | "goleadores" | "equipos";
+type Tab = "tabla" | "liguilla" | "calendario" | "resultados" | "goleadores" | "equipos";
+const TAB_LABEL: Record<Tab, string> = { tabla: "Tabla", liguilla: "Liguilla", calendario: "Calendario", resultados: "Resultados", goleadores: "Goleadores", equipos: "Equipos" };
 
 export function LeaguePortal() {
   const { org = "", league = "" } = useParams();
   const state = useAsync(() => loadLeague(org, league), [org, league]);
-  const [tab, setTab] = useState<Tab>("tabla");
+  const [params, setParams] = useSearchParams();
+  const [tab, setTab] = useState<Tab | null>(null);
 
   if (state.loading) return <div className="sk-container section"><Skeleton lines={8} /></div>;
   if (state.error || !state.data) return <div className="sk-container section"><Alert tone="danger">{state.error ?? "No disponible"}</Alert></div>;
   const d = state.data;
+  const competition = d.competitions.find((c) => c.id === params.get("torneo")) ?? d.competitions[0] ?? null;
+  const view = competitionView(d, competition?.id ?? null);
+  const tabs: Tab[] = ["tabla", ...(competition?.seeds ? ["liguilla" as const] : []), "calendario", "resultados", "goleadores", "equipos"];
+  const current: Tab = tab && tabs.includes(tab) ? tab : competition?.seeds ? "liguilla" : "tabla";
+  const champion = competition?.champion ? d.teams.find((t) => t.id === competition.champion)?.name : null;
   const theme = { "--org-primary": d.org.primary_color, "--org-accent": d.org.secondary_color } as CSSProperties;
   const share = typeof window !== "undefined" ? window.location.href : "";
 
@@ -34,6 +42,14 @@ export function LeaguePortal() {
       </section>
 
       <div className="sk-container section sk-stack">
+        {d.competitions.length > 1 && <label className="portal-competition">
+          <span className="sk-label">Torneo</span>
+          <select className="sk-select" value={competition?.id ?? ""} onChange={(e) => { setParams({ torneo: e.target.value }, { replace: true }); setTab(null); }}>
+            {d.competitions.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.season}</option>)}
+          </select>
+        </label>}
+        {d.competitions.length === 1 && competition && <p className="sk-muted" style={{ margin: 0 }}>{competition.name} · {competition.season}</p>}
+        {champion && <div className="portal-champion" role="status"><span aria-hidden="true">🏆</span> Campeón del {competition!.name}: <strong>{champion}</strong></div>}
         {d.announcements.map((a) => (
           <Card key={a.id} title={a.title}>
             {/* Texto plano: nunca se interpreta como HTML (protección XSS). */}
@@ -42,19 +58,20 @@ export function LeaguePortal() {
         ))}
 
         <nav className="tabs" aria-label="Secciones de la liga" role="tablist">
-          {(["tabla", "calendario", "resultados", "goleadores", "equipos"] as Tab[]).map((t) => (
-            <button key={t} role="tab" aria-selected={tab === t} className={`tab ${tab === t ? "tab--active" : ""}`} onClick={() => setTab(t)}>
-              {t[0]?.toUpperCase() + t.slice(1)}
+          {tabs.map((t) => (
+            <button key={t} role="tab" aria-selected={current === t} className={`tab ${current === t ? "tab--active" : ""}`} onClick={() => setTab(t)}>
+              {TAB_LABEL[t]}
             </button>
           ))}
         </nav>
 
         <div role="tabpanel">
-          {tab === "tabla" && <StandingsTable d={d} />}
-          {tab === "calendario" && <Fixtures d={d} upcoming />}
-          {tab === "resultados" && <Fixtures d={d} />}
-          {tab === "goleadores" && <Scorers d={d} />}
-          {tab === "equipos" && (
+          {current === "tabla" && <StandingsTable d={d} rows={view.standings} competition={competition} />}
+          {current === "liguilla" && competition?.seeds && <PlayoffBracket d={d} competition={competition} matches={view.matches} />}
+          {current === "calendario" && <Fixtures d={d} matches={view.matches} seeds={competition?.seeds?.length ?? 0} upcoming />}
+          {current === "resultados" && <Fixtures d={d} matches={view.matches} seeds={competition?.seeds?.length ?? 0} />}
+          {current === "goleadores" && <Scorers scorers={view.scorers} />}
+          {current === "equipos" && (
             <div className="sk-grid">
               {d.teams.map((t) => (
                 <Card key={t.id}><div className="sk-row"><span className="team-dot" style={{ background: t.primary_color ?? "#999" }} aria-hidden="true" /><strong>{t.name}</strong></div></Card>
@@ -73,8 +90,9 @@ export function LeaguePortal() {
   );
 }
 
-function StandingsTable({ d }: { d: LeagueBundle }) {
-  if (d.standings.every((r) => r.played === 0)) return <EmptyState title="Aún no hay partidos jugados">La tabla aparecerá con el primer resultado aprobado.</EmptyState>;
+function StandingsTable({ rows, competition }: { d: LeagueBundle; rows: ReturnType<typeof competitionView>["standings"]; competition: PublicCompetition | null }) {
+  if (rows.every((r) => r.played === 0)) return <EmptyState title="Aún no hay partidos jugados">La tabla aparecerá con el primer resultado aprobado.</EmptyState>;
+  const cut = competition?.seeds?.length ?? competition?.qualifiers ?? 0;
   return (
     <div className="sk-card sk-card--flush sk-table-wrap">
       <table className="sk-table">
@@ -83,8 +101,8 @@ function StandingsTable({ d }: { d: LeagueBundle }) {
           <tr><th scope="col">#</th><th scope="col">Equipo</th><th scope="col" className="num" title="Jugados">PJ</th><th className="num" title="Ganados">G</th><th className="num" title="Empatados">E</th><th className="num" title="Perdidos">P</th><th className="num" title="Goles a favor">GF</th><th className="num" title="Goles en contra">GC</th><th className="num" title="Diferencia">DG</th><th className="num" title="Puntos">PTS</th></tr>
         </thead>
         <tbody>
-          {d.standings.map((r) => (
-            <tr key={r.teamId} className={r.position <= 8 && !r.withdrawn ? "zone-top" : ""}>
+          {rows.map((r) => (
+            <tr key={r.teamId} className={r.position <= cut && !r.withdrawn ? "zone-top" : ""}>
               <td className="pos">{r.position}</td>
               <th scope="row" style={{ fontWeight: 600 }}>{r.teamName} {r.withdrawn && <Badge tone="danger">Retirado</Badge>}</th>
               <td className="num">{r.played}</td><td className="num">{r.won}</td><td className="num">{r.drawn}</td><td className="num">{r.lost}</td>
@@ -94,24 +112,52 @@ function StandingsTable({ d }: { d: LeagueBundle }) {
           ))}
         </tbody>
       </table>
-      <p className="sk-help" style={{ padding: "8px 16px" }}>Franja de color: zona de liguilla (8 primeros). Solo cuentan resultados aprobados.</p>
+      <p className="sk-help" style={{ padding: "8px 16px" }}>{cut > 0 ? `Franja de color: zona de liguilla (${cut} primeros). ` : ""}Fase regular. Solo cuentan resultados aprobados.</p>
     </div>
   );
 }
 
-function Fixtures({ d, upcoming }: { d: LeagueBundle; upcoming?: boolean }) {
+const shootout = (m: PublicMatch) => m.shootout_home != null && m.shootout_away != null ? ` (${m.shootout_home}-${m.shootout_away} pen.)` : "";
+
+function PlayoffBracket({ d, competition, matches }: { d: LeagueBundle; competition: PublicCompetition; matches: PublicMatch[] }) {
+  const seeds = competition.seeds ?? [];
   const team = new Map(d.teams.map((t) => [t.id, t.name]));
-  const list = d.matches.filter((m) => (upcoming ? m.status === "scheduled" : m.status === "approved" || m.status === "forfeit"));
+  const plan = buildBracket(seeds);
+  const rounds = [...new Set(plan.map((m) => m.round))];
+  return <div className="bracket">
+    {rounds.map((round) => <section key={round} className="bracket__round" aria-label={playoffRoundName(round, seeds.length)}>
+      <h3>{playoffRoundName(round, seeds.length)}</h3>
+      <ul className="plain-list sk-stack">
+        {plan.filter((p) => p.round === round).map((p) => {
+          if (round === 1 && p.isBye) return <li key={p.slot} className="sk-card bracket__match">{team.get(p.home ?? p.away ?? "")} <span className="sk-muted">pasa directo</span></li>;
+          const m = matches.find((x) => x.playoff_round === round && x.playoff_slot === p.slot);
+          if (!m) return <li key={p.slot} className="sk-card bracket__match sk-muted">Por definir</li>;
+          const winner = playoffWinner({ homeTeamId: m.home_team_id, awayTeamId: m.away_team_id, homeScore: m.home_score, awayScore: m.away_score, shootoutHome: m.shootout_home, shootoutAway: m.shootout_away });
+          return <li key={p.slot} className="sk-card bracket__match">
+            <span className={winner === m.home_team_id ? "is-winner" : ""}>{team.get(m.home_team_id)}</span>
+            <strong>{m.home_score != null ? `${m.home_score} – ${m.away_score}${shootout(m)}` : "vs"}</strong>
+            <span className={winner === m.away_team_id ? "is-winner" : ""}>{team.get(m.away_team_id)}</span>
+            {m.home_score == null && <span className="sk-meta">{fmtDate(m.scheduled_at, d.org.timezone)}</span>}
+          </li>;
+        })}
+      </ul>
+    </section>)}
+  </div>;
+}
+
+function Fixtures({ d, matches, seeds, upcoming }: { d: LeagueBundle; matches: PublicMatch[]; seeds: number; upcoming?: boolean }) {
+  const team = new Map(d.teams.map((t) => [t.id, t.name]));
+  const list = matches.filter((m) => (upcoming ? m.status === "scheduled" : m.status === "approved" || m.status === "forfeit"));
   const shown = upcoming ? list.slice(0, 30) : list.slice(-30).reverse();
   if (!shown.length) return <EmptyState title={upcoming ? "Sin partidos programados" : "Sin resultados todavía"} />;
   return (
     <div className="sk-stack">
       {shown.map((m) => (
         <article key={m.id} className="sk-card match-card">
-          <p className="sk-meta" style={{ margin: 0 }}>Jornada {m.round}{m.stage?.startsWith("group_") && ` · Grupo ${m.stage.slice(6)}`} · {fmtDate(m.scheduled_at, d.org.timezone)} · {d.venues.get(m.venue_id ?? "") ?? "Sede por definir"}{m.field_number && ` · Cancha ${m.field_number}`}</p>
+          <p className="sk-meta" style={{ margin: 0 }}>{m.playoff_round ? `Liguilla · ${playoffRoundName(m.playoff_round, seeds)}` : `Jornada ${m.round}`}{m.stage?.startsWith("group_") && ` · Grupo ${m.stage.slice(6)}`} · {fmtDate(m.scheduled_at, d.org.timezone)} · {d.venues.get(m.venue_id ?? "") ?? "Sede por definir"}{m.field_number && ` · Cancha ${m.field_number}`}</p>
           <div className="sk-score">
             <span className="match-card__team">{team.get(m.home_team_id)}</span>
-            <span className="sk-score__value">{upcoming ? "vs" : `${m.home_score} – ${m.away_score}`}</span>
+            <span className="sk-score__value">{upcoming ? "vs" : `${m.home_score} – ${m.away_score}${shootout(m)}`}</span>
             <span className="match-card__team match-card__team--away">{team.get(m.away_team_id)}</span>
           </div>
         </article>
@@ -120,15 +166,15 @@ function Fixtures({ d, upcoming }: { d: LeagueBundle; upcoming?: boolean }) {
   );
 }
 
-function Scorers({ d }: { d: LeagueBundle }) {
-  if (!d.scorers.length) return <EmptyState title="Sin goles registrados" />;
+function Scorers({ scorers }: { scorers: Scorer[] }) {
+  if (!scorers.length) return <EmptyState title="Sin goles registrados" />;
   return (
     <div className="sk-card sk-card--flush sk-table-wrap">
       <table className="sk-table">
         <caption className="sk-visually-hidden">Tabla de goleadores</caption>
         <thead><tr><th>#</th><th>Jugador</th><th>Equipo</th><th className="num">Goles</th><th className="num">Asist.</th></tr></thead>
         <tbody>
-          {d.scorers.map((s, i) => (
+          {scorers.map((s, i) => (
             <tr key={s.playerId}><td className="pos">{i + 1}</td><th scope="row" style={{ fontWeight: 600 }}>{s.name}</th><td>{s.team}</td><td className="num"><strong>{s.goals}</strong></td><td className="num">{s.assists}</td></tr>
           ))}
         </tbody>

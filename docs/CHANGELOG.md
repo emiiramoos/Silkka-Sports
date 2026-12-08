@@ -1,5 +1,19 @@
 # Changelog
 
+## Sin publicar · Temporada completa: liguilla, penales y campeón
+
+- Recorrido completo de una temporada con cuentas ficticias: registro → liga → jugadores → credenciales → árbitro → partido → tabla → liguilla → campeón. Huecos encontrados y corregidos abajo.
+- **Liguilla** (nueva pantalla del torneo en el panel): tabla de la fase regular con la línea de clasificados, elegir cuántos pasan (2 a 32), ordenar sembrados y ver los cruces (1 vs 4, 2 vs 3…) antes de armarla. Con número impar de equipos, los mejores sembrados descansan la primera ronda. "Deshacer liguilla" mientras no se haya jugado nada.
+- Las rondas siguientes se crean solas al aprobar los resultados; al terminar la final el torneo muestra al **campeón**. Si se corrige un resultado y la siguiente ronda aún no se juega, se rehace; si ya se jugó, se avisa y no se cambia.
+- **Penales**: un empate de liguilla no se puede aprobar sin registrar quién ganó en penales. El árbitro los captura al finalizar; el organizador también desde Partidos.
+- **Asignar árbitro** a cada partido desde Partidos (antes solo existía en el seed). **Poner fecha** a partidos sin horario.
+- Portal público: selector de torneo, pestaña **Liguilla** con el cuadro, "(3-4 pen.)" y aviso de campeón. La tabla, goleadores y partidos ya no mezclan torneos.
+- Panel: cada liga lista sus torneos con su fase (Fase regular / Liguilla / Terminado).
+- Correos de la app en español (confirmación, recuperación, invitación, enlace mágico y cambio de correo), también en el sitio de pruebas.
+- Ya no se piden dos veces los documentos legales: lo aceptado al registrarse se aplica al confirmar el correo.
+- Liga nueva: dirección pública limpia (`/l/org/libre-varonil`, sin sufijo raro; `-2` solo si se repite). F7: tiempo reservado de cancha 70 min para juego de 60.
+- Migración 2000: columnas de liguilla y penales, motor del cuadro en la BD, RPC `start_playoffs`, `cancel_playoffs`, `set_match_shootout`, `org_referees`, `assign_match_referee`.
+
 ## Sin publicar · Reloj del partido, quitar goles y tiempo agregado
 
 - Árbitro: botón **Iniciar partido** (con confirmación). Antes de iniciarlo no se pueden anotar goles ni tarjetas; en el medio tiempo solo tarjetas.

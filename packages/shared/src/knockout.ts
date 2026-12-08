@@ -96,3 +96,20 @@ export function qualifiers<T extends { teamId: string; withdrawn: boolean; tieGr
   const pending = active.filter((r) => r.tieGroup === splitGroup).map((r) => r.teamId);
   return { qualified, pending, openSpots: n - qualified.length };
 }
+
+/** Nombre de una ronda de liguilla: la 1.ª ronda de 8 clasificados son los cuartos. */
+export function playoffRoundName(round: number, seedCount: number): string {
+  const size = nextPowerOfTwo(Math.max(seedCount, 2));
+  return roundName(size / 2 ** (round - 1));
+}
+
+/** Ganador de un cruce de liguilla (marcador y, si hubo empate, penales). */
+export function playoffWinner(m: {
+  homeTeamId: string; awayTeamId: string; homeScore: number | null; awayScore: number | null;
+  shootoutHome?: number | null; shootoutAway?: number | null;
+}): string | null {
+  if (m.homeScore == null || m.awayScore == null) return null;
+  if (m.homeScore !== m.awayScore) return m.homeScore > m.awayScore ? m.homeTeamId : m.awayTeamId;
+  if (m.shootoutHome == null || m.shootoutAway == null || m.shootoutHome === m.shootoutAway) return null;
+  return m.shootoutHome > m.shootoutAway ? m.homeTeamId : m.awayTeamId;
+}

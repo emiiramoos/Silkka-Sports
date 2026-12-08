@@ -282,13 +282,15 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Correos de autenticación en español (los mismos textos se cargan en el
+      // proyecto de pruebas con scripts/hosted/deploy-db.mjs).
+      "template": {
+        "confirmation": { "subject": "Confirma tu correo en Silkka Sports", "content_path": "./supabase/templates/confirmation.html" },
+        "recovery": { "subject": "Restablece tu contraseña de Silkka Sports", "content_path": "./supabase/templates/recovery.html" },
+        "invite": { "subject": "Te invitaron a Silkka Sports", "content_path": "./supabase/templates/invite.html" },
+        "magic_link": { "subject": "Tu enlace para entrar a Silkka Sports", "content_path": "./supabase/templates/magic_link.html" },
+        "email_change": { "subject": "Confirma tu nuevo correo en Silkka Sports", "content_path": "./supabase/templates/email_change.html" }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

@@ -36,12 +36,15 @@ describe("[H1] lectura pública solo por proyecciones", () => {
     expect(error).toBeNull();
     expect(Object.keys(data?.[0] ?? {}).sort()).toEqual(
       ["away_score", "away_team_id", "competition_id", "field_number", "home_score", "home_team_id", "id", "is_administrative_result",
-       "organization_id", "round", "scheduled_at", "stage", "status", "venue_id"].sort());
+       "organization_id", "playoff_round", "playoff_slot", "round", "scheduled_at", "shootout_away", "shootout_home", "stage",
+       "status", "venue_id"].sort());
     const { data: pending } = await svc.from("matches").select("id").eq("status", "submitted").limit(5);
     expect(pending?.length).toBeGreaterThan(0);
     const { data: pub } = await c.from("public_matches").select("status, home_score, away_score").in("id", pending?.map((m) => m.id) ?? []);
     expect(pub?.length).toBe(pending?.length);
     for (const m of pub ?? []) expect(m).toEqual({ status: "scheduled", home_score: null, away_score: null });
+    const { data: pubShootout } = await c.from("public_matches").select("shootout_home, shootout_away").in("id", pending?.map((m) => m.id) ?? []);
+    for (const m of pubShootout ?? []) expect(m).toEqual({ shootout_home: null, shootout_away: null });
   });
   it("public_match_events no expone notas ni autor", async () => {
     const { data } = await c.from("public_match_events").select("*").limit(1);

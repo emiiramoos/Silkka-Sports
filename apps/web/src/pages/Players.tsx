@@ -221,7 +221,7 @@ function PlayerImport({ orgId, teams, existing, onSaved }: {
     <Card title="Importar desde Excel o CSV">
       <div className="sk-stack">
         <p style={{ margin: 0 }}>
-          Detectamos solos el <strong>número</strong>, <strong>nombre</strong>, <strong>apellidos</strong> y el <strong>apodo</strong>,
+          Detectamos solo el <strong>número</strong>, <strong>nombre</strong>, <strong>apellidos</strong> y el <strong>apodo</strong>,
           aunque el nombre venga completo en una sola columna o el apodo entre comillas (Juan "El Chapo" Pérez).
         </p>
         <div className="import-controls">

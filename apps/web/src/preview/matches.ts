@@ -10,6 +10,8 @@ export function demoMatches() {
   return {
     timezone: "America/Mexico_City",
     canEdit: true,
+    canAssign: true,
+    referees: [{ id: "arbitro-1", display_name: "Árbitro Ficticio Uno" }],
     venues: [{ id: "sede-norte", name: "Cancha Ficticia Norte", fields_count: 2 }, { id: "sede-sur", name: "Unidad Deportiva Ficticia Sur", fields_count: 1 }],
     matches: [
       { id: "p-1", round: 6, stage: "regular", status: "submitted" as const, scheduled_at: at(-1, 10), venue_id: "sede-norte", field_number: 1,

@@ -61,7 +61,7 @@ export function RefereeHome() {
     const refs = must(await supabase.from("referees").select("id, organization_id").eq("user_id", session?.user.id ?? "").eq("status", "active"));
     if (!refs.length) return [];
     return must(
-      await supabase.from("matches").select("id, round, scheduled_at, status, home:teams!matches_organization_id_home_team_id_fkey(name), away:teams!matches_organization_id_away_team_id_fkey(name)")
+      await supabase.from("matches").select("id, round, playoff_round, scheduled_at, status, home:teams!matches_organization_id_home_team_id_fkey(name), away:teams!matches_organization_id_away_team_id_fkey(name)")
         .in("referee_id", refs.map((r) => r.id)).in("status", ["scheduled", "in_progress", "submitted"]).order("scheduled_at").limit(20),
     );
   }, [session?.user.id]);
@@ -72,7 +72,7 @@ export function RefereeHome() {
       {state.loading ? <Skeleton /> : state.error ? <Alert tone="danger">{state.error}</Alert> : !state.data?.length ? <EmptyState icon="🟨" title="No tienes partidos asignados" /> : (
         state.data.map((m) => (
           <Link key={m.id} to={`/arbitro/partido/${m.id}`} className="sk-card card-link">
-            <p className="sk-meta" style={{ margin: 0 }}>Jornada {m.round} · {fmtDate(m.scheduled_at)}</p>
+            <p className="sk-meta" style={{ margin: 0 }}>{"playoff_round" in m && m.playoff_round ? "Liguilla" : `Jornada ${m.round}`} · {fmtDate(m.scheduled_at)}</p>
             <strong>{(m.home as unknown as { name: string })?.name ?? "Local"} vs {(m.away as unknown as { name: string })?.name ?? "Visitante"}</strong>
             <div><MatchStatus status={m.status} /></div>
           </Link>
@@ -94,7 +94,7 @@ export function MatchCapture() {
 }
 
 interface CaptureSnapshot {
-  match: Pick<Tables<"matches">, "id" | "organization_id" | "status" | "home_team_id" | "away_team_id"> & { clock?: unknown };
+  match: Pick<Tables<"matches">, "id" | "organization_id" | "status" | "home_team_id" | "away_team_id"> & { clock?: unknown; playoff_round?: number | null };
   teams: { id: string; name: string }[];
   roster: RosterPlayer[];
   synced: MatchEvent[];
@@ -169,6 +169,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
   const [toast, setToast] = useState<{ id: string; text: string } | null>(null);
   const [bump, setBump] = useState(0);
   const [editAdded, setEditAdded] = useState(false);
+  const [penalties, setPenalties] = useState({ home: "", away: "" });
   const syncing = useRef(false);
   const localRef = useRef(local);
   localRef.current = local;
@@ -186,7 +187,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
     };
     if (!online) return cached();
 
-    const matchResult = await supabase.from("matches").select("id, organization_id, status, home_team_id, away_team_id, competition_id, clock").eq("id", matchId).single();
+    const matchResult = await supabase.from("matches").select("id, organization_id, status, home_team_id, away_team_id, competition_id, clock, playoff_round").eq("id", matchId).single();
     if (matchResult.error && matchResult.status === 0) return cached();
     const match = must(matchResult);
     const [teams, roster, events, registered, minutes] = await Promise.all([
@@ -422,6 +423,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
   const all = [...new Map([...synced, ...sent, ...pending].map((event) => [event.clientEventId, event])).values()]
     .filter((event) => !event.voided && !hidden.has(event.clientEventId));
   const score = scoreFromEvents(all, match.home_team_id, match.away_team_id);
+  const needsPenalties = Boolean(match.playoff_round) && score.home === score.away;
   const editable = match.status === "scheduled" || match.status === "in_progress";
   const phase = reading.phase;
   const canScore = editable && (phase === "first_half" || phase === "second_half");
@@ -468,6 +470,13 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
   async function submit() {
     setError(null);
     if (unsent || checkins.length || busy) return setError("Espera a que se envíe todo lo pendiente antes de enviar el acta.");
+    if (needsPenalties) {
+      const home = Number(penalties.home);
+      const away = Number(penalties.away);
+      if (penalties.home === "" || penalties.away === "" || home === away) return setError("Escribe los penales de cada equipo; no pueden quedar empatados.");
+      const shot = await supabase.rpc("set_match_shootout", { p_match: matchId, p_home: home, p_away: away });
+      if (shot.error) return setError(friendlyError(shot.error));
+    }
     const { data, error } = await supabase.rpc("submit_match_result", { p_match: matchId, p_home: score.home, p_away: score.away });
     if (error) return setError(friendlyError(error));
     setMsg(data === "approved" ? "Acta enviada y aprobada automáticamente." : "Acta enviada. Pendiente de aprobación del organizador.");
@@ -531,6 +540,13 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
             </div>}
             {phase === "finished" && <>
               <p className="match-clock__hint">Revisa las jugadas abajo; si algo está mal, quítalo antes de enviar.</p>
+              {needsPenalties && <fieldset className="penalties">
+                <legend>Empate en liguilla: ¿cómo quedaron los penales?</legend>
+                <label>{tName(match.home_team_id)}<input className="sk-input" type="number" min={0} max={99} inputMode="numeric" value={penalties.home}
+                  onChange={(e) => setPenalties({ ...penalties, home: e.target.value })} /></label>
+                <label>{tName(match.away_team_id)}<input className="sk-input" type="number" min={0} max={99} inputMode="numeric" value={penalties.away}
+                  onChange={(e) => setPenalties({ ...penalties, away: e.target.value })} /></label>
+              </fieldset>}
               <Button size="lg" variant="accent" block onClick={submit} disabled={!online || preview || busy || state.loading}>Enviar acta ({score.home} – {score.away})</Button>
               {!online && !preview && <p className="sk-help">Necesitas señal para enviar el acta.</p>}
             </>}

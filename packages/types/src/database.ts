@@ -139,17 +139,23 @@ isOneToOne: true
                   ]
                 },"competitions": {
                   Row: {
-                    "category": string | null,"created_at": string,"format": Database["public"]['Enums']["competition_format"],"id": string,"name": string,"organization_id": string,"rules": NonNullable<Json>,"season_id": string,"status": Database["public"]['Enums']["record_status"]
+                    "category": string | null,"champion_team_id": string | null,"created_at": string,"finished_at": string | null,"format": Database["public"]['Enums']["competition_format"],"id": string,"name": string,"organization_id": string,"playoff_seeds": (string)[] | null,"playoff_started_at": string | null,"rules": NonNullable<Json>,"season_id": string,"status": Database["public"]['Enums']["record_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "category"?: string | null,"created_at"?: string,"format"?: Database["public"]['Enums']["competition_format"],"id"?: string,"name": string,"organization_id": string,"rules"?: NonNullable<Json>,"season_id": string,"status"?: Database["public"]['Enums']["record_status"]
+                    "category"?: string | null,"champion_team_id"?: string | null,"created_at"?: string,"finished_at"?: string | null,"format"?: Database["public"]['Enums']["competition_format"],"id"?: string,"name": string,"organization_id": string,"playoff_seeds"?: (string)[] | null,"playoff_started_at"?: string | null,"rules"?: NonNullable<Json>,"season_id": string,"status"?: Database["public"]['Enums']["record_status"]
                   }
                   Update: {
-                    "category"?: string | null,"created_at"?: string,"format"?: Database["public"]['Enums']["competition_format"],"id"?: string,"name"?: string,"organization_id"?: string,"rules"?: NonNullable<Json>,"season_id"?: string,"status"?: Database["public"]['Enums']["record_status"]
+                    "category"?: string | null,"champion_team_id"?: string | null,"created_at"?: string,"finished_at"?: string | null,"format"?: Database["public"]['Enums']["competition_format"],"id"?: string,"name"?: string,"organization_id"?: string,"playoff_seeds"?: (string)[] | null,"playoff_started_at"?: string | null,"rules"?: NonNullable<Json>,"season_id"?: string,"status"?: Database["public"]['Enums']["record_status"]
                   }
                   Relationships: [
                     {
+      foreignKeyName: "competitions_champion_fk"
+      columns: ["organization_id","champion_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["organization_id","id"]
+    },{
       foreignKeyName: "competitions_organization_id_fkey"
       columns: ["organization_id"]
 isOneToOne: false
@@ -545,14 +551,14 @@ isOneToOne: false
                   ]
                 },"matches": {
                   Row: {
-                    "approved_at": string | null,"approved_by": string | null,"away_score": number | null,"away_team_id": string,"clock": Json | null,"competition_id": string,"created_at": string,"duration_minutes": number | null,"field_number": number | null,"home_score": number | null,"home_team_id": string,"id": string,"is_administrative_result": boolean,"organization_id": string,"referee_id": string | null,"result_note": string | null,"round": number,"scheduled_at": string | null,"stage": string,"status": Database["public"]['Enums']["match_status"],"submitted_at": string | null,"updated_at": string,"venue_id": string | null,"version": number
+                    "approved_at": string | null,"approved_by": string | null,"away_score": number | null,"away_team_id": string,"clock": Json | null,"competition_id": string,"created_at": string,"duration_minutes": number | null,"field_number": number | null,"home_score": number | null,"home_team_id": string,"id": string,"is_administrative_result": boolean,"organization_id": string,"playoff_round": number | null,"playoff_slot": number | null,"referee_id": string | null,"result_note": string | null,"round": number,"scheduled_at": string | null,"shootout_away": number | null,"shootout_home": number | null,"stage": string,"status": Database["public"]['Enums']["match_status"],"submitted_at": string | null,"updated_at": string,"venue_id": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"away_score"?: number | null,"away_team_id": string,"clock"?: Json | null,"competition_id": string,"created_at"?: string,"duration_minutes"?: number | null,"field_number"?: number | null,"home_score"?: number | null,"home_team_id": string,"id"?: string,"is_administrative_result"?: boolean,"organization_id": string,"referee_id"?: string | null,"result_note"?: string | null,"round": number,"scheduled_at"?: string | null,"stage"?: string,"status"?: Database["public"]['Enums']["match_status"],"submitted_at"?: string | null,"updated_at"?: string,"venue_id"?: string | null,"version"?: number
+                    "approved_at"?: string | null,"approved_by"?: string | null,"away_score"?: number | null,"away_team_id": string,"clock"?: Json | null,"competition_id": string,"created_at"?: string,"duration_minutes"?: number | null,"field_number"?: number | null,"home_score"?: number | null,"home_team_id": string,"id"?: string,"is_administrative_result"?: boolean,"organization_id": string,"playoff_round"?: number | null,"playoff_slot"?: number | null,"referee_id"?: string | null,"result_note"?: string | null,"round": number,"scheduled_at"?: string | null,"shootout_away"?: number | null,"shootout_home"?: number | null,"stage"?: string,"status"?: Database["public"]['Enums']["match_status"],"submitted_at"?: string | null,"updated_at"?: string,"venue_id"?: string | null,"version"?: number
                   }
                   Update: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"away_score"?: number | null,"away_team_id"?: string,"clock"?: Json | null,"competition_id"?: string,"created_at"?: string,"duration_minutes"?: number | null,"field_number"?: number | null,"home_score"?: number | null,"home_team_id"?: string,"id"?: string,"is_administrative_result"?: boolean,"organization_id"?: string,"referee_id"?: string | null,"result_note"?: string | null,"round"?: number,"scheduled_at"?: string | null,"stage"?: string,"status"?: Database["public"]['Enums']["match_status"],"submitted_at"?: string | null,"updated_at"?: string,"venue_id"?: string | null,"version"?: number
+                    "approved_at"?: string | null,"approved_by"?: string | null,"away_score"?: number | null,"away_team_id"?: string,"clock"?: Json | null,"competition_id"?: string,"created_at"?: string,"duration_minutes"?: number | null,"field_number"?: number | null,"home_score"?: number | null,"home_team_id"?: string,"id"?: string,"is_administrative_result"?: boolean,"organization_id"?: string,"playoff_round"?: number | null,"playoff_slot"?: number | null,"referee_id"?: string | null,"result_note"?: string | null,"round"?: number,"scheduled_at"?: string | null,"shootout_away"?: number | null,"shootout_home"?: number | null,"stage"?: string,"status"?: Database["public"]['Enums']["match_status"],"submitted_at"?: string | null,"updated_at"?: string,"venue_id"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
@@ -1398,14 +1404,14 @@ isOneToOne: false
                   ]
                 },"public_matches": {
                   Row: {
-                    "away_score": number | null,"away_team_id": string,"competition_id": string,"field_number": number | null,"home_score": number | null,"home_team_id": string,"id": string,"is_administrative_result": boolean | null,"organization_id": string,"round": number,"scheduled_at": string | null,"stage": string,"status": Database["public"]['Enums']["match_status"] | null,"venue_id": string | null
+                    "away_score": number | null,"away_team_id": string,"competition_id": string,"field_number": number | null,"home_score": number | null,"home_team_id": string,"id": string,"is_administrative_result": boolean | null,"organization_id": string,"playoff_round": number | null,"playoff_slot": number | null,"round": number,"scheduled_at": string | null,"shootout_away": number | null,"shootout_home": number | null,"stage": string,"status": Database["public"]['Enums']["match_status"] | null,"venue_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "away_score"?: never,"away_team_id"?: string | null,"competition_id"?: string | null,"field_number"?: number | null,"home_score"?: never,"home_team_id"?: string | null,"id"?: string | null,"is_administrative_result"?: never,"organization_id"?: string | null,"round"?: number | null,"scheduled_at"?: string | null,"stage"?: string | null,"status"?: never,"venue_id"?: string | null
+                           "away_score"?: never,"away_team_id"?: string | null,"competition_id"?: string | null,"field_number"?: number | null,"home_score"?: never,"home_team_id"?: string | null,"id"?: string | null,"is_administrative_result"?: never,"organization_id"?: string | null,"playoff_round"?: number | null,"playoff_slot"?: number | null,"round"?: number | null,"scheduled_at"?: string | null,"shootout_away"?: never,"shootout_home"?: never,"stage"?: string | null,"status"?: never,"venue_id"?: string | null
                          }
                         Update: {
-                           "away_score"?: never,"away_team_id"?: string | null,"competition_id"?: string | null,"field_number"?: number | null,"home_score"?: never,"home_team_id"?: string | null,"id"?: string | null,"is_administrative_result"?: never,"organization_id"?: string | null,"round"?: number | null,"scheduled_at"?: string | null,"stage"?: string | null,"status"?: never,"venue_id"?: string | null
+                           "away_score"?: never,"away_team_id"?: string | null,"competition_id"?: string | null,"field_number"?: number | null,"home_score"?: never,"home_team_id"?: string | null,"id"?: string | null,"is_administrative_result"?: never,"organization_id"?: string | null,"playoff_round"?: number | null,"playoff_slot"?: number | null,"round"?: number | null,"scheduled_at"?: string | null,"shootout_away"?: never,"shootout_home"?: never,"stage"?: string | null,"status"?: never,"venue_id"?: string | null
                          }
                         Relationships: [
                     {
@@ -1625,6 +1631,9 @@ isOneToOne: false
 "approve_quote_exception":
 { Args: { "p_reason": string,"p_request": string }; Returns: undefined
                            },
+"assign_match_referee":
+{ Args: { "p_match": string,"p_referee": string | null }; Returns: undefined
+                           },
 "can_edit_teams":
 { Args: { "p_org": string }; Returns: boolean
                            },
@@ -1633,6 +1642,9 @@ isOneToOne: false
                            },
 "cancel_player_plus":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"cancel_playoffs":
+{ Args: { "p_competition": string }; Returns: undefined
                            },
 "cancel_sanction":
 { Args: { "p_sanction": string }; Returns: undefined
@@ -1732,6 +1744,11 @@ isOneToOne: false
               "id": string,"opponent": string,"position": string,"scheduled_at": string,"venue": string
             }[]
                            },
+"org_referees":
+{ Args: { "p_org": string }; Returns: {
+              "display_name": string,"has_account": boolean,"id": string
+            }[]
+                           },
 "org_sanctions":
 { Args: { "p_include_finished"?: boolean,"p_org": string }; Returns: {
               "cancelled_at": string | null,"created_at": string,"id": string,"jersey_number": number | null,"match_label": string | null,"matches_suspended": number,"player_id": string,"player_name": string,"reason": string,"remaining": number,"served": number,"source": "manual" | "red_card" | "double_yellow" | "yellow_accumulation","sport_name": string | null,"team_name": string | null
@@ -1792,11 +1809,17 @@ isOneToOne: false
 "set_league_timezone":
 { Args: { "p_org": string,"p_timezone": string }; Returns: undefined
                            },
+"set_match_shootout":
+{ Args: { "p_away": number,"p_home": number,"p_match": string }; Returns: undefined
+                           },
 "set_match_status":
 { Args: { "p_match": string,"p_reason": string,"p_status": Database["public"]['Enums']["match_status"] }; Returns: undefined
                            },
 "simulate_first_payment":
 { Args: { "p_org": string }; Returns: undefined
+                           },
+"start_playoffs":
+{ Args: { "p_competition": string,"p_seeds": (string)[] }; Returns: number
                            },
 "store_price_quote":
 { Args: { "p_org"?: string,"p_product": string,"p_quantity": number }; Returns: {

@@ -75,3 +75,6 @@
   .score-pop, .roster__count, .added-sheet, .undo-toast, .is-attention, .sync-chip--busy::before { animation: none; }
   .roster__btn { transition: none; }
 }
+.penalties { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sk-space-2); border: 1px solid var(--sk-border); border-radius: var(--sk-radius, 10px); padding: var(--sk-space-2) var(--sk-space-3); margin: 0; }
+.penalties legend { font-weight: 600; padding: 0 4px; }
+.penalties label { display: grid; gap: 4px; font-size: .9rem; }

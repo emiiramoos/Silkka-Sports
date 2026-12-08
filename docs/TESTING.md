@@ -10,6 +10,13 @@
 
 ## Resultados reales registrados
 
+**2026-12-08**, Temporada completa con liguilla (Claude)
+
+- `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 4 de web, todas pasan. `pnpm test:db` tras `supabase db reset`: 170/170 (18 archivos).
+- E2E con `CHECKIN_CAMERA=1` tras reset: 36/36, incluido "Temporada: tabla, liguilla con penales, final automática y campeón en el portal".
+- Recorrido manual con Playwright y cuentas ficticias (registro, liga, jugadores, credenciales, árbitro invitado, partido en la app del árbitro, 14 partidos simulados, liguilla, penales, final y campeón en el portal a 390 px): sin errores de JavaScript.
+
+
 **2026-12-08**, Reloj del partido y quitar goles (Claude)
 
 - `pnpm typecheck` correcto. `pnpm test`: 95 de shared y 4 de web, todas pasan. `pnpm test:db` tras `supabase db reset`: 165/165.

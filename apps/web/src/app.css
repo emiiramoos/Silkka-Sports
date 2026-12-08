@@ -204,3 +204,33 @@ html { scroll-padding-top: 8rem; }
 
 .kpi__value, .sk-score__value, .lp-page-head .pp-price { font-family: var(--sk-font-data); font-weight: 600; letter-spacing: -.04em; }
 .referee__score .sk-gradient-meter { margin-top: .6rem; }
+
+/* Panel: torneos de cada liga */
+.league-row { padding: var(--sk-space-2) 0; border-bottom: 1px solid var(--sk-border); }
+.tournament-link { display: flex; justify-content: space-between; align-items: center; gap: var(--sk-space-2);
+  padding: var(--sk-space-2) var(--sk-space-3); border-radius: var(--sk-radius, 10px); border: 1px solid var(--sk-border); text-decoration: none; color: inherit; min-height: 44px; }
+.tournament-link:hover { border-color: var(--sk-primary, #176e46); }
+
+/* Torneo: liguilla y campeón */
+.champion-card { display: flex; align-items: center; gap: var(--sk-space-3); padding: var(--sk-space-3) var(--sk-space-4);
+  border-radius: var(--sk-radius-lg, 16px); background: color-mix(in srgb, var(--sk-success, #176e46) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sk-success, #176e46) 40%, transparent); }
+.champion-card > span { font-size: 2rem; }
+.champion-card div { display: grid; }
+.champion-card strong { font-size: 1.25rem; }
+.seed-list { display: grid; gap: var(--sk-space-2); padding-left: 0; list-style: none; margin: 0; }
+.seed-list li { display: flex; justify-content: space-between; align-items: center; gap: var(--sk-space-2); flex-wrap: wrap;
+  padding: var(--sk-space-2) var(--sk-space-3); border: 1px solid var(--sk-border); border-radius: var(--sk-radius, 10px); }
+.seed-list .sk-select { width: auto; min-height: 40px; }
+.bracket { display: grid; gap: var(--sk-space-4); }
+@media (min-width: 720px) { .bracket { grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); overflow-x: auto; } }
+.bracket__round h3 { margin: 0 0 var(--sk-space-2); font-size: 1rem; }
+.bracket__match { display: grid; gap: 2px; padding: var(--sk-space-2) var(--sk-space-3); border: 1px solid var(--sk-border); border-radius: var(--sk-radius, 10px); }
+.bracket__match .is-winner { font-weight: 700; }
+.bracket__match .is-winner::after { content: " ✓"; color: var(--sk-success, #176e46); }
+.bracket__meta { font-size: 0.85rem; }
+
+.portal-competition { display: flex; align-items: center; gap: var(--sk-space-2); flex-wrap: wrap; }
+.portal-competition .sk-select { width: auto; min-width: 16rem; }
+.portal-champion { padding: var(--sk-space-3) var(--sk-space-4); border-radius: var(--sk-radius-lg, 16px); font-size: 1.1rem;
+  background: color-mix(in srgb, var(--org-primary, #176e46) 12%, transparent); border: 1px solid color-mix(in srgb, var(--org-primary, #176e46) 40%, transparent); }

@@ -99,6 +99,7 @@ export function dashboard(orgId: string) {
     orgId, org: { name: organizationName, slug: "horizonte" },
     sub: { status: "active" as const, plans: plans[0] },
     leagues: [league], teams: 16, players: 272, pending: 3,
+    competitions: [{ id: "torneo-ficticio", name: "Torneo Apertura", season: "Apertura 2027", league: league.id, phase: "Fase regular" }],
     finance: { incomePaid: 3840000, incomePending: 560000, expensePaid: 1320000, expensePending: 220000 },
   };
 }

@@ -37,7 +37,7 @@ export type Draft = League & {
 };
 
 export const calendarRules = (modality: League["modality"], saved?: Json): Rules => ({
-  match_duration_minutes: modality === "f7" ? 60 : 105,
+  match_duration_minutes: modality === "f7" ? DEFAULT_PLAY_MINUTES + 10 : 105,
   days_between_rounds: 7,
   blackout_dates: [],
   kickoff_slots: [],

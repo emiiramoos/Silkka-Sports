@@ -1,0 +1,226 @@
+import { useMemo, useState } from "react";
+import { Link, useParams } from "react-router";
+import { Alert, Badge, Button, Card, EmptyState, Skeleton } from "@silkka/ui";
+import {
+  DEFAULT_STANDINGS_CONFIG, buildBracket, computeStandings, playoffRoundName, playoffWinner, qualifiers,
+  type MatchResult, type StandingRow, type StandingsConfig,
+} from "@silkka/shared";
+import { fmtDate } from "../lib/league-data.ts";
+import { friendlyError, supabase } from "../lib/supabase.ts";
+import { must, useAsync } from "../lib/useAsync.ts";
+import "./players.css";
+
+interface TournamentMatch {
+  id: string; round: number; status: string; scheduled_at: string | null; home_team_id: string; away_team_id: string;
+  home_score: number | null; away_score: number | null; playoff_round: number | null; playoff_slot: number | null;
+  shootout_home: number | null; shootout_away: number | null; referee_id: string | null;
+}
+
+const OPEN = ["scheduled", "in_progress", "submitted", "suspended"];
+
+async function load(orgId: string, competitionId: string) {
+  const competition = must(await supabase.from("competitions")
+    .select("id, name, format, rules, playoff_seeds, champion_team_id, finished_at, season:seasons!competitions_organization_id_season_id_fkey(name, league_id)")
+    .eq("organization_id", orgId).eq("id", competitionId).single());
+  const leagueId = competition.season?.league_id ?? "";
+  const [org, league, teams, matches, permissions] = await Promise.all([
+    supabase.from("organizations").select("timezone").eq("id", orgId).single().then(must),
+    supabase.from("leagues").select("name, slug, is_public, settings").eq("id", leagueId).single().then(must),
+    supabase.from("teams").select("id, name, status").eq("organization_id", orgId).eq("league_id", leagueId).order("name").then(must),
+    supabase.from("matches").select("id, round, status, scheduled_at, home_team_id, away_team_id, home_score, away_score, playoff_round, playoff_slot, shootout_home, shootout_away, referee_id")
+      .eq("organization_id", orgId).eq("competition_id", competitionId).order("round").limit(3000).then(must),
+    supabase.rpc("my_permissions", { p_org: orgId }).then(must),
+  ]);
+  return { competition, org, league, teams, matches: matches as TournamentMatch[], canManage: permissions.includes("sports.manage") };
+}
+
+export function Tournament() {
+  const { orgId = "", competitionId = "" } = useParams();
+  const state = useAsync(() => load(orgId, competitionId), [orgId, competitionId]);
+  if (state.error) return <div className="sk-container section"><Alert tone="danger">{state.error}</Alert></div>;
+  if (!state.data) return <div className="sk-container section"><Skeleton lines={8} /></div>;
+  return <TournamentView key={competitionId} data={state.data} orgId={orgId} reload={state.reload} />;
+}
+
+function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<typeof load>>; orgId: string; reload: () => void }) {
+  const { competition, league, teams, matches, canManage, org } = data;
+  const names = useMemo(() => new Map(teams.map((t) => [t.id, t.name])), [teams]);
+  const regular = matches.filter((m) => m.playoff_round == null);
+  const playoff = matches.filter((m) => m.playoff_round != null);
+  const pending = regular.filter((m) => OPEN.includes(m.status)).length;
+  const played = regular.filter((m) => m.status === "approved" || m.status === "forfeit").length;
+  const rules = (competition.rules ?? {}) as { qualifiers?: number };
+  const cfg: StandingsConfig = { ...DEFAULT_STANDINGS_CONFIG, ...((league.settings ?? {}) as Partial<StandingsConfig>) };
+  const participants = new Set(regular.flatMap((m) => [m.home_team_id, m.away_team_id]));
+  const table = computeStandings(
+    teams.filter((t) => participants.has(t.id)).map((t) => ({ id: t.id, name: t.name, withdrawn: t.status === "withdrawn" })),
+    regular.map<MatchResult>((m) => ({ id: m.id, homeTeamId: m.home_team_id, awayTeamId: m.away_team_id, homeScore: m.home_score, awayScore: m.away_score, status: m.status as MatchResult["status"] })),
+    cfg,
+  );
+  const seeds = competition.playoff_seeds;
+  const champion = competition.champion_team_id ? names.get(competition.champion_team_id) : null;
+  const phase = champion ? "Terminado" : seeds ? "Liguilla" : "Fase regular";
+
+  return (
+    <div className="sk-container section sk-stack players-page">
+      <Link to={`/panel/${orgId}`}>← Volver al panel</Link>
+      <div className="sk-row" style={{ justifyContent: "space-between" }}>
+        <div>
+          <h1 style={{ margin: 0 }}>{competition.name}</h1>
+          <p className="sk-muted" style={{ margin: 0 }}>{league.name} · {competition.season?.name}</p>
+        </div>
+        <Badge tone={champion ? "success" : seeds ? "warning" : undefined}>{phase}</Badge>
+      </div>
+      {champion && <div className="champion-card" role="status">
+        <span aria-hidden="true">🏆</span>
+        <div><span className="sk-muted">Campeón</span><strong>{champion}</strong></div>
+      </div>}
+      <nav className="sk-row">
+        <Link className="sk-btn" to={`/panel/${orgId}/partidos`}>Partidos, fechas y árbitros</Link>
+      </nav>
+
+      <Card title="Fase regular">
+        <p style={{ marginTop: 0 }}>{played} de {regular.length} partidos con resultado oficial{pending > 0 && ` · faltan ${pending}`}.</p>
+        <Standings rows={table} cut={seeds ? seeds.length : rules.qualifiers ?? 0} />
+      </Card>
+
+      {seeds ? <Bracket seeds={seeds} matches={playoff} names={names} timezone={org.timezone} canManage={canManage}
+        competitionId={competition.id} reload={reload} />
+        : canManage && competition.format !== "knockout" && <PlayoffSetup table={table} defaultCount={rules.qualifiers || Math.min(8, table.length)}
+          pending={pending} competitionId={competition.id} reload={reload} />}
+    </div>
+  );
+}
+
+function Standings({ rows, cut }: { rows: StandingRow[]; cut: number }) {
+  if (!rows.length) return <EmptyState title="Este torneo aún no tiene partidos" />;
+  return <div className="sk-table-wrap">
+    <table className="sk-table">
+      <caption className="sk-visually-hidden">Tabla de la fase regular</caption>
+      <thead><tr><th scope="col">#</th><th scope="col">Equipo</th><th className="num" title="Jugados">PJ</th><th className="num" title="Diferencia de goles">DG</th><th className="num" title="Puntos">PTS</th></tr></thead>
+      <tbody>{rows.map((r) => <tr key={r.teamId} className={r.position <= cut && !r.withdrawn ? "zone-top" : ""}>
+        <td className="pos">{r.position}{r.unresolvedTie && <span title="Empate sin resolver"> *</span>}</td>
+        <th scope="row">{r.teamName}</th><td className="num">{r.played}</td>
+        <td className="num">{r.goalDifference > 0 ? `+${r.goalDifference}` : r.goalDifference}</td><td className="num"><strong>{r.points}</strong></td>
+      </tr>)}</tbody>
+    </table>
+    {cut > 0 && <p className="sk-help">Franja de color: los {cut} que van a la liguilla.</p>}
+  </div>;
+}
+
+function PlayoffSetup({ table, defaultCount, pending, competitionId, reload }: {
+  table: StandingRow[]; defaultCount: number; pending: number; competitionId: string; reload: () => void;
+}) {
+  const active = table.filter((r) => !r.withdrawn);
+  const [count, setCount] = useState(Math.max(2, Math.min(defaultCount || 2, active.length)));
+  const cut = qualifiers(active, count);
+  const [order, setOrder] = useState<string[] | null>(null);
+  const seeds = order ?? active.slice(0, count).map((r) => r.teamId);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const name = (id: string) => active.find((r) => r.teamId === id)?.teamName ?? "Equipo";
+  const others = active.filter((r) => !seeds.includes(r.teamId));
+  const firstRound = buildBracket(seeds).filter((m) => m.round === 1);
+
+  function move(index: number, delta: number) {
+    const next = [...seeds];
+    [next[index], next[index + delta]] = [next[index + delta]!, next[index]!];
+    setOrder(next);
+  }
+  async function start() {
+    setBusy(true);
+    setError("");
+    const { error: failure } = await supabase.rpc("start_playoffs", { p_competition: competitionId, p_seeds: seeds });
+    setBusy(false);
+    if (failure) { setConfirming(false); return setError(friendlyError(failure) ?? failure.message); }
+    reload();
+  }
+
+  if (active.length < 2) return null;
+  return <Card title="Armar la liguilla">
+    <div className="sk-stack">
+      {pending > 0 && <Alert tone="warning">Faltan {pending} partido(s) de la fase regular. Cuando todos tengan resultado aprobado (o estén cancelados) podrás armar la liguilla.</Alert>}
+      <label className="referee-pick"><span>¿Cuántos equipos clasifican?</span>
+        <select className="sk-select" value={count} onChange={(e) => { setCount(Number(e.target.value)); setOrder(null); }}>
+          {Array.from({ length: Math.min(active.length, 32) - 1 }, (_, i) => i + 2).map((n) => <option key={n} value={n}>{n} equipos</option>)}
+        </select>
+      </label>
+      {cut.pending.length > 0 && !order && <Alert tone="warning">
+        Hay un empate sin resolver por el último lugar entre {cut.pending.map(name).join(", ")}. Revisa el orden y, si hace falta, cambia el equipo.
+      </Alert>}
+      <ol className="seed-list">
+        {seeds.map((id, index) => <li key={id}>
+          <span><strong>{index + 1}.</strong> {name(id)}</span>
+          <span className="sk-row">
+            {index > 0 && <Button variant="ghost" aria-label={`Subir a ${name(id)}`} onClick={() => move(index, -1)}>↑</Button>}
+            {index < seeds.length - 1 && <Button variant="ghost" aria-label={`Bajar a ${name(id)}`} onClick={() => move(index, 1)}>↓</Button>}
+            {others.length > 0 && <select className="sk-select" aria-label={`Cambiar a ${name(id)} por otro equipo`} value=""
+              onChange={(e) => e.target.value && setOrder(seeds.map((s) => s === id ? e.target.value : s))}>
+              <option value="">Cambiar…</option>
+              {others.map((r) => <option key={r.teamId} value={r.teamId}>{r.position}. {r.teamName}</option>)}
+            </select>}
+          </span>
+        </li>)}
+      </ol>
+      <div>
+        <strong>{playoffRoundName(1, seeds.length)}</strong>
+        <ul className="plain-list">{firstRound.map((m) => <li key={m.slot}>
+          {m.isBye ? `${name(m.home ?? m.away ?? "")} pasa directo a la siguiente ronda` : `${name(m.home!)} vs ${name(m.away!)}`}
+        </li>)}</ul>
+      </div>
+      {error && <Alert tone="danger">{error}</Alert>}
+      {!confirming
+        ? <Button disabled={pending > 0 || busy} onClick={() => setConfirming(true)}>Armar liguilla con {seeds.length} equipos</Button>
+        : <div className="sk-row">
+          <Button disabled={busy} onClick={() => void start()}>{busy ? "Armando…" : "Sí, armar liguilla"}</Button>
+          <Button variant="ghost" onClick={() => setConfirming(false)}>Seguir revisando</Button>
+        </div>}
+      <p className="sk-help">Los cruces se crean sin fecha: ponles día, cancha y árbitro en Partidos. Cada ronda siguiente se arma sola al aprobarse los resultados.</p>
+    </div>
+  </Card>;
+}
+
+function Bracket({ seeds, matches, names, timezone, canManage, competitionId, reload }: {
+  seeds: string[]; matches: TournamentMatch[]; names: Map<string, string>; timezone: string; canManage: boolean; competitionId: string; reload: () => void;
+}) {
+  const plan = buildBracket(seeds);
+  const rounds = [...new Set(plan.map((m) => m.round))];
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const started = matches.some((m) => m.status !== "scheduled");
+  const name = (id: string | null | undefined) => (id && names.get(id)) || "Por definir";
+
+  async function undo() {
+    setBusy(true);
+    const { error: failure } = await supabase.rpc("cancel_playoffs", { p_competition: competitionId });
+    setBusy(false);
+    if (failure) return setError(friendlyError(failure) ?? failure.message);
+    reload();
+  }
+
+  return <Card title="Liguilla">
+    <div className="bracket">
+      {rounds.map((round) => <section key={round} className="bracket__round" aria-label={playoffRoundName(round, seeds.length)}>
+        <h3>{playoffRoundName(round, seeds.length)}</h3>
+        <ul className="plain-list sk-stack">
+          {plan.filter((p) => p.round === round).map((p) => {
+            const match = matches.find((m) => m.playoff_round === round && m.playoff_slot === p.slot);
+            if (round === 1 && p.isBye) return <li key={p.slot} className="bracket__match bracket__match--bye">{name(p.home ?? p.away)} <span className="sk-muted">pasa directo</span></li>;
+            if (!match) return <li key={p.slot} className="bracket__match sk-muted">Esperando resultados</li>;
+            const winner = playoffWinner({ homeTeamId: match.home_team_id, awayTeamId: match.away_team_id, homeScore: match.status === "approved" || match.status === "forfeit" ? match.home_score : null, awayScore: match.away_score, shootoutHome: match.shootout_home, shootoutAway: match.shootout_away });
+            const pens = match.shootout_home != null ? ` (${match.shootout_home}-${match.shootout_away} pen.)` : "";
+            return <li key={p.slot} className="bracket__match">
+              <span className={winner === match.home_team_id ? "is-winner" : ""}>{name(match.home_team_id)}</span>
+              <span className="match-score">{match.home_score != null ? `${match.home_score} – ${match.away_score}${pens}` : "vs"}</span>
+              <span className={winner === match.away_team_id ? "is-winner" : ""}>{name(match.away_team_id)}</span>
+              {!winner && <span className="sk-muted bracket__meta">{match.scheduled_at ? fmtDate(match.scheduled_at, timezone) : "Sin fecha"}{!match.referee_id && " · sin árbitro"}</span>}
+            </li>;
+          })}
+        </ul>
+      </section>)}
+    </div>
+    {error && <Alert tone="danger">{error}</Alert>}
+    {canManage && !started && <Button variant="ghost" disabled={busy} onClick={() => void undo()}>Deshacer liguilla</Button>}
+  </Card>;
+}

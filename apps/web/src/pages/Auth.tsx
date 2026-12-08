@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Alert, Button, Card, Field } from "@silkka/ui";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { clearInvitation, clearPlan, rememberPlan } from "../lib/account-flow.ts";
-import { legalPages } from "./Legal.tsx";
+import { legalPages, rememberSignupConsent } from "./Legal.tsx";
 
 const passwordHelp = "Mínimo 10 caracteres, con letras y números.";
 const invalidPassword = (password: string) => password.length < 10 || !/[a-z]/i.test(password) || !/[0-9]/.test(password);
@@ -41,6 +41,7 @@ export function AuthForm({ initialMode, prefill = "", plan = "", invited = false
       clearPlan();
       if (plan) rememberPlan(plan);
     }
+    if (mode === "registro") rememberSignupConsent(email, Boolean(plan || organizer));
     setBusy(true);
     setError(null);
     const result = mode === "login"
