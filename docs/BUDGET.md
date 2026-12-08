@@ -73,3 +73,14 @@ El propietario **sí** invertirá. El orden es: primero todo lo que se pueda hac
 7. **Consecuencias de aplazar:** el sitio sigue sin fotos ni video propios de alta calidad.
 8. **Cuándo hace falta:** en el bloque de recursos visuales, después del armado de la liga y del QR.
 - **Recomendación de Claude:** Plus mensual solo durante los 1–2 meses de producción, y luego cancelar. Si después se quiere contenido continuo para redes, conviene sumarlo como costo fijo mensual. Con el colchón, la operación pasaría de $9,750 a ≈ $10,960.
+
+## Presupuesto de arranque para contratar (propietario, 2026-12-08) — ⏳ pendiente de aprobación
+Documento para presentar: "Presupuesto de arranque — Silkka Sports" (Claude Docs, privado del propietario). Tipo de cambio presupuestario $20.00, IVA 16% sobre servicios en dólares y colchón de 30% explícito en cada concepto.
+
+| Concepto | Costo real estimado | Con colchón 30% |
+|---|---:|---:|
+| Suscripciones mensuales (Claude Max 5x, Higgsfield Plus, Sentry Team, Supabase Pro, Resend Pro, Figma Professional, ChatGPT Plus, Google Workspace Starter, Cloudflare Workers Paid) | $6,392.99 al mes | $8,310.89 al mes |
+| Pagos únicos y anuales (Facturama API + 1,000 folios, dominios .mx y .com) | $3,472.40 | $4,514.12 |
+| **Primer mes** | **$9,865.39** | **$12,825.01** |
+
+Decisión de correo: primero Resend gratis (3,000 al mes, 100 al día) si basta. El plan Pro sí está presupuestado. Las plantillas en español del sitio de pruebas requieren SMTP propio, que Resend da, y un dominio verificado.

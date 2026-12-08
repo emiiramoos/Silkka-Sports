@@ -49,7 +49,8 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | T-25 | Aviso en el panel de jugadores sin credencial vigente | C | G | `Dashboard.tsx` | — | Conteo visible antes del partido | E2E | ⏳ |
 | T-26 | Jugadores: editar, dar de baja y transferir | C | G | migración + `Players.tsx` | — | Historial conservado | BD + E2E | ⏳ |
 | T-27 | Un jugador en varios torneos (plantilla por torneo) e historial global del jugador | C | G | migración | T-26 | Goles por torneo visibles | BD + E2E | ⏳ |
-| T-28 | Límite de torneos por plan (1/3/10) y torneo extra | C | G | `plans` + migración | Decisión de precio (P) | Límite aplicado en la BD | BD | ⏳ |
+| T-28 | Límite de torneos por plan (1/3/10 simultáneos) y torneo extra de $300 IVA incluido, pago único (decisión del propietario, 2026-12-08). El torneo terminado libera el lugar y queda como registro en el panel. Ligas: propuesta de Claude, sin límite de ligas; falta la confirmación del propietario | C | G | `plans` + migración | — | Límite aplicado en la BD | BD | ⏳ |
+| T-29 | Credenciales incluidas por torneo: cada torneo (también el extra) recibe las credenciales del plan; las demás se cobran aparte (decisión del propietario, 2026-12-08) | C | G | migración 1400 → nueva | T-28 | Cupo por torneo aplicado en la BD | BD + E2E | ⏳ |
 | Q-03 | Pruebas concurrentes de dos sesiones: último cupo, límite de organizaciones, reasignación de árbitro y aprobación contra cambio operativo | C | G | `supabase/tests` | — | Solo una transacción confirma | BD | ⏳ |
 | S-04 | Vistas públicas también para ligas, temporadas, competiciones, equipos y comunicados | C | G | migración | — | Sin lectura anónima de tablas base | BD | ⏳ |
 | S-05 | Ejecución por función en el esquema `app`; política de retención de la auditoría | C | G | migración + docs | — | Inventario de grants revisado | Catálogo | ⏳ |
