@@ -2,6 +2,18 @@
 
 **Última actualización:** 2026-12-08 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## Jugadores: editar, transferir, baja y borrar (T-26) · Claude (2026-12-08)
+
+- Migración `20261212002100_player_management.sql`: `update_player(p_player, p_data)`, `set_player_active(p_player, p_active)`, `delete_player(p_player)`. Permiso `sports.manage` y suscripción escribible; todo queda en `audit_log` (solo ids, sin datos personales).
+- Transferir: el historial lo guarda `players_team_history`; la membresía `player` de la cuenta vinculada se mueve al equipo nuevo y se revocan invitaciones pendientes del perfil. Eventos de partidos ya jugados conservan su `team_id`.
+- Baja = `status archived` (libera cupo; quita la membresía del jugador). Reactivar revisa cupo del plan, equipo activo y número libre.
+- Borrar solo sin historial (eventos, registros, sanciones, credenciales, finanzas). Si tiene foto, la RPC responde `player_has_photo` y el cliente la quita de Storage y reintenta. La identidad global (`athletes`) se borra solo si quedó huérfana y sin cuenta.
+- `Players.tsx`: editor por jugador dentro de la plantilla y sección "Dados de baja".
+- Tipos: se agregaron a mano las 3 funciones nuevas en `packages/types` (el generador actual quita los ajustes manuales de nulabilidad de otras RPC; no regenerar a ciegas).
+- `tests/e2e/smoke.mjs`: `STEP` acepta varios pasos separados por `|`.
+- Decisiones del propietario (2026-12-08): **ligas ilimitadas** en todos los planes; el límite 1/3/10 es de torneos **al mismo tiempo**: al terminar uno puede abrir otro; uno adicional encima del límite se paga aparte ($300 IVA incluido).
+- Pendiente: T-27 (plantilla por torneo e historial global), T-28/T-29.
+
 ## Temporada completa: liguilla, penales y campeón · Claude (2026-12-08)
 
 - Petición del propietario: hacer el recorrido completo de una temporada (crear liga → equipos → jugadores → calendario → partidos → tabla → liguilla → campeón) y corregir lo que falte.

@@ -10,6 +10,12 @@
 
 ## Resultados reales registrados
 
+**2026-12-08**, Editar, transferir, baja y borrar jugadores (Claude)
+
+- `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 4 de web, todas pasan. `pnpm test:db` tras `supabase db reset`: 180/180 (19 archivos; nuevo `player-management.test.ts` con 10 pruebas).
+- E2E con `CHECKIN_CAMERA=1` tras reset: 37/37, incluido "Jugadores: editar, transferir, dar de baja, reactivar y borrar" a 390 px.
+- Bug encontrado por el E2E y corregido: los botones "Dar de baja" y "Borrar" dentro del formulario lo enviaban (faltaba `type="button"`).
+
 **2026-12-08**, Temporada completa con liguilla (Claude)
 
 - `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 4 de web, todas pasan. `pnpm test:db` tras `supabase db reset`: 170/170 (18 archivos).

@@ -6,6 +6,7 @@ import {
   IMPORT_FIELD_LABELS, IMPORT_MAX_ROWS, SpreadsheetError, normalizeText, parseJersey, parsePlayerRows, readSpreadsheet, reviewConflicts,
 } from "@silkka/shared";
 import type { ImportField, ImportResult, PlayerPosition } from "@silkka/shared";
+import { removePlayerPhoto } from "../lib/player-photos.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import "./players.css";
@@ -16,7 +17,9 @@ interface Team { id: string; name: string; league: string }
 interface RosterPlayer {
   id: string; team_id: string | null; first_name: string; last_name: string; sport_name: string | null;
   jersey_number: number | null; position: string | null;
+  status?: "active" | "archived"; birthdate?: string | null; photo_path?: string | null;
 }
+const isActive = (player: RosterPlayer) => player.status !== "archived";
 
 async function loadRoster(orgId: string): Promise<{ teams: Team[]; players: RosterPlayer[] }> {
   if (preview) {
@@ -30,8 +33,9 @@ async function loadRoster(orgId: string): Promise<{ teams: Team[]; players: Rost
     .eq("organization_id", orgId).eq("status", "active").order("name"));
   const players: RosterPlayer[] = [];
   for (let start = 0; ; start += 1000) {
-    const page = must(await supabase.from("players").select("id, team_id, first_name, last_name, sport_name, jersey_number, position")
-      .eq("organization_id", orgId).eq("status", "active").order("id").range(start, start + 999));
+    const page = must(await supabase.from("players")
+      .select("id, team_id, first_name, last_name, sport_name, jersey_number, position, status, birthdate, photo_path")
+      .eq("organization_id", orgId).order("id").range(start, start + 999));
     players.push(...page);
     if (page.length < 1000) break;
   }
@@ -86,8 +90,17 @@ export function OrganizerPlayers() {
   const { orgId = "" } = useParams();
   const state = useAsync(() => loadRoster(orgId), [orgId]);
   const [added, setAdded] = useState<RosterPlayer[]>([]);
+  const [edited, setEdited] = useState<Record<string, RosterPlayer | null>>({});
   const teams = state.data?.teams ?? [];
-  const players = useMemo(() => [...(state.data?.players ?? []), ...added], [state.data, added]);
+  const everyone = useMemo(() => [...(state.data?.players ?? []), ...added]
+    .flatMap((player) => edited[player.id] === null ? [] : [edited[player.id] ?? player]), [state.data, added, edited]);
+  const players = useMemo(() => everyone.filter(isActive), [everyone]);
+
+  /** En la vista previa los cambios viven solo en memoria; con sesión real se recarga la plantilla. */
+  function changed(id: string, next: RosterPlayer | null) {
+    if (preview) setEdited((current) => ({ ...current, [id]: next }));
+    else state.reload();
+  }
 
   function saved(rows: ImportRow[]) {
     if (preview) {
@@ -112,7 +125,7 @@ export function OrganizerPlayers() {
         : <>
           <PlayerImport orgId={orgId} teams={teams} existing={players} onSaved={saved} />
           <AddPlayer orgId={orgId} teams={teams} existing={players} onSaved={saved} />
-          <RosterList teams={teams} players={players} />
+          <RosterList teams={teams} players={everyone} onChanged={changed} />
         </>}
     </div>
   );
@@ -379,25 +392,207 @@ function AddPlayer({ orgId, teams, existing, onSaved }: {
   );
 }
 
-function RosterList({ teams, players }: { teams: Team[]; players: RosterPlayer[] }) {
+type Action = { kind: "save"; data: Record<string, unknown> } | { kind: "archive" } | { kind: "reactivate" } | { kind: "delete" };
+
+async function runAction(player: RosterPlayer, action: Action): Promise<void> {
+  if (preview) return;
+  const call = async () => action.kind === "save" ? supabase.rpc("update_player", { p_player: player.id, p_data: action.data as never })
+    : action.kind === "delete" ? supabase.rpc("delete_player", { p_player: player.id })
+    : supabase.rpc("set_player_active", { p_player: player.id, p_active: action.kind === "reactivate" });
+  let { error } = await call();
+  if (error?.hint === "player_has_photo" && action.kind === "delete") {
+    await removePlayerPhoto(player.id, player.photo_path ?? null);
+    ({ error } = await call());
+  }
+  if (error) throw new Error(friendlyError(error) ?? error.message);
+}
+
+const fullName = (player: RosterPlayer) => `${player.first_name} ${player.last_name}`;
+
+function RosterList({ teams, players, onChanged }: {
+  teams: Team[]; players: RosterPlayer[]; onChanged: (id: string, next: RosterPlayer | null) => void;
+}) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const active = players.filter(isActive);
+  const archived = players.filter((player) => !isActive(player)).sort((a, b) => a.last_name.localeCompare(b.last_name, "es"));
+  const teamName = (id: string | null) => teams.find((team) => team.id === id)?.name ?? "Sin equipo";
+
+  function done(player: RosterPlayer, next: RosterPlayer | null, text: string) {
+    setEditing(null);
+    setNotice(text);
+    onChanged(player.id, next);
+  }
+
   return (
-    <Card title={`Plantillas (${players.length})`}>
+    <Card title={`Plantillas (${active.length})`}>
       <div className="sk-stack">
+        {notice && <div className="sk-alert import-ok" role="status">{notice}</div>}
         {teams.map((team) => {
-          const roster = players.filter((player) => player.team_id === team.id)
+          const roster = active.filter((player) => player.team_id === team.id)
             .sort((a, b) => (a.jersey_number ?? 999) - (b.jersey_number ?? 999) || a.last_name.localeCompare(b.last_name, "es"));
           return <details key={team.id} className="roster-team">
             <summary><strong>{team.name}</strong> <span className="sk-muted">· {roster.length} jugador{roster.length === 1 ? "" : "es"}</span></summary>
             {roster.length ? <ul className="plain-list roster-list">
-              {roster.map((player) => <li key={player.id}>
+              {roster.map((player) => <li key={player.id} className={editing === player.id ? "is-editing" : undefined}>
                 <span className="roster-number">{player.jersey_number ?? "–"}</span>
-                <span>{player.first_name} {player.last_name}{player.sport_name ? <em className="sk-muted"> «{player.sport_name}»</em> : null}</span>
-                {player.position && <span className="sk-muted">{POSITION_LABEL[player.position] ?? player.position}</span>}
+                <span>{fullName(player)}{player.sport_name ? <em className="sk-muted"> «{player.sport_name}»</em> : null}</span>
+                <span className="roster-side">
+                  {player.position && <span className="sk-muted">{POSITION_LABEL[player.position] ?? player.position}</span>}
+                  <Button variant="ghost" aria-expanded={editing === player.id} aria-label={`Editar a ${fullName(player)}`}
+                    onClick={() => { setNotice(null); setEditing(editing === player.id ? null : player.id); }}>
+                    {editing === player.id ? "Cerrar" : "Editar"}
+                  </Button>
+                </span>
+                {editing === player.id && <PlayerEditor player={player} teams={teams} roster={active}
+                  teamName={teamName} onDone={done} onCancel={() => setEditing(null)} />}
               </li>)}
             </ul> : <p className="sk-muted">Sin jugadores todavía.</p>}
           </details>;
         })}
+        {archived.length > 0 && <details className="roster-team roster-archived">
+          <summary><strong>Dados de baja</strong> <span className="sk-muted">· {archived.length} · conservan su historial y no ocupan lugar en tu plan</span></summary>
+          <ul className="plain-list roster-list">
+            {archived.map((player) => <ArchivedRow key={player.id} player={player} teamName={teamName(player.team_id)} onDone={done} />)}
+          </ul>
+        </details>}
       </div>
     </Card>
+  );
+}
+
+function ArchivedRow({ player, teamName, onDone }: {
+  player: RosterPlayer; teamName: string; onDone: (player: RosterPlayer, next: RosterPlayer | null, text: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function reactivate() {
+    setBusy(true);
+    setError(null);
+    try {
+      await runAction(player, { kind: "reactivate" });
+      onDone(player, { ...player, status: "active" }, `${fullName(player)} volvió a ${teamName}.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setBusy(false);
+    }
+  }
+  return <li>
+    <span className="roster-number">{player.jersey_number ?? "–"}</span>
+    <span>{fullName(player)} <span className="sk-muted">· {teamName}</span></span>
+    <span className="roster-side">
+      <Button variant="ghost" disabled={busy} aria-label={`Reactivar a ${fullName(player)}`} onClick={() => void reactivate()}>
+        {busy ? "Reactivando…" : "Reactivar"}
+      </Button>
+    </span>
+    {error && <p className="sk-error roster-full" role="alert">{error}</p>}
+  </li>;
+}
+
+function PlayerEditor({ player, teams, roster, teamName, onDone, onCancel }: {
+  player: RosterPlayer; teams: Team[]; roster: RosterPlayer[]; teamName: (id: string | null) => string;
+  onDone: (player: RosterPlayer, next: RosterPlayer | null, text: string) => void; onCancel: () => void;
+}) {
+  const [form, setForm] = useState({
+    first_name: player.first_name, last_name: player.last_name, sport_name: player.sport_name ?? "",
+    jersey: player.jersey_number == null ? "" : String(player.jersey_number), position: player.position ?? "",
+    birthdate: player.birthdate ?? "", team_id: player.team_id ?? "",
+  });
+  const [confirm, setConfirm] = useState<"archive" | "delete" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<{ text: string; history?: boolean } | null>(null);
+  const transferring = form.team_id !== (player.team_id ?? "");
+  const id = (field: string) => `edit-${player.id}-${field}`;
+
+  async function run(action: Action, next: RosterPlayer | null, text: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await runAction(player, action);
+      onDone(player, next, text);
+    } catch (e) {
+      const text = e instanceof Error ? e.message : String(e);
+      setError({ text, history: /historial/.test(text) });
+      setConfirm(null);
+      setBusy(false);
+    }
+  }
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const jersey = parseJersey(form.jersey);
+    const first = form.first_name.trim().replace(/\s+/g, " ");
+    const last = form.last_name.trim().replace(/\s+/g, " ");
+    const clash = jersey != null && roster.find((other) => other.id !== player.id && other.team_id === form.team_id && other.jersey_number === jersey);
+    const problem = !first || !last ? "Escribe nombre y apellidos."
+      : jersey === undefined ? "El número debe estar entre 0 y 99."
+      : !form.team_id ? "Elige el equipo."
+      : clash ? `El ${jersey} ya lo usa ${fullName(clash)} en ${teamName(form.team_id)}.`
+      : null;
+    if (problem) { setError({ text: problem }); return; }
+    const next: RosterPlayer = {
+      ...player, first_name: first, last_name: last, sport_name: form.sport_name.trim() || null, jersey_number: jersey ?? null,
+      position: form.position || null, birthdate: form.birthdate || null, team_id: form.team_id,
+    };
+    void run({ kind: "save", data: {
+      first_name: next.first_name, last_name: next.last_name, sport_name: next.sport_name, jersey_number: next.jersey_number,
+      position: next.position, birthdate: next.birthdate, team_id: next.team_id,
+    } }, next, transferring ? `${fullName(next)} ahora juega en ${teamName(next.team_id)}.` : `Guardamos los cambios de ${fullName(next)}.`);
+  }
+
+  return (
+    <form className="player-editor roster-full" onSubmit={save} aria-label={`Editar a ${fullName(player)}`}>
+      <div className="add-player">
+        <Field label="Nombre(s)" htmlFor={id("first")}><input id={id("first")} className="sk-input" maxLength={80} value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} /></Field>
+        <Field label="Apellidos" htmlFor={id("last")}><input id={id("last")} className="sk-input" maxLength={80} value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} /></Field>
+        <Field label="Apodo (opcional)" htmlFor={id("nick")}><input id={id("nick")} className="sk-input" maxLength={40} value={form.sport_name} onChange={(e) => setForm({ ...form, sport_name: e.target.value })} /></Field>
+        <Field label="Número" htmlFor={id("number")}><input id={id("number")} className="sk-input" inputMode="numeric" value={form.jersey} onChange={(e) => setForm({ ...form, jersey: e.target.value })} /></Field>
+        <Field label="Posición" htmlFor={id("position")}>
+          <select id={id("position")} className="sk-select" value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })}>
+            <option value="">Sin definir</option>
+            {Object.entries(POSITION_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </Field>
+        <Field label="Fecha de nacimiento (opcional)" htmlFor={id("birth")}>
+          <input id={id("birth")} type="date" className="sk-input" max={new Date().toISOString().slice(0, 10)} value={form.birthdate}
+            onChange={(e) => setForm({ ...form, birthdate: e.target.value })} />
+        </Field>
+        <Field label="Equipo" htmlFor={id("team")} help="Cambia el equipo para transferirlo.">
+          <select id={id("team")} className="sk-select" value={form.team_id} onChange={(e) => setForm({ ...form, team_id: e.target.value })}>
+            {!form.team_id && <option value="">Elige…</option>}
+            {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+          </select>
+        </Field>
+      </div>
+      {transferring && <Alert tone="warning">
+        Transferencia de <strong>{teamName(player.team_id)}</strong> a <strong>{teamName(form.team_id)}</strong>: sus goles y tarjetas
+        ya jugados se quedan con su equipo anterior, las suspensiones pendientes lo siguen y su credencial sigue siendo válida.
+      </Alert>}
+      {error && <div className="sk-alert sk-alert--danger player-error" role="alert"><span>{error.text}</span>
+        {error.history && <Button type="button" variant="ghost" onClick={() => setConfirm("archive")}>Darlo de baja</Button>}
+      </div>}
+      {confirm ? <div className="player-confirm" role="group" aria-label="Confirmar">
+        <p style={{ margin: 0 }}>{confirm === "archive"
+          ? <>¿Dar de baja a <strong>{fullName(player)}</strong>? Conservamos sus partidos, goles y tarjetas, deja de aparecer en la plantilla y libera su lugar en tu plan. Puedes reactivarlo cuando quieras.</>
+          : <>¿Borrar a <strong>{fullName(player)}</strong> para siempre? Solo se puede si todavía no tiene partidos, tarjetas, credencial ni pagos.</>}</p>
+        <div className="sk-row">
+          <Button type="button" variant={confirm === "delete" ? "danger" : "primary"} disabled={busy} onClick={() => void (confirm === "archive"
+            ? run({ kind: "archive" }, { ...player, status: "archived" }, `${fullName(player)} quedó dado de baja. Lo encuentras en «Dados de baja».`)
+            : run({ kind: "delete" }, null, `${fullName(player)} se borró.`))}>
+            {busy ? "Un momento…" : confirm === "archive" ? "Sí, dar de baja" : "Sí, borrar"}
+          </Button>
+          <Button type="button" variant="ghost" disabled={busy} onClick={() => setConfirm(null)}>No</Button>
+        </div>
+      </div> : <div className="player-editor__actions">
+        <div className="sk-row">
+          <Button type="submit" disabled={busy}>{busy ? "Guardando…" : transferring ? "Transferir y guardar" : "Guardar cambios"}</Button>
+          <Button type="button" variant="ghost" disabled={busy} onClick={onCancel}>Cancelar</Button>
+        </div>
+        <div className="sk-row">
+          <Button type="button" variant="ghost" disabled={busy} onClick={() => { setError(null); setConfirm("archive"); }}>Dar de baja</Button>
+          <Button type="button" variant="ghost" className="is-danger" disabled={busy} onClick={() => { setError(null); setConfirm("delete"); }}>Borrar</Button>
+        </div>
+      </div>}
+    </form>
   );
 }

@@ -1666,6 +1666,9 @@ isOneToOne: false
               "available": number,"bulk_price_cents": number,"bulk_threshold": number,"included_total": number,"included_used": number,"pack_sizes": (number)[],"purchased_last_year": number,"purchased_total": number,"purchased_used": number,"unit_price_cents": number
             }[]
                            },
+"delete_player":
+{ Args: { "p_player": string }; Returns: undefined
+                           },
 "discipline_rules":
 { Args: { "p_org": string }; Returns: {
               "competition_id": string,"competition_name": string,"double_yellow_matches": number,"league_name": string,"red_card_matches": number,"yellow_cards_for_suspension": number,"yellow_suspension_matches": number
@@ -1815,6 +1818,9 @@ isOneToOne: false
 "set_match_status":
 { Args: { "p_match": string,"p_reason": string,"p_status": Database["public"]['Enums']["match_status"] }; Returns: undefined
                            },
+"set_player_active":
+{ Args: { "p_active": boolean,"p_player": string }; Returns: undefined
+                           },
 "simulate_first_payment":
 { Args: { "p_org": string }; Returns: undefined
                            },
@@ -1836,6 +1842,9 @@ isOneToOne: false
 { Args: { "p_items": Json,"p_match": string }; Returns: {
               "client_checkin_id": string | null,"message": string | null,"outcome": "accepted" | "pending_review" | "duplicate" | "rejected"
             }[]
+                           },
+"update_player":
+{ Args: { "p_data": Json,"p_player": string }; Returns: Json
                            },
 "verify_credential":
 { Args: { "p_token": string }; Returns: {

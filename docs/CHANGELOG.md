@@ -1,5 +1,14 @@
 # Changelog
 
+## Sin publicar · Editar, transferir, dar de baja y borrar jugadores (T-26)
+
+- Plantillas: cada jugador tiene **Editar** (nombre, apellidos, apodo, número, posición, fecha de nacimiento y equipo).
+- **Transferir** = cambiar el equipo. Antes de guardar avisa: sus goles y tarjetas ya jugados se quedan con el equipo anterior, las suspensiones pendientes lo siguen y su credencial sigue válida. El historial de equipos se conserva y la cuenta del jugador (si la vinculó) pasa al equipo nuevo; invitaciones pendientes se anulan.
+- **Dar de baja**: conserva partidos, goles y tarjetas, deja de aparecer en la plantilla y libera su lugar en el plan. Sección "Dados de baja" con **Reactivar** (vuelve a revisar cupo y número).
+- **Borrar** solo si todavía no tiene partidos, tarjetas, credencial ni pagos; si los tiene, ofrece darlo de baja.
+- Números repetidos y nombres duplicados se detectan en la pantalla y en la BD.
+- Migración 2100: RPC `update_player`, `set_player_active`, `delete_player` con registro en bitácora.
+
 ## Sin publicar · Temporada completa: liguilla, penales y campeón
 
 - Recorrido completo de una temporada con cuentas ficticias: registro → liga → jugadores → credenciales → árbitro → partido → tabla → liguilla → campeón. Huecos encontrados y corregidos abajo.

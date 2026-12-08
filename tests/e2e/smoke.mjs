@@ -25,7 +25,7 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const results = [];
 async function step(name, fn) {
   // STEP=texto ejecuta solo los pasos cuyo nombre lo contiene (depuración).
-  if (process.env.STEP && !name.includes(process.env.STEP)) return;
+  if (process.env.STEP && !process.env.STEP.split("|").some((part) => name.includes(part))) return;
   try {
     await fn();
     results.push(["✔", name]);
@@ -1011,6 +1011,72 @@ await step("Importar jugadores: detecta número, nombre, apellidos y apodo desde
   } finally {
     await organizer.close();
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+await step("Jugadores: editar, transferir, dar de baja, reactivar y borrar", async () => {
+  const organizer = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    const suffix = randomUUID().slice(0, 6);
+    const name = `Gael Gestión${suffix} Ficticio`;
+    await login(organizer, "owner.academia-cumbres@demo.silkka.test", /\/panel\//);
+    await organizer.getByRole("link", { name: "Jugadores", exact: true }).click();
+    await organizer.getByRole("heading", { name: "Agregar un jugador" }).waitFor();
+    await organizer.locator("#add-first").fill("Gael");
+    await organizer.locator("#add-last").fill(`Gestión${suffix} Ficticio`);
+    await organizer.locator("#add-number").fill("97");
+    const centro = await organizer.locator("#add-team option").filter({ hasText: "Atlético Centro" }).first().getAttribute("value");
+    await organizer.locator("#add-team").selectOption(centro);
+    await organizer.getByRole("button", { name: "Agregar jugador" }).click();
+    await organizer.getByText(`${name} quedó registrado.`).waitFor();
+
+    // Editar y transferir.
+    await organizer.locator("summary").filter({ hasText: "Atlético Centro" }).click();
+    await organizer.getByRole("button", { name: `Editar a ${name}` }).click();
+    const editor = organizer.getByRole("form", { name: `Editar a ${name}` });
+    await editor.getByLabel("Apodo (opcional)").fill("Relámpago");
+    await editor.getByLabel("Posición").selectOption("MED");
+    const fuentes = await editor.getByLabel("Equipo").locator("option").filter({ hasText: "Unión Fuentes" }).first().getAttribute("value");
+    await editor.getByLabel("Equipo").selectOption(fuentes);
+    await editor.getByText(/sus goles y tarjetas\s+ya jugados se quedan con su equipo anterior/).waitFor();
+    await withinViewport(organizer);
+    await shot(organizer, "jugadores-transferir-390");
+    await editor.getByRole("button", { name: "Transferir y guardar" }).click();
+    await organizer.getByText(`${name} ahora juega en Unión Fuentes.`).waitFor();
+    await organizer.locator("summary").filter({ hasText: "Unión Fuentes" }).click();
+    const row = organizer.locator(".roster-team:not(.roster-archived) .roster-list li").filter({ hasText: name });
+    await row.getByText("«Relámpago»").waitFor();
+    await row.getByText("Medio").waitFor();
+
+    // Dar de baja y reactivar.
+    await organizer.getByRole("button", { name: `Editar a ${name}` }).click();
+    await editor.waitFor();
+    await editor.getByRole("button", { name: "Dar de baja", exact: true }).click();
+    await organizer.getByRole("button", { name: "Sí, dar de baja" }).click();
+    await organizer.getByText(`${name} quedó dado de baja.`).waitFor();
+    await row.waitFor({ state: "detached", timeout: 5000 }).catch(() => { throw new Error("El jugador dado de baja sigue en la plantilla."); });
+    await organizer.locator("summary").filter({ hasText: "Dados de baja" }).click();
+    await shot(organizer, "jugadores-baja-390");
+    await organizer.getByRole("button", { name: `Reactivar a ${name}` }).click();
+    await organizer.getByText(`${name} volvió a Unión Fuentes.`).waitFor();
+
+    // Quien ya tiene historial no se borra: se ofrece la baja (Atlético Centro sigue abierto).
+    await organizer.getByRole("button", { name: "Editar a Camila Castillo González" }).click();
+    await organizer.getByRole("button", { name: "Borrar", exact: true }).click();
+    await organizer.getByRole("button", { name: "Sí, borrar" }).click();
+    await organizer.getByText(/ya tiene historial/).waitFor();
+    await organizer.getByRole("button", { name: "Darlo de baja" }).waitFor();
+    await organizer.getByRole("button", { name: "Cancelar" }).click();
+
+    // Un jugador sin historial sí se borra.
+    await organizer.getByRole("button", { name: `Editar a ${name}` }).click();
+    await organizer.getByRole("button", { name: "Borrar", exact: true }).click();
+    await organizer.getByRole("button", { name: "Sí, borrar" }).click();
+    await organizer.getByText(`${name} se borró.`).waitFor();
+    await organizer.locator(".roster-list li").filter({ hasText: name }).waitFor({ state: "detached", timeout: 5000 })
+      .catch(() => { throw new Error("El jugador borrado sigue visible."); });
+  } finally {
+    await organizer.close();
   }
 });
 
