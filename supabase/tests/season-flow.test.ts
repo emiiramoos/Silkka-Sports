@@ -92,7 +92,7 @@ describe("Asignación de árbitro", () => {
     const competition = await newCompetition("Torneo árbitro");
     const match = must(await svc.from("matches").insert({
       organization_id: org, competition_id: competition, round: 1, home_team_id: teams[0], away_team_id: teams[1],
-      scheduled_at: new Date(Date.now() + 3_600_000).toISOString(),
+      scheduled_at: new Date(Date.now() - 7_200_000).toISOString(),
     }).select("id").single()).id as string;
     const list = must(await owner.rpc("org_referees", { p_org: org })) as Row[];
     expect(list.map((r) => r.id)).toContain(refereeId);

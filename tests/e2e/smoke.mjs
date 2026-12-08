@@ -203,6 +203,22 @@ await step("beneficios en móvil y tablet (360, 390 y 768 px)", async () => {
   await ctx.close();
 }
 
+await step("el árbitro no puede iniciar un partido antes de su hora programada", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, timezoneId: "America/Mexico_City" });
+  const page = await ctx.newPage();
+  try {
+    await login(page, "arbitro.liga-del-valle@demo.silkka.test", /\/arbitro$/);
+    await page.locator("a.card-link", { hasText: "Jornada 8" }).first().click();
+    await page.waitForURL(/\/arbitro\/partido\//);
+    await page.getByText(/Podrás iniciarlo desde la hora programada/).waitFor();
+    if (!(await page.getByRole("button", { name: "Iniciar partido" }).isDisabled())) throw new Error("Se puede iniciar un partido futuro");
+    if (!(await page.locator("button[aria-label^='Gol de ']").first().isDisabled())) throw new Error("Se puede anotar antes de la hora");
+    await shot(page, "arbitro-antes-de-la-hora-390");
+  } finally {
+    await ctx.close();
+  }
+});
+
 await step("Reloj del árbitro: iniciar, quitar gol, tiempo agregado y finalizar", async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();

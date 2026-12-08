@@ -10,6 +10,13 @@
 
 ## Resultados reales registrados
 
+**2026-12-08**, Inicio de partido solo desde su hora programada (Claude)
+
+- `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 4 de web, todas pasan. `pnpm test:db` tras `supabase db reset`: 181/181. Prueba nueva en `match-clock.test.ts`: árbitro y organizador no inician antes de la hora; sin fecha tampoco; reloj sin señal con inicio previo, rechazado; en su hora, sí.
+- Las pruebas que iniciaban partidos programados a futuro se ajustaron a partidos cuya hora ya pasó (`playClock` adelanta la hora del partido de prueba).
+- E2E con `CHECKIN_CAMERA=1` tras reset: 38/38, con el paso nuevo "el árbitro no puede iniciar un partido antes de su hora programada" (390 px, zona horaria de CDMX).
+- Encontrado en el camino: dos partidos a la misma hora hacían inestable el orden de "Mis partidos" en el E2E. El seed ahora da al árbitro de demostración dos partidos de la jornada 7 a horas distintas.
+
 **2026-12-08**, Editar, transferir, baja y borrar jugadores (Claude)
 
 - `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 4 de web, todas pasan. `pnpm test:db` tras `supabase db reset`: 180/180 (19 archivos; nuevo `player-management.test.ts` con 10 pruebas).

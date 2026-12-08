@@ -1,5 +1,13 @@
 # Changelog
 
+## Sin publicar · Los partidos solo se inician desde su hora programada
+
+- Nadie (árbitro, organizador ni administrador) puede iniciar un partido antes de su fecha y hora: el inicio sigue siendo manual (lo marca el árbitro), pero solo desde la hora calendarizada. Un partido sin fecha y hora no se puede iniciar.
+- Pantalla del árbitro: antes de la hora, el botón **Iniciar partido** queda deshabilitado con el aviso "Podrás iniciarlo desde la hora programada (…). Mientras, ya puedes registrar a los jugadores". Se habilita solo al llegar la hora.
+- Sin señal: si el reloj del teléfono marca un inicio anterior a la hora programada, el servidor lo rechaza al sincronizar y el reloj vuelve a cero.
+- Migración 2200: trigger `matches_guard_kickoff` (aplica a cualquier camino: `referee_set_clock`, `set_match_status`).
+- Datos ficticios: el calendario del seed se recorre a la fecha en que se carga (en semanas completas, siempre en sábado): la jornada 7 fue el sábado pasado y la 8 es la próxima. El árbitro de demostración pita dos partidos de la jornada 7.
+
 ## Sin publicar · Editar, transferir, dar de baja y borrar jugadores (T-26)
 
 - Plantillas: cada jugador tiene **Editar** (nombre, apellidos, apodo, número, posición, fecha de nacimiento y equipo).

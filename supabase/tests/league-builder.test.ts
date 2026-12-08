@@ -145,7 +145,11 @@ describe("Armador de ligas", () => {
         organization_id: org, match_id: id, team_id: teams[0]!, type: "incident", client_event_id: randomUUID(), note: "Incidente ficticio",
       })).error).toBeNull();
     } else if (kind === "iniciado") {
-      expect((await owner.rpc("set_match_status", { p_match: id, p_status: "in_progress", p_reason: "Inicio ficticio" })).error).toBeNull();
+      // Ni el organizador puede iniciarlo antes de su hora; ya en su hora, sí.
+      const start = () => owner.rpc("set_match_status", { p_match: id, p_status: "in_progress", p_reason: "Inicio ficticio" });
+      expect((await start()).error?.hint).toBe("match_too_early");
+      must(await service().from("matches").update({ scheduled_at: new Date(Date.now() - 3_600_000).toISOString() }).eq("id", id).select("id"));
+      expect((await start()).error).toBeNull();
     } else {
       expect(must(await owner.rpc("submit_match_result", { p_match: id, p_home: 0, p_away: 0 }))).toBe("submitted");
       if (kind === "aprobado") expect((await owner.rpc("approve_match_result", { p_match: id })).error).toBeNull();

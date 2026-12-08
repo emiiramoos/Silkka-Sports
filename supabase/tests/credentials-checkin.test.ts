@@ -63,7 +63,7 @@ async function sandbox(playersPerTeam = 3): Promise<Sandbox> {
   must(await svc.from("memberships").insert({ organization_id: org, user_id: coord.id, role: "coordinator" }).select("id"));
   const match = must(await svc.from("matches").insert({
     organization_id: org, competition_id: competition, round: 1, home_team_id: home, away_team_id: away,
-    referee_id: refereeId, scheduled_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    referee_id: refereeId, scheduled_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
   }).select("id").single()).id as string;
   return { org, owner: host.client, referee: ref.client, coordinator: coord.client, match, home, away, players, awayPlayers, league };
 }

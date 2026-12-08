@@ -59,6 +59,9 @@ export async function playClock(client: SupabaseClient, match: string, phase: "f
     phase, half_minutes: 30, first_start: at(80), first_added: rank >= 1 ? 3 : null, first_end: rank >= 1 ? at(45) : null,
     second_start: rank >= 2 ? at(35) : null, second_added: rank >= 3 ? 5 : null, second_end: rank >= 3 ? at(1) : null,
   };
+  // Un partido solo se inicia desde su hora programada: si la prueba usa uno futuro, se adelanta.
+  const pending = await service().from("matches").update({ scheduled_at: at(90) }).eq("id", match).eq("status", "scheduled").or(`scheduled_at.is.null,scheduled_at.gt.${at(80)}`).select("id");
+  if (pending.error) throw new Error(pending.error.message);
   const { data, error } = await client.rpc("referee_set_clock", { p_match: match, p_clock: clock });
   if (error) throw new Error(error.message);
   return data;

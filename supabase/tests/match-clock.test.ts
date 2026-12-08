@@ -33,7 +33,7 @@ let refereeId: string;
 async function newMatch(round: number) {
   return must(await svc.from("matches").insert({
     organization_id: org, competition_id: competition, round, home_team_id: home, away_team_id: away,
-    referee_id: refereeId, scheduled_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    referee_id: refereeId, scheduled_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
   }).select("id").single()).id as string;
 }
 const goal = (match: string, id = randomUUID()) => ({
@@ -76,6 +76,30 @@ describe("Reloj del partido", () => {
     expect((await referee.from("match_events").insert(goal(match))).error).toBeNull();
     // Un árbitro ajeno no toca el reloj.
     expect((await outsider.rpc("referee_set_clock", { p_match: match, p_clock: { phase: "finished" } })).error?.code).toBe("42501");
+  });
+
+  it("nadie inicia un partido antes de su hora programada; ya en su hora lo inicia el árbitro", async () => {
+    const minutes = (n: number) => new Date(Date.now() + n * 60_000).toISOString();
+    const startClock = (start: string) => ({ phase: "first_half", half_minutes: 30, first_start: start });
+    const match = await newMatch(20);
+    // Partido del viernes: hoy no se puede iniciar, ni por el árbitro ni por el organizador.
+    must(await svc.from("matches").update({ scheduled_at: minutes(3 * 24 * 60) }).eq("id", match).select("id"));
+    const early = await referee.rpc("referee_set_clock", { p_match: match, p_clock: startClock(minutes(0)) });
+    expect(early.error?.hint).toBe("match_too_early");
+    expect(early.error?.message).toContain("Todavía no es la hora del partido");
+    expect((await owner.rpc("set_match_status", { p_match: match, p_status: "in_progress", p_reason: "Inicio ficticio" })).error?.hint)
+      .toBe("match_too_early");
+    expect(await clockOf(match)).toMatchObject({ status: "scheduled", clock: null });
+    // Sin fecha y hora tampoco.
+    must(await svc.from("matches").update({ scheduled_at: null }).eq("id", match).select("id"));
+    expect((await referee.rpc("referee_set_clock", { p_match: match, p_clock: startClock(minutes(0)) })).error?.hint).toBe("match_not_scheduled");
+    // Ya es la hora, pero el reloj (iniciado sin señal) marca un inicio previo a la hora programada.
+    must(await svc.from("matches").update({ scheduled_at: minutes(-10) }).eq("id", match).select("id"));
+    expect((await referee.rpc("referee_set_clock", { p_match: match, p_clock: startClock(minutes(-20)) })).error?.hint).toBe("match_too_early");
+    // En su hora: el árbitro lo inicia (nunca es automático).
+    expect(await clockOf(match)).toMatchObject({ status: "scheduled" });
+    expect((await referee.rpc("referee_set_clock", { p_match: match, p_clock: startClock(minutes(-9)) })).error).toBeNull();
+    expect(await clockOf(match)).toMatchObject({ status: "in_progress", clock: { phase: "first_half" } });
   });
 
   it("el reloj no retrocede de fase y rechaza datos imposibles", async () => {

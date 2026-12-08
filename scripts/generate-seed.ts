@@ -23,6 +23,12 @@ function uuid(): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${((parseInt(h[16] as string, 16) & 0x3) | 0x8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 const q = (s: string | null | undefined) => (s == null ? "null" : `'${s.replace(/'/g, "''")}'`);
+// El calendario ficticio se recorre al día en que se carga el seed, en semanas completas
+// (los partidos siguen en sábado): la jornada 7 (2027-02-20 en el calendario base) cae el
+// sábado más reciente antes de hoy, así que el árbitro ya la puede iniciar (un partido solo
+// se inicia desde su hora programada) y la jornada 8 queda a futuro.
+const SHIFT_DAYS = "(7 * floor(((current_date - 1) - date '2027-02-20')::numeric / 7)::integer)";
+const shifted = (iso: string) => `(${q(iso)}::timestamptz + ${SHIFT_DAYS} * interval '1 day')`;
 
 const FIRST = ["Diego", "Luis", "Carlos", "Jorge", "Andrés", "Mateo", "Santiago", "Emiliano", "Rodrigo", "Iván", "Raúl", "Hugo", "Óscar", "Pablo", "Tomás", "Adrián", "Bruno", "Gael", "Leonel", "Marco", "Ana", "Sofía", "Valeria", "Camila", "Renata", "Ximena", "Daniela", "Lucía", "Paola", "Fernanda"];
 const LAST = ["García", "Hernández", "López", "Martínez", "González", "Pérez", "Rodríguez", "Sánchez", "Ramírez", "Cruz", "Flores", "Gómez", "Morales", "Vázquez", "Reyes", "Jiménez", "Torres", "Díaz", "Ruiz", "Mendoza", "Aguilar", "Ortiz", "Castillo", "Romero", "Herrera", "Medina", "Vargas", "Castro", "Ríos", "Navarro"];
@@ -72,7 +78,7 @@ ORGS.forEach((o, oi) => {
   const seasonId = uuid();
   const compId = uuid();
   orgSql.push(`insert into public.leagues (id, organization_id, slug, name, modality, gender, description, settings) values (${q(leagueId)}, ${q(orgId)}, ${q(o.league.slug)}, ${q(o.league.name)}, '${o.league.modality}', '${o.league.gender}', 'Liga ficticia de demostración.', jsonb_set('{"points":{"win":3,"draw":1,"loss":0},"tiebreakers":["points","goal_difference","goals_for","head_to_head"],"yellow_cards_for_suspension":5,"require_checkin":${checkinDemo}}'::jsonb, '{result_approval}', '"${o.league.approval}"'));`);
-  orgSql.push(`insert into public.seasons (id, organization_id, league_id, name, starts_on, ends_on) values (${q(seasonId)}, ${q(orgId)}, ${q(leagueId)}, 'Temporada 2027-I', '2027-01-09', '2027-06-30');`);
+  orgSql.push(`insert into public.seasons (id, organization_id, league_id, name, starts_on, ends_on) values (${q(seasonId)}, ${q(orgId)}, ${q(leagueId)}, 'Temporada 2027-I', date '2027-01-09' + ${SHIFT_DAYS}, date '2027-06-30' + ${SHIFT_DAYS});`);
   orgSql.push(`insert into public.competitions (id, organization_id, season_id, name, category, format) values (${q(compId)}, ${q(orgId)}, ${q(seasonId)}, 'Torneo Regular', 'Libre', 'round_robin');`);
 
   const venues = [uuid(), uuid()];
@@ -119,6 +125,9 @@ ORGS.forEach((o, oi) => {
     venues: ["0", "1"],
   });
   const demoFixture = checkinDemo ? fixtures.find((f) => f.round === 7) : undefined;
+  // Dos partidos de la jornada 7 a horas distintas (así el orden en "Mis partidos" es estable).
+  const round7 = fixtures.filter((f) => f.round === 7);
+  const currentRoundFixtures = [round7[0], round7.find((f) => f.scheduledAt !== round7[0]?.scheduledAt)].filter(Boolean);
   for (const f of fixtures) {
     const mid = uuid();
     const played = f.round <= 5;
@@ -127,9 +136,12 @@ ORGS.forEach((o, oi) => {
     const as = played || submitted ? int(0, 3) : null;
     const status = played ? "approved" : submitted ? (o.league.approval === "auto" ? "approved" : "submitted") : "scheduled";
     const demoMatch = f === demoFixture;
-    const ref = referees[demoMatch ? 0 : (f.round + teamIds.indexOf(f.home)) % referees.length] as string;
-    const scheduledAt = demoMatch ? "now() + interval '2 hours'" : q(f.scheduledAt);
-    orgSql.push(`insert into public.matches (id, organization_id, competition_id, round, home_team_id, away_team_id, venue_id, referee_id, scheduled_at, status, home_score, away_score, submitted_at, approved_at) values (${q(mid)}, ${q(orgId)}, ${q(compId)}, ${f.round}, ${q(f.home)}, ${q(f.away)}, ${q(venues[Number(f.venue)])}, ${q(ref)}, ${scheduledAt}, '${status}', ${hs ?? "null"}, ${as ?? "null"}, ${hs === null ? "null" : `'${f.scheduledAt}'::timestamptz + interval '2 hours'`}, ${status === "approved" ? `'${f.scheduledAt}'::timestamptz + interval '3 hours'` : "null"});`);
+    // El árbitro con cuenta de demostración pita los dos primeros partidos de la jornada 7 (la que ya se puede iniciar).
+    const currentRound = !checkinDemo && currentRoundFixtures.includes(f);
+    const ref = referees[demoMatch || currentRound ? 0 : (f.round + teamIds.indexOf(f.home)) % referees.length] as string;
+    // El partido de demostración ya está en su hora (solo se inicia desde la hora programada).
+    const scheduledAt = demoMatch ? "now() - interval '20 minutes'" : shifted(f.scheduledAt);
+    orgSql.push(`insert into public.matches (id, organization_id, competition_id, round, home_team_id, away_team_id, venue_id, referee_id, scheduled_at, status, home_score, away_score, submitted_at, approved_at) values (${q(mid)}, ${q(orgId)}, ${q(compId)}, ${f.round}, ${q(f.home)}, ${q(f.away)}, ${q(venues[Number(f.venue)])}, ${q(ref)}, ${scheduledAt}, '${status}', ${hs ?? "null"}, ${as ?? "null"}, ${hs === null ? "null" : `${shifted(f.scheduledAt)} + interval '2 hours'`}, ${status === "approved" ? `${shifted(f.scheduledAt)} + interval '3 hours'` : "null"});`);
     if (hs !== null && as !== null) {
       const ev: string[] = [];
       const addGoals = (n: number, team: string) => {

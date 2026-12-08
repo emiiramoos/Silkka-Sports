@@ -94,7 +94,7 @@ export function MatchCapture() {
 }
 
 interface CaptureSnapshot {
-  match: Pick<Tables<"matches">, "id" | "organization_id" | "status" | "home_team_id" | "away_team_id"> & { clock?: unknown; playoff_round?: number | null };
+  match: Pick<Tables<"matches">, "id" | "organization_id" | "status" | "home_team_id" | "away_team_id"> & { clock?: unknown; playoff_round?: number | null; scheduled_at?: string | null };
   teams: { id: string; name: string }[];
   roster: RosterPlayer[];
   synced: MatchEvent[];
@@ -119,6 +119,23 @@ function useNow(running: boolean) {
     return () => window.clearInterval(id);
   }, [running]);
   return now;
+}
+
+/**
+ * ¿Ya es la hora programada? Un partido solo se inicia desde su hora (la base de datos lo exige).
+ * undefined = copia vieja sin la hora: decide el servidor.
+ */
+function useKickoffReached(scheduledAt: string | null | undefined, waiting: boolean) {
+  const check = () => scheduledAt === undefined || (scheduledAt !== null && Date.now() >= new Date(scheduledAt).getTime());
+  const [reached, setReached] = useState(check);
+  useEffect(() => {
+    setReached(check());
+    if (!waiting || check()) return;
+    const id = window.setInterval(() => { if (check()) { setReached(true); window.clearInterval(id); } }, 5000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scheduledAt, waiting]);
+  return reached;
 }
 
 /** Mantiene la pantalla encendida mientras el balón rueda (si el navegador lo permite). */
@@ -187,7 +204,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
     };
     if (!online) return cached();
 
-    const matchResult = await supabase.from("matches").select("id, organization_id, status, home_team_id, away_team_id, competition_id, clock, playoff_round").eq("id", matchId).single();
+    const matchResult = await supabase.from("matches").select("id, organization_id, status, home_team_id, away_team_id, competition_id, clock, playoff_round, scheduled_at").eq("id", matchId).single();
     if (matchResult.error && matchResult.status === 0) return cached();
     const match = must(matchResult);
     const [teams, roster, events, registered, minutes] = await Promise.all([
@@ -304,7 +321,11 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
       const clockToSend = localRef.current;
       if (clockToSend.dirty && clockToSend.clock) {
         const response = await supabase.rpc("referee_set_clock", { p_match: matchId, p_clock: { ...clockToSend.clock } });
-        if (response.error) throw new Error(friendlyError(response.error) ?? response.error.message);
+        if (response.error) {
+          // Se inició antes de la hora programada (p. ej. sin señal): el servidor no lo acepta y el reloj vuelve a cero.
+          if (response.error.hint === "match_too_early" || response.error.hint === "match_not_scheduled") saveClock({ clock: null, dirty: false });
+          throw new Error(friendlyError(response.error) ?? response.error.message);
+        }
         const server = parseClock(response.data);
         const latest = localRef.current;
         if (phaseRank(server) > phaseRank(latest.clock)) saveClock({ clock: server, dirty: false });
@@ -366,6 +387,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
   const now = useNow(running);
   useWakeLock(running && !preview);
   const reading = readClock(local.clock, now);
+  const kickoffReached = useKickoffReached(state.data?.match.scheduled_at, !local.clock);
 
   // Avisos con vibración: al pedir tiempo agregado y al cumplirse el tiempo.
   const alerted = useRef("");
@@ -507,7 +529,14 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
         {editable && <div className={`match-clock match-clock--${phase}${reading.timeUp ? " is-up" : ""}`}>
           {phase === "not_started" && <>
             <p className="match-clock__hint">Tiempo de juego: {playFormatLabel(playMinutes)}. Los goles y tarjetas se anotan cuando inicies el partido.</p>
-            {confirm === "start"
+            {!kickoffReached
+              ? <div className="match-clock__wait" role="status">
+                  <Button size="lg" variant="accent" block disabled>Iniciar partido</Button>
+                  <p className="match-clock__hint">{match.scheduled_at
+                    ? `Podrás iniciarlo desde la hora programada (${fmtDate(match.scheduled_at)}). Mientras, ya puedes registrar a los jugadores.`
+                    : "Este partido todavía no tiene fecha y hora. Pide al organizador que lo programe."}</p>
+                </div>
+              : confirm === "start"
               ? <div className="sk-row match-clock__confirm"><span>¿Iniciar ahora? El reloj empieza a correr.</span>
                   <Button variant="accent" onClick={() => { changeClock(startMatch(playMinutes, new Date())); setConfirm(null); vibrate(60); }}>Sí, iniciar</Button>
                   <Button variant="ghost" onClick={() => setConfirm(null)}>No</Button></div>
