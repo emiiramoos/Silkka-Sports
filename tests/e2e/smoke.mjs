@@ -167,18 +167,24 @@ await step("beneficios en móvil y tablet (360, 390 y 768 px)", async () => {
     await page.locator(".sk-score__value").waitFor();
     const scoreEl = page.locator(".sk-score__value");
     const before = (await scoreEl.textContent()).trim();
+    // Sin iniciar el partido no se puede anotar.
+    if (!(await page.locator("button[aria-label^='Gol de ']").first().isDisabled())) throw new Error("Se puede anotar sin iniciar el partido");
+    await page.getByRole("button", { name: "Iniciar partido" }).click();
+    await page.getByRole("button", { name: "Sí, iniciar" }).click();
+    await page.getByRole("timer").waitFor();
+    await page.getByText("Todo guardado").waitFor({ timeout: 10_000 });
 
     await ctx.setOffline(true);
     await page.getByText("Sin conexión").waitFor();
     await page.locator("button[aria-label^='Gol ']").first().click();
     await page.locator("button[aria-label^='Amarilla a ']").first().click();
     await page.locator("button[aria-label^='Roja a ']").first().click();
-    await page.getByText("3 evento(s) pendientes de sincronizar.").waitFor();
+    await page.getByText("Sin señal · 3 por enviar").waitFor();
     if (await page.locator(".roster__row").first().locator(".roster__count").count() !== 3) throw new Error("Faltan los contadores de gol y tarjetas");
     await shot(page, "06-arbitro-offline");
 
     await ctx.setOffline(false);
-    await page.getByText(/evento\(s\) sincronizado/).waitFor({ timeout: 10_000 });
+    await page.getByText("Todo guardado").waitFor({ timeout: 10_000 });
     const [h, a] = before.split("–").map((x) => Number(x.trim()));
     // El marcador se recalcula tras la sincronización (registros y luego eventos).
     await page.waitForFunction((expected) => document.querySelector(".sk-score__value")?.textContent?.trim() === expected,
@@ -188,7 +194,7 @@ await step("beneficios en móvil y tablet (360, 390 y 768 px)", async () => {
     // Recarga: el gol sincronizado se mantiene una sola vez.
     await page.reload();
     await page.locator(".sk-score__value").waitFor();
-    await page.getByText(/^(Programado|En progreso)$/).first().waitFor();
+    await page.getByText(/^En juego$/).first().waitFor();
     const reloaded = (await scoreEl.textContent()).trim();
     if (await page.locator(".roster__row").first().locator(".roster__count").count() !== 3) throw new Error("Las tarjetas no persistieron al recargar");
     if (reloaded !== after) throw new Error(`tras recargar ${reloaded} ≠ ${after}`);
@@ -196,6 +202,83 @@ await step("beneficios en móvil y tablet (360, 390 y 768 px)", async () => {
   });
   await ctx.close();
 }
+
+await step("Reloj del árbitro: iniciar, quitar gol, tiempo agregado y finalizar", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  // Reloj falso que arranca hora y media antes: así se adelanta el partido sin esperar.
+  await page.clock.install({ time: new Date(Date.now() - 90 * 60_000) });
+  try {
+    await login(page, "arbitro.liga-del-valle@demo.silkka.test", /\/arbitro$/);
+    await page.locator("a.card-link").nth(1).click();
+    await page.waitForURL(/\/arbitro\/partido\//);
+    const score = page.locator(".sk-score__value");
+    await score.waitFor();
+    const start = (await score.textContent()).trim();
+    const [h0, a0] = start.split("–").map((x) => Number(x.trim()));
+    await page.getByText(/Tiempo de juego: 1 hora \(2 tiempos de 30\)/).waitFor();
+    await shot(page, "reloj-antes-de-iniciar-390");
+    await page.getByRole("button", { name: "Iniciar partido" }).click();
+    await page.getByRole("button", { name: "Sí, iniciar" }).click();
+    await page.getByText("1er tiempo", { exact: true }).waitFor();
+    await page.clock.fastForward("04:10");
+    await page.getByRole("timer").filter({ hasText: "04:1" }).waitFor();
+
+    // Gol y "Deshacer" inmediato.
+    const goal = page.locator("button[aria-label^='Gol de ']").first();
+    await goal.click();
+    await page.getByText(/⚽ Gol de .* · 5'/).waitFor();
+    await page.waitForTimeout(600);
+    await shot(page, "reloj-gol-deshacer-390");
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await page.waitForFunction((v) => document.querySelector(".sk-score__value")?.textContent?.trim() === v, start);
+
+    // Gol enviado al servidor y luego quitado desde "Jugadas del partido".
+    await goal.click();
+    await page.waitForFunction((v) => document.querySelector(".sk-score__value")?.textContent?.trim() === v, `${h0 + 1} – ${a0}`);
+    await page.getByText("Todo guardado").waitFor({ timeout: 10_000 });
+    await page.getByRole("button", { name: /^Quitar gol de / }).first().click();
+    await page.getByRole("button", { name: "Sí, quitar" }).click();
+    await page.waitForFunction((v) => document.querySelector(".sk-score__value")?.textContent?.trim() === v, start);
+    await page.getByText("Todo guardado").waitFor({ timeout: 10_000 });
+    await page.reload();
+    await score.waitFor();
+    if ((await score.textContent()).trim() !== start) throw new Error("El gol quitado regresó al recargar");
+
+    // Tiempo agregado: se pregunta 2 minutos antes del final del primer tiempo.
+    await page.clock.fastForward("24:00");
+    await page.getByText("¿Habrá tiempo agregado en el primer tiempo?").waitFor();
+    await page.waitForTimeout(600);
+    await shot(page, "reloj-tiempo-agregado-390");
+    await page.getByRole("button", { name: "+3 min" }).click();
+    await page.getByRole("button", { name: /Tiempo agregado: 3 minutos/ }).waitFor();
+    await page.clock.fastForward("05:30");
+    await page.getByText("Se cumplió el tiempo agregado. Termina cuando lo decidas.").waitFor();
+    await page.waitForTimeout(600);
+    await shot(page, "reloj-tiempo-cumplido-390");
+    await page.getByRole("button", { name: "Terminar 1er tiempo" }).click();
+    await page.getByRole("button", { name: "Sí, terminar" }).click();
+    await page.getByText("Medio tiempo", { exact: true }).first().waitFor();
+    if (!(await goal.isDisabled())) throw new Error("Se puede anotar gol en el medio tiempo");
+    await page.clock.fastForward("08:00");
+    await page.getByRole("button", { name: "Iniciar 2º tiempo" }).click();
+    await page.getByRole("button", { name: "Sí, iniciar" }).click();
+    await page.getByText("2º tiempo", { exact: true }).waitFor();
+    await page.clock.fastForward("28:30");
+    await page.getByText("¿Habrá tiempo agregado en el segundo tiempo?").waitFor();
+    await page.getByRole("button", { name: "Sin agregado" }).click();
+    await page.getByRole("button", { name: "Finalizar partido" }).click();
+    await page.getByRole("button", { name: "Sí, finalizar" }).click();
+    await page.getByText("Partido finalizado", { exact: true }).waitFor();
+    await page.getByText("Todo guardado").waitFor({ timeout: 10_000 });
+    await withinViewport(page);
+    await shot(page, "reloj-finalizado-390");
+    await page.getByRole("button", { name: /^Enviar acta/ }).click();
+    await page.getByText(/Acta enviada/).waitFor();
+  } finally {
+    await ctx.close();
+  }
+});
 
 for (const width of [360, 768, 1366]) {
   await step(`Vitrina pública a ${width} px`, async () => {
@@ -820,12 +903,14 @@ await step("Credenciales Cumbres: compra, renovación, impresión, QR y revisió
     await referee.getByText(/revisará este registro sin QR/).waitFor();
     await referee.getByRole("button", { name: "Confirmar registro" }).click();
     await referee.getByText(/Local 1 · Visitante 0 · 1 por sincronizar/).waitFor();
+    await referee.getByRole("button", { name: "Iniciar partido" }).click();
+    await referee.getByRole("button", { name: "Sí, iniciar" }).click();
     await referee.getByRole("button", { name: `Gol de ${demoPlayer}` }).click();
     if (await goals.count() !== 1) throw new Error("La captura incluye jugadores sin registro.");
     await withinViewport(referee);
     await shot(referee, "registro-arbitral-offline-360");
     await context.setOffline(false);
-    await referee.getByText(/1 evento\(s\) sincronizado/).waitFor();
+    await referee.getByText("Todo guardado").waitFor({ timeout: 15_000 });
     await referee.getByText(/Pendiente de revisión/).first().waitFor();
 
     await organizer.goto(panel);

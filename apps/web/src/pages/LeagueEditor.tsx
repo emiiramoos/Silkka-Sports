@@ -99,7 +99,7 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
           <option value="">Nueva competición</option>
           {competitions.map((item) => <option key={item.id} value={item.id}>{item.name} · {seasons.find((s) => s.id === item.season_id)?.name}</option>)}
         </Select>
-        <CompetitionForm key={competition?.id ?? "new"} orgId={orgId} record={competition} seasons={seasons} modality={league.modality}
+        <CompetitionForm key={competition?.id ?? "new"} orgId={orgId} record={competition} seasons={seasons} modality={league.modality} leaguePlayMinutes={leagueSettings(league.settings).play_minutes}
           onSaved={(id) => { setCompetition(id); state.reload(); }} />
       </> : <p>Agrega una temporada para crear su primera competición.</p>}
     </EditorSection>
@@ -180,8 +180,8 @@ function competitionValue(modality: League["modality"], record?: Tables<"competi
   };
 }
 
-function CompetitionForm({ orgId, record, seasons, modality, onSaved }: {
-  orgId: string; record?: Tables<"competitions">; seasons: Tables<"seasons">[]; modality: League["modality"]; onSaved: (id: string) => void;
+function CompetitionForm({ orgId, record, seasons, modality, leaguePlayMinutes, onSaved }: {
+  orgId: string; record?: Tables<"competitions">; seasons: Tables<"seasons">[]; modality: League["modality"]; leaguePlayMinutes: number; onSaved: (id: string) => void;
 }) {
   const [value, setValue] = useState(() => competitionValue(modality, record));
   const [seasonId, setSeason] = useState(record?.season_id ?? seasons[0]?.id ?? "");
@@ -202,7 +202,7 @@ function CompetitionForm({ orgId, record, seasons, modality, onSaved }: {
     {!record && <Select label="Temporada de la competición" value={seasonId} required onChange={(e) => setSeason(e.target.value)}>
       {seasons.map((season) => <option key={season.id} value={season.id}>{season.name}</option>)}
     </Select>}
-    <CompetitionFields value={value} onChange={setValue} />
+    <CompetitionFields value={value} onChange={setValue} leaguePlayMinutes={leaguePlayMinutes} />
     <CalendarRulesFields value={value.rules} onChange={(rules) => setValue({ ...value, rules })} />
     <RecordStatus value={status} onChange={setStatus} />
   </SaveForm>;

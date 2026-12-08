@@ -177,12 +177,14 @@ function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string })
       {!storageAvailable && <Alert tone="warning">El navegador no puede guardar tu borrador. Mantén abierta esta página.</Alert>}
       {step === 0 && <LeagueFields value={draft} onChange={(league) => patch({
         ...league,
-        competition: league.modality === draft.modality ? draft.competition : {
-          ...draft.competition, rules: { ...draft.competition.rules, match_duration_minutes: league.modality === "f7" ? 60 : 105 },
+        competition: league.modality === draft.modality && league.settings.play_minutes === draft.settings.play_minutes ? draft.competition : {
+          ...draft.competition, rules: { ...draft.competition.rules, match_duration_minutes: Math.max(
+            league.modality === draft.modality ? draft.competition.rules.match_duration_minutes : league.modality === "f7" ? 60 : 105,
+            league.settings.play_minutes + 10) },
         },
       })} />}
       {step === 1 && <SeasonFields value={draft.season} onChange={(season) => patch({ season })} />}
-      {step === 2 && <CompetitionFields value={draft.competition} onChange={(competition) => patch({ competition })} />}
+      {step === 2 && <CompetitionFields value={draft.competition} leaguePlayMinutes={draft.settings.play_minutes} onChange={(competition) => patch({ competition })} />}
       {step === 3 && <>
         <Input label="Zona horaria de la organización" required value={draft.timezone ?? data.org.timezone}
           onChange={(e) => patch({ timezone: e.target.value })} />

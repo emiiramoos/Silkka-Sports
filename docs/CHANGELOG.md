@@ -1,5 +1,15 @@
 # Changelog
 
+## Sin publicar · Reloj del partido, quitar goles y tiempo agregado
+
+- Árbitro: botón **Iniciar partido** (con confirmación). Antes de iniciarlo no se pueden anotar goles ni tarjetas; en el medio tiempo solo tarjetas.
+- Reloj por tiempos con medio tiempo. Dos minutos antes del final de cada tiempo pregunta si habrá tiempo agregado (+3, +5, +7 o sin agregado) y vibra. El partido termina solo cuando el árbitro toca **Finalizar partido**; el acta se envía después.
+- **Quitar gol o tarjeta**: "Deshacer" justo después de anotar y la lista "Jugadas del partido" con "Quitar". Funciona sin señal; en el servidor se marca como anulado, no se borra.
+- Captura más fluida: los botones ya no se bloquean mientras sincroniza, no se recarga la plantilla tras cada gol y el aviso de guardado es una etiqueta fija ("Todo guardado", "Sin señal · N por enviar"). El marcador da un pequeño rebote y el teléfono vibra al anotar.
+- Cada evento guarda el minuto del reloj. La pantalla se mantiene encendida mientras corre el reloj (si el teléfono lo permite).
+- Ligas y torneos: nuevo **Tiempo de juego**: 40, 50, 60 (1 hora, por omisión), 70, 80 o 90 minutos. El torneo puede usar el de la liga o el suyo.
+- Migración 1900: `matches.clock`, `referee_set_clock`, `match_play_minutes`, `void_match_events`. El árbitro solo inserta eventos con el partido en juego y solo envía el acta con el partido finalizado.
+
 ## Sin publicar · Reprogramar y suspender partidos (T-04)
 
 - Nueva pantalla **Partidos** en el panel: pestañas Por aprobar / Próximos / Suspendidos / Jugados y búsqueda por equipo.

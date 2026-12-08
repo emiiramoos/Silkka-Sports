@@ -10,6 +10,13 @@
 
 ## Resultados reales registrados
 
+**2026-12-08**, Reloj del partido y quitar goles (Claude)
+
+- `pnpm typecheck` correcto. `pnpm test`: 95 de shared y 4 de web, todas pasan. `pnpm test:db` tras `supabase db reset`: 165/165.
+- E2E con `CHECKIN_CAMERA=1` tras reset: 35/35. El paso nuevo es "Reloj del árbitro: iniciar, quitar gol, tiempo agregado y finalizar", con `page.clock`.
+- Sitio de pruebas: la captura del árbitro de Cumbres muestra "Iniciar partido" y "Tiempo de juego: 1 hora", sin errores.
+
+
 **2026-12-07**, Reprogramar/suspender partidos (Claude)
 
 - `pnpm typecheck` correcto. `pnpm test`: 89 de shared y 4 de web, todas pasan. `pnpm test:db` tras `supabase db reset`: 159/159 (16 archivos).

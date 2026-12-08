@@ -6,7 +6,7 @@ import { execSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ORG, PASSWORD, anon, confirmedFixture, email, service, signIn } from "./env.ts";
+import { ORG, PASSWORD, anon, confirmedFixture, email, playClock, service, signIn } from "./env.ts";
 
 const svc = service();
 const orgId: Record<string, string> = {};
@@ -196,6 +196,7 @@ describe("[H6] flujo de resultados", () => {
     const { data: me } = await svc.from("referees").select("id").eq("organization_id", orgId[ORG.valle] as string).not("user_id", "is", null).limit(1).single();
     const { data: m } = await svc.from("matches").select("id").eq("referee_id", me?.id as string).eq("status", "scheduled").order("round", { ascending: false }).limit(1).single();
     matchId = m?.id as string;
+    await playClock(referee, matchId, "finished");
   });
 
   it("rechaza marcadores nulos", async () => {

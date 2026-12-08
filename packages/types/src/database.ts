@@ -545,14 +545,14 @@ isOneToOne: false
                   ]
                 },"matches": {
                   Row: {
-                    "approved_at": string | null,"approved_by": string | null,"away_score": number | null,"away_team_id": string,"competition_id": string,"created_at": string,"duration_minutes": number | null,"field_number": number | null,"home_score": number | null,"home_team_id": string,"id": string,"is_administrative_result": boolean,"organization_id": string,"referee_id": string | null,"result_note": string | null,"round": number,"scheduled_at": string | null,"stage": string,"status": Database["public"]['Enums']["match_status"],"submitted_at": string | null,"updated_at": string,"venue_id": string | null,"version": number
+                    "approved_at": string | null,"approved_by": string | null,"away_score": number | null,"away_team_id": string,"clock": Json | null,"competition_id": string,"created_at": string,"duration_minutes": number | null,"field_number": number | null,"home_score": number | null,"home_team_id": string,"id": string,"is_administrative_result": boolean,"organization_id": string,"referee_id": string | null,"result_note": string | null,"round": number,"scheduled_at": string | null,"stage": string,"status": Database["public"]['Enums']["match_status"],"submitted_at": string | null,"updated_at": string,"venue_id": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"away_score"?: number | null,"away_team_id": string,"competition_id": string,"created_at"?: string,"duration_minutes"?: number | null,"field_number"?: number | null,"home_score"?: number | null,"home_team_id": string,"id"?: string,"is_administrative_result"?: boolean,"organization_id": string,"referee_id"?: string | null,"result_note"?: string | null,"round": number,"scheduled_at"?: string | null,"stage"?: string,"status"?: Database["public"]['Enums']["match_status"],"submitted_at"?: string | null,"updated_at"?: string,"venue_id"?: string | null,"version"?: number
+                    "approved_at"?: string | null,"approved_by"?: string | null,"away_score"?: number | null,"away_team_id": string,"clock"?: Json | null,"competition_id": string,"created_at"?: string,"duration_minutes"?: number | null,"field_number"?: number | null,"home_score"?: number | null,"home_team_id": string,"id"?: string,"is_administrative_result"?: boolean,"organization_id": string,"referee_id"?: string | null,"result_note"?: string | null,"round": number,"scheduled_at"?: string | null,"stage"?: string,"status"?: Database["public"]['Enums']["match_status"],"submitted_at"?: string | null,"updated_at"?: string,"venue_id"?: string | null,"version"?: number
                   }
                   Update: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"away_score"?: number | null,"away_team_id"?: string,"competition_id"?: string,"created_at"?: string,"duration_minutes"?: number | null,"field_number"?: number | null,"home_score"?: number | null,"home_team_id"?: string,"id"?: string,"is_administrative_result"?: boolean,"organization_id"?: string,"referee_id"?: string | null,"result_note"?: string | null,"round"?: number,"scheduled_at"?: string | null,"stage"?: string,"status"?: Database["public"]['Enums']["match_status"],"submitted_at"?: string | null,"updated_at"?: string,"venue_id"?: string | null,"version"?: number
+                    "approved_at"?: string | null,"approved_by"?: string | null,"away_score"?: number | null,"away_team_id"?: string,"clock"?: Json | null,"competition_id"?: string,"created_at"?: string,"duration_minutes"?: number | null,"field_number"?: number | null,"home_score"?: number | null,"home_team_id"?: string,"id"?: string,"is_administrative_result"?: boolean,"organization_id"?: string,"referee_id"?: string | null,"result_note"?: string | null,"round"?: number,"scheduled_at"?: string | null,"stage"?: string,"status"?: Database["public"]['Enums']["match_status"],"submitted_at"?: string | null,"updated_at"?: string,"venue_id"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
@@ -1683,6 +1683,9 @@ isOneToOne: false
               "email": string,"expires_at": string,"id": string,"league_id": string,"player_id": string,"role": Database["public"]['Enums']["org_role"],"team_id": string
             }[]
                            },
+"match_play_minutes":
+{ Args: { "p_match": string }; Returns: number
+                           },
 "my_credentials":
 { Args: Record<PropertyKey, never>; Returns: {
               "credential_token": string,"display_name": string,"jersey_number": number | null,"organization_name": string,"player_id": string,"team_name": string | null,"valid_until": string | null
@@ -1753,6 +1756,9 @@ isOneToOne: false
               "credential_valid_until": string | null,"display_name": string,"is_suspended": boolean,"jersey_number": number | null,"photo_path": string | null,"player_id": string,"require_checkin": boolean,"team_id": string,"token_sha256": string
             }[]
                            },
+"referee_set_clock":
+{ Args: { "p_clock": Json,"p_match": string }; Returns: Json
+                           },
 "regenerate_league_schedule":
 { Args: { "p_bracket": Json,"p_competition": string,"p_fixtures": Json }; Returns: number
                            },
@@ -1812,6 +1818,9 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: {
               "display_name": string,"is_suspended": boolean,"jersey_number": number,"photo_path": string,"player_id": string,"team_name": string
             }[]
+                           },
+"void_match_events":
+{ Args: { "p_events": (string)[],"p_match": string }; Returns: number
                            },
 "void_match_result":
 { Args: { "p_match": string,"p_reason": string }; Returns: undefined

@@ -1,5 +1,5 @@
 import {
-  assignSlots, competitionFixtures, DEFAULT_STANDINGS_CONFIG,
+  assignSlots, competitionFixtures, DEFAULT_PLAY_MINUTES, DEFAULT_STANDINGS_CONFIG,
   type AvailabilityWindow, type BracketMatch, type FieldFixture, type ScheduleBooking, type StandingsConfig,
 } from "@silkka/shared";
 import type { Json } from "@silkka/types";
@@ -7,11 +7,13 @@ import { friendlyError, supabase, type Tables } from "./supabase.ts";
 import { must } from "./useAsync.ts";
 
 export type League = Pick<Tables<"leagues">, "id" | "name" | "modality" | "gender" | "is_public"> & {
-  settings: StandingsConfig & { result_approval: string; yellow_cards_for_suspension: number };
+  settings: StandingsConfig & { result_approval: string; yellow_cards_for_suspension: number; play_minutes: number };
 };
 export type Season = Pick<Tables<"seasons">, "name" | "starts_on" | "ends_on">;
 export type Rules = {
   match_duration_minutes: number;
+  /** Tiempo de juego del torneo; sin valor usa el de la liga. */
+  play_minutes?: number | null;
   days_between_rounds: number;
   blackout_dates: string[];
   kickoff_slots: string[];
@@ -48,6 +50,7 @@ export const leagueSettings = (saved?: Json): League["settings"] => ({
   ...DEFAULT_STANDINGS_CONFIG,
   result_approval: "required",
   yellow_cards_for_suspension: 5,
+  play_minutes: DEFAULT_PLAY_MINUTES,
   ...saved as Partial<League["settings"]> | undefined,
 });
 

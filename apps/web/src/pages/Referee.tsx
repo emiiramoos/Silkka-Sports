@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { OfflineEventQueue, scoreFromEvents, type MatchEvent, type MatchEventType, type QueueStorage } from "@silkka/shared";
-import { Alert, Badge, Button, Card, EmptyState, GradientMeter, Skeleton } from "@silkka/ui";
+import {
+  ADDED_TIME_OPTIONS, MemoryStorage, OfflineEventQueue, advance, formatClock, parseClock, phaseRank, playFormatLabel, readClock,
+  scoreFromEvents, setAddedTime, startMatch, type MatchClock, type MatchEvent, type MatchEventType, type QueueStorage,
+} from "@silkka/shared";
+import { Alert, Badge, Button, Card, EmptyState, Skeleton } from "@silkka/ui";
 import { fmtDate } from "../lib/league-data.ts";
 import { friendlyError, supabase, type Tables } from "../lib/supabase.ts";
 import { useSession } from "../lib/session.tsx";
@@ -9,6 +12,7 @@ import { MatchCheckin, type CheckinResult, type Registration, type RosterPlayer 
 import { enqueueCheckin, isCurrentCredential, readLocal, writeLocal, type CheckinItem } from "../lib/credentials.ts";
 import { downloadRosterPhotos } from "../lib/roster-photos.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import "./referee.css";
 
 /** Persistencia local de la cola (sobrevive recargas y cortes de red). */
 class LocalStorageQueue implements QueueStorage {
@@ -46,8 +50,8 @@ const MATCH_STATUS: Record<Tables<"matches">["status"], string> = {
   approved: "Finalizado", suspended: "Suspendido", cancelled: "Cancelado", forfeit: "Resuelto por incomparecencia",
 };
 
-function MatchStatus({ status }: { status: keyof typeof MATCH_STATUS }) {
-  return <Badge tone={status === "in_progress" ? "success" : status === "submitted" ? "warning" : undefined}>{MATCH_STATUS[status]}</Badge>;
+function MatchStatus({ status, label }: { status: keyof typeof MATCH_STATUS; label?: string }) {
+  return <Badge tone={status === "in_progress" ? "success" : status === "submitted" ? "warning" : undefined}>{label ?? MATCH_STATUS[status]}</Badge>;
 }
 
 export function RefereeHome() {
@@ -78,7 +82,9 @@ export function RefereeHome() {
   );
 }
 
+
 const EVENT_LABEL: Partial<Record<MatchEventType, string>> = { goal: "Gol", own_goal: "Autogol", yellow_card: "Amarilla", red_card: "Roja" };
+const HALF_LABEL = { 1: "1er tiempo", 2: "2º tiempo" } as const;
 
 export function MatchCapture() {
   const { matchId = "" } = useParams();
@@ -88,48 +94,109 @@ export function MatchCapture() {
 }
 
 interface CaptureSnapshot {
-  match: Pick<Tables<"matches">, "id" | "organization_id" | "status" | "home_team_id" | "away_team_id">;
+  match: Pick<Tables<"matches">, "id" | "organization_id" | "status" | "home_team_id" | "away_team_id"> & { clock?: unknown };
   teams: { id: string; name: string }[];
   roster: RosterPlayer[];
   synced: MatchEvent[];
   registered: Registration[];
   downloadedAt: string;
   requiresCheckin: boolean;
+  playMinutes?: number;
+  /** Copia guardada en el teléfono (sin señal): su reloj puede ser más viejo que el local. */
+  fromCache?: boolean;
+}
+interface LocalClock { clock: MatchClock | null; dirty: boolean }
+
+const vibrate = (pattern: number | number[]) => { try { navigator.vibrate?.(pattern); } catch { /* sin vibración */ } };
+
+/** Reloj vivo: re-renderiza cada medio segundo mientras corre. */
+function useNow(running: boolean) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    setNow(new Date());
+    if (!running) return;
+    const id = window.setInterval(() => setNow(new Date()), 500);
+    return () => window.clearInterval(id);
+  }, [running]);
+  return now;
+}
+
+/** Mantiene la pantalla encendida mientras el balón rueda (si el navegador lo permite). */
+function useWakeLock(active: boolean) {
+  useEffect(() => {
+    if (!active || !("wakeLock" in navigator)) return;
+    let lock: { release: () => Promise<void> } | null = null;
+    let alive = true;
+    const request = async () => {
+      try {
+        const next = await (navigator as Navigator & { wakeLock: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock.request("screen");
+        if (alive) lock = next; else void next.release();
+      } catch { /* sin permiso: se ignora */ }
+    };
+    void request();
+    const onVisible = () => { if (document.visibilityState === "visible") void request(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      alive = false;
+      document.removeEventListener("visibilitychange", onVisible);
+      void lock?.release().catch(() => {});
+    };
+  }, [active]);
 }
 
 function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }) {
   const online = useOnline();
   const localKey = `silkka.match.${userId}.${matchId}`;
   const checkinKey = `${localKey}.checkins`;
-  const queue = useMemo(() => new OfflineEventQueue(preview ? { load: () => [], save: () => {} } : new LocalStorageQueue(`silkka.queue.${matchId}`)), [matchId]);
+  const clockKey = `silkka.clock.${matchId}`;
+  const voidKey = `silkka.voids.${matchId}`;
+  const queue = useMemo(() => new OfflineEventQueue(preview ? new MemoryStorage() : new LocalStorageQueue(`silkka.queue.${matchId}`)), [matchId]);
   const [pending, setPending] = useState<MatchEvent[]>(() => queue.pending());
+  const [sent, setSent] = useState<MatchEvent[]>([]);
+  const [voids, setVoids] = useState<string[]>(() => preview ? [] : readLocal<string[]>(voidKey) ?? []);
+  const [voidsSent, setVoidsSent] = useState<string[]>([]);
+  const [local, setLocal] = useState<LocalClock>(() => {
+    const saved = preview ? undefined : readLocal<LocalClock>(clockKey);
+    return { clock: parseClock(saved?.clock), dirty: Boolean(saved?.dirty) };
+  });
   const [checkins, setCheckins] = useState<CheckinItem[]>(() => preview ? [] : readLocal<CheckinItem[]>(checkinKey) ?? []);
   const [outcomes, setOutcomes] = useState<CheckinResult[]>(() => preview ? [] : readLocal<CheckinResult[]>(`${localKey}.outcomes`) ?? []);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [confirm, setConfirm] = useState<null | "start" | "advance" | { remove: string }>(null);
+  const [toast, setToast] = useState<{ id: string; text: string } | null>(null);
+  const [bump, setBump] = useState(0);
+  const [editAdded, setEditAdded] = useState(false);
   const syncing = useRef(false);
+  const localRef = useRef(local);
+  localRef.current = local;
 
   const state = useAsync(async (): Promise<CaptureSnapshot> => {
-    if (preview) return (await import("../preview/credentials.ts")).demoCapture(matchId);
+    if (preview) {
+      const demo = await (await import("../preview/credentials.ts")).demoCapture(matchId);
+      const clock = demo.match.status === "in_progress" ? startMatch(60, new Date(Date.now() - 23 * 60_000)) : null;
+      return { ...demo, match: { ...demo.match, clock }, playMinutes: 60 };
+    }
     const cached = () => {
       const saved = readLocal<CaptureSnapshot>(localKey);
-      if (saved) return saved;
+      if (saved) return { ...saved, fromCache: true };
       throw new Error("Conéctate para descargar la plantilla de este partido.");
     };
     if (!online) return cached();
 
-    const matchResult = await supabase.from("matches").select("id, organization_id, status, home_team_id, away_team_id, competition_id").eq("id", matchId).single();
+    const matchResult = await supabase.from("matches").select("id, organization_id, status, home_team_id, away_team_id, competition_id, clock").eq("id", matchId).single();
     if (matchResult.error && matchResult.status === 0) return cached();
     const match = must(matchResult);
-    const [teams, roster, events, registered] = await Promise.all([
+    const [teams, roster, events, registered, minutes] = await Promise.all([
       supabase.from("teams").select("id, name").in("id", [match.home_team_id, match.away_team_id]),
       supabase.rpc("referee_match_roster", { p_match: matchId }),
-      supabase.from("match_events").select("client_event_id, match_id, type, team_id, player_id, minute").eq("match_id", matchId),
+      supabase.from("match_events").select("client_event_id, match_id, type, team_id, player_id, minute, voided, created_at").eq("match_id", matchId).order("created_at"),
       supabase.from("match_checkins").select("player_id, review_status").eq("match_id", matchId),
+      supabase.rpc("match_play_minutes", { p_match: matchId }),
     ]);
-    if ([teams, roster, events, registered].some((response) => response.error && response.status === 0)) return cached();
+    if ([teams, roster, events, registered, minutes].some((response) => response.error && response.status === 0)) return cached();
     const players = must(roster);
     // Descarga el lector de respaldo aunque todavía no se haya abierto la cámara.
     if (players[0]?.require_checkin) {
@@ -140,17 +207,37 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
       }
     }
     // La RPC devuelve la regla en cada jugador. Una plantilla vacía no admite captura de jugadores.
-    const snapshot = {
+    const snapshot: CaptureSnapshot = {
       match, teams: must(teams), roster: await downloadRosterPhotos(players, readLocal<CaptureSnapshot>(localKey)?.roster ?? []), registered: must(registered),
       downloadedAt: new Date().toISOString(),
       requiresCheckin: players[0]?.require_checkin ?? true,
+      playMinutes: must(minutes),
       synced: must(events).map((e) => ({
-        clientEventId: e.client_event_id, matchId: e.match_id, type: e.type, teamId: e.team_id, playerId: e.player_id, minute: e.minute,
+        clientEventId: e.client_event_id, matchId: e.match_id, type: e.type, teamId: e.team_id, playerId: e.player_id, minute: e.minute, voided: e.voided,
       })),
     };
     if (!writeLocal(localKey, snapshot)) setError("No se pudo guardar la plantilla en este dispositivo. La captura sin señal puede quedar limitada.");
     return snapshot;
   }, [matchId, online, localKey]);
+
+  // Reloj del servidor: si no hay cambios locales sin enviar, manda el servidor (p. ej. el organizador lo reinició).
+  useEffect(() => {
+    if (!state.data) return;
+    const server = parseClock(state.data.match.clock);
+    const current = localRef.current;
+    const serverAhead = phaseRank(server) > phaseRank(current.clock);
+    // Con señal y sin cambios locales pendientes manda el servidor (incluso si lo reinició el organizador).
+    const next = !current.dirty && !state.data.fromCache ? { clock: server, dirty: false }
+      : serverAhead ? { clock: server, dirty: false } : current;
+    if (JSON.stringify(next) !== JSON.stringify(current)) saveClock(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.data]);
+
+  function saveClock(next: LocalClock) {
+    localRef.current = next;
+    setLocal(next);
+    if (!preview) writeLocal(clockKey, next);
+  }
 
   const [registrations, setRegistrations] = useState<Registration[]>();
   useEffect(() => {
@@ -200,8 +287,8 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
         if (!writeLocal(localKey, { ...snapshot, registered }) || !writeLocal(`${localKey}.outcomes`, merged)) {
           throw new Error("No se pudo guardar el resultado del registro. Libera espacio e intenta de nuevo.");
         }
-        const sent = new Set(batch.map((item) => item.client_checkin_id));
-        const remaining = (readLocal<CheckinItem[]>(checkinKey) ?? []).filter((item) => !sent.has(item.client_checkin_id));
+        const sentIds = new Set(batch.map((item) => item.client_checkin_id));
+        const remaining = (readLocal<CheckinItem[]>(checkinKey) ?? []).filter((item) => !sentIds.has(item.client_checkin_id));
         if (!writeLocal(checkinKey, remaining)) throw new Error("No se pudo actualizar la cola de registros.");
         setCheckins(remaining);
         setRegistrations(registered);
@@ -212,6 +299,18 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
         }
       }
 
+      // 1) Reloj: inicia el partido en el servidor antes de enviar goles.
+      const clockToSend = localRef.current;
+      if (clockToSend.dirty && clockToSend.clock) {
+        const response = await supabase.rpc("referee_set_clock", { p_match: matchId, p_clock: { ...clockToSend.clock } });
+        if (response.error) throw new Error(friendlyError(response.error) ?? response.error.message);
+        const server = parseClock(response.data);
+        const latest = localRef.current;
+        if (phaseRank(server) > phaseRank(latest.clock)) saveClock({ clock: server, dirty: false });
+        else if (JSON.stringify(latest.clock) === JSON.stringify(clockToSend.clock)) saveClock({ clock: latest.clock, dirty: false });
+      }
+
+      // 2) Eventos.
       if (!batch.length && snapshot.requiresCheckin && queue.pending().length) known = await readRegistrations();
       const rejected = new Set([
         ...[...known.values()].filter((row) => row.review_status === "rejected").map((row) => row.player_id),
@@ -219,7 +318,8 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
         ...outcomes.filter((result) => result.rejected && !known.has(result.playerId)).map((result) => result.playerId),
       ]);
       let omitted = 0;
-      const result = await queue.flush(async (events) => {
+      let accepted: MatchEvent[] = [];
+      await queue.flush(async (events) => {
         const eligible = events.filter((event) => !snapshot.requiresCheckin || !event.playerId || !rejected.has(event.playerId));
         omitted = events.length - eligible.length;
         if (eligible.length) {
@@ -229,13 +329,29 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
           );
           if (error) throw new Error(friendlyError(error) ?? error.message);
         }
+        accepted = eligible;
         return { acceptedIds: events.map((e) => e.clientEventId) };
       });
       setPending(queue.pending());
-      if (result.sent) {
-        const sent = result.sent - omitted;
-        setMsg(`Sincronizado · ${sent} evento(s) sincronizado(s).${omitted ? ` ${omitted} evento(s) sin enviar por rechazo del registro.` : ""}`);
-        state.reload();
+      if (accepted.length) {
+        const confirmed = accepted;
+        setSent((current) => [...current, ...confirmed]);
+        const saved = readLocal<CaptureSnapshot>(localKey);
+        if (saved) writeLocal(localKey, { ...saved, synced: [...saved.synced, ...confirmed] });
+      }
+      if (omitted) setMsg(`${omitted} evento(s) sin enviar porque se rechazó el registro del jugador.`);
+
+      // 3) Goles o tarjetas quitados.
+      const toVoid = readLocal<string[]>(voidKey) ?? [];
+      if (toVoid.length) {
+        const { error } = await supabase.rpc("void_match_events", { p_match: matchId, p_events: toVoid });
+        if (error) throw new Error(friendlyError(error) ?? error.message);
+        const left = (readLocal<string[]>(voidKey) ?? []).filter((id) => !toVoid.includes(id));
+        writeLocal(voidKey, left);
+        setVoids(left);
+        setVoidsSent((current) => [...current, ...toVoid]);
+        const saved = readLocal<CaptureSnapshot>(localKey);
+        if (saved) writeLocal(localKey, { ...saved, synced: saved.synced.map((e) => toVoid.includes(e.clientEventId) ? { ...e, voided: true } : e) });
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -245,14 +361,36 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
     }
   }
 
+  const running = local.clock?.phase === "first_half" || local.clock?.phase === "second_half" || local.clock?.phase === "halftime";
+  const now = useNow(running);
+  useWakeLock(running && !preview);
+  const reading = readClock(local.clock, now);
+
+  // Avisos con vibración: al pedir tiempo agregado y al cumplirse el tiempo.
+  const alerted = useRef("");
   useEffect(() => {
-    if (!preview && online && !state.loading && !state.error && state.data && (checkins.length || pending.length)) void flush(state.data);
+    const key = reading.askAdded ? `ask-${reading.half}` : reading.timeUp ? `up-${reading.half}` : "";
+    if (key && alerted.current !== key) {
+      alerted.current = key;
+      vibrate(reading.askAdded ? [180, 90, 180] : [300, 120, 300, 120, 300]);
+    }
+  }, [reading.askAdded, reading.timeUp, reading.half]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), 5000);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+
+  useEffect(() => {
+    if (!preview && online && !state.loading && !state.error && state.data && (checkins.length || pending.length || voids.length || local.dirty)) void flush(state.data);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [online, state.loading, state.error, state.data, retry]);
 
   if (!state.data && state.loading) return <div className="sk-container section"><Skeleton lines={6} /></div>;
   if (state.error || !state.data) return <div className="sk-container section"><Alert tone="danger">{state.error}</Alert></div>;
   const { match, teams, roster, synced, requiresCheckin, downloadedAt } = state.data;
+  const playMinutes = state.data.playMinutes ?? 60;
   const registered = [...(registrations ?? state.data.registered)];
   for (const checkin of checkins) {
     if (!registered.some((row) => row.player_id === checkin.player_id)) {
@@ -280,60 +418,137 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
   }
 
   const tName = (id: string) => teams.find((t) => t.id === id)?.name ?? "";
-  const all = [...new Map([...synced, ...pending].map((event) => [event.clientEventId, event])).values()];
+  const hidden = new Set([...voids, ...voidsSent]);
+  const all = [...new Map([...synced, ...sent, ...pending].map((event) => [event.clientEventId, event])).values()]
+    .filter((event) => !event.voided && !hidden.has(event.clientEventId));
   const score = scoreFromEvents(all, match.home_team_id, match.away_team_id);
-  const lastMinute = all.reduce<number | undefined>((latest, event) =>
-    event.minute == null ? latest : Math.max(latest ?? 0, event.minute), undefined);
   const editable = match.status === "scheduled" || match.status === "in_progress";
+  const phase = reading.phase;
+  const canScore = editable && (phase === "first_half" || phase === "second_half");
+  const canCard = editable && (canScore || phase === "halftime");
+  const unsent = pending.length + voids.length + (local.dirty ? 1 : 0);
+  const playerName = (id: string | null | undefined) => roster.find((p) => p.player_id === id)?.display_name ?? "Jugador";
+
+  function changeClock(next: MatchClock) {
+    saveClock({ clock: next, dirty: true });
+    setRetry((current) => current + 1);
+  }
 
   function add(type: MatchEventType, teamId: string, playerId: string | null) {
+    if (type === "goal" ? !canScore : !canCard) return;
+    const event: MatchEvent = { clientEventId: crypto.randomUUID(), matchId, type, teamId, playerId, minute: readClock(localRef.current.clock, new Date()).minute };
     try {
-      queue.enqueue({ clientEventId: crypto.randomUUID(), matchId, type, teamId, playerId, minute: null });
+      queue.enqueue(event);
       setPending(queue.pending());
       setRetry((current) => current + 1);
+      if (type === "goal") setBump((current) => current + 1);
+      vibrate(type === "goal" ? [40, 40, 60] : 35);
+      setToast({ id: event.clientEventId, text: `${type === "goal" ? "⚽ Gol de" : type === "yellow_card" ? "🟨 Amarilla a" : "🟥 Roja a"} ${playerName(playerId)} · ${event.minute}'` });
     } catch {
       setError("No se pudo guardar el evento en este dispositivo.");
     }
   }
 
+  function removeEvent(id: string) {
+    const event = all.find((e) => e.clientEventId === id);
+    if (queue.remove(id)) {
+      setPending(queue.pending());
+    } else {
+      const next = [...new Set([...(preview ? voids : readLocal<string[]>(voidKey) ?? []), id])];
+      if (!preview && !writeLocal(voidKey, next)) return setError("No se pudo guardar el cambio en este dispositivo.");
+      setVoids(next);
+      setRetry((current) => current + 1);
+    }
+    if (event?.type === "goal") setBump((current) => current + 1);
+    setToast(null);
+    setConfirm(null);
+    setMsg(`Se quitó ${event ? `${EVENT_LABEL[event.type]?.toLowerCase() ?? "el evento"} de ${playerName(event.playerId)}` : "el evento"}.`);
+  }
+
   async function submit() {
     setError(null);
-    if (pending.length || checkins.length || busy) return setError("Sincroniza los registros y eventos pendientes antes de enviar el acta.");
+    if (unsent || checkins.length || busy) return setError("Espera a que se envíe todo lo pendiente antes de enviar el acta.");
     const { data, error } = await supabase.rpc("submit_match_result", { p_match: matchId, p_home: score.home, p_away: score.away });
     if (error) return setError(friendlyError(error));
     setMsg(data === "approved" ? "Acta enviada y aprobada automáticamente." : "Acta enviada. Pendiente de aprobación del organizador.");
     state.reload();
   }
 
+  const statusLabel = !editable ? undefined : phase === "not_started" ? "Programado" : phase === "halftime" ? "Medio tiempo" : phase === "finished" ? "Finalizado · falta el acta" : "En juego";
+  const syncText = preview ? "Vista previa" : !online ? `Sin señal${unsent ? ` · ${unsent} por enviar` : " · se guarda en tu teléfono"}` : busy || unsent ? "Enviando…" : "Todo guardado";
+  const showAddedSheet = editable && (reading.askAdded || editAdded) && (phase === "first_half" || phase === "second_half");
+  const nextLabel = phase === "first_half" ? "Terminar 1er tiempo" : phase === "halftime" ? "Iniciar 2º tiempo" : "Finalizar partido";
+
   return (
     <div className="sk-container section sk-stack referee">
       <div className="sk-row referee__top">
         <Link to="/arbitro">← Mis partidos</Link>
-        <MatchStatus status={match.status === "scheduled" && all.length > 0 ? "in_progress" : match.status} />
+        <span className="sk-row" style={{ gap: ".4rem" }}>
+          <span className={`sync-chip ${!online ? "sync-chip--off" : busy || unsent ? "sync-chip--busy" : ""}`} role="status" aria-live="polite">{syncText}</span>
+          <MatchStatus status={editable && phase !== "not_started" ? "in_progress" : match.status} label={statusLabel} />
+        </span>
       </div>
       {!online && !preview && <Alert tone="warning">Sin conexión · se guarda en tu teléfono</Alert>}
       <Card className="referee__score">
         <div className="sk-score">
           <strong>{tName(match.home_team_id)}</strong>
-          <span className="sk-score__value" aria-live="polite">{score.home} – {score.away}</span>
+          <span className="sk-score__value" aria-live="polite"><span key={bump} className={bump ? "score-pop" : undefined}>{score.home} – {score.away}</span></span>
           <strong style={{ textAlign: "right" }}>{tName(match.away_team_id)}</strong>
         </div>
-        <GradientMeter label="Último minuto registrado" {...(lastMinute === undefined ? {} : { value: lastMinute })}
-          max={Math.max(90, lastMinute ?? 0)} from={lastMinute === undefined ? "Sin minuto registrado" : `Minuto ${lastMinute}`}
-          to={lastMinute === undefined ? undefined : `Escala · ${Math.max(90, lastMinute)} min`}
-          text={lastMinute === undefined ? "Sin minuto registrado" : `Último minuto registrado: ${lastMinute}`} icon="⚽︎" />
-        {pending.length > 0 && <p className="sk-help">{pending.length} evento(s) pendientes de sincronizar.</p>}
+        {editable && <div className={`match-clock match-clock--${phase}${reading.timeUp ? " is-up" : ""}`}>
+          {phase === "not_started" && <>
+            <p className="match-clock__hint">Tiempo de juego: {playFormatLabel(playMinutes)}. Los goles y tarjetas se anotan cuando inicies el partido.</p>
+            {confirm === "start"
+              ? <div className="sk-row match-clock__confirm"><span>¿Iniciar ahora? El reloj empieza a correr.</span>
+                  <Button variant="accent" onClick={() => { changeClock(startMatch(playMinutes, new Date())); setConfirm(null); vibrate(60); }}>Sí, iniciar</Button>
+                  <Button variant="ghost" onClick={() => setConfirm(null)}>No</Button></div>
+              : <Button size="lg" variant="accent" block onClick={() => setConfirm("start")}>Iniciar partido</Button>}
+          </>}
+          {phase !== "not_started" && <>
+            <div className="match-clock__live">
+              <div className="match-clock__readout">
+                <div className="match-clock__row">
+                  <span className="match-clock__phase">{phase === "halftime" ? "Medio tiempo" : phase === "finished" ? "Partido finalizado" : HALF_LABEL[reading.half ?? 1]}</span>
+                  {(phase === "first_half" || phase === "second_half") && reading.added !== null &&
+                    <button type="button" className="match-clock__added" onClick={() => setEditAdded(true)} aria-label={`Tiempo agregado: ${reading.added} minutos. Cambiar`}>
+                      {reading.added ? `+${reading.added}` : "Sin agregado"}</button>}
+                </div>
+                {phase !== "finished" && <div className="match-clock__time" role="timer" aria-label={phase === "halftime" ? "Tiempo de descanso" : "Tiempo de juego"}>
+                  <span className="match-clock__main">{formatClock(phase === "halftime" ? reading.elapsedMs : Math.min(reading.elapsedMs, reading.regulationMs) + (reading.half === 2 ? reading.regulationMs : 0))}</span>
+                  {reading.stoppageMs > 0 && <span className="match-clock__extra">+{formatClock(reading.stoppageMs)}</span>}
+                </div>}
+              </div>
+              {phase !== "finished" && confirm !== "advance" &&
+                <Button variant={phase === "halftime" || reading.timeUp ? "primary" : "ghost"} className={`match-clock__next${reading.timeUp ? " is-attention" : ""}`}
+                  onClick={() => setConfirm("advance")}>{nextLabel}</Button>}
+            </div>
+            {reading.timeUp && <p className="match-clock__alert">Se cumplió el tiempo{reading.added ? " agregado" : ""}. Termina cuando lo decidas.</p>}
+            {phase !== "finished" && confirm === "advance" && <div className="sk-row match-clock__confirm">
+              <span>{phase === "halftime" ? "¿Iniciar el segundo tiempo?" : phase === "first_half" ? "¿Terminar el primer tiempo?" : "¿Finalizar el partido?"}</span>
+              <Button variant={phase === "second_half" ? "danger" : "primary"} onClick={() => { changeClock(advance(localRef.current.clock!, new Date())); setConfirm(null); setEditAdded(false); vibrate(80); }}>
+                {phase === "halftime" ? "Sí, iniciar" : phase === "first_half" ? "Sí, terminar" : "Sí, finalizar"}</Button>
+              <Button variant="ghost" onClick={() => setConfirm(null)}>Seguir</Button>
+            </div>}
+            {phase === "finished" && <>
+              <p className="match-clock__hint">Revisa las jugadas abajo; si algo está mal, quítalo antes de enviar.</p>
+              <Button size="lg" variant="accent" block onClick={submit} disabled={!online || preview || busy || state.loading}>Enviar acta ({score.home} – {score.away})</Button>
+              {!online && !preview && <p className="sk-help">Necesitas señal para enviar el acta.</p>}
+            </>}
+          </>}
+        </div>}
       </Card>
       {msg && <Alert>{msg}</Alert>}
       {error && <Alert tone="danger">{error}</Alert>}
-      {online && !preview && error && (checkins.length > 0 || pending.length > 0) &&
+      {online && !preview && error && (checkins.length > 0 || unsent > 0) &&
         <Button disabled={busy} onClick={() => setRetry((current) => current + 1)}>Reintentar sincronización</Button>}
       {(requiresCheckin || registered.length > 0) && <MatchCheckin roster={roster} downloadedAt={downloadedAt} registered={registered}
         results={outcomes} home={match.home_team_id} away={match.away_team_id} teamName={tName}
         disabled={!editable} syncing={busy} pending={checkins.length} onConfirm={register} />}
 
-      {editable ? (
-        <div className="capture-grid">
+      {editable ? <>
+        {phase === "not_started" && <p className="sk-help capture-locked">🔒 Inicia el partido para anotar goles y tarjetas.</p>}
+        {phase === "halftime" && <p className="sk-help capture-locked">Medio tiempo: puedes anotar tarjetas; los goles, al reanudar.</p>}
+        <div className={`capture-grid${canCard ? "" : " is-locked"}`}>
           {[match.home_team_id, match.away_team_id].map((tid) => (
             <Card key={tid} title={tName(tid)}>
               <ul className="plain-list roster">
@@ -346,10 +561,10 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
                         const count = all.filter((event) => event.playerId === p.player_id && event.type === type).length;
                         return <span className="roster__action" key={type}>
                           <button type="button" className={`sk-btn roster__btn roster__btn--${type}`} aria-label={label} title={label}
-                            disabled={preview || busy} onClick={() => add(type, tid, p.player_id)}>
+                            disabled={type === "goal" ? !canScore : !canCard} onClick={() => add(type, tid, p.player_id)}>
                             {type === "goal" ? <span className="roster__ball" aria-hidden>⚽︎</span> : <svg width="15" height="19" viewBox="0 0 15 19" aria-hidden="true"><rect x="2" y="1" width="11" height="17" rx="2" /></svg>}
                           </button>
-                          {count > 0 && <span className="roster__count" aria-label={`${EVENT_LABEL[type]}: ${count}`}>{count}</span>}
+                          {count > 0 && <span key={count} className="roster__count" aria-label={`${EVENT_LABEL[type]}: ${count}`}>{count}</span>}
                         </span>;
                       })}
                     </span>
@@ -359,10 +574,50 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
             </Card>
           ))}
         </div>
-      ) : (
+        <EventLog events={all} teamName={tName} playerName={playerName} confirm={confirm} setConfirm={setConfirm} onRemove={removeEvent} />
+      </> : (
         <Alert>Este partido ya no admite captura.</Alert>
       )}
-      {editable && <Button size="lg" variant="accent" block onClick={submit} disabled={!online || preview || busy || state.loading}>Enviar acta ({score.home} – {score.away})</Button>}
+
+      {showAddedSheet && <div className="added-sheet" role="dialog" aria-labelledby="added-title">
+        <p id="added-title"><strong>¿Habrá tiempo agregado en el {reading.half === 1 ? "primer" : "segundo"} tiempo?</strong></p>
+        <div className="added-sheet__options">
+          {ADDED_TIME_OPTIONS.map((minutes) => <Button key={minutes} variant="primary" onClick={() => { changeClock(setAddedTime(localRef.current.clock!, minutes)); setEditAdded(false); }}>+{minutes} min</Button>)}
+          <Button variant="ghost" onClick={() => { changeClock(setAddedTime(localRef.current.clock!, 0)); setEditAdded(false); }}>Sin agregado</Button>
+        </div>
+      </div>}
+      {toast && !showAddedSheet && <div className="undo-toast" role="status">
+        <span>{toast.text}</span>
+        <button type="button" onClick={() => removeEvent(toast.id)}>Deshacer</button>
+      </div>}
     </div>
   );
+}
+
+function EventLog({ events, teamName, playerName, confirm, setConfirm, onRemove }: {
+  events: MatchEvent[]; teamName: (id: string) => string; playerName: (id: string | null | undefined) => string;
+  confirm: null | "start" | "advance" | { remove: string }; setConfirm: (value: null | { remove: string }) => void; onRemove: (id: string) => void;
+}) {
+  const list = events.filter((e) => EVENT_LABEL[e.type]).map((e, index) => ({ e, index }))
+    .sort((a, b) => (a.e.minute ?? 999) - (b.e.minute ?? 999) || a.index - b.index);
+  if (!list.length) return null;
+  const icon = (type: MatchEventType) => type === "yellow_card" ? "🟨" : type === "red_card" ? "🟥" : "⚽";
+  return <Card title="Jugadas del partido">
+    <ul className="plain-list event-log">
+      {list.map(({ e }) => {
+        const what = `${EVENT_LABEL[e.type]} ${e.type === "goal" || e.type === "own_goal" ? "de" : "a"} ${playerName(e.playerId)}`;
+        const asking = typeof confirm === "object" && confirm?.remove === e.clientEventId;
+        return <li key={e.clientEventId} className={`event-log__item${asking ? " is-confirming" : ""}`}>
+          <span className="event-log__minute">{e.minute != null ? `${e.minute}'` : "—"}</span>
+          <span className="event-log__what"><span aria-hidden>{icon(e.type)}</span> {what}<span className="sk-help"> · {teamName(e.teamId)}</span></span>
+          {asking
+            ? <span className="event-log__confirm">
+                <Button variant="danger" onClick={() => onRemove(e.clientEventId)}>Sí, quitar</Button>
+                <Button variant="ghost" onClick={() => setConfirm(null)}>No</Button>
+              </span>
+            : <Button variant="ghost" aria-label={`Quitar ${what.toLowerCase()}`} onClick={() => setConfirm({ remove: e.clientEventId })}>Quitar</Button>}
+        </li>;
+      })}
+    </ul>
+  </Card>;
 }

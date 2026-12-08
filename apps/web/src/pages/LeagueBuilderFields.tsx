@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Button } from "@silkka/ui";
-import type { BracketMatch, Tiebreaker } from "@silkka/shared";
+import { PLAY_FORMATS, playFormatLabel, type BracketMatch, type Tiebreaker } from "@silkka/shared";
 import {
   newTeam, type Calendar, type Competition, type League, type Rules, type Season, type Team, type Venue,
 } from "../lib/league-builder.ts";
@@ -30,13 +30,20 @@ export function LeagueFields({ value, onChange }: { value: League; onChange: (va
   return <>
     <Input label="Nombre de la liga" required minLength={2} maxLength={120} value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} />
     <div className="builder-grid">
-      <Select label="Modalidad" value={value.modality} onChange={(e) => onChange({ ...value, modality: e.target.value as League["modality"] })}>
+      <Select label="Modalidad" value={value.modality} onChange={(e) => {
+        const modality = e.target.value as League["modality"];
+        // Al cambiar de modalidad se sugiere el tiempo más común: 1 hora en Fut 7, 90 minutos en Fut 11.
+        const play = settings.play_minutes === (value.modality === "f7" ? 60 : 90) ? (modality === "f7" ? 60 : 90) : settings.play_minutes;
+        onChange({ ...value, modality, settings: { ...settings, play_minutes: play } });
+      }}>
         <option value="f7">Fútbol 7</option><option value="f11">Fútbol 11</option>
       </Select>
       <Select label="Rama" value={value.gender} onChange={(e) => onChange({ ...value, gender: e.target.value as League["gender"] })}>
         <option value="mixto">Mixta</option><option value="varonil">Varonil</option><option value="femenil">Femenil</option>
       </Select>
     </div>
+    <PlayMinutesSelect label="Tiempo de juego" value={settings.play_minutes} onChange={(play_minutes) => changeSettings({ play_minutes: play_minutes ?? 60 })} />
+    <p className="sk-help">Lo usa el reloj del árbitro: avisa 2 minutos antes de cada final de tiempo para el tiempo agregado. Cada torneo puede tener el suyo.</p>
     <Check label="Liga pública" checked={value.is_public} onChange={(e) => onChange({ ...value, is_public: e.target.checked })} />
     <fieldset className="builder-box sk-stack">
       <legend>Puntos por resultado</legend>
@@ -94,7 +101,17 @@ export const FORMATS = {
   knockout: { name: "Eliminatoria", help: "El cuadro muestra las plazas pendientes. Se programan los partidos que ya tienen dos equipos." },
 };
 
-export function CompetitionFields({ value, onChange }: { value: Competition; onChange: (value: Competition) => void }) {
+export function PlayMinutesSelect({ label, value, onChange, inherit }: {
+  label: string; value: number | null | undefined; onChange: (value: number | null) => void; inherit?: number;
+}) {
+  const options = PLAY_FORMATS.some((f) => f.minutes === value) || !value ? PLAY_FORMATS : [...PLAY_FORMATS, { minutes: value, label: playFormatLabel(value) }];
+  return <Select label={label} value={value ?? ""} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
+    {inherit !== undefined && <option value="">Igual que la liga · {playFormatLabel(inherit)}</option>}
+    {options.map((f) => <option key={f.minutes} value={f.minutes}>{f.label}</option>)}
+  </Select>;
+}
+
+export function CompetitionFields({ value, onChange, leaguePlayMinutes }: { value: Competition; onChange: (value: Competition) => void; leaguePlayMinutes?: number }) {
   return <>
     <Input label="Nombre de la competición" required maxLength={120} value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} />
     <Input label="Categoría" maxLength={80} value={value.category ?? ""} onChange={(e) => onChange({ ...value, category: e.target.value })} />
@@ -106,13 +123,19 @@ export function CompetitionFields({ value, onChange }: { value: Competition; onC
       onChange={(e) => onChange({ ...value, rules: { ...value.rules, group_count: Number(e.target.value) } })} />}
     <Input label="Equipos que clasifican a liguilla" type="number" min={0} required value={value.rules.qualifiers}
       onChange={(e) => onChange({ ...value, rules: { ...value.rules, qualifiers: Number(e.target.value) } })} />
+    <PlayMinutesSelect label="Tiempo de juego del torneo" value={value.rules.play_minutes} inherit={leaguePlayMinutes ?? 60}
+      onChange={(play_minutes) => onChange({ ...value, rules: {
+        ...value.rules, play_minutes,
+        // El espacio reservado en la cancha debe alcanzar para el partido y el medio tiempo.
+        match_duration_minutes: Math.max(value.rules.match_duration_minutes, (play_minutes ?? leaguePlayMinutes ?? 60) + 10),
+      } })} />
   </>;
 }
 
 export function CalendarRulesFields({ value, onChange }: { value: Rules; onChange: (value: Rules) => void }) {
   return <>
     <div className="builder-grid">
-      <Input label="Duración del partido (minutos)" type="number" min={1} max={720} value={value.match_duration_minutes} required
+      <Input label="Tiempo reservado de cancha por partido (minutos)" title="Incluye el tiempo de juego, el medio tiempo y el cambio de equipos." type="number" min={1} max={720} value={value.match_duration_minutes} required
         onChange={(e) => onChange({ ...value, match_duration_minutes: Number(e.target.value) })} />
       <Input label="Días entre jornadas" type="number" min={1} max={365} value={value.days_between_rounds} required
         onChange={(e) => onChange({ ...value, days_between_rounds: Number(e.target.value) })} />

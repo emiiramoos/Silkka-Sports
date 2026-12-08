@@ -5,7 +5,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ORG, confirmedFixture, email, service, signIn } from "./env.ts";
+import { ORG, confirmedFixture, email, playClock, service, signIn } from "./env.ts";
 
 const svc = service();
 type Row = Record<string, unknown>;
@@ -194,6 +194,7 @@ describe("Registro al partido por QR", () => {
     const s = await sandbox(2);
     must(await s.owner.rpc("activate_player_credentials", { p_org: s.org, p_players: [...s.players, ...s.awayPlayers] }));
     must(await s.referee.rpc("sync_match_checkins", { p_match: s.match, p_items: [item(s.players[0]!), item(s.awayPlayers[0]!, "manual")] }));
+    await playClock(s.referee, s.match);
     const event = (player: string, team: string) => ({
       organization_id: s.org, match_id: s.match, team_id: team, player_id: player, type: "goal", client_event_id: randomUUID(),
     });

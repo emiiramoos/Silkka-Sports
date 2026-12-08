@@ -1,0 +1,77 @@
+/* Captura arbitral: reloj, jugadas, tiempo agregado y respuesta táctil. */
+.sync-chip { display: inline-flex; align-items: center; gap: .35rem; min-height: 24px; padding: 0 .55rem; border-radius: 999px;
+  font-size: .72rem; font-weight: 650; color: var(--sk-pitch-700); background: #edf5eb; white-space: nowrap; }
+.sync-chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--sk-success); }
+.sync-chip--busy::before { background: var(--sk-warning); animation: sync-blink 1s ease-in-out infinite; }
+.sync-chip--off { color: var(--sk-warning-ink); background: #fff3d4; }
+.sync-chip--off::before { background: var(--sk-warning); }
+@keyframes sync-blink { 50% { opacity: .25; } }
+
+/* Cifras de ancho fijo: el marcador no empuja a los nombres al cambiar. */
+.referee .sk-score__value { font-variant-numeric: tabular-nums; }
+
+/* Marcador: rebote corto solo con transform (sin mover el resto de la pantalla). */
+.score-pop { display: inline-block; animation: score-pop .42s cubic-bezier(.2, .9, .3, 1.35); }
+@keyframes score-pop { 0% { transform: scale(1); } 35% { transform: scale(1.12); color: var(--sk-pitch-700); } 100% { transform: scale(1); } }
+
+.match-clock { display: grid; gap: .45rem; margin-top: .55rem; padding-top: .55rem; border-top: 1px solid var(--sk-border); }
+.match-clock__live { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.match-clock__readout { display: grid; gap: .1rem; min-width: 0; flex: 1 1 auto; }
+.match-clock__next { flex: none; max-width: 8.5rem; padding-inline: .8rem; white-space: normal; line-height: 1.15; }
+.match-clock__hint { margin: 0; font-size: .85rem; color: var(--sk-text-muted, inherit); }
+.match-clock__row { display: flex; align-items: center; gap: .5rem; }
+.match-clock__phase { font-size: .8rem; font-weight: 750; text-transform: uppercase; letter-spacing: .06em; color: var(--sk-pitch-700); }
+.match-clock__added { min-height: 28px; padding: 0 .6rem; border: 1px solid var(--sk-border); border-radius: 999px; background: #fff;
+  font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.match-clock__time { display: flex; align-items: baseline; gap: .35rem; white-space: nowrap; font-family: var(--sk-font-data);
+  font-variant-numeric: tabular-nums; line-height: 1; }
+.match-clock__main { font-size: clamp(1.9rem, 9vw, 3.2rem); font-weight: 650; letter-spacing: -.03em; }
+.match-clock__extra { font-size: clamp(.9rem, 3.6vw, 1.3rem); font-weight: 700; color: var(--sk-danger); }
+.match-clock--halftime .match-clock__main { color: var(--sk-text-muted, #5b6560); }
+.match-clock.is-up .match-clock__main { color: var(--sk-danger); }
+.match-clock__alert { margin: 0; text-align: center; font-size: .85rem; font-weight: 650; color: var(--sk-danger); }
+.match-clock__confirm { justify-content: center; gap: .5rem; text-align: center; font-weight: 650; }
+.match-clock__confirm > span { flex-basis: 100%; }
+.is-attention { animation: attention 1.6s ease-in-out infinite; }
+@keyframes attention { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--sk-danger) 22%, transparent); } }
+
+.capture-locked { margin: 0; text-align: center; }
+.capture-grid.is-locked .roster__btn { opacity: .38; }
+
+/* Botones de captura: respuesta inmediata al tocar. */
+.roster__btn { transition: transform .09s ease-out, background-color .15s ease; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.roster__btn:active:not(:disabled) { transform: scale(.88); }
+.roster__btn--goal:active:not(:disabled) { background: #d6ecd0; }
+.roster__count { animation: count-pop .3s cubic-bezier(.2, .9, .3, 1.4); }
+@keyframes count-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.event-log { gap: 0; }
+.event-log__item { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; align-items: center; gap: .5rem;
+  padding: .3rem 0; border-bottom: 1px solid var(--sk-border); font-size: .875rem; }
+.event-log__item:last-child { border-bottom: 0; }
+.event-log__item.is-confirming { grid-template-columns: 2.6rem minmax(0, 1fr); }
+.event-log__item.is-confirming .event-log__confirm { grid-column: 1 / -1; justify-content: flex-end; }
+.event-log__minute { font-family: var(--sk-font-data); font-weight: 650; text-align: right; }
+.event-log__what { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.event-log__confirm { display: flex; gap: .4rem; }
+
+/* Hoja inferior: tiempo agregado. */
+.added-sheet { position: fixed; z-index: 60; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  width: min(560px, calc(100% - 1.5rem)); padding: .9rem 1rem 1rem; border-radius: var(--sk-radius-lg, 16px); background: #fff;
+  box-shadow: 0 18px 48px rgba(9, 22, 14, .28); border: 2px solid var(--sk-warning); animation: sheet-in .28s cubic-bezier(.2, .9, .3, 1); }
+.added-sheet p { margin: 0 0 .6rem; }
+.added-sheet__options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.added-sheet__options > :last-child { grid-column: 1 / -1; }
+@keyframes sheet-in { from { transform: translate(-50%, 24px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+
+.undo-toast { position: fixed; z-index: 55; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  display: flex; align-items: center; gap: .8rem; width: max-content; max-width: calc(100% - 1.5rem); padding: .6rem .6rem .6rem 1rem;
+  border-radius: 999px; background: var(--sk-ink-950, #0c1a12); color: #fff; font-size: .9rem; font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .25); animation: sheet-in .22s ease-out; }
+.undo-toast button { min-height: 36px; padding: 0 .9rem; border: 0; border-radius: 999px; background: #fff; color: var(--sk-ink-950, #0c1a12);
+  font: inherit; font-weight: 750; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  .score-pop, .roster__count, .added-sheet, .undo-toast, .is-attention, .sync-chip--busy::before { animation: none; }
+  .roster__btn { transition: none; }
+}

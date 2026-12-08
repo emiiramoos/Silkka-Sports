@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ORG, anon, confirmedFixture, email, service, signIn } from "./env.ts";
+import { ORG, anon, confirmedFixture, email, playClock, service, signIn } from "./env.ts";
 
 const svc = service();
 const orgId: Record<string, string> = {};
@@ -144,6 +144,7 @@ describe("árbitro", () => {
     assigned = ms?.find((m) => m.referee_id === ref?.id);
     notAssigned = ms?.find((m) => m.referee_id !== ref?.id);
     expect(assigned && notAssigned).toBeTruthy();
+    await playClock(c, assigned?.id as string, "finished");
   });
 
   it("no puede leer datos privados de jugadores directamente", async () => {

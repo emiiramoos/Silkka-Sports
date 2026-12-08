@@ -2,6 +2,21 @@
 
 **Última actualización:** 2026-12-07 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## Reloj del partido, quitar goles y tiempo agregado · Claude (2026-12-08)
+
+- Petición del propietario: quitar goles marcados por error; que solo se anote con el partido iniciado; reloj al iniciar; partidos de 1 hora configurables por liga/torneo; aviso de tiempo agregado (3/5/7) 2 min antes de cada final; fin solo con "Finalizar partido"; captura de goles más fluida.
+- Migración `20261210001900_match_clock.sql`:
+  - `matches.clock` (jsonb validado por `app.check_clock`, nunca retrocede de fase); `referee_set_clock` pasa el partido a `in_progress`.
+  - `app.match_play_minutes` (torneo → liga → 60) y RPC `match_play_minutes`.
+  - `void_match_events` (marca `voided`).
+  - La política de inserción del árbitro exige `in_progress`; `submit_match_result` exige reloj `finished` al árbitro (el staff no cambia).
+  - Disparador que borra el reloj al volver a programado, suspender o cancelar. "Devolver al árbitro" en Partidos ahora deja el partido `in_progress` con el reloj final.
+- `packages/shared/src/match-clock.ts` (reloj por marcas de tiempo, formatos de juego, fusión local/servidor) y `OfflineEventQueue.remove`.
+- `Referee.tsx`: orden de sincronización registros → reloj → eventos → anulaciones; ya no recarga la plantilla tras cada evento; copia sin señal (`fromCache`) no reinicia el reloj local.
+- Verificado: typecheck; 95 + 4 unitarias; 165/165 BD tras reset (`match-clock.test.ts` nuevo; pruebas previas del árbitro ahora inician el reloj con `playClock`); E2E 35/35 con cámara simulada, incluido el partido completo con reloj falso de Playwright.
+- Sitio de pruebas: migración 1900 aplicada y Worker actualizado (comprobado "Iniciar partido" con el árbitro de Cumbres). Vista previa actualizada.
+- Pendiente: que el portal público muestre el minuto en vivo; corregir el "tiempo reservado de cancha" de ligas viejas F7 (60 min con juego de 60).
+
 ## Reprogramar y suspender partidos (T-04) · Claude (2026-12-07)
 
 - Migración `20261209001800_match_reschedule.sql`: tabla `match_schedule_changes` (RLS forzado, auditoría, tenant inmutable) y RPC `reschedule_match` (permiso `results.manage`, suscripción activa, solo desde `scheduled`/`suspended`/`cancelled`, fecha de ayer a +2 años, sede de la organización, cancha ≤ `fields_count`, choques de equipo y cancha con `lock_schedule`). Regresa el partido a `scheduled`.

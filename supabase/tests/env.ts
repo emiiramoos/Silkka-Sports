@@ -50,3 +50,16 @@ export async function confirmedFixture(address: string, displayName = "Cuenta fi
   if (error || !data.user) throw new Error(error?.message ?? "Falta la cuenta ficticia");
   return { id: data.user.id, client: await signIn(address) };
 }
+
+/** Inicia (y opcionalmente avanza) el reloj arbitral con horas en el pasado reciente. */
+export async function playClock(client: SupabaseClient, match: string, phase: "first_half" | "halftime" | "second_half" | "finished" = "first_half") {
+  const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
+  const rank = ["first_half", "halftime", "second_half", "finished"].indexOf(phase);
+  const clock = {
+    phase, half_minutes: 30, first_start: at(80), first_added: rank >= 1 ? 3 : null, first_end: rank >= 1 ? at(45) : null,
+    second_start: rank >= 2 ? at(35) : null, second_added: rank >= 3 ? 5 : null, second_end: rank >= 3 ? at(1) : null,
+  };
+  const { data, error } = await client.rpc("referee_set_clock", { p_match: match, p_clock: clock });
+  if (error) throw new Error(error.message);
+  return data;
+}

@@ -165,8 +165,8 @@ function MatchItem({ match, venues, timezone, canEdit, act }: {
       void run(() => act(match, () => supabase.rpc("correct_match_result", { p_match: match.id, p_home: score.home, p_away: score.away, p_administrative: true, p_reason: text }),
         `${label} quedó ${score.home}-${score.away} por default.`, { status: "forfeit", home_score: score.home, away_score: score.away, result_note: text }));
     } else if (mode === "reopen") {
-      void run(() => act(match, () => supabase.rpc("set_match_status", { p_match: match.id, p_status: "scheduled", p_reason: text || "Acta devuelta al árbitro" }),
-        `El acta de ${label} se devolvió al árbitro.`, { status: "scheduled", home_score: null, away_score: null }));
+      void run(() => act(match, () => supabase.rpc("set_match_status", { p_match: match.id, p_status: "in_progress", p_reason: text || "Acta devuelta al árbitro" }),
+        `El acta de ${label} se devolvió al árbitro.`, { status: "in_progress", home_score: null, away_score: null }));
     }
   }
 

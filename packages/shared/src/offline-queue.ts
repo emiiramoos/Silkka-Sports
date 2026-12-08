@@ -35,6 +35,15 @@ export class OfflineEventQueue {
     return true;
   }
 
+  /** Quita un evento que aún no se envía (p. ej. un gol marcado por error). */
+  remove(clientEventId: string): boolean {
+    const pending = this.storage.load();
+    const remaining = pending.filter((e) => e.clientEventId !== clientEventId);
+    if (remaining.length === pending.length) return false;
+    this.storage.save(remaining);
+    return true;
+  }
+
   pending(): MatchEvent[] {
     return this.storage.load();
   }
