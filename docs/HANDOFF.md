@@ -26,6 +26,7 @@
   - 98 + 4 unitarias;
   - 170/170 BD tras reset (`season-flow.test.ts` nuevo; `review-001` actualizado por las columnas nuevas de `public_matches`);
   - E2E 36/36 con cámara simulada; el paso nuevo es "Temporada: tabla, liguilla con penales, final automática y campeón en el portal", y los pasos de registro ahora exigen que no reaparezca la aceptación legal.
+- Sitio de pruebas: migración 2000 aplicada (tras un 502 temporal de la API de Supabase) y Worker actualizado; portal de Libre Varonil carga sin errores. Vista previa actualizada. Las plantillas de correo en español NO se aplicaron: el plan gratis de Supabase exige SMTP propio (decisión del propietario).
 - Pendiente:
   - asignar árbitro en bloque por jornada;
   - lista del árbitro en la zona horaria de la liga;
