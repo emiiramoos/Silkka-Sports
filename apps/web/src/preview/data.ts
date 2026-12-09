@@ -23,10 +23,10 @@ const planRows = [
   ["profesional", "Pro", 129900, 3, 60, 1200, 7, 0, 120],
   ["empresarial", "Elite", 209900, 10, 200, 4000, 11, 0, 300],
 ] as const;
-export const plans: Tables<"plans">[] = planRows.map(([id, name, price, leagues, teams, players, features, trial, credentials], index) => ({
-  included_credentials: credentials, credential_price_cents: 3500, credential_bulk_price_cents: 2900,
+export const plans: Tables<"plans">[] = planRows.map(([id, name, price, competitions, teams, players, features, trial, credentials], index) => ({
+  included_credentials: credentials, max_active_competitions: competitions, extra_competition_price_cents: 30000, credential_price_cents: 3500, credential_bulk_price_cents: 2900,
   credential_bulk_threshold: 1000, credential_pack_sizes: [25, 50, 100, 250],
-  id, name, price_cents: price, max_active_leagues: leagues, max_teams: teams, max_players: players,
+  id, name, price_cents: price, max_active_leagues: null, max_teams: teams, max_players: players,
   max_admins: 3, sort_order: index + 1, trial_days: trial, grace_days: 7,
   features: Object.fromEntries(planFeatures.map((feature, i) => [feature, i < features])),
   currency: "MXN", billing_interval: "month", description: null, created_at: date,
@@ -94,12 +94,20 @@ const assignments = [
 export const benefits = { programs, categories, assignments, agreements: [] };
 
 const league = { id: "apertura", slug: "apertura", name: "Liga Apertura Ficticia", status: "active", is_public: false } as const;
+export const competitionSlots = {
+  max_active: 1, regular_active: 1, extra_active: 0, extras_available: 0, extra_price_cents: 30000, credentials_per_competition: 40,
+};
+
 export function dashboard(orgId: string) {
   return {
     orgId, org: { name: organizationName, slug: "horizonte" },
     sub: { status: "active" as const, plans: plans[0] },
     leagues: [league], teams: 16, players: 272, pending: 3,
-    competitions: [{ id: "torneo-ficticio", name: "Torneo Apertura", season: "Apertura 2027", league: league.id, phase: "Fase regular" }],
+    competitions: [
+      { id: "torneo-ficticio", name: "Torneo Apertura", season: "Apertura 2027", league: league.id, phase: "Fase regular", extra: false },
+      { id: "torneo-pasado", name: "Torneo Clausura", season: "Clausura 2026", league: league.id, phase: "Terminado", extra: false },
+    ],
+    slots: competitionSlots,
     finance: { incomePaid: 3840000, incomePending: 560000, expensePaid: 1320000, expensePending: 220000 },
   };
 }

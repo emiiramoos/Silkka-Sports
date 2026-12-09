@@ -15,10 +15,15 @@ function must<T>({ data, error }: { data: T; error: { message: string } | null }
   return data;
 }
 
-async function createOrg(owner: Client) {
-  return must(await owner.rpc("create_organization", {
+async function createOrg(owner: Client, unlimited = true) {
+  const id = must(await owner.rpc("create_organization", {
     p_name: "Organización ficticia del armador", p_slug: `armador-${randomUUID()}`, p_plan_id: "organizador",
   }));
+  // Estas pruebas publican muchos torneos: plan oculto de pruebas sin límite de torneos en curso.
+  if (unlimited) {
+    must(await svc.from("subscriptions").update({ plan_id: "pruebas_sin_limite" }).eq("organization_id", id).select("organization_id"));
+  }
+  return id;
 }
 
 describe("Armador de ligas", () => {
@@ -35,6 +40,10 @@ describe("Armador de ligas", () => {
   let teams: string[];
 
   beforeAll(async () => {
+    const base = must(await svc.from("plans").select("*").eq("id", "organizador").single());
+    must(await svc.from("plans").upsert({
+      ...base, id: "pruebas_sin_limite", name: "Pruebas sin límite", is_public: false, max_active_competitions: null,
+    }).select("id"));
     const [organizer, sports, external, admin] = await Promise.all([fictitious(), fictitious(), fictitious(), fictitious()]);
     owner = organizer.client as Client;
     coordinator = sports.client as Client;
@@ -200,7 +209,7 @@ describe("Armador de ligas", () => {
   });
 
   it("respeta el cupo y publica todas las entidades o ninguna", async () => {
-    const sandbox = await createOrg(owner);
+    const sandbox = await createOrg(owner, false);
     const max = must(await svc.from("plans").select("max_teams").eq("id", "organizador").single()).max_teams;
     const id = randomUUID();
     const localVenue = randomUUID();

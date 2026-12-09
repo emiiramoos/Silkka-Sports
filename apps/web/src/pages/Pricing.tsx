@@ -5,6 +5,7 @@ import { Alert, Disclosure, GradientMeter, Skeleton } from "@silkka/ui";
 import { usePlans } from "../lib/usePlans.ts";
 import { useAsync } from "../lib/useAsync.ts";
 import { loadBenefits, PARTNER_LABELS, TIER_LABELS } from "../lib/store-data.ts";
+import { competitionsText, leaguesText } from "../lib/plan-text.ts";
 import "./landing.css";
 
 const FEATURE_LABELS: Record<string, string> = {
@@ -58,7 +59,9 @@ export function Prices() {
                 <h3 className="lp-plan__name"><Icon size={22} aria-hidden /> {p.name}</h3>
                 <p className="lp-plan__price"><strong>{formatMXN(p.price_cents).replace(/\.00$/, "")}</strong> <span>MXN/mes</span></p>
                 <ul className="lp-plan__list">
-                  <li><Check size={16} aria-hidden /> {p.max_active_leagues} {p.max_active_leagues === 1 ? "liga activa" : "ligas activas"}</li>
+                  <li><Check size={16} aria-hidden /> {competitionsText(p.max_active_competitions)}</li>
+                  <li><Check size={16} aria-hidden /> {leaguesText(p.max_active_leagues)}</li>
+                  <li><Check size={16} aria-hidden /> {p.included_credentials} credenciales incluidas por torneo</li>
                   <li><Check size={16} aria-hidden /> Hasta {p.max_teams} equipos</li>
                   <li><Check size={16} aria-hidden /> Hasta {p.max_players.toLocaleString("es-MX")} jugadores</li>
                   {feats.map(([k]) => <li key={k}><Check size={16} aria-hidden /> {FEATURE_LABELS[k] ?? k}</li>)}
@@ -114,7 +117,10 @@ export function Prices() {
             <caption className="sk-visually-hidden">Capacidad y beneficios por plan</caption>
             <thead><tr><th scope="col">Incluye</th>{plans.data.map((p) => <th scope="col" key={p.id}>{p.name}</th>)}</tr></thead>
             <tbody>
-              <tr><th scope="row">Ligas activas</th>{plans.data.map((p) => <td key={p.id}>{p.max_active_leagues}</td>)}</tr>
+              <tr><th scope="row">Torneos al mismo tiempo</th>{plans.data.map((p) => <td key={p.id}>{p.max_active_competitions ?? "Sin límite"}</td>)}</tr>
+              <tr><th scope="row">Torneo extra (pago único, IVA incluido)</th>{plans.data.map((p) => <td key={p.id}>{formatMXN(p.extra_competition_price_cents).replace(/\.00$/, "")}</td>)}</tr>
+              <tr><th scope="row">Ligas</th>{plans.data.map((p) => <td key={p.id}>{p.max_active_leagues ?? "Ilimitadas"}</td>)}</tr>
+              <tr><th scope="row">Credenciales incluidas por torneo</th>{plans.data.map((p) => <td key={p.id}>{p.included_credentials}</td>)}</tr>
               <tr><th scope="row">Equipos</th>{plans.data.map((p) => <td key={p.id}>{p.max_teams > 0 ? <GradientMeter label={`Cupo de equipos de ${p.name}`}
                 value={p.max_teams} max={teamLimit}
                 from={p.max_teams} to="equipos" text={`Hasta ${p.max_teams} equipos`} /> : p.max_teams}</td>)}</tr>

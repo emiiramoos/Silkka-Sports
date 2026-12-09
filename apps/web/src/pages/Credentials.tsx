@@ -143,6 +143,8 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
       <GradientMeter label="Credenciales incluidas usadas" value={balance.included_used} max={Math.max(1, balance.included_total)}
         from={0} to={balance.included_total} text={`${balance.included_used} de ${balance.included_total} incluidas usadas`} />
       <p>{Math.max(0, balance.purchased_total - balance.purchased_used)} compradas disponibles</p>
+      <p className="sk-help">Tu plan incluye {balance.included_per_competition} credenciales por cada torneo en curso o jugado en los últimos 12 meses
+        ({balance.competitions_counted} {balance.competitions_counted === 1 ? "torneo" : "torneos"} ahora). Las demás se compran en paquetes.</p>
     </Card>}
     {balance && state.data?.finance && <section id="comprar-credenciales"><Card title="Comprar paquete" className="sk-stack">
       <p>Pago simulado. Total en MXN con IVA.</p>

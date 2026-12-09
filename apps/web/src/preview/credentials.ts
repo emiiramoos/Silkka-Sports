@@ -20,7 +20,8 @@ export const credentialDirectory = {
   manage: true,
   finance: true,
   balance: {
-    included_total: plan.included_credentials, included_used: 32, purchased_total: 25, purchased_used: 7, available: 26,
+    included_total: plan.included_credentials, included_used: 32,
+    included_per_competition: plan.included_credentials, competitions_counted: 1, purchased_total: 25, purchased_used: 7, available: 26,
     unit_price_cents: plan.credential_price_cents, bulk_price_cents: plan.credential_bulk_price_cents,
     bulk_threshold: plan.credential_bulk_threshold, purchased_last_year: 25, pack_sizes: plan.credential_pack_sizes,
   },

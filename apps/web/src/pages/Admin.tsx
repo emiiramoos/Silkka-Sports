@@ -74,10 +74,10 @@ export function Admin() {
       <Card title="Planes (editables sin cambiar código)">
         <div className="sk-table-wrap">
           <table className="sk-table">
-            <thead><tr><th>Plan</th><th className="num">Precio</th><th className="num">Ligas</th><th className="num">Equipos</th><th className="num">Jugadores</th><th className="num">MRR</th></tr></thead>
+            <thead><tr><th>Plan</th><th className="num">Precio</th><th className="num">Torneos a la vez</th><th className="num">Equipos</th><th className="num">Jugadores</th><th className="num">MRR</th></tr></thead>
             <tbody>
               {plans.map((p) => (
-                <tr key={p.id}><th scope="row">{p.name}</th><td className="num">{formatMXN(p.price_cents)}</td><td className="num">{p.max_active_leagues}</td><td className="num">{p.max_teams}</td><td className="num">{p.max_players}</td><td className="num">{formatMXN(m.mrr_by_plan[p.id] ?? 0)}</td></tr>
+                <tr key={p.id}><th scope="row">{p.name}</th><td className="num">{formatMXN(p.price_cents)}</td><td className="num">{p.max_active_competitions ?? "—"}</td><td className="num">{p.max_teams}</td><td className="num">{p.max_players}</td><td className="num">{formatMXN(m.mrr_by_plan[p.id] ?? 0)}</td></tr>
               ))}
             </tbody>
           </table>

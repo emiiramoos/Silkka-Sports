@@ -20,7 +20,7 @@ const OPEN = ["scheduled", "in_progress", "submitted", "suspended"];
 
 async function load(orgId: string, competitionId: string) {
   const competition = must(await supabase.from("competitions")
-    .select("id, name, format, rules, playoff_seeds, champion_team_id, finished_at, season:seasons!competitions_organization_id_season_id_fkey(name, league_id)")
+    .select("id, name, format, rules, status, playoff_seeds, champion_team_id, finished_at, season:seasons!competitions_organization_id_season_id_fkey(name, league_id)")
     .eq("organization_id", orgId).eq("id", competitionId).single());
   const leagueId = competition.season?.league_id ?? "";
   const [org, league, teams, matches, permissions] = await Promise.all([
@@ -59,7 +59,10 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
   );
   const seeds = competition.playoff_seeds;
   const champion = competition.champion_team_id ? names.get(competition.champion_team_id) : null;
-  const phase = champion ? "Terminado" : seeds ? "Liguilla" : "Fase regular";
+  const finished = champion != null || competition.finished_at != null;
+  const phase = competition.status === "archived" ? "Archivado" : finished ? "Terminado" : seeds ? "Liguilla" : "Fase regular";
+  const unplayed = matches.filter((m) => m.status === "scheduled" || m.status === "suspended").length;
+  const live = matches.filter((m) => m.status === "in_progress" || m.status === "submitted").length;
 
   return (
     <div className="sk-container section sk-stack players-page">
@@ -69,8 +72,9 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
           <h1 style={{ margin: 0 }}>{competition.name}</h1>
           <p className="sk-muted" style={{ margin: 0 }}>{league.name} · {competition.season?.name}</p>
         </div>
-        <Badge tone={champion ? "success" : seeds ? "warning" : undefined}>{phase}</Badge>
+        <Badge tone={finished ? "success" : seeds ? "warning" : undefined}>{phase}</Badge>
       </div>
+      {finished && !champion && <Alert>Este torneo terminó: ya no ocupa lugar en tu plan y queda guardado como registro.</Alert>}
       {champion && <div className="champion-card" role="status">
         <span aria-hidden="true">🏆</span>
         <div><span className="sk-muted">Campeón</span><strong>{champion}</strong></div>
@@ -86,10 +90,44 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
 
       {seeds ? <Bracket seeds={seeds} matches={playoff} names={names} timezone={org.timezone} canManage={canManage}
         competitionId={competition.id} reload={reload} />
-        : canManage && competition.format !== "knockout" && <PlayoffSetup table={table} defaultCount={rules.qualifiers || Math.min(8, table.length)}
+        : canManage && !finished && competition.format !== "knockout" && <PlayoffSetup table={table} defaultCount={rules.qualifiers || Math.min(8, table.length)}
           pending={pending} competitionId={competition.id} reload={reload} />}
+
+      {canManage && !finished && competition.status === "active"
+        && <FinishCompetition competitionId={competition.id} unplayed={unplayed} live={live} reload={reload} />}
     </div>
   );
+}
+
+/** Cierra el torneo: libera su lugar en el plan y queda como registro. */
+function FinishCompetition({ competitionId, unplayed, live, reload }: {
+  competitionId: string; unplayed: number; live: number; reload: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function finish() {
+    setBusy(true);
+    setError(null);
+    const { error: failure } = await supabase.rpc("finish_competition", { p_competition: competitionId });
+    setBusy(false);
+    if (failure) return setError(friendlyError(failure));
+    reload();
+  }
+  return <Card title="Terminar torneo">
+    <div className="sk-stack">
+      <p style={{ margin: 0 }}>Al terminarlo se libera su lugar en tu plan para abrir otro torneo. Tabla, resultados y estadísticas quedan guardados.</p>
+      {live > 0 && <p className="sk-help">Hay {live} {live === 1 ? "partido en juego o acta" : "partidos en juego o actas"} por revisar: termínalos antes de cerrarlo.</p>}
+      {error && <Alert tone="danger">{error}</Alert>}
+      {!confirming ? <div><Button variant="ghost" disabled={live > 0} onClick={() => setConfirming(true)}>Terminar torneo</Button></div> : <>
+        <p style={{ margin: 0 }}><strong>¿Terminar este torneo?</strong>{unplayed === 1 ? " El partido sin jugar se cancela." : unplayed > 1 ? ` Los ${unplayed} partidos sin jugar se cancelan.` : ""} Ya no se podrán iniciar partidos en él.</p>
+        <div className="sk-row">
+          <Button variant="danger" disabled={busy} onClick={() => void finish()}>{busy ? "Terminando…" : "Sí, terminar torneo"}</Button>
+          <Button variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>Cancelar</Button>
+        </div>
+      </>}
+    </div>
+  </Card>;
 }
 
 function Standings({ rows, cut }: { rows: StandingRow[]; cut: number }) {

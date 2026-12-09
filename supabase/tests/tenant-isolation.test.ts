@@ -104,9 +104,17 @@ describe("propietario de la organización A (Liga del Valle)", () => {
     expect(other.count).toBe(0);
   });
 
-  it("límite del plan Organizador: no puede activar una segunda liga", async () => {
-    const { error } = await c.from("leagues").insert({ organization_id: orgId[ORG.valle], slug: `extra-${Date.now()}`, name: "Liga extra" });
-    expect(error?.message).toMatch(/Límite de ligas/);
+  it("plan Starter: ligas ilimitadas, pero un solo torneo en curso", async () => {
+    const svc = service();
+    const league = await c.from("leagues").insert({ organization_id: orgId[ORG.valle], slug: `extra-${Date.now()}`, name: "Liga extra" })
+      .select("id").single();
+    expect(league.error).toBeNull();
+    const season = await c.from("seasons").insert({ organization_id: orgId[ORG.valle], league_id: league.data!.id, name: "Temporada extra" })
+      .select("id").single();
+    expect(season.error).toBeNull();
+    const competition = await c.from("competitions").insert({ organization_id: orgId[ORG.valle], season_id: season.data!.id, name: "Torneo extra" });
+    expect(competition.error).toMatchObject({ hint: "plan_limit_competitions" });
+    expect((await svc.from("leagues").delete().eq("id", league.data!.id)).error).toBeNull();
   });
 
   it("no puede llamar métricas de plataforma", async () => {

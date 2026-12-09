@@ -10,6 +10,23 @@
 
 ## Resultados reales registrados
 
+**2026-12-09**, Torneos por plan, torneo extra y credenciales por torneo (Claude)
+
+- `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 4 de web, todas pasan.
+- `pnpm test:db` tras `supabase db reset`: 194/194 (21 archivos). El archivo nuevo `competition-slots.test.ts` tiene 6 pruebas:
+  - Starter con ligas ilimitadas y un solo torneo en curso;
+  - el torneo extra: compra, doble clic, ligado al torneo, no se mueve a mano y no se libera al borrar;
+  - archivar libera el lugar y reactivar revisa el límite;
+  - terminar torneo: espera actas, cancela lo no jugado y bloquea el inicio;
+  - credenciales por torneo;
+  - aislamiento.
+- Ajustes a pruebas existentes:
+  - `tenant-isolation` ahora comprueba ligas ilimitadas con un solo torneo;
+  - `league-builder` usa un plan oculto de pruebas sin límite de torneos;
+  - `season-flow` y `multi-league-players` usan Elite;
+  - `trial-starter` solo lista los planes públicos.
+- E2E con `CHECKIN_CAMERA=1` tras reset: 40/40. Paso nuevo a 390 px: "Torneos del plan: comprar un torneo extra y terminar un torneo". El paso de Temporada compra su torneo extra si no lo hay.
+
 **2026-12-08**, Un jugador en varias ligas e historial por torneo (Claude)
 
 - `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 4 de web, todas pasan. `pnpm test:db` tras `supabase db reset`: 188/188 (20 archivos). El archivo nuevo `multi-league-players.test.ts` tiene 7 pruebas:

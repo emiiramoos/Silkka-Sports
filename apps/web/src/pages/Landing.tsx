@@ -29,7 +29,7 @@ const ROLES = [
     id: "organizador", title: "Organizador", icon: Trophy, visual: "approval",
     benefits: ["Reúne tus ligas en una organización.", "Consulta actas, cupos, ingresos y adeudos."],
     steps: [
-      "Inicia sesión, elige tu organización y revisa las ligas activas y el uso de los cupos del plan.",
+      "Inicia sesión, elige tu organización y revisa tus ligas, los torneos en curso y el uso de los cupos del plan.",
       "En Equipo de trabajo, asigna el rol y el alcance de cada invitación. Comparte el enlace con la persona correspondiente.",
       "Consulta el estado de los resultados y las finanzas. Comparte el portal de las ligas públicas con la afición.",
     ],
@@ -364,7 +364,7 @@ export function Landing() {
 
     <section className="sk-container lp-section lp-faq">
       <Reveal><h2>Preguntas frecuentes</h2>
-      <Disclosure openLabel="¿Puedo organizar más de una liga?"><p>Sí. Tu organización reúne las ligas y sus cupos dependen del plan contratado.</p></Disclosure>
+      <Disclosure openLabel="¿Puedo organizar más de una liga?"><p>Sí. Las ligas son ilimitadas en todos los planes. Lo que cambia por plan es cuántos torneos llevas al mismo tiempo (1, 3 o 10); al terminar uno abres otro, y si necesitas uno más lo compras aparte con un pago único de $300 con IVA incluido.</p></Disclosure>
       <Disclosure openLabel="¿Qué pasa si no hay señal en la cancha?"><p>El árbitro puede registrar eventos del partido cargado previamente. Los eventos pendientes se sincronizan cuando vuelve la conexión.</p></Disclosure>
       <Disclosure openLabel="¿La afición necesita una cuenta?"><p>Puede consultar calendario, tabla y resultados de las ligas que tienen un portal público sin iniciar sesión.</p></Disclosure>
       <Disclosure openLabel="¿Cómo invito a otra persona?"><p>Desde Equipo de trabajo, genera un enlace para su rol y compártelo por WhatsApp o por el medio que prefieras.</p></Disclosure></Reveal>

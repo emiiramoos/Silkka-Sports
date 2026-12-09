@@ -1,5 +1,14 @@
 # Changelog
 
+## Sin publicar · Torneos por plan, torneo extra y credenciales por torneo (T-28, T-29)
+
+- **Ligas ilimitadas** en todos los planes. Lo que limita el plan son los **torneos en curso al mismo tiempo**: Starter 1, Pro 3, Elite 10.
+- Un torneo **terminado** (con campeón o cerrado con el botón nuevo **Terminar torneo**) o **archivado** libera su lugar y queda guardado como registro. Sus partidos ya no se pueden iniciar.
+- **Torneo extra**: $300 MXN con IVA incluido, pago único (simulado hasta Stripe). Se usa en el siguiente torneo que se crea, queda ligado a ese torneo y no se reutiliza.
+- **Credenciales incluidas por torneo**: cada torneo en curso, o jugado en los últimos 12 meses, suma las credenciales del plan (40, 120 o 300). Uno archivado sin jugar no suma.
+- Panel: recuadro **Torneos de tu plan** con el uso, el torneo extra disponible y la compra; el indicador "Ligas activas" cambia a "Torneos en curso". Página del torneo: **Terminar torneo**, que cancela los partidos sin jugar. Precios, preguntas frecuentes, Credenciales y Superadmin muestran los nuevos límites.
+- Migración 2400: columnas `max_active_competitions` y `extra_competition_price_cents` en `plans`, tabla `competition_extras`, `competitions.extra_id`, disparadores `competitions_plan_slots` y `matches_guard_competition_open`, y las RPC `competition_slots`, `purchase_extra_competition` y `finish_competition`. Se reescriben `credential_counts` y `credential_balance`.
+
 ## Sin publicar · Un jugador en varias ligas e historial por torneo (T-27)
 
 - Una misma persona puede jugar en varias ligas y torneos. Lo único que no se permite es estar en dos equipos de la misma liga (y por tanto del mismo torneo) al mismo tiempo; para cambiar de equipo dentro de la liga está **Transferir**.

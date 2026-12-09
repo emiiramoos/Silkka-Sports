@@ -117,6 +117,7 @@ async function checkBenefits(page) {
     await login(page, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
     await page.getByRole("heading", { name: "Liga del Valle (DEMO)" }).waitFor();
     await page.getByText(/de 400 en tu plan/).waitFor();
+    await page.getByText("1 de 1 torneo en curso.", { exact: false }).waitFor();
     await page.getByText("Por cobrar (adeudos)").waitFor();
     await shot(page, "04-panel-organizador");
     await page.goto(BASE);
@@ -1233,11 +1234,56 @@ await step("Jugadores en varias ligas: inscribir en otra liga, historial por tor
   }
 });
 
+await step("Torneos del plan: comprar un torneo extra y terminar un torneo (390 px)", async () => {
+  let page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    // Liga del Valle (Starter): 1 torneo a la vez y ya lo ocupa su torneo regular.
+    await login(page, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
+    const slots = page.locator("section.sk-card", { has: page.getByRole("heading", { name: "Torneos de tu plan" }) });
+    await slots.getByText("1 de 1 torneo en curso.", { exact: false }).waitFor();
+    await slots.getByRole("button", { name: "Comprar torneo extra ($300)" }).click();
+    await slots.getByText("$300 MXN, IVA incluido").waitFor();
+    await slots.scrollIntoViewIfNeeded();
+    await shot(page, "torneo-extra-confirmar-390");
+    await slots.getByRole("button", { name: "Confirmar compra" }).click();
+    await slots.getByText("Listo: tienes un torneo extra disponible").waitFor();
+    await shot(page, "torneo-extra-listo-390");
+
+    // Academia Cumbres (Pro, 3 a la vez): un torneo corto con un partido pendiente se termina y libera su lugar.
+    const api = await apiAs("owner.academia-cumbres@demo.silkka.test");
+    const org = ok(await api.from("organizations").select("id").eq("slug", "academia-cumbres").single()).id;
+    const season = ok(await api.from("seasons").select("id, league_id").eq("organization_id", org).order("created_at").limit(1).single());
+    const competition = ok(await api.from("competitions").insert({ organization_id: org, season_id: season.id, name: "Copa Invierno E2E" }).select("id").single());
+    const teams = ok(await api.from("teams").select("id").eq("league_id", season.league_id).eq("status", "active").limit(2));
+    ok(await api.from("matches").insert({ organization_id: org, competition_id: competition.id, round: 1, home_team_id: teams[0].id,
+      away_team_id: teams[1].id, scheduled_at: new Date(Date.now() + 7 * 86_400_000).toISOString() }).select("id"));
+    await page.close();
+    page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await login(page, "owner.academia-cumbres@demo.silkka.test", /\/panel\//);
+    await page.getByText("2 de 3 torneos en curso.", { exact: false }).waitFor();
+    await page.getByRole("link", { name: /Copa Invierno E2E/ }).click();
+    await page.getByRole("heading", { name: "Copa Invierno E2E" }).waitFor();
+    await page.getByRole("button", { name: "Terminar torneo" }).click();
+    await page.getByText("El partido sin jugar se cancela.", { exact: false }).waitFor();
+    await shot(page, "terminar-torneo-confirmar-390");
+    await page.getByRole("button", { name: "Sí, terminar torneo" }).click();
+    await page.getByText("Este torneo terminó: ya no ocupa lugar en tu plan").waitFor();
+    await shot(page, "terminar-torneo-listo-390");
+    await page.getByRole("link", { name: "← Volver al panel" }).click();
+    await page.getByText("1 de 3 torneos en curso.", { exact: false }).waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
 await step("Temporada: tabla, liguilla con penales, final automática y campeón en el portal", async () => {
   const api = await apiAs("owner.liga-del-valle@demo.silkka.test");
   const league = ok(await api.from("leagues").select("id, slug, organization_id, organizations(slug)").eq("slug", "libre-varonil").single());
   const org = league.organization_id;
   const teams = ok(await api.from("teams").select("id, name").eq("league_id", league.id).eq("status", "active").order("name").limit(4));
+  // Starter: 1 torneo a la vez. La copa usa el torneo extra (comprado en el paso anterior o aquí).
+  const extra = await api.rpc("purchase_extra_competition", { p_org: org });
+  if (extra.error && extra.error.hint !== "extra_competition_available") throw new Error(extra.error.message);
   const season = ok(await api.from("seasons").insert({ organization_id: org, league_id: league.id, name: "Relámpago E2E", starts_on: "2027-08-01", ends_on: "2027-08-31" }).select("id").single());
   const competition = ok(await api.from("competitions").insert({ organization_id: org, season_id: season.id, name: "Copa Relámpago E2E", rules: { qualifiers: 4 } }).select("id").single());
   // Fase regular: todos contra todos; gana siempre el de menor índice (el orden de la tabla es predecible).

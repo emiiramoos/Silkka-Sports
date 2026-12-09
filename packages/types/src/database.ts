@@ -139,14 +139,14 @@ isOneToOne: true
                   ]
                 },"competitions": {
                   Row: {
-                    "category": string | null,"champion_team_id": string | null,"created_at": string,"finished_at": string | null,"format": Database["public"]['Enums']["competition_format"],"id": string,"name": string,"organization_id": string,"playoff_seeds": (string)[] | null,"playoff_started_at": string | null,"rules": NonNullable<Json>,"season_id": string,"status": Database["public"]['Enums']["record_status"]
+                    "category": string | null,"champion_team_id": string | null,"created_at": string,"extra_id": string | null,"finished_at": string | null,"format": Database["public"]['Enums']["competition_format"],"id": string,"name": string,"organization_id": string,"playoff_seeds": (string)[] | null,"playoff_started_at": string | null,"rules": NonNullable<Json>,"season_id": string,"status": Database["public"]['Enums']["record_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "category"?: string | null,"champion_team_id"?: string | null,"created_at"?: string,"finished_at"?: string | null,"format"?: Database["public"]['Enums']["competition_format"],"id"?: string,"name": string,"organization_id": string,"playoff_seeds"?: (string)[] | null,"playoff_started_at"?: string | null,"rules"?: NonNullable<Json>,"season_id": string,"status"?: Database["public"]['Enums']["record_status"]
+                    "category"?: string | null,"champion_team_id"?: string | null,"created_at"?: string,"extra_id"?: string | null,"finished_at"?: string | null,"format"?: Database["public"]['Enums']["competition_format"],"id"?: string,"name": string,"organization_id": string,"playoff_seeds"?: (string)[] | null,"playoff_started_at"?: string | null,"rules"?: NonNullable<Json>,"season_id": string,"status"?: Database["public"]['Enums']["record_status"]
                   }
                   Update: {
-                    "category"?: string | null,"champion_team_id"?: string | null,"created_at"?: string,"finished_at"?: string | null,"format"?: Database["public"]['Enums']["competition_format"],"id"?: string,"name"?: string,"organization_id"?: string,"playoff_seeds"?: (string)[] | null,"playoff_started_at"?: string | null,"rules"?: NonNullable<Json>,"season_id"?: string,"status"?: Database["public"]['Enums']["record_status"]
+                    "category"?: string | null,"champion_team_id"?: string | null,"created_at"?: string,"extra_id"?: string | null,"finished_at"?: string | null,"format"?: Database["public"]['Enums']["competition_format"],"id"?: string,"name"?: string,"organization_id"?: string,"playoff_seeds"?: (string)[] | null,"playoff_started_at"?: string | null,"rules"?: NonNullable<Json>,"season_id"?: string,"status"?: Database["public"]['Enums']["record_status"]
                   }
                   Relationships: [
                     {
@@ -173,6 +173,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "seasons"
       referencedColumns: ["organization_id","id"]
+    }
+                  ]
+                },"competition_extras": {
+                  Row: {
+                    "competition_id": string | null,"created_at": string,"currency": string,"id": string,"organization_id": string,"price_cents": number,"provider": string,"purchased_by": string | null,"status": string,"used_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "competition_id"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"organization_id": string,"price_cents": number,"provider"?: string,"purchased_by"?: string | null,"status"?: string,"used_at"?: string | null
+                  }
+                  Update: {
+                    "competition_id"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"organization_id"?: string,"price_cents"?: number,"provider"?: string,"purchased_by"?: string | null,"status"?: string,"used_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "competition_extras_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
     }
                   ]
                 },"contact_messages": {
@@ -693,14 +713,14 @@ isOneToOne: false
                   ]
                 },"plans": {
                   Row: {
-                    "billing_interval": string,"created_at": string,"credential_bulk_price_cents": number,"credential_bulk_threshold": number,"credential_pack_sizes": (number)[],"credential_price_cents": number,"currency": string,"description": string | null,"features": NonNullable<Json>,"grace_days": number,"id": string,"included_credentials": number,"is_active": boolean,"is_public": boolean,"max_active_leagues": number,"max_admins": number,"max_players": number,"max_teams": number,"name": string,"price_cents": number,"sort_order": number,"trial_days": number,"updated_at": string
+                    "billing_interval": string,"created_at": string,"credential_bulk_price_cents": number,"credential_bulk_threshold": number,"credential_pack_sizes": (number)[],"credential_price_cents": number,"currency": string,"description": string | null,"features": NonNullable<Json>,"grace_days": number,"id": string,"included_credentials": number,"is_active": boolean,"extra_competition_price_cents": number,"is_public": boolean,"max_active_competitions": number | null,"max_active_leagues": number | null,"max_admins": number,"max_players": number,"max_teams": number,"name": string,"price_cents": number,"sort_order": number,"trial_days": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "billing_interval"?: string,"created_at"?: string,"credential_bulk_price_cents"?: number,"credential_bulk_threshold"?: number,"credential_pack_sizes"?: (number)[],"credential_price_cents"?: number,"currency"?: string,"description"?: string | null,"features"?: NonNullable<Json>,"grace_days"?: number,"id": string,"included_credentials"?: number,"is_active"?: boolean,"is_public"?: boolean,"max_active_leagues": number,"max_admins"?: number,"max_players": number,"max_teams": number,"name": string,"price_cents": number,"sort_order"?: number,"trial_days"?: number,"updated_at"?: string
+                    "billing_interval"?: string,"created_at"?: string,"credential_bulk_price_cents"?: number,"credential_bulk_threshold"?: number,"credential_pack_sizes"?: (number)[],"credential_price_cents"?: number,"currency"?: string,"description"?: string | null,"features"?: NonNullable<Json>,"grace_days"?: number,"id": string,"included_credentials"?: number,"is_active"?: boolean,"extra_competition_price_cents"?: number,"is_public"?: boolean,"max_active_competitions"?: number | null,"max_active_leagues"?: number | null,"max_admins"?: number,"max_players": number,"max_teams": number,"name": string,"price_cents": number,"sort_order"?: number,"trial_days"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "billing_interval"?: string,"created_at"?: string,"credential_bulk_price_cents"?: number,"credential_bulk_threshold"?: number,"credential_pack_sizes"?: (number)[],"credential_price_cents"?: number,"currency"?: string,"description"?: string | null,"features"?: NonNullable<Json>,"grace_days"?: number,"id"?: string,"included_credentials"?: number,"is_active"?: boolean,"is_public"?: boolean,"max_active_leagues"?: number,"max_admins"?: number,"max_players"?: number,"max_teams"?: number,"name"?: string,"price_cents"?: number,"sort_order"?: number,"trial_days"?: number,"updated_at"?: string
+                    "billing_interval"?: string,"created_at"?: string,"credential_bulk_price_cents"?: number,"credential_bulk_threshold"?: number,"credential_pack_sizes"?: (number)[],"credential_price_cents"?: number,"currency"?: string,"description"?: string | null,"features"?: NonNullable<Json>,"grace_days"?: number,"id"?: string,"included_credentials"?: number,"is_active"?: boolean,"extra_competition_price_cents"?: number,"is_public"?: boolean,"max_active_competitions"?: number | null,"max_active_leagues"?: number | null,"max_admins"?: number,"max_players"?: number,"max_teams"?: number,"name"?: string,"price_cents"?: number,"sort_order"?: number,"trial_days"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -1661,9 +1681,14 @@ isOneToOne: false
 "create_quote_request":
 { Args: { "p_category": string,"p_notes"?: string,"p_org": string,"p_product"?: string,"p_quantity": number }; Returns: string
                            },
+"competition_slots":
+{ Args: { "p_org": string }; Returns: {
+              "credentials_per_competition": number,"extra_active": number,"extra_price_cents": number,"extras_available": number,"max_active": number | null,"regular_active": number
+            }[]
+                           },
 "credential_balance":
 { Args: { "p_org": string }; Returns: {
-              "available": number,"bulk_price_cents": number,"bulk_threshold": number,"included_total": number,"included_used": number,"pack_sizes": (number)[],"purchased_last_year": number,"purchased_total": number,"purchased_used": number,"unit_price_cents": number
+              "available": number,"bulk_price_cents": number,"bulk_threshold": number,"competitions_counted": number,"included_per_competition": number,"included_total": number,"included_used": number,"pack_sizes": (number)[],"purchased_last_year": number,"purchased_total": number,"purchased_used": number,"unit_price_cents": number
             }[]
                            },
 "delete_player":
@@ -1673,6 +1698,9 @@ isOneToOne: false
 { Args: { "p_org": string }; Returns: {
               "competition_id": string,"competition_name": string,"double_yellow_matches": number,"league_name": string,"red_card_matches": number,"yellow_cards_for_suspension": number,"yellow_suspension_matches": number
             }[]
+                           },
+"finish_competition":
+{ Args: { "p_competition": string }; Returns: number
                            },
 "import_players":
 { Args: { "p_org": string,"p_rows": Json }; Returns: Json
@@ -1767,6 +1795,9 @@ isOneToOne: false
                            },
 "publish_league":
 { Args: { "p_draft": Json,"p_fixtures": Json,"p_org": string }; Returns: string
+                           },
+"purchase_extra_competition":
+{ Args: { "p_org": string }; Returns: string
                            },
 "purchase_credentials":
 { Args: { "p_org": string,"p_quantity": number }; Returns: string

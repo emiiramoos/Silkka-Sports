@@ -15,7 +15,7 @@ async function newOwner(tag: string) {
 
 describe("[0900] periodo de prueba por plan", () => {
   it("los planes guardan 30 días para Starter y 0 para Pro y Elite", async () => {
-    const { data } = await svc.from("plans").select("id, trial_days").order("sort_order");
+    const { data } = await svc.from("plans").select("id, trial_days").eq("is_public", true).order("sort_order");
     expect(data).toEqual([
       { id: "organizador", trial_days: 30 },
       { id: "profesional", trial_days: 0 },

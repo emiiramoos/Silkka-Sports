@@ -97,6 +97,12 @@ Para productos con costo directo, la BD compara el margen bruto sobre el precio 
 
 El precio mensual de referencia es $299 MXN. La activación de 30 días y el descuento personal del 5% se simulan según el programa y el catálogo vigentes. El plan semanal usa reglas deterministas y contenido local. Validación profesional, revisión legal y fotos profesionales pueden generar costos sujetos a aprobación previa del propietario.
 
+## Vigente: torneos por plan y credenciales por torneo (2026-12-09)
+- Ligas ilimitadas. Torneos al mismo tiempo: Starter 1, Pro 3, Elite 10. El torneo terminado libera su lugar.
+- Torneo extra: $300 MXN con IVA incluido, pago único por torneo.
+- Credenciales incluidas por torneo: Starter 40, Pro 120 y Elite 300 por cada torneo en curso o jugado en 12 meses. Las demás, en paquetes a $35 con IVA.
+- Los números viven en `plans` (`max_active_competitions`, `extra_competition_price_cents`, `included_credentials`).
+
 ## Propuesta: credenciales de jugador con cobro (2026-12-07) — ⏳ pendiente de aprobación del propietario
 **Motivo (propietario):** "Con el plan caro ya puedes hacer muchísimo. Un solo cliente puede hacer muchísimos torneos y ganar mucho con nuestra infraestructura." Hoy Elite cobra $2,099 por hasta 4,000 jugadores, unos $0.52 por jugador al mes. El cobro debe crecer con el tamaño real del cliente sin ser abusivo.
 

@@ -21,6 +21,7 @@ export type Views<T extends keyof Database["public"]["Views"]> = Database["publi
 export function friendlyError(err: { code?: string; message?: string; hint?: string } | null | undefined): string | null {
   if (!err) return null;
   if (err.hint === "subscription_not_writable") return "Tu suscripción está suspendida: puedes consultar y exportar tu información, pero no hacer cambios.";
+  if (err.hint === "plan_limit_competitions") return `${err.message} desde tu panel, o cambia de plan.`;
   if (err.hint?.startsWith("plan_limit")) return `${err.message}. Cambia de plan para ampliar el límite.`;
   if (err.code === "42501") return "No tienes permiso para realizar esta acción.";
   if (err.code === "23505") return "Ya existe un registro con esos datos.";

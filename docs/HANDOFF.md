@@ -1,6 +1,34 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-08 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
+**Última actualización:** 2026-12-09 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
+
+## Torneos por plan, torneo extra y credenciales por torneo (T-28, T-29) · Claude (2026-12-09)
+
+- Decisiones del propietario (2026-12-08):
+  - ligas ilimitadas;
+  - 1/3/10 torneos **al mismo tiempo**;
+  - el torneo terminado libera el lugar y queda como registro;
+  - torneo extra de $300 con IVA incluido, pago único;
+  - "les damos las credenciales que tiene su plan para el torneo y las demás se cobran por separado".
+- Migración `20261215002400_competition_slots.sql`:
+  - `plans.max_active_leagues` pasa a nulo (ilimitadas). Nuevas columnas `max_active_competitions` (1/3/10) y `extra_competition_price_cents` (30000).
+  - Torneo en curso = `status = 'active'` y `finished_at` nulo. El disparador `competitions_plan_slots` revisa el límite al crear o reactivar.
+  - Sin lugar libre, el disparador usa una compra de `competition_extras` sin usar y la liga con `competitions.extra_id`, que solo él escribe. La compra guarda `competition_id` y `used_at` sin FK, para que borrar el torneo no la libere.
+  - `finish_competition(p_competition)` necesita `sports.manage`.
+    - No procede con partidos en juego o actas por revisar (`competition_pending_matches`).
+    - Cancela los programados y suspendidos, marca `finished_at` y deja `competition.finish` en `audit_log`.
+  - `matches_guard_competition_open`: no se inicia un partido de un torneo terminado o archivado (`competition_closed`).
+  - `purchase_extra_competition(p_org)` necesita `finance.manage` y es pago simulado. Rechaza una segunda compra mientras haya una sin usar (`extra_competition_available`).
+  - `competition_slots(p_org)` alimenta el panel.
+- Credenciales (T-29): el cupo incluido de 12 meses es `included_credentials × torneos que cuentan`. Cuentan los torneos en curso y los creados en 12 meses con al menos un partido oficial. Así, crear y archivar torneos vacíos no regala credenciales. Cada credencial sigue siendo por jugador, 12 meses y en toda la organización.
+- Excepción documentada: si se corrige el resultado de una final y el campeón se borra, el torneo vuelve a quedar en curso sin pasar por el límite. Es una corrección, no un torneo nuevo.
+- Interfaz:
+  - recuadro "Torneos de tu plan" en el panel, con compra en dos pasos;
+  - indicador "Torneos en curso";
+  - insignia "Extra" en la lista de torneos;
+  - "Terminar torneo" en la página del torneo;
+  - textos en Precios, preguntas frecuentes, Credenciales y Superadmin.
+- Pruebas de BD: `league-builder` usa un plan oculto `pruebas_sin_limite` creado por la propia prueba con `is_public = false`.
 
 ## Varias ligas por jugador, historial por torneo e inicio a la hora (T-27, T-30) · Claude (2026-12-08)
 

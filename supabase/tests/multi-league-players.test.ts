@@ -33,8 +33,8 @@ async function sandbox(label: string): Promise<Sandbox> {
   const org = must(await host.client.rpc("create_organization", {
     p_name: "Liga ficticia multiliga", p_slug: `multiliga-${randomUUID().slice(0, 12)}`, p_plan_id: "organizador",
   })) as string;
-  // Dos ligas activas: hoy el plan Organizador limita a una (T-28 las vuelve ilimitadas).
-  must(await svc.from("subscriptions").update({ plan_id: "profesional" }).eq("organization_id", org).select("organization_id"));
+  // El historial abre varios torneos a la vez: plan Elite (10 en curso).
+  must(await svc.from("subscriptions").update({ plan_id: "empresarial" }).eq("organization_id", org).select("organization_id"));
   const [leagueA, leagueB] = (must(await svc.from("leagues").insert([
     { organization_id: org, name: "Libre ficticia", slug: "libre-ficticia", is_public: true },
     { organization_id: org, name: "Veteranos ficticia", slug: "veteranos-ficticia", is_public: false },
