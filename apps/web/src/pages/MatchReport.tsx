@@ -1,0 +1,20 @@
+import { useNavigate, useParams } from "react-router";
+import { Alert, Skeleton } from "@silkka/ui";
+import { MatchReportView } from "../components/MatchReportView.tsx";
+import { loadMatchReport } from "../lib/match-report.ts";
+import { useAsync } from "../lib/useAsync.ts";
+
+/** Resumen de un partido para el organizador, el árbitro asignado y los entrenadores. */
+export function MatchReportPage() {
+  const { matchId = "" } = useParams();
+  const navigate = useNavigate();
+  const state = useAsync(() => loadMatchReport(matchId), [matchId]);
+  return (
+    <div className="sk-container section sk-stack">
+      <button type="button" className="sk-btn sk-btn--ghost" style={{ alignSelf: "flex-start" }} onClick={() => (history.length > 1 ? navigate(-1) : navigate("/inicio"))}>← Volver</button>
+      <h1 style={{ margin: 0 }}>Resumen del partido</h1>
+      {state.loading ? <Skeleton lines={8} /> : state.error || !state.data ? <Alert tone="danger">{state.error ?? "No disponible"}</Alert>
+        : <div className="sk-card"><MatchReportView report={state.data} timezone={state.data.timezone} /></div>}
+    </div>
+  );
+}

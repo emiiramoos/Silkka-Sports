@@ -1726,6 +1726,9 @@ isOneToOne: false
               "email": string,"expires_at": string,"id": string,"league_id": string,"player_id": string,"role": Database["public"]['Enums']["org_role"],"team_id": string
             }[]
                            },
+"match_report":
+{ Args: { "p_match": string }; Returns: Json
+                           },
 "match_play_minutes":
 { Args: { "p_match": string }; Returns: number
                            },

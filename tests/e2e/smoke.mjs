@@ -1412,6 +1412,55 @@ if (process.env.CHECKIN_CAMERA === "1") {
   });
 }
 
+await step("Resumen de partidos terminados: árbitro, organizador y portal (390 px)", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    // Árbitro: sus partidos terminados quedan en una lista aparte con su resumen.
+    await login(page, "arbitro.liga-del-valle@demo.silkka.test", /\/arbitro$/);
+    await page.getByRole("heading", { name: "Partidos terminados" }).waitFor();
+    // El acta enviada 0-0 sin jugadas también se lista; se abre uno ya finalizado con goles.
+    await page.getByRole("link", { name: /^Ver resumen: / }).filter({ hasText: "Finalizado" }).first().click();
+    await page.getByRole("heading", { name: "Resumen del partido" }).waitFor();
+    await page.getByRole("heading", { name: "Cómo fue el partido" }).waitFor();
+    await page.getByRole("table", { name: "Totales por equipo" }).waitFor();
+    if (!(await page.locator(".match-report__event").count())) throw new Error("el resumen no muestra jugadas");
+    await page.getByText(/^Árbitro: /).waitFor();
+    await withinViewport(page);
+    await shot(page, "resumen-partido-arbitro-390");
+
+    // Organizador: desde Partidos → Jugados.
+    await page.context().clearCookies();
+    await page.evaluate(() => localStorage.clear());
+    await login(page, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
+    const org = new URL(page.url()).pathname.split("/")[2];
+    await page.goto(`${BASE}/panel/${org}/partidos`);
+    await page.getByRole("tab", { name: /Jugados/ }).click();
+    await page.getByRole("link", { name: /^Ver resumen de / }).first().click();
+    await page.getByRole("heading", { name: "Cómo fue el partido" }).waitFor();
+    await page.getByText(/^Registrados · /).first().waitFor();
+    await shot(page, "resumen-partido-organizador-390");
+
+    // Portal público: resumen dentro de Resultados, sin iniciar sesión.
+    const portal = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    try {
+      await portal.goto(`${BASE}/l/liga-del-valle/libre-varonil`);
+      await portal.getByRole("tab", { name: "Resultados" }).click();
+      const more = portal.getByRole("button", { name: /^Ver resumen/ }).first();
+      await more.click();
+      await portal.locator(".match-card .match-report").first().waitFor();
+      await portal.getByRole("heading", { name: "Cómo fue el partido" }).first().waitFor();
+      if (await portal.getByText(/^Registrados · /).count()) throw new Error("el portal no debe mostrar registrados");
+      await withinViewport(portal);
+      await portal.locator(".match-card .match-report").first().scrollIntoViewIfNeeded();
+      await shot(portal, "resumen-partido-portal-390");
+    } finally {
+      await portal.close();
+    }
+  } finally {
+    await page.close();
+  }
+});
+
 await browser.close();
 for (const r of results) console.log(r.join("  "));
 const failed = results.filter((r) => r[0] === "✘").length;

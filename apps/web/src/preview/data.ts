@@ -133,9 +133,11 @@ const match = {
   home_team_id: "cima", away_team_id: "brisa",
 };
 export const refereeMatches = [
-  { id: match.id, round: 6, scheduled_at: date, status: match.status, home: teams[0], away: teams[1] },
+  { id: match.id, round: 6, scheduled_at: date, status: match.status, home: teams[0], away: teams[1], home_score: null, away_score: null },
   { id: "proxima-jornada", round: 7, scheduled_at: "2027-02-13T23:00:00Z", status: "scheduled" as const,
-    home: { name: "Club Alba Ficticio" }, away: { name: "Club Sur Ficticio" } },
+    home: { name: "Club Alba Ficticio" }, away: { name: "Club Sur Ficticio" }, home_score: null, away_score: null },
+  { id: "jornada-anterior", round: 5, scheduled_at: "2027-01-30T23:00:00Z", status: "approved" as const,
+    home: { name: "Club Sur Ficticio" }, away: { name: "Club Alba Ficticio" }, home_score: 2, away_score: 1 },
 ];
 export function refereeCapture(matchId: string) {
   if (matchId === "proxima-jornada") {

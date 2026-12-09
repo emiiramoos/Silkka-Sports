@@ -5,6 +5,8 @@ import { buildBracket, playoffRoundName, playoffWinner } from "@silkka/shared";
 import { competitionView, fmtDate, loadLeague, type LeagueBundle, type PublicCompetition, type PublicMatch, type Scorer } from "../lib/league-data.ts";
 import { supabase } from "../lib/supabase.ts";
 import { MatchdayImages } from "../components/MatchdayImages.tsx";
+import { MatchReportView } from "../components/MatchReportView.tsx";
+import { loadPublicMatchReport } from "../lib/match-report.ts";
 import { useAsync } from "../lib/useAsync.ts";
 
 type Tab = "tabla" | "liguilla" | "calendario" | "resultados" | "goleadores" | "jornada" | "equipos";
@@ -162,10 +164,28 @@ function Fixtures({ d, matches, seeds, upcoming }: { d: LeagueBundle; matches: P
             <span className="sk-score__value">{upcoming ? "vs" : `${m.home_score} – ${m.away_score}${shootout(m)}`}</span>
             <span className="match-card__team match-card__team--away">{team.get(m.away_team_id)}</span>
           </div>
+          {!upcoming && <PortalMatchReport d={d} m={m} stage={m.playoff_round ? `Liguilla · ${playoffRoundName(m.playoff_round, seeds)}` : undefined} />}
         </article>
       ))}
     </div>
   );
+}
+
+function PortalMatchReport({ d, m, stage }: { d: LeagueBundle; m: PublicMatch; stage?: string }) {
+  const [open, setOpen] = useState(false);
+  const label = `${d.teams.find((t) => t.id === m.home_team_id)?.name ?? "Local"} contra ${d.teams.find((t) => t.id === m.away_team_id)?.name ?? "Visitante"}`;
+  return <>
+    <button type="button" className="sk-btn sk-btn--ghost match-card__more" aria-expanded={open} aria-controls={`resumen-${m.id}`}
+      onClick={() => setOpen(!open)}>{open ? "Ocultar resumen" : "Ver resumen"}<span className="sk-visually-hidden">: {label}</span></button>
+    {open && <div id={`resumen-${m.id}`}><PortalReportBody d={d} m={m} stage={stage} /></div>}
+  </>;
+}
+
+function PortalReportBody({ d, m, stage }: { d: LeagueBundle; m: PublicMatch; stage?: string }) {
+  const state = useAsync(() => loadPublicMatchReport(d, m), [d, m]);
+  if (state.loading) return <Skeleton lines={4} />;
+  if (state.error || !state.data) return <Alert tone="danger">{state.error ?? "No disponible"}</Alert>;
+  return <MatchReportView report={state.data} timezone={d.org.timezone} stage={stage} compact />;
 }
 
 function Scorers({ scorers }: { scorers: Scorer[] }) {

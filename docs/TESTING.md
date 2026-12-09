@@ -10,6 +10,12 @@
 
 ## Resultados reales registrados
 
+**2026-12-09**, Resumen de partidos terminados (Claude)
+
+- `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 7 de web.
+- `pnpm test:db` tras `supabase db reset`: 197/197 (22 archivos). Nuevo `match-report.test.ts` (3): el organizador ve marcador, jugadas por minuto sin el gol anulado, tarjetas y registrados; lo ven el árbitro asignado y el entrenador de un equipo; no lo ven otro árbitro, un jugador ni otra organización.
+- E2E con `CHECKIN_CAMERA=1` tras reset: 42/42. Paso nuevo a 390 px: resumen desde Mis partidos del árbitro, desde Partidos → Jugados del organizador y dentro de Resultados del portal (sin registrados).
+
 **2026-12-09**, Imágenes de jornada en el portal (Claude)
 
 - `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 7 de web (3 nuevas en `matchday.test.ts`: jornadas con resultado, corte de tabla y goleo por jornada, jornada parcial sin contar liguilla).

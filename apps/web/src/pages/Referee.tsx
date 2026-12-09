@@ -60,24 +60,41 @@ export function RefereeHome() {
     if (preview) return (await import("../preview/data.ts")).refereeMatches;
     const refs = must(await supabase.from("referees").select("id, organization_id").eq("user_id", session?.user.id ?? "").eq("status", "active"));
     if (!refs.length) return [];
-    return must(
-      await supabase.from("matches").select("id, round, playoff_round, scheduled_at, status, home:teams!matches_organization_id_home_team_id_fkey(name), away:teams!matches_organization_id_away_team_id_fkey(name)")
-        .in("referee_id", refs.map((r) => r.id)).in("status", ["scheduled", "in_progress", "submitted"]).order("scheduled_at").limit(20),
-    );
+    const columns = "id, round, playoff_round, scheduled_at, status, home_score, away_score, home:teams!matches_organization_id_home_team_id_fkey(name), away:teams!matches_organization_id_away_team_id_fkey(name)";
+    const mine = refs.map((r) => r.id);
+    const [pending, finished] = await Promise.all([
+      supabase.from("matches").select(columns).in("referee_id", mine).in("status", ["scheduled", "in_progress"]).order("scheduled_at").limit(20),
+      supabase.from("matches").select(columns).in("referee_id", mine).in("status", ["submitted", "approved", "forfeit"]).order("scheduled_at", { ascending: false }).limit(20),
+    ]);
+    return [...must(pending), ...must(finished)];
   }, [session?.user.id]);
+  const teamsOf = (m: { home: unknown; away: unknown }) =>
+    `${(m.home as { name: string } | null)?.name ?? "Local"} vs ${(m.away as { name: string } | null)?.name ?? "Visitante"}`;
+  const pending = (state.data ?? []).filter((m) => m.status === "scheduled" || m.status === "in_progress");
+  const finished = (state.data ?? []).filter((m) => !pending.includes(m));
 
   return (
     <div className="sk-container section sk-stack referee">
       <h1 style={{ margin: 0 }}>Mis partidos</h1>
-      {state.loading ? <Skeleton /> : state.error ? <Alert tone="danger">{state.error}</Alert> : !state.data?.length ? <EmptyState icon="🟨" title="No tienes partidos asignados" /> : (
-        state.data.map((m) => (
+      {state.loading ? <Skeleton /> : state.error ? <Alert tone="danger">{state.error}</Alert> : !state.data?.length ? <EmptyState icon="🟨" title="No tienes partidos asignados" /> : <>
+        {pending.length ? pending.map((m) => (
           <Link key={m.id} to={`/arbitro/partido/${m.id}`} className="sk-card card-link">
             <p className="sk-meta" style={{ margin: 0 }}>{"playoff_round" in m && m.playoff_round ? "Liguilla" : `Jornada ${m.round}`} · {fmtDate(m.scheduled_at)}</p>
-            <strong>{(m.home as unknown as { name: string })?.name ?? "Local"} vs {(m.away as unknown as { name: string })?.name ?? "Visitante"}</strong>
+            <strong>{teamsOf(m)}</strong>
             <div><MatchStatus status={m.status} /></div>
           </Link>
-        ))
-      )}
+        )) : <p className="sk-muted" style={{ margin: 0 }}>No tienes partidos por jugar.</p>}
+        {finished.length > 0 && <>
+          <h2 style={{ margin: "var(--sk-space-4) 0 0" }}>Partidos terminados</h2>
+          {finished.map((m) => (
+            <Link key={m.id} to={`/partido/${m.id}/resumen`} className="sk-card card-link" aria-label={`Ver resumen: ${teamsOf(m)}`}>
+              <p className="sk-meta" style={{ margin: 0 }}>{"playoff_round" in m && m.playoff_round ? "Liguilla" : `Jornada ${m.round}`} · {fmtDate(m.scheduled_at)}</p>
+              <strong>{(m.home as { name: string } | null)?.name ?? "Local"} {m.home_score != null ? `${m.home_score} – ${m.away_score}` : "vs"} {(m.away as { name: string } | null)?.name ?? "Visitante"}</strong>
+              <div className="sk-row"><MatchStatus status={m.status} /><span className="sk-help">Ver resumen →</span></div>
+            </Link>
+          ))}
+        </>}
+      </>}
     </div>
   );
 }
@@ -583,6 +600,8 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
         </div>}
       </Card>
       {msg && <Alert>{msg}</Alert>}
+      {!preview && ["submitted", "approved", "forfeit"].includes(match.status) &&
+        <Link className="sk-btn sk-btn--primary" to={`/partido/${matchId}/resumen`}>Ver resumen del partido</Link>}
       {error && <Alert tone="danger">{error}</Alert>}
       {online && !preview && error && (checkins.length > 0 || unsent > 0) &&
         <Button disabled={busy} onClick={() => setRetry((current) => current + 1)}>Reintentar sincronización</Button>}

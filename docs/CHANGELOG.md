@@ -1,5 +1,13 @@
 # Changelog
 
+## Sin publicar · Resumen de partidos terminados (T-34)
+
+- **Resumen del partido**: marcador (y penales), estado, árbitro, sede y hora; "Cómo fue el partido" con goles, autogoles y tarjetas por minuto, del lado de cada equipo; totales por equipo (goles, amarillas, rojas, registrados); jugadores registrados por equipo (QR o manual) y notas del acta.
+- **Árbitro** → Mis partidos: nueva sección **Partidos terminados** (acta enviada, finalizados y por default) que abre el resumen. Al enviar el acta aparece **Ver resumen del partido**.
+- **Organizador** → Partidos: en Por aprobar y Jugados, **Ver resumen del partido**.
+- **Portal público** → Resultados: **Ver resumen** en cada partido, solo con jugadas aprobadas y nombres protegidos (sin registrados ni notas).
+- Migración 2500: RPC `match_report` (personal con permiso deportivo o de resultados, árbitro asignado, entrenadores de los dos equipos y superadmin). Ruta `/partido/:id/resumen`.
+
 ## Sin publicar · Imágenes de jornada en el portal (T-33)
 
 - Portal público → pestaña **Imágenes**: tres imágenes por jornada (Resultados, Tabla general y Goleo individual), en formato vertical de 1080 × 1350 para redes, con los colores de la organización.

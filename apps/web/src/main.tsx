@@ -40,6 +40,7 @@ const OrganizerSanctions = lazy(() => import("./pages/Sanctions.tsx").then((m) =
 const OrganizerPlayers = lazy(() => import("./pages/Players.tsx").then((m) => ({ default: m.OrganizerPlayers })));
 const CheckinReview = lazy(() => import("./pages/CheckinReview.tsx").then((m) => ({ default: m.CheckinReview })));
 const RefereeHome = lazy(() => import("./pages/Referee.tsx").then((m) => ({ default: m.RefereeHome })));
+const MatchReportPage = lazy(() => import("./pages/MatchReport.tsx").then((m) => ({ default: m.MatchReportPage })));
 const MatchCapture = lazy(() => import("./pages/Referee.tsx").then((m) => ({ default: m.MatchCapture })));
 
 // La vista previa vive dentro del marco de claude.ai: cambiar la URL (#/ruta) hace que la app móvil
@@ -84,6 +85,7 @@ const router = createRouter(createRoutesFromElements(
     <Route path="panel/:orgId/registros-por-revisar" element={<RequireAuth><CheckinReview /></RequireAuth>} />
     <Route path="mi-credencial" element={<RequireAuth offline><MyCredential /></RequireAuth>} />
     <Route path="arbitro" element={<RequireAuth><RefereeHome /></RequireAuth>} />
+    <Route path="partido/:matchId/resumen" element={preview ? <PreviewUnavailable /> : <RequireAuth><MatchReportPage /></RequireAuth>} />
     <Route path="arbitro/partido/:matchId" element={<RequireAuth offline><MatchCapture /></RequireAuth>} />
     <Route path="admin/player-plus" element={preview ? <PreviewUnavailable /> : <RequireAuth><AdminPlayerPlus /></RequireAuth>} />
     <Route path="admin" element={preview ? <PreviewUnavailable /> : <RequireAuth><Admin /></RequireAuth>} />

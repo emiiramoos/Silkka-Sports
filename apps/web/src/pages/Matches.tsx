@@ -221,6 +221,8 @@ function MatchItem({ match, venues, timezone, canEdit, canAssign, referees, act 
     </strong>
     <span className="sk-muted">{fmtDate(match.scheduled_at, timezone)} · {venueName ?? "Sede por definir"}{match.field_number ? ` · Cancha ${match.field_number}` : ""}
       {match.changes > 0 && <> · <Badge>Reprogramado</Badge></>}</span>
+    {["submitted", "approved", "forfeit"].includes(match.status) && !preview &&
+      <Link className="match-report-link" to={`/partido/${match.id}/resumen`} aria-label={`Ver resumen de ${label}`}>Ver resumen del partido →</Link>}
     {match.result_note && (["suspended", "cancelled", "forfeit"].includes(match.status) || (match.status === "scheduled" && match.changes > 0)) && <span className="sk-help">Motivo: {match.result_note}</span>}
     {canAssign && ["scheduled", "suspended"].includes(match.status) && !preview
       ? <label className="referee-pick"><span className="sk-muted">Árbitro</span>

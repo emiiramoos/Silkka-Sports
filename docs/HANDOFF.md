@@ -2,6 +2,13 @@
 
 **Última actualización:** 2026-12-09 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## Resumen de partidos terminados (T-34) · Claude (2026-12-09)
+
+- Pedido del propietario al mostrar la app: tras finalizar un partido no había historial con lo que pasó.
+- RPC `match_report` (migración 2500, `security definer`, `search_path = ''`): personal con `sports.manage`/`results.manage`, árbitro asignado, entrenadores de los dos equipos y superadmin. Jugadas no anuladas, registrados no rechazados, notas y zona horaria. Para cualquier otro responde `match_not_found`.
+- UI: `/partido/:id/resumen` (`MatchReportView`); árbitro con sección **Partidos terminados**; organizador con enlace en Por aprobar y Jugados; portal con **Ver resumen** en Resultados usando solo vistas públicas.
+- Pruebas: 197/197 BD, 42/42 E2E.
+
 ## Imágenes de jornada en el portal (T-33) · Claude (2026-12-09)
 
 - Pestaña **Imágenes** en el portal público: Resultados, Tabla general y Goleo individual por jornada, en 1080 × 1350 con los colores de la organización. Se dibujan en el navegador con datos públicos, sin almacenamiento ni servicios externos. Descargar y Compartir.
