@@ -4,10 +4,11 @@ import { Alert, Badge, Card, EmptyState, Skeleton } from "@silkka/ui";
 import { buildBracket, playoffRoundName, playoffWinner } from "@silkka/shared";
 import { competitionView, fmtDate, loadLeague, type LeagueBundle, type PublicCompetition, type PublicMatch, type Scorer } from "../lib/league-data.ts";
 import { supabase } from "../lib/supabase.ts";
+import { MatchdayImages } from "../components/MatchdayImages.tsx";
 import { useAsync } from "../lib/useAsync.ts";
 
-type Tab = "tabla" | "liguilla" | "calendario" | "resultados" | "goleadores" | "equipos";
-const TAB_LABEL: Record<Tab, string> = { tabla: "Tabla", liguilla: "Liguilla", calendario: "Calendario", resultados: "Resultados", goleadores: "Goleadores", equipos: "Equipos" };
+type Tab = "tabla" | "liguilla" | "calendario" | "resultados" | "goleadores" | "jornada" | "equipos";
+const TAB_LABEL: Record<Tab, string> = { tabla: "Tabla", liguilla: "Liguilla", calendario: "Calendario", resultados: "Resultados", goleadores: "Goleadores", jornada: "Imágenes", equipos: "Equipos" };
 
 export function LeaguePortal() {
   const { org = "", league = "" } = useParams();
@@ -20,7 +21,7 @@ export function LeaguePortal() {
   const d = state.data;
   const competition = d.competitions.find((c) => c.id === params.get("torneo")) ?? d.competitions[0] ?? null;
   const view = competitionView(d, competition?.id ?? null);
-  const tabs: Tab[] = ["tabla", ...(competition?.seeds ? ["liguilla" as const] : []), "calendario", "resultados", "goleadores", "equipos"];
+  const tabs: Tab[] = ["tabla", ...(competition?.seeds ? ["liguilla" as const] : []), "calendario", "resultados", "goleadores", ...(competition ? ["jornada" as const] : []), "equipos"];
   const current: Tab = tab && tabs.includes(tab) ? tab : competition?.seeds ? "liguilla" : "tabla";
   const champion = competition?.champion ? d.teams.find((t) => t.id === competition.champion)?.name : null;
   const theme = { "--org-primary": d.org.primary_color, "--org-accent": d.org.secondary_color } as CSSProperties;
@@ -71,6 +72,7 @@ export function LeaguePortal() {
           {current === "calendario" && <Fixtures d={d} matches={view.matches} seeds={competition?.seeds?.length ?? 0} upcoming />}
           {current === "resultados" && <Fixtures d={d} matches={view.matches} seeds={competition?.seeds?.length ?? 0} />}
           {current === "goleadores" && <Scorers scorers={view.scorers} />}
+          {current === "jornada" && competition && <MatchdayImages d={d} competition={competition} />}
           {current === "equipos" && (
             <div className="sk-grid">
               {d.teams.map((t) => (

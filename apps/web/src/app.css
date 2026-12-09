@@ -248,3 +248,11 @@ html { scroll-padding-top: 8rem; }
 .history-list__title { font-weight: 600; }
 .history-list__stats { color: var(--sk-text-muted); }
 .history-list__stats strong { color: var(--sk-text); }
+
+/* Imágenes de jornada (T-33) */
+.matchday-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sk-space-3) var(--sk-space-5); }
+.matchday-grid { display: grid; gap: var(--sk-space-4); grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.matchday-card { margin: 0; display: grid; gap: var(--sk-space-3); }
+.matchday-card__title { font-weight: 800; }
+.matchday-card img, .matchday-card__placeholder { width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: .75rem; display: block; }
+.matchday-card .is-disabled { pointer-events: none; opacity: .5; }

@@ -113,6 +113,30 @@ async function checkBenefits(page) {
     await shot(page, "03-portal-goleadores");
   });
 
+  await step("Imágenes de jornada: resultados, tabla y goleo listos para descargar (390 px)", async () => {
+    const portal = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    try {
+      await portal.goto(`${BASE}/l/liga-del-valle/libre-varonil`);
+      await portal.getByRole("tab", { name: "Imágenes" }).click();
+      const imgs = portal.locator(".matchday-card img");
+      await imgs.nth(2).waitFor();
+      const alt = await imgs.first().getAttribute("alt");
+      if (!/^Resultados de la jornada \d+: .+ \d+-\d+ /.test(alt ?? "")) throw new Error(`texto alternativo inesperado: ${alt}`);
+      const size = await imgs.first().evaluate((img) => [img.naturalWidth, img.naturalHeight]);
+      if (size[0] !== 1080 || size[1] !== 1350) throw new Error(`tamaño inesperado ${size}`);
+      const [download] = await Promise.all([portal.waitForEvent("download"), portal.getByRole("link", { name: "Descargar" }).first().click()]);
+      if (!/-jornada-\d+-resultados\.png$/.test(download.suggestedFilename())) throw new Error(`archivo ${download.suggestedFilename()}`);
+      // Una jornada anterior: la tabla se corta en esa jornada.
+      const select = portal.getByRole("combobox", { name: "Jornada" });
+      await select.selectOption({ label: "Jornada 1" });
+      await portal.locator('.matchday-card img[alt^="Tabla general tras la jornada 1:"]').waitFor();
+      await withinViewport(portal);
+      await shot(portal, "portal-imagenes-jornada-390");
+    } finally {
+      await portal.close();
+    }
+  });
+
   await step("organizador ve su panel con límites del plan y finanzas", async () => {
     await login(page, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
     await page.getByRole("heading", { name: "Liga del Valle (DEMO)" }).waitFor();

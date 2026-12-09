@@ -1,5 +1,12 @@
 # Changelog
 
+## Sin publicar · Imágenes de jornada en el portal (T-33)
+
+- Portal público → pestaña **Imágenes**: tres imágenes por jornada (Resultados, Tabla general y Goleo individual), en formato vertical de 1080 × 1350 para redes, con los colores de la organización.
+- Se generan solas en el navegador con los datos públicos (solo resultados aprobados o por default). No se suben archivos ni se usa ningún servicio externo. Botones **Descargar** y **Compartir** (este último en celulares compatibles).
+- Se puede elegir cualquier jornada ya jugada. La tabla y el goleo se cortan en esa jornada. Si faltan resultados, la imagen dice "Parcial".
+- Archivos nuevos: `lib/matchday.ts` (resumen, con pruebas unitarias), `lib/matchday-image.ts` (dibujo) y `components/MatchdayImages.tsx`.
+
 ## Sin publicar · Torneos por plan, torneo extra y credenciales por torneo (T-28, T-29)
 
 - **Ligas ilimitadas** en todos los planes. Lo que limita el plan son los **torneos en curso al mismo tiempo**: Starter 1, Pro 3, Elite 10.

@@ -2,6 +2,13 @@
 
 **Última actualización:** 2026-12-09 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## Imágenes de jornada en el portal (T-33) · Claude (2026-12-09)
+
+- Pestaña **Imágenes** en el portal público: Resultados, Tabla general y Goleo individual por jornada, en 1080 × 1350 con los colores de la organización. Se dibujan en el navegador con datos públicos, sin almacenamiento ni servicios externos. Descargar y Compartir.
+- La tabla y el goleo se cortan en la jornada elegida. La imagen de resultados marca "Parcial" si faltan resultados. Solo fase regular; la liguilla ya tiene su cuadro en el portal.
+- Pruebas: 7 unitarias web, 194/194 BD, 41/41 E2E. Aún no está desplegado en el sitio de pruebas.
+- **Pendiente del propietario (2026-12-09):** reconsidera limitar las ligas a 1/3/10 (hoy ilimitadas); definiciones de cobranza y gastos registradas en T-32; idea de **Coach Pro** con IA (entrenamientos por cuestionario, calendario y posiciones), que requiere un servicio de IA de pago y una solicitud de gasto antes de construirla.
+
 ## Torneos por plan, torneo extra y credenciales por torneo (T-28, T-29) · Claude (2026-12-09)
 
 - Decisiones del propietario (2026-12-08):

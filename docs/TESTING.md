@@ -10,6 +10,12 @@
 
 ## Resultados reales registrados
 
+**2026-12-09**, Imágenes de jornada en el portal (Claude)
+
+- `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 7 de web (3 nuevas en `matchday.test.ts`: jornadas con resultado, corte de tabla y goleo por jornada, jornada parcial sin contar liguilla).
+- `pnpm test:db`: 194/194 (21 archivos), sin cambios de esquema.
+- E2E con `CHECKIN_CAMERA=1` tras reset: 41/41. Paso nuevo a 390 px: "Imágenes de jornada": tres imágenes de 1080 × 1350, texto alternativo con los marcadores, descarga del PNG y cambio a la jornada 1.
+
 **2026-12-09**, Torneos por plan, torneo extra y credenciales por torneo (Claude)
 
 - `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 4 de web, todas pasan.
