@@ -1,6 +1,14 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-09 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
+**Última actualización:** 2026-12-10 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
+
+## Nueva portada del sitio público (D-05) · Claude (2026-12-10)
+
+- Pedido del propietario: "Pule el sitio público" con sus maquetas y referencias (Nike, club de pádel, estadísticas, Miricast). Se rehízo la portada en `pages/Home.tsx` + `home.css`; la anterior (`Landing()` de `Landing.tsx`) se retiró. `HowItWorks` y `About` siguen en `Landing.tsx`.
+- Estructura: cada `section` es hija directa de `main` con un solo `.h-wrap`; el cierre vive en el pie (`footer.closing`, `HomeClose` lo dibuja `Layout` solo en `/`). En la portada el encabezado es fijo en computadora y el contenedor mide lo mismo que header y pie (márgenes de 96 px a 1440).
+- Datos: precios, días de prueba, equipos y credenciales salen de `plans`; Player Plus de `benefit_programs`. El resto (equipos, jugadores, acta, equipo de trabajo) es ficticio y se rotula "Ejemplo".
+- Guía de diseño (`design-taste-frontend`, 3 rondas): de 93 FAIL en la portada vieja a **OPEN 4**, los cuatro de altura en celular (#silbatazo, #producto, #roles, #como-funciona miden 2 pantallas de 844 px y la guía cuenta 2.17 con su pantalla de 778). Excepciones registradas en `apps/web/.taste-skill/waivers.json` (no versionado): `div#root` (React) y el aire entre precios y preguntas en celular.
+- Fotos: no hay fotos de terceros. La del árbitro (Wikimedia, CC0) se descargó corrupta y Wikimedia bloqueó más descargas (429), así que la sección usa el acta del producto. **Pendiente del propietario:** fotos propias de jugadores, partidos y uniformes para sumar a la portada y la tienda.
 
 ## Resumen de partidos terminados (T-34) · Claude (2026-12-09)
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## Sin publicar · Nueva portada del sitio público
+
+- Portada rehecha con las referencias del propietario: foto de cancha de noche y "Administra tu liga de fútbol **como un profesional**", con **Crear mi liga gratis** y **Ver cómo funciona**, más la franja Organiza / Arbitra / Juega.
+- Una sección por pantalla: **El acta arbitral, del silbatazo al resultado oficial** (acta de ejemplo aprobada 2–1), **Silkka Sports para tu liga** (panel de ejemplo con pestañas Tabla / Calendario / Goleo y 8 funciones), **Para cada quien en tu liga** (7 roles y panel del equipo de trabajo con permisos), **Cómo funciona Silkka, en 4 pasos** (credencial, registro con QR y tabla en teléfonos), **Planes para organizadores** (precios desde la tabla `plans`, Player Plus y Silkka Store), **Preguntas sobre planes, señal y pagos** y un cierre dentro del pie con las cifras del plan Starter, que ruedan una vez.
+- En celular: planes deslizables de lado, funciones con su título y el encabezado normal. En computadora el encabezado flota sobre la foto.
+- Todos los datos de ejemplo son ficticios. No se usa ninguna foto de terceros.
+- Archivos nuevos: `pages/Home.tsx` y `pages/home.css`; el kit de movimiento de la guía de diseño (sin cambios) vive en `public/assets/`. Se quitó la portada anterior de `Landing.tsx`.
+
 ## Sin publicar · Resumen de partidos terminados (T-34)
 
 - **Resumen del partido**: marcador (y penales), estado, árbitro, sede y hora; "Cómo fue el partido" con goles, autogoles y tarjetas por minuto, del lado de cada equipo; totales por equipo (goles, amarillas, rojas, registrados); jugadores registrados por equipo (QR o manual) y notas del acta.

@@ -335,7 +335,7 @@ for (const width of [360, 768, 1366]) {
           if (route === "/precios") await page.getByRole("article", { name: "Plan Starter" }).waitFor();
           await shot(page, `vitrina-${route.slice(1) || "inicio"}-${width}`);
           if (route === "/" && SHOTS) {
-            for (const [index, selector] of ["#producto", ".cinema-journey", ".cinema-orbit-section", ".lp-role-section", ".lp-showcase", ".lp-matchday", "#precios", ".cinema-ribbon", ".lp-final"].entries()) {
+            for (const [index, selector] of ["#silbatazo", "#producto", "#roles", "#como-funciona", "#precios", "#preguntas", ".h-closing"].entries()) {
               await page.locator(selector).scrollIntoViewIfNeeded();
               await shot(page, `vitrina-inicio-${width}-${index + 1}`);
             }
@@ -375,48 +375,32 @@ for (const width of [360, 768, 1366]) {
 }
 
 for (const width of [360, 1366]) {
-  await step(`Escenas, órbita y teléfonos con teclado a ${width} px`, async () => {
+  await step(`Portada: panel de ejemplo, preguntas, planes y teléfonos con teclado a ${width} px`, async () => {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     try {
-      await page.clock.install();
       await page.goto(BASE);
-      const hero = page.locator(".cinema-hero");
-      const scenes = hero.getByRole("group", { name: "Escenas del estadio" });
-      await hero.locator('[aria-pressed="true"]').filter({ hasText: "Organiza" }).waitFor();
-      await page.waitForFunction(() => document.querySelector(".cinema-hero")?.dataset.running === "true");
-      const pause = hero.getByRole("button", { name: "Pausar animación ambiental" });
-      await pause.press("Space");
-      if (await pause.getAttribute("aria-pressed") !== "true") throw new Error("La pausa no actualizó su estado");
-      await pause.evaluate((node) => node.blur());
-      await page.clock.fastForward(6500);
-      if (await scenes.getByRole("button", { name: "Organiza" }).getAttribute("aria-pressed") !== "true") throw new Error("El hero avanzó durante la pausa");
-      await scenes.getByRole("button", { name: "Organiza" }).press("ArrowRight");
-      await hero.getByRole("heading", { name: /con tu silbatazo/ }).waitFor();
-      await scenes.getByRole("button", { name: "Arbitra", pressed: true }).waitFor();
-      const jornada = hero.getByRole("button", { name: "Ver jornada" });
-      await jornada.press("Enter");
-      const jornadaPanel = hero.getByRole("dialog", { name: "Jornada de ejemplo" });
-      await jornadaPanel.getByText("Club Cima", { exact: true }).waitFor();
-      await page.keyboard.press("Escape");
-      await jornadaPanel.waitFor({ state: "hidden" });
-
-      const orbit = page.getByRole("group", { name: "Funciones del producto" });
-      const calendar = orbit.getByRole("button", { name: "Calendario automático" });
-      const standings = orbit.getByRole("button", { name: "Tabla y estadísticas" });
-      await calendar.press("ArrowRight");
-      if (!await standings.evaluate((node) => node === document.activeElement)) throw new Error("La órbita no trasladó el foco");
+      await page.getByRole("heading", { level: 1, name: /como un profesional/ }).waitFor();
+      // Pestañas del panel de ejemplo: Tabla → Calendario → Goleo con teclado y clic.
+      const tabs = page.getByRole("tablist", { name: "Vista del torneo" });
+      await tabs.getByRole("tab", { name: "Tabla", selected: true }).waitFor();
+      await tabs.getByRole("tab", { name: "Calendario" }).click();
+      await page.getByRole("tabpanel").getByText("Sáb 17:00 · Cancha 1").waitFor();
+      await tabs.getByRole("tab", { name: "Goleo" }).focus();
       await page.keyboard.press("Enter");
-      const detail = page.getByRole("dialog", { name: "Tabla y estadísticas" });
-      await detail.waitFor();
-      if (SHOTS) {
-        await page.clock.fastForward(500);
-        await shot(page, `vitrina-orbita-abierta-${width}`);
-      }
-      await page.keyboard.press("Escape");
-      await detail.waitFor({ state: "hidden" });
-      await page.waitForFunction(() => document.activeElement?.textContent?.includes("Tabla y estadísticas"));
+      await page.getByRole("tabpanel").getByText("Iván Robles").waitFor();
+      // El acta de ejemplo y el panel del equipo de trabajo.
+      await page.getByRole("group", { name: /Acta de ejemplo/ }).getByText("Aprobada").waitFor();
+      await page.getByRole("group", { name: /Equipo de trabajo de ejemplo/ }).getByText("Ana López").waitFor();
+      // Preguntas frecuentes nativas: se abren con teclado.
+      const question = page.locator("summary", { hasText: "¿Qué pasa si no hay señal en la cancha?" });
+      await question.focus();
+      await page.keyboard.press("Enter");
+      await page.getByText(/descarga la plantilla antes del partido/).waitFor();
+      // Cierre dentro del pie: cifras del plan Starter desde la BD.
+      await page.locator(".h-closing").getByText("días gratis en Starter").waitFor();
+      await withinViewport(page);
 
       await page.goto(`${BASE}/como-funciona`);
       const phones = page.getByRole("group", { name: /Pantallas por rol/ });
@@ -425,15 +409,8 @@ for (const width of [360, 1366]) {
       await withinViewport(page);
 
       await page.goto(BASE);
-      const plan = page.getByRole("link", { name: "Ver plan Starter" });
-      const transitionName = await plan.evaluate((node) => getComputedStyle(node.closest("li")).viewTransitionName);
-      await plan.click();
-      await page.waitForURL("**/precios#plan-organizador");
-      const target = page.getByRole("article", { name: "Plan Starter" });
-      if (await target.evaluate((node) => getComputedStyle(node).viewTransitionName) !== transitionName) {
-        throw new Error("La tarjeta no conserva su nombre de transición");
-      }
-      await withinViewport(page);
+      await page.getByRole("link", { name: "Elegir Starter" }).click();
+      await page.waitForURL(/\/entrar\?modo=registro&plan=organizador/);
       if (errors.length) throw new Error(errors.join(" | "));
     } finally {
       await page.close();
@@ -441,65 +418,22 @@ for (const width of [360, 1366]) {
   });
 }
 
-await step("la ola se detiene con movimiento reducido", async () => {
+await step("la portada respeta el movimiento reducido", async () => {
   const page = await browser.newPage({ viewport: { width: 360, height: 900 } });
   try {
-    await page.goto(BASE);
-    const stripe = page.locator(".lp-hero .lp-wave span").first();
-    await stripe.waitFor();
-    if (await stripe.evaluate((node) => getComputedStyle(node).animationName) !== "lp-wave") throw new Error("La ola no está activa");
     await page.emulateMedia({ reducedMotion: "reduce" });
-    if (await stripe.evaluate((node) => getComputedStyle(node).animationName) !== "none") throw new Error("La ola sigue animada");
-    await page.getByRole("heading", { name: "Preguntas frecuentes" }).waitFor();
-    const reduced = await page.locator(".lp-hero h1 span, .lp-fixture, .lp-role-card, .lp-marquee > div, .sk-neon-line path, .sk-gradient-meter__fill, .cinema-play li, .cinema-orbit-card, .cinema-score").evaluateAll(
+    await page.goto(BASE);
+    await page.getByRole("heading", { name: "Preguntas sobre planes, señal y pagos" }).waitFor();
+    const still = await page.locator(".h-hero h1, .h-btn, .h-role, .h-acta, .h-app").evaluateAll(
       (nodes) => nodes.every((node) => {
         const css = getComputedStyle(node);
         return css.animationName === "none" && css.opacity === "1" && css.visibility === "visible";
       }),
     );
-    if (!reduced) throw new Error("El contenido sigue animado o quedó oculto con movimiento reducido");
-    await page.getByRole("button", { name: "Juega" }).click();
-    if (await page.locator(".cinema-curtain:visible, .cinema-lights:visible, .cinema-gallery-intro:visible").count()) {
-      throw new Error("Apareció una cortinilla con movimiento reducido");
-    }
-    await page.getByRole("button", { name: "Ver jornada" }).click();
-    const jornada = page.getByRole("dialog", { name: "Jornada de ejemplo" });
-    if (await jornada.evaluate((node) => getComputedStyle(node).animationName) !== "none") throw new Error("La jornada se animó");
-    await page.keyboard.press("Escape");
-    await jornada.waitFor({ state: "hidden" });
+    if (!still) throw new Error("El contenido sigue animado o quedó oculto con movimiento reducido");
+    await page.locator(".h-closing").scrollIntoViewIfNeeded();
+    await page.locator(".h-figures").getByText("$0", { exact: true }).waitFor();
     await withinViewport(page);
-  } finally {
-    await page.close();
-  }
-});
-
-await step("la barra de temporada expone rango y progreso", async () => {
-  const page = await browser.newPage();
-  try {
-    await page.goto(BASE);
-    const meter = page.getByRole("meter", { name: "Temporada de ejemplo" });
-    await meter.waitFor();
-    for (const [attribute, expected] of Object.entries({
-      "aria-valuemin": "0", "aria-valuemax": "17", "aria-valuenow": "6", "aria-valuetext": "Jornada 6 de 17",
-    })) {
-      if (await meter.getAttribute(attribute) !== expected) throw new Error(`Valor inesperado de ${attribute}`);
-    }
-  } finally {
-    await page.close();
-  }
-});
-
-await step("el carrusel cambia de vista con teclado", async () => {
-  const page = await browser.newPage({ viewport: { width: 360, height: 900 } });
-  try {
-    await page.goto(BASE);
-    const carousel = page.locator(".lp-slides");
-    await carousel.focus();
-    for (const [key, index] of [["ArrowRight", 2], ["End", 3], ["ArrowLeft", 2], ["Home", 1]]) {
-      await carousel.press(key);
-      await page.locator(".lp-carousel-controls").getByText(`Vista ${index} de 3`, { exact: true }).waitFor();
-    }
-    if (!await carousel.evaluate((node) => node === document.activeElement)) throw new Error("El carrusel perdió el foco");
   } finally {
     await page.close();
   }

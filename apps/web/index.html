@@ -1,18 +1,21 @@
 <!doctype html>
-<html lang="es-MX" data-theme="night">
+<html lang="es-MX" data-theme="night" data-type="software">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#011a1d" />
-    <meta name="description" content="Silkka Sports: crea, administra y monetiza tus ligas de fútbol." />
-    <meta property="og:title" content="Silkka Sports" />
-    <meta property="og:description" content="La plataforma para organizar ligas de fútbol 7 y fútbol 11." />
+    <meta name="description" content="Administra tu liga de fútbol amateur: calendario automático, credenciales con QR, actas del árbitro sin señal y tabla al instante." />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <meta property="og:title" content="Silkka Sports · Administra tu liga de fútbol como un profesional" />
+    <meta property="og:description" content="Calendario automático, credenciales con QR, actas del árbitro sin señal y tabla al instante para ligas de fútbol amateur." />
     <meta property="og:type" content="website" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icon.svg" />
-    <title>Silkka Sports</title>
-    <script>if (location.hash === "#/" || !location.hash.startsWith("#/") && (location.pathname.endsWith("/") || location.pathname.endsWith("/index.html"))) document.documentElement.dataset.homeShell = "";</script>
+    <title>Silkka Sports · Software para administrar ligas de fútbol amateur</title>
+    <link rel="stylesheet" href="/assets/motion/motion.css" />
+    <script>document.documentElement.classList.add("m-enter");setTimeout(()=>document.documentElement.classList.add("m-enter-done"),700);if (location.hash === "#/" || !location.hash.startsWith("#/") && (location.pathname.endsWith("/") || location.pathname.endsWith("/index.html"))) document.documentElement.dataset.homeShell = "";</script>
     <style>
       body { margin: 0; }
       .home-shell { display: none; }
@@ -22,14 +25,14 @@
         background: #011a1d; color: #f2fff6; overflow: hidden; }
       .home-shell img, .home-shell::after { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 43%; z-index: -2; }
       .home-shell::after { content: ""; z-index: -1; background: linear-gradient(180deg, #041812c2, #04181285 37%, #041812ce 67%, #011a1d); }
-      .home-shell h1 { margin: 0; font: 800 clamp(2.3rem, 8.25vw, 8rem)/.99 system-ui, sans-serif; letter-spacing: -.03em; text-transform: uppercase; }
-      .home-shell em { display: block; color: #a8ff53; }
+      .home-shell h1 { margin: 0; font: 800 clamp(2.6rem, 6.4vw, 6rem)/.98 system-ui, sans-serif; letter-spacing: -.03em; }
+      .home-shell h1 { max-width: 15ch; } .home-shell em { display: block; color: #8bfb1b; font-style: italic; }
     </style>
   </head>
   <body>
     <div id="root"><section class="home-shell" aria-label="Organiza tu liga con Silkka Sports">
       <img src="%BASE_URL%brand/hero-cancha.webp" srcset="%BASE_URL%brand/hero-cancha-960.webp 960w, %BASE_URL%brand/hero-cancha.webp 1672w" sizes="100vw" fetchpriority="high" alt="" />
-      <h1>Tu liga, de la cancha <em>a la pantalla.</em></h1>
+      <h1>Administra tu liga de fútbol <em>como un profesional</em></h1>
     </section></div>
     <noscript><style>html .home-shell { display: grid; }</style>Activa JavaScript para usar Silkka Sports.</noscript>
     <script type="module" src="/src/main.tsx"></script>

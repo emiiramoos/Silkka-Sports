@@ -7,6 +7,7 @@ import { Brand } from "@silkka/ui";
 import { useSession } from "../lib/session.tsx";
 import { clearInvitation, clearPlan } from "../lib/account-flow.ts";
 import { LegalGate, legalPages } from "../pages/Legal.tsx";
+import { HomeClose } from "../pages/Home.tsx";
 import { supabase, supabaseConfigured } from "../lib/supabase.ts";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
@@ -32,6 +33,7 @@ export function Layout() {
   const [signOutError, setSignOutError] = useState(false);
   const inApp = Boolean(session) && (/^\/(?:inicio|cuenta|onboarding|panel|arbitro|admin|mi-credencial)(?:\/|$)/.test(pathname)
     || (pathname === "/tienda" && (!preview || new URLSearchParams(search).get("app") === "1")) || (pathname === "/player-plus" && new URLSearchParams(search).get("app") === "1"));
+  const home = pathname === "/" && !inApp;
   const destination = useMemo(() => accountDestination(isPlatformAdmin, memberships, isReferee), [isPlatformAdmin, memberships, isReferee]);
 
   const [workspace, setWorkspace] = useState<{ role: OrgRole; organizationId?: string }>();
@@ -158,7 +160,7 @@ export function Layout() {
       document.getElementById("main")?.focus();
     }}>Saltar al contenido</a>
     {preview && <div className="preview-banner">Vista previa con datos ficticios</div>}
-    <header className="app-header" data-app={inApp}>
+    <header className={home ? "app-header nav h-nav" : "app-header"} data-app={inApp}>
       <div className="sk-container app-header__inner">
         <span className="app-brand-slot" onClickCapture={(event) => { if (preview) { event.preventDefault(); nav(inApp ? "/inicio?espacios=1" : "/"); } }}>
           <Brand href={inApp ? "/inicio?espacios=1" : "/"} {...(inApp ? { tone: "dark" as const } : {})} />
@@ -226,8 +228,10 @@ export function Layout() {
         <PageLink to="/legal/terminos-usuarios">Términos de uso</PageLink>
       </nav>
       <span>© Silkka Sports</span>
-    </div></footer> : <footer className="app-footer">
-      <div className="sk-container">
+    </div></footer> : <footer className={home ? "app-footer closing h-closing" : "app-footer"}>
+      <div className={home ? "sk-container wrap h-closing__wrap" : "sk-container"}>
+        {home && <HomeClose />}
+        <div className="app-footer__dir">
         <div className="app-footer__grid">
           <div><span onClickCapture={(event) => { if (preview) { event.preventDefault(); nav("/"); } }}><Brand href="/" /></span><p>Gestión de ligas de fútbol.</p></div>
           <nav aria-label="Producto"><strong>Producto</strong><PageLink to="/como-funciona">Cómo funciona</PageLink><PageLink to="/precios">Precios</PageLink><PageLink to="/ligas">Ligas</PageLink><PageLink to="/player-plus">Player Plus</PageLink></nav>
@@ -236,6 +240,7 @@ export function Layout() {
           <nav aria-label="Contacto"><strong>Contacto</strong><PageLink to="/contacto">Escríbenos</PageLink></nav>
         </div>
         <p className="app-footer__copy">© Silkka Sports</p>
+        </div>
       </div>
     </footer>}
   </>;

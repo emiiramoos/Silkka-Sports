@@ -15,7 +15,8 @@ import { Auth, RecoverPassword } from "./pages/Auth.tsx";
 import { AccountHome, Invitation, MyAccount, ResetPassword } from "./pages/Account.tsx";
 import { rememberedPlan } from "./lib/account-flow.ts";
 import { LegalGate, LegalPage } from "./pages/Legal.tsx";
-import { About, HowItWorks, Landing } from "./pages/Landing.tsx";
+import { About, HowItWorks } from "./pages/Landing.tsx";
+import { Home } from "./pages/Home.tsx";
 import { Directory, LeaguePortal } from "./pages/LeaguePortal.tsx";
 import { Prices } from "./pages/Pricing.tsx";
 import { Onboarding } from "./pages/Onboarding.tsx";
@@ -52,7 +53,7 @@ const PreviewDirectory = preview ? lazy(() => import("./preview/Pages.tsx").then
 
 const router = createRouter(createRoutesFromElements(
   <Route element={<Layout />}>
-    <Route index element={<Landing />} />
+    <Route index element={<Home />} />
     <Route path="como-funciona" element={<HowItWorks />} />
     <Route path="precios" element={<Prices />} />
     <Route path="nosotros" element={<About />} />
