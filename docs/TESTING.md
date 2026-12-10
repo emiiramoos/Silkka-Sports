@@ -10,6 +10,13 @@
 
 ## Resultados reales registrados
 
+**2026-12-10**, Rediseño de la app con detalles de cristal, D-06 (Claude)
+
+- `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 7 de web. Sin cambios de esquema (no se corrió `test:db`).
+- E2E con `CHECKIN_CAMERA=1` tras reset: **40/40** (incluye Temporada, que en la corrida anterior falló de forma intermitente).
+- Corrida intermedia 39/40: "Credenciales Cumbres" no encontraba el enlace "Registros por revisar (1)". En la barra lateral el contador en flex daba el nombre accesible "( 1 )"; se corrigió con `aria-label` explícito.
+- Nota: "panel y captura" corrido solo cuenta 8 jugadores a 360 px porque el partido aún no está iniciado (la tarjeta de inicio es más alta). En la suite completa pasa.
+
 **2026-12-10**, Nueva portada del sitio público (Claude)
 
 - `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 7 de web. `pnpm test:db` tras reset: 197/197 (sin cambios de esquema).

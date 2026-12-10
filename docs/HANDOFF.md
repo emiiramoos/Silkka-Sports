@@ -2,6 +2,17 @@
 
 **Última actualización:** 2026-12-10 · **Por:** Claude · **Rama:** `claude/awesome-franklin-ejyjl0`
 
+## Rediseño de la app con detalles de cristal (D-06) · Claude (2026-12-10)
+
+- Pedido del propietario: diseñar "el software en sí" (celular y laptop) con detalles de cristal líquido según sus referencias, y que las maquetas de la portada sean fieles a la app.
+- Estilos de la app en `src/shell.css` (solo con `html[data-shell="app"]`, que pone `Layout`). Respeta `prefers-reduced-transparency`.
+- Laptop (≥1160 px): barra lateral `aside.app-side` con navegación general y la de la organización desde `orgLinks()` de `lib/orgAccess.ts` (contadores de actas y registros; `aria-label` explícito para que el nombre sea "Registros por revisar (1)" / "Partidos (N por aprobar)"). La barra superior solo muestra el selector de espacio; el panel oculta su mosaico de accesos para no duplicar enlaces.
+- Celular/tableta: `nav.app-bottom` flotante con botón central (Actas del organizador con globo de pendientes, Partidos del árbitro, Credencial del jugador). Al organizador con Partidos se le quita Tienda de la barra (sigue en el menú de Inicio).
+- Pantallas: panel en bento (`.org-hero` + `.org-actions`), `MatchTile` en Mis partidos del árbitro (el nombre accesible es "Capturar: X vs Y" o "Ver resumen: X vs Y"), partidos del organizador y credencial tipo pase.
+- Portada: `AppFrame` y `Phones` copian las pantallas nuevas.
+- Pruebas: typecheck ✅, unitarias 98 + 7 ✅, E2E completa tras `db reset` **40/40** ✅. Publicado en el sitio de pruebas (Worker, 58 archivos). Sin cambios de BD.
+- Pendiente: visto bueno del propietario.
+
 ## Nueva portada del sitio público (D-05) · Claude (2026-12-10)
 
 - Pedido del propietario: "Pule el sitio público" con sus maquetas y referencias (Nike, club de pádel, estadísticas, Miricast). Se rehízo la portada en `pages/Home.tsx` + `home.css`; la anterior (`Landing()` de `Landing.tsx`) se retiró. `HowItWorks` y `About` siguen en `Landing.tsx`.
