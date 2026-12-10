@@ -298,11 +298,11 @@ function PlayerCredential({ userId }: { userId: string }) {
           {rows.map((row) => <option key={row.player_id} value={row.player_id}>{row.organization_name} · {row.team_name ?? "Sin equipo"}</option>)}
         </select>
       </label>}
-      <Card className="credential-document">
-        <p>{player.organization_name}</p>
+      <Card className="credential-document credential-pass">
+        <p className="credential-pass__org">{player.organization_name}</p>
         <CredentialIdentity name={player.display_name} team={player.team_name} number={player.jersey_number} until={player.valid_until} />
-        <CredentialQr key={player.credential_token} token={player.credential_token} />
-        <p>Sube el brillo de tu pantalla para que el árbitro pueda escanear el QR.</p>
+        <div className="credential-pass__qr"><CredentialQr key={player.credential_token} token={player.credential_token} /></div>
+        <p className="credential-pass__hint">Sube el brillo de tu pantalla para que el árbitro pueda escanear el QR.</p>
       </Card>
     </> : <Alert>No tienes una credencial vigente. Consulta con tu organización.</Alert>}
     {!state.data?.cached && <MyHistory />}

@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { PageLink, PageNavLink } from "./PageLink.tsx";
-import { ClipboardList, House, Menu, ShoppingBag, Trophy, UserRound, Users, X, Zap, Shield, IdCard } from "lucide-react";
+import { ClipboardCheck, ClipboardList, House, LogOut, Menu, ShoppingBag, Trophy, UserRound, Users, X, Zap, Shield, IdCard, type LucideIcon } from "lucide-react";
 import { accountDestination, ROLE_LABELS, type OrgRole } from "@silkka/shared";
 import { Brand } from "@silkka/ui";
 import { useSession } from "../lib/session.tsx";
@@ -9,6 +9,7 @@ import { clearInvitation, clearPlan } from "../lib/account-flow.ts";
 import { LegalGate, legalPages } from "../pages/Legal.tsx";
 import { HomeClose } from "../pages/Home.tsx";
 import { supabase, supabaseConfigured } from "../lib/supabase.ts";
+import { orgLinks, useOrgAccess, type OrgLink } from "../lib/orgAccess.ts";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
 
@@ -55,24 +56,32 @@ export function Layout() {
     if (panelMatch) return choice.path === panelPath && choice.role === panelRole;
     return choice.role === workspace?.role && choice.organizationId === workspace.organizationId;
   }) : -1;
-  const mobileLinks = [
+  const orgAccess = useOrgAccess(inApp && organizing ? orgId : undefined, pathname);
+  const sideOrgLinks = inApp && orgId && organizing ? orgLinks(orgId, orgAccess) : [];
+  const pendingActas = orgAccess.counts.data?.pending ?? 0;
+  type MobileLink = { to: string; label: string; Icon: LucideIcon; active: boolean; fab?: boolean; badge?: number };
+  const mobileLinks: MobileLink[] = [
     { to: "/inicio?espacios=1", label: "Inicio", Icon: House, active: pathname === "/inicio" },
     ...(refereeSpace || (!playerSpace && !organizing && isReferee)
-      ? [{ to: "/arbitro", label: "Partidos", Icon: ClipboardList, active: pathname.startsWith("/arbitro") }]
+      ? [{ to: "/arbitro", label: "Partidos", Icon: ClipboardList, active: pathname.startsWith("/arbitro"), fab: true }]
       : playerSpace || (!organizing && memberships.some((item) => item.roles.includes("player")))
         ? [{ to: "/player-plus?app=1", label: "Player Plus", Icon: Zap, active: pathname === "/player-plus" },
-           { to: "/mi-credencial", label: "Credencial", Icon: IdCard, active: pathname === "/mi-credencial" },
+           { to: "/mi-credencial", label: "Credencial", Icon: IdCard, active: pathname === "/mi-credencial", fab: true },
            { to: storePath, label: "Tienda", Icon: ShoppingBag, active: pathname === "/tienda" }]
         : isPlatformAdmin && !organizing
-          ? [{ to: "/admin", label: "Superadmin", Icon: Shield, active: pathname.startsWith("/admin") }]
-          : [{ to: panelPath, label: organizing ? "Ligas" : "Organizaciones", Icon: Trophy, active: pathname.startsWith("/panel") && hash !== "#equipo-de-trabajo" },
+          ? [{ to: "/admin", label: "Superadmin", Icon: Shield, active: pathname.startsWith("/admin"), fab: true },
+             { to: storePath, label: "Tienda", Icon: ShoppingBag, active: pathname === "/tienda" }]
+          : [{ to: panelPath, label: organizing ? "Ligas" : "Organizaciones", Icon: Trophy, active: pathname.startsWith("/panel") && !/\/partidos$/.test(pathname) && hash !== "#equipo-de-trabajo" },
+             ...(orgId && sideOrgLinks.some((link) => link.key === "partidos")
+               ? [{ to: `${panelPath}/partidos`, label: "Actas", Icon: ClipboardCheck, active: /\/partidos$/.test(pathname), fab: true, badge: pendingActas }] : []),
              ...(orgId && (preview || memberships.find((item) => item.organizationId === orgId)?.roles.some((role) => role === "owner" || role === "league_admin"))
                ? [{ to: `${panelPath}#equipo-de-trabajo`, label: "Equipo", Icon: Users, active: pathname === panelPath && hash === "#equipo-de-trabajo" }] : []),
-             { to: storePath, label: "Tienda", Icon: ShoppingBag, active: pathname === "/tienda" }]),
+             ...(orgId && sideOrgLinks.some((link) => link.key === "partidos") ? [] : [{ to: storePath, label: "Tienda", Icon: ShoppingBag, active: pathname === "/tienda" }])]),
     { to: "/cuenta", label: "Cuenta", Icon: UserRound, active: pathname === "/cuenta" },
   ];
 
   useLayoutEffect(() => {
+    document.documentElement.dataset.shell = inApp ? "app" : "site";
     document.documentElement.dataset.theme = inApp ? "day" : "night";
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", inApp ? "#ffffff" : "#011a1d");
   }, [inApp]);
@@ -215,10 +224,25 @@ export function Layout() {
       <div className="sk-alert sk-alert--warning">Falta configurar <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_ANON_KEY</code> en <code>apps/web/.env.local</code>. Ver README.</div>
     </div>}
     {inApp && <nav className="app-bottom" aria-label="Aplicación">
-      {mobileLinks.map(({ to, label, active, Icon }) => <PageLink key={to} to={to} aria-current={active ? "page" : undefined}>
-        <Icon size={20} aria-hidden /><span>{label}</span>
+      {mobileLinks.map(({ to, label, active, Icon, fab, badge }) => <PageLink key={to} to={to} className={fab ? "app-bottom__fab" : undefined} aria-current={active ? "page" : undefined}>
+        <span className="app-bottom__icon"><Icon size={fab ? 24 : 20} aria-hidden />{badge ? <b className="app-bottom__badge" aria-hidden>{badge}</b> : null}</span><span>{label}</span>
       </PageLink>)}
     </nav>}
+    {inApp && <aside className="app-side" aria-label="Menú de la aplicación">
+      <span className="app-side__brand" onClickCapture={(event) => { if (preview) { event.preventDefault(); nav("/inicio?espacios=1"); } }}><Brand href="/inicio?espacios=1" /></span>
+      <nav aria-label="Aplicación" className="app-side__nav">
+        <span className="app-side__label">General</span>
+        {links.map(([to, label]) => <PageNavLink key={to} end={to.startsWith("/inicio?")} to={to}>{SIDE_ICONS[label] && (() => { const Icon = SIDE_ICONS[label]; return <Icon size={18} aria-hidden />; })()}<span>{label}</span></PageNavLink>)}
+      </nav>
+      {sideOrgLinks.length > 0 && <nav aria-label="Organización" className="app-side__nav">
+        <span className="app-side__label">{memberships.find((item) => item.organizationId === orgId)?.organizationName ?? "Organización"}</span>
+        {sideOrgLinks.map((link) => <SideOrgLink key={link.key} link={link} active={link.to === `${pathname}${hash}` || (!link.to.includes("#") && pathname === link.to)} />)}
+      </nav>}
+      <div className="app-side__foot">
+        <NavLink className="app-side__account" to="/cuenta"><UserRound size={18} aria-hidden /><span>Mi cuenta</span></NavLink>
+        <button className="app-side__account" onClick={() => void signOut()}><LogOut size={18} aria-hidden /><span>Salir</span></button>
+      </div>
+    </aside>}
     <main id="main" className="app-main" tabIndex={-1}><Suspense fallback={<div className="sk-container section sk-muted">Cargando…</div>}><Outlet /></Suspense></main>
     {inApp ? <footer className="app-footer"><div className="sk-container sk-row app-footer__app">
       <PageLink to="/">Sitio público</PageLink>
@@ -244,6 +268,22 @@ export function Layout() {
       </div>
     </footer>}
   </>;
+}
+
+const SIDE_ICONS: Record<string, LucideIcon> = {
+  Inicio: House, Organizaciones: Trophy, Arbitraje: ClipboardList, "Player Plus": Zap, "Mi credencial": IdCard, Superadmin: Shield, Tienda: ShoppingBag,
+};
+
+function SideOrgLink({ link, active }: { link: OrgLink; active: boolean }) {
+  const { Icon } = link;
+  const count = link.key === "partidos" ? Number(/\((\d+)/.exec(link.label)?.[1] ?? 0) : link.count;
+  const label = link.key === "partidos" ? "Partidos" : link.label;
+  const name = link.key === "partidos" && count ? `Partidos (${count} por aprobar)` : link.key === "registros" && count != null ? `${label} (${count})` : undefined;
+  return <PageLink to={link.to} className={link.primary ? "app-side__cta" : undefined} aria-current={active ? "page" : undefined} aria-label={name}>
+    <Icon size={18} aria-hidden /><span>{label}</span>
+    {link.key === "partidos" && count ? <span className="app-side__count"><span className="sk-visually-hidden"> (</span>{count}<span className="sk-visually-hidden"> por aprobar)</span></span> : null}
+    {link.key === "registros" && count != null ? <span className={`app-side__count${count ? "" : " is-zero"}`}><span className="sk-visually-hidden"> (</span>{count}<span className="sk-visually-hidden">)</span></span> : null}
+  </PageLink>;
 }
 
 export function RequireAuth({ children, organizer = false, offline = false }: { children: React.ReactNode; organizer?: boolean; offline?: boolean }) {

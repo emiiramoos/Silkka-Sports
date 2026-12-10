@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import {
-  ArrowRight, BadgeCheck, CalendarDays, ChartColumnIncreasing, ClipboardCheck, Coins, Crown, Flag, Globe,
-  Images, Megaphone, MessageCircle, QrCode, ShieldAlert, Trophy, UserCog, Users, WifiOff,
+  ArrowRight, BadgeCheck, CalendarCheck, CalendarDays, ChartColumnIncreasing, ClipboardCheck, ClipboardList, Coins, Crown, Flag, Globe,
+  Hammer, House, IdCard, Images, Megaphone, MessageCircle, QrCode, ShieldAlert, ShoppingBag, Trophy, UserCog, UserRound, Users, WifiOff, Zap,
 } from "lucide-react";
 import { formatMXN } from "@silkka/shared";
 import type { Tables } from "@silkka/types";
@@ -93,6 +93,17 @@ const FIXTURES = [["Deportivo Norte", "Club Brisa", "Sáb 17:00", "Cancha 1"], [
   ["Atlético Maya", "Club Cima", "Dom 10:00", "Cancha 1"]] as const;
 
 type Tab = "tabla" | "calendario" | "goleo";
+const SIDE = [[CalendarCheck, "Partidos", 3], [Users, "Jugadores", 0], [IdCard, "Credenciales", 0], [ShieldAlert, "Sanciones", 0],
+  [ClipboardCheck, "Registros", 1], [BadgeCheck, "Equipo de trabajo", 0]] as const;
+
+/** Barra inferior flotante de la app, igual que en celular: el botón central es la acción del rol. */
+function PhoneBar({ center }: { center: "Partidos" | "Credencial" | "Actas" }) {
+  const items = center === "Credencial" ? [[House, "Inicio"], [Zap, "Player Plus"], [IdCard, "Credencial"], [ShoppingBag, "Tienda"], [UserRound, "Cuenta"]] as const
+    : center === "Partidos" ? [[House, "Inicio"], [ClipboardList, "Partidos"], [UserRound, "Cuenta"]] as const
+      : [[House, "Inicio"], [Trophy, "Ligas"], [ClipboardCheck, "Actas"], [Users, "Equipo"], [UserRound, "Cuenta"]] as const;
+  return <div className={`h-phone__bar${items.length > 3 ? " h-phone__bar--5" : ""}`}>{items.map(([Icon, label]) =>
+    <span key={label} className={label === center ? "is-fab" : undefined}><i><Icon size={label === center ? 15 : 12} /></i>{label}</span>)}</div>;
+}
 
 function AppFrame() {
   const [tab, setTab] = useState<Tab>("tabla");
@@ -101,15 +112,19 @@ function AppFrame() {
     <div className="h-app__bar" aria-hidden="true"><i /><i /><i /><span>silkka.mx/panel</span></div>
     <div className="h-app__body">
       <nav className="h-app__side" aria-label="Menú de ejemplo">
-        <b>Silkka</b>
-        {["Inicio", "Ligas", "Jugadores", "Partidos", "Credenciales", "Sanciones", "Finanzas"].map((item, index) =>
-          <span key={item} aria-current={index === 1 ? "page" : undefined}>{item}</span>)}
+        <b>Silkka <em>Sports</em></b>
+        <small>Liga Clausura</small>
+        {SIDE.map(([Icon, item, count], index) =>
+          <span key={item} aria-current={index === 0 ? "page" : undefined}><Icon size={14} aria-hidden />{item}{count ? <i>{count}</i> : null}</span>)}
+        <span className="h-app__cta"><Hammer size={14} aria-hidden />Armar liga</span>
       </nav>
       <div className="h-app__main">
-        <div className="h-app__head"><strong>Liga Clausura · Ejemplo</strong><span>Jornada 6 de 11</span></div>
-        <div className="h-app__kpis">
-          {[["Equipos", "12"], ["Jugadores", "216"], ["Actas por aprobar", "3"]].map(([label, value]) =>
-            <div key={label}><small>{label}</small><b>{value}</b></div>)}
+        <div className="h-app__hero">
+          <div className="h-app__head"><small>Panel de la organización</small><strong>Liga Clausura · Ejemplo</strong></div>
+          <div className="h-app__kpis">
+            {([["Equipos", 12, 20], ["Jugadores", 216, 400], ["Actas por aprobar", 3, 0]] as const).map(([label, value, max]) =>
+              <div key={label}><small>{label}</small><b>{value}</b>{max ? <span className="h-app__meter"><i style={{ width: `${(value / max) * 100}%` }} /></span> : <span className="h-app__note">Jornada 6</span>}</div>)}
+          </div>
         </div>
         <div className="h-tabs" role="tablist" aria-label="Vista del torneo">
           {tabs.map(([id, label]) => <button key={id} type="button" role="tab" id={`h-tab-${id}`} aria-controls="h-tabpanel"
@@ -149,8 +164,9 @@ function Qr() {
 function Phones() {
   return <div className="h-phones" data-ui aria-hidden="true">
     <div className="h-phone">
-      <div className="h-phone__top"><b>Mi credencial</b><small>Vigente</small></div>
-      <div className="h-cred"><span className="h-cred__face">JR</span><b>Jorge Ríos</b><small>Real Unión · N.º 10</small><Qr /></div>
+      <div className="h-phone__top"><b>Mi credencial</b></div>
+      <div className="h-cred"><em>Liga Clausura</em><b>Jorge Ríos</b><small>Real Unión · N.º 10</small><span className="h-cred__plate"><Qr /></span></div>
+      <PhoneBar center="Credencial" />
     </div>
     <div className="h-phone h-phone--lead">
       <div className="h-phone__top"><b>Registro con QR</b><small>14 de 18</small></div>
@@ -159,10 +175,16 @@ function Phones() {
         {[["Iván Robles", "ok"], ["Saúl Méndez", "ok"], ["Leo Gámez", "ok"], ["Diego Ochoa", "out"]].map(([name, state]) =>
           <li key={name} className={state === "out" ? "is-out" : undefined}><span>{name}</span><small>{state === "out" ? "Suspendido" : "Registrado"}</small></li>)}
       </ul>
+      <PhoneBar center="Partidos" />
     </div>
     <div className="h-phone">
-      <div className="h-phone__top"><b>Tabla general</b><small>Jornada 6</small></div>
-      <ol className="h-mini">{TABLE.slice(0, 5).map(([team, , , points]) => <li key={team}><span>{team}</span><b>{points}</b></li>)}</ol>
+      <div className="h-phone__top"><b>Mis partidos</b></div>
+      <ul className="h-tiles">{FIXTURES.map(([home, away, time]) => <li key={home}>
+        <span><i>{home.split(" ").map((word) => word[0]).join("")}</i>{home}</span>
+        <span><i>{away.split(" ").map((word) => word[0]).join("")}</i>{away}</span>
+        <b>{time.split(" ")[1]}</b>
+      </li>)}</ul>
+      <PhoneBar center="Partidos" />
     </div>
   </div>;
 }

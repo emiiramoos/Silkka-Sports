@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
+import { BadgeCheck, CalendarCheck, ClipboardCheck, Hammer, IdCard, ShieldAlert, Trophy, Users } from "lucide-react";
 import { ROLE_LABELS, formatMXN, isWritable, type SubscriptionStatus } from "@silkka/shared";
 import { Alert, Badge, Button, Card, EmptyState, GradientMeter, NeonCard, Skeleton } from "@silkka/ui";
 import { CompetitionSlots, loadCompetitionSlots } from "../components/CompetitionSlots.tsx";
@@ -136,36 +137,41 @@ export function OrgDashboard() {
 
   return (
     <div className="sk-container section sk-stack">
-      <div className="sk-row" style={{ justifyContent: "space-between" }}>
-        <div>
-          <h1 style={{ margin: 0 }}>{d.org.name}</h1>
+      <section className="org-hero" aria-labelledby="org-hero-title">
+        <div className="org-hero__top">
+          <div>
+            <p className="org-hero__eyebrow">Panel de la organización</p>
+            <h1 id="org-hero-title">{d.org.name}</h1>
+          </div>
+          <div className="org-hero__badges">{roles.map((role) => <Badge key={role}>{ROLE_LABELS[role]}</Badge>)}
+          {status && <Badge tone={isWritable(status) ? (status === "active" ? "success" : "warning") : "danger"}>{plan?.name} · {STATUS_LABEL[status]}</Badge>}</div>
         </div>
-        <div className="sk-row">{roles.map((role) => <Badge key={role}>{ROLE_LABELS[role]}</Badge>)}
-        {status && <Badge tone={isWritable(status) ? (status === "active" ? "success" : "warning") : "danger"}>{plan?.name} · {STATUS_LABEL[status]}</Badge>}</div>
-      </div>
+        <div className="kpis">
+          <Kpi label="Torneos en curso" value={d.slots?.regular_active ?? 0} max={d.slots?.max_active ?? undefined} />
+          <Kpi label="Equipos" value={d.teams} max={plan?.max_teams} />
+          <Kpi label="Jugadores" value={d.players} max={plan?.max_players} />
+          <NeonCard label="Resultados por aprobar" value={d.pending.toLocaleString("es-MX")} detail="Actas pendientes de revisión" />
+        </div>
+      </section>
       {status === "incomplete" && <ActivateSubscription orgId={orgId as string} planName={plan?.name ?? ""} isOwner={roles.includes("owner")} onPaid={() => location.reload()} />}
       {status && status !== "incomplete" && !isWritable(status) && <Alert tone="danger">Tu suscripción está {STATUS_LABEL[status].toLowerCase()}. Tus datos están a salvo: puedes consultarlos y exportarlos.</Alert>}
 
-      <nav className="sk-row" aria-label="Acciones de la organización">
-        {(manageTeam || administrator) && <Link className="sk-btn sk-btn--accent" to="#equipo-de-trabajo">Equipo de trabajo</Link>}
-        {(permissions.includes("results.manage") || import.meta.env.VITE_PREVIEW === "1") && <Link className="sk-btn" to={`/panel/${orgId}/partidos`}>
-          Partidos{d.pending > 0 && ` (${d.pending} por aprobar)`}
+      <nav className="org-actions" aria-label="Acciones de la organización">
+        {(permissions.includes("results.manage") || import.meta.env.VITE_PREVIEW === "1") && <Link className="org-actions--dark" to={`/panel/${orgId}/partidos`} aria-label={d.pending > 0 ? `Partidos (${d.pending} por aprobar)` : undefined}>
+          <span className="org-actions__icon"><CalendarCheck size={19} aria-hidden /></span>
+          <span>Partidos{d.pending > 0 && <span className="org-actions__count"><span className="sk-visually-hidden"> (</span>{d.pending}<span className="sk-visually-hidden"> por aprobar)</span></span>}</span>
         </Link>}
-        {(canBuild || import.meta.env.VITE_PREVIEW === "1") && <Link className="sk-btn" to={`/panel/${orgId}/jugadores`}>Jugadores</Link>}
-        {viewCredentials && <Link className="sk-btn" to={`/panel/${orgId}/credenciales`}>Credenciales</Link>}
-        {(reviewRegistrations || permissions.includes("sports.manage")) && <Link className="sk-btn" to={`/panel/${orgId}/sanciones`}>Sanciones</Link>}
-        {reviewRegistrations && <Link className="sk-btn" to={`/panel/${orgId}/registros-por-revisar`}>
-          Registros por revisar{checkins.data != null && !checkins.loading && ` (${checkins.data})`}
+        {(canBuild || import.meta.env.VITE_PREVIEW === "1") && <Link to={`/panel/${orgId}/jugadores`}><span className="org-actions__icon"><Users size={19} aria-hidden /></span><span>Jugadores</span></Link>}
+        {viewCredentials && <Link to={`/panel/${orgId}/credenciales`}><span className="org-actions__icon"><IdCard size={19} aria-hidden /></span><span>Credenciales</span></Link>}
+        {(reviewRegistrations || permissions.includes("sports.manage")) && <Link to={`/panel/${orgId}/sanciones`}><span className="org-actions__icon"><ShieldAlert size={19} aria-hidden /></span><span>Sanciones</span></Link>}
+        {reviewRegistrations && <Link to={`/panel/${orgId}/registros-por-revisar`} aria-label={checkins.data != null && !checkins.loading ? `Registros por revisar (${checkins.data})` : undefined}>
+          <span className="org-actions__icon"><ClipboardCheck size={19} aria-hidden /></span>
+          <span>Registros por revisar{checkins.data != null && !checkins.loading && <span className="org-actions__count"><span className="sk-visually-hidden"> (</span>{checkins.data}<span className="sk-visually-hidden">)</span></span>}</span>
         </Link>}
-        {canBuild && <Link className="sk-btn sk-btn--primary" to={`/panel/${orgId}/armar-liga`}>Armar liga</Link>}
-        <Link className="sk-btn sk-btn--ghost" to="#ligas-organizacion">Ver ligas</Link>
+        {(manageTeam || administrator) && <Link to="#equipo-de-trabajo"><span className="org-actions__icon"><BadgeCheck size={19} aria-hidden /></span><span>Equipo de trabajo</span></Link>}
+        <Link to="#ligas-organizacion"><span className="org-actions__icon"><Trophy size={19} aria-hidden /></span><span>Ver ligas</span></Link>
+        {canBuild && <Link className="org-actions--primary" to={`/panel/${orgId}/armar-liga`}><span className="org-actions__icon"><Hammer size={19} aria-hidden /></span><span>Armar liga</span></Link>}
       </nav>
-      <div className="kpis">
-        <Kpi label="Torneos en curso" value={d.slots?.regular_active ?? 0} max={d.slots?.max_active ?? undefined} />
-        <Kpi label="Equipos" value={d.teams} max={plan?.max_teams} />
-        <Kpi label="Jugadores" value={d.players} max={plan?.max_players} />
-        <NeonCard label="Resultados por aprobar" value={d.pending.toLocaleString("es-MX")} detail="Actas pendientes de revisión" />
-      </div>
 
       {d.slots && <CompetitionSlots orgId={orgId} slots={d.slots} writable={orgAccess.writable}
         canBuy={owner || permissions.includes("finance.manage")} onChanged={state.reload} />}

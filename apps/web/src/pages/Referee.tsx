@@ -77,28 +77,52 @@ export function RefereeHome() {
     <div className="sk-container section sk-stack referee">
       <h1 style={{ margin: 0 }}>Mis partidos</h1>
       {state.loading ? <Skeleton /> : state.error ? <Alert tone="danger">{state.error}</Alert> : !state.data?.length ? <EmptyState icon="🟨" title="No tienes partidos asignados" /> : <>
-        {pending.length ? pending.map((m) => (
-          <Link key={m.id} to={`/arbitro/partido/${m.id}`} className="sk-card card-link">
-            <p className="sk-meta" style={{ margin: 0 }}>{"playoff_round" in m && m.playoff_round ? "Liguilla" : `Jornada ${m.round}`} · {fmtDate(m.scheduled_at)}</p>
-            <strong>{teamsOf(m)}</strong>
-            <div><MatchStatus status={m.status} /></div>
-          </Link>
-        )) : <p className="sk-muted" style={{ margin: 0 }}>No tienes partidos por jugar.</p>}
+        {pending.length ? <div className="match-tiles">{pending.map((m) => (
+          <MatchTile key={m.id} to={`/arbitro/partido/${m.id}`} label={`Capturar: ${teamsOf(m)}`} m={m} />
+        ))}</div> : <p className="sk-muted" style={{ margin: 0 }}>No tienes partidos por jugar.</p>}
         {finished.length > 0 && <>
           <h2 style={{ margin: "var(--sk-space-4) 0 0" }}>Partidos terminados</h2>
-          {finished.map((m) => (
-            <Link key={m.id} to={`/partido/${m.id}/resumen`} className="sk-card card-link" aria-label={`Ver resumen: ${teamsOf(m)}`}>
-              <p className="sk-meta" style={{ margin: 0 }}>{"playoff_round" in m && m.playoff_round ? "Liguilla" : `Jornada ${m.round}`} · {fmtDate(m.scheduled_at)}</p>
-              <strong>{(m.home as { name: string } | null)?.name ?? "Local"} {m.home_score != null ? `${m.home_score} – ${m.away_score}` : "vs"} {(m.away as { name: string } | null)?.name ?? "Visitante"}</strong>
-              <div className="sk-row"><MatchStatus status={m.status} /><span className="sk-help">Ver resumen →</span></div>
-            </Link>
-          ))}
+          <div className="match-tiles">{finished.map((m) => (
+            <MatchTile key={m.id} to={`/partido/${m.id}/resumen`} label={`Ver resumen: ${teamsOf(m)}`} m={m} finished />
+          ))}</div>
         </>}
       </>}
     </div>
   );
 }
 
+
+type TileMatch = { round: number | null; playoff_round?: unknown; scheduled_at: string | null; status: Tables<"matches">["status"];
+  home_score: number | null; away_score: number | null; home: unknown; away: unknown };
+
+function initials(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
+}
+
+/** Tarjeta de partido estilo marcador: equipos apilados, escudo con iniciales y marcador o fecha a la derecha. */
+function MatchTile({ m, to, label, finished }: { m: TileMatch; to: string; label: string; finished?: boolean }) {
+  const home = (m.home as { name: string } | null)?.name ?? "Local";
+  const away = (m.away as { name: string } | null)?.name ?? "Visitante";
+  const scored = m.home_score != null && m.away_score != null;
+  const date = m.scheduled_at ? new Date(m.scheduled_at) : null;
+  return <Link to={to} className={`sk-card card-link match-tile match-tile--${m.status}`} aria-label={label}>
+    <span className="match-tile__meta">{m.playoff_round ? "Liguilla" : `Jornada ${m.round}`}{finished && ` · ${fmtDate(m.scheduled_at)}`}</span>
+    <span className="match-tile__body">
+      <span className="match-tile__teams">
+        {[[home, m.home_score], [away, m.away_score]].map(([name, score], index) => <span key={index} className={`match-tile__team${scored && Number(score) > Number(index ? m.home_score : m.away_score) ? " is-winner" : ""}`}>
+          <span className="match-tile__crest" aria-hidden>{initials(String(name))}</span>
+          <span className="match-tile__name">{name}</span>
+          {finished && scored && <span className="match-tile__score">{score}</span>}
+        </span>)}
+      </span>
+      {!finished && <span className="match-tile__when">
+        <strong>{date ? date.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" }) : "—"}</strong>
+        <span>{date ? date.toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" }) : "Por definir"}</span>
+      </span>}
+    </span>
+    <span className="match-tile__foot"><MatchStatus status={m.status} />{finished ? <span className="sk-help">Ver resumen →</span> : <span className="match-tile__go">Capturar →</span>}</span>
+  </Link>;
+}
 
 const EVENT_LABEL: Partial<Record<MatchEventType, string>> = { goal: "Gol", own_goal: "Autogol", yellow_card: "Amarilla", red_card: "Roja" };
 const HALF_LABEL = { 1: "1er tiempo", 2: "2º tiempo" } as const;

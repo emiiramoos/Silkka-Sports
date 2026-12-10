@@ -9,6 +9,7 @@ import "@fontsource/chakra-petch/latin-400.css"; // solo para "SPORTS" en la mar
 import "@silkka/ui/tokens.css";
 import "@silkka/ui/components.css";
 import "./app.css";
+import "./shell.css";
 import { Layout, RequireAuth } from "./components/Layout.tsx";
 import { SessionProvider } from "./lib/session.tsx";
 import { Auth, RecoverPassword } from "./pages/Auth.tsx";

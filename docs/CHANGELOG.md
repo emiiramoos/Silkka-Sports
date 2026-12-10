@@ -1,5 +1,16 @@
 # Changelog
 
+## Sin publicar · Rediseño de la app con detalles de cristal (D-06)
+
+- **Laptop**: barra lateral oscura fija con la marca, las secciones generales y los accesos de la organización (Partidos con contador de actas, Jugadores, Credenciales, Sanciones, Registros por revisar con contador, Equipo de trabajo, Ver ligas y **Armar liga** en verde). La cuenta y Salir quedan abajo. El selector de organización y rol vive en una barra de cristal arriba.
+- **Celular y tableta**: barra inferior flotante de cristal con botón central verde según el rol: **Actas** para el organizador (con globo de pendientes), **Partidos** para el árbitro y **Credencial** para el jugador.
+- **Panel de la organización**: tarjeta principal oscura con el nombre, plan e indicadores en placas de cristal; en celular, accesos rápidos en mosaico (en laptop están en la barra lateral).
+- **Mis partidos (árbitro)**: tarjetas tipo marcador con escudos de iniciales, hora destacada y "Capturar →"; terminados con marcador y ganador resaltado.
+- **Partidos (organizador)**: tarjetas blancas con marcador en placa oscura. **Mi credencial**: pase oscuro con el QR sobre placa de cristal.
+- Fondo bruma, tarjetas blancas con esquinas amplias y sombra suave en toda la app. Respeta "reducir transparencia" del sistema.
+- **Portada**: el panel de ejemplo y los teléfonos de "Cómo funciona" ahora copian estas pantallas (barra lateral, tarjeta principal, barra inferior con botón central, credencial y Mis partidos).
+- Archivos nuevos: `src/shell.css` y `src/lib/orgAccess.ts` (permisos y accesos de la organización compartidos entre la barra lateral y el panel).
+
 ## Sin publicar · Nueva portada del sitio público
 
 - Portada rehecha con las referencias del propietario: foto de cancha de noche y "Administra tu liga de fútbol **como un profesional**", con **Crear mi liga gratis** y **Ver cómo funciona**, más la franja Organiza / Arbitra / Juega.
