@@ -1266,7 +1266,13 @@ await step("Temporada: tabla, liguilla con penales, final automática y campeón
     await withinViewport(page);
     await shot(page, "temporada-liguilla-390");
 
-    const semis = ok(await api.from("matches").select("id").eq("competition_id", competition.id).eq("playoff_round", 1).order("playoff_slot"));
+    // La liguilla se arma en segundo plano: se espera a que existan las dos semifinales.
+    let semis = [];
+    for (let tries = 0; semis.length < 2 && tries < 40; tries++) {
+      if (tries) await new Promise((resolve) => setTimeout(resolve, 250));
+      semis = ok(await api.from("matches").select("id").eq("competition_id", competition.id).eq("playoff_round", 1).order("playoff_slot"));
+    }
+    if (semis.length < 2) throw new Error("La liguilla no creó las semifinales");
     ok(await api.rpc("submit_match_result", { p_match: semis[0].id, p_home: 1, p_away: 0 }));
     ok(await api.rpc("approve_match_result", { p_match: semis[0].id }));
     ok(await api.rpc("submit_match_result", { p_match: semis[1].id, p_home: 1, p_away: 1 }));
