@@ -34,18 +34,29 @@ export function NeonCard({ label, value, detail, chart }: { label: string; value
   </article>;
 }
 
-export function GradientMeter({ label, value, max, text, from, to, icon = "→" }: {
+const meterStatus = {
+  available: "Disponible",
+  near: "Próximo al límite",
+  limit: "Límite alcanzado",
+} as const;
+
+export function GradientMeter({ label, value, max, text, from, to, icon = "→", status }: {
   label: string; value?: number; max: number; text: string; from: ReactNode; to: ReactNode; icon?: ReactNode;
+  status?: keyof typeof meterStatus;
 }) {
   const ref = useArrival<HTMLDivElement>();
   const bounded = value === undefined ? undefined : Math.min(Math.max(0, value), max);
-  const fraction = (bounded ?? 0) / max;
-  return <div ref={ref} className="sk-gradient-meter" role={bounded === undefined ? "progressbar" : "meter"}
-    aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={bounded} aria-valuetext={text}>
+  const fraction = max > 0 ? (bounded ?? 0) / max : 0;
+  const statusText = status && meterStatus[status];
+  return <div ref={ref} className="sk-gradient-meter" data-status={status} role={bounded === undefined ? "progressbar" : "meter"}
+    aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={bounded} aria-valuetext={statusText ? `${text} · ${statusText}` : text}>
     <div className="sk-gradient-meter__labels" aria-hidden="true"><span>{from}</span><span>{to}</span></div>
     <div className="sk-gradient-meter__track" aria-hidden="true" style={{ "--sk-meter-fraction": fraction } as CSSProperties}>
       <div className="sk-gradient-meter__fill" />
       {bounded !== undefined && <span className="sk-gradient-meter__knob">{icon}</span>}
     </div>
+    {(statusText || bounded === undefined) && <span className="sk-gradient-meter__status" aria-hidden="true">
+      {statusText ?? text}
+    </span>}
   </div>;
 }

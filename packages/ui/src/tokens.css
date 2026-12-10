@@ -1,151 +1,195 @@
-/*
- * Silkka Sports — Design tokens v1 (D-01; logotipo aún provisional)
- * Identidad visual provisional, pendiente de:
- *   1) archivos oficiales del logotipo Silkka (propietario), y
- *   2) propuesta de identidad de ChatGPT (ver docs/DESIGN_SYSTEM.md).
- * Concepto: "noche de estadio" — tinta profunda, verde cancha, acento lima de
- * alta visibilidad (legible bajo sol en canchas), cal blanca para líneas.
- */
+/* D-07 · Una base clara para el producto. Night es opt-in durante la migración. */
 :root {
-  /* Color — marca */
-  --sk-ink-950: #011a1d; /* noche (referencia del propietario) */
+  color-scheme: light;
+  --sk-volt-400: #8bfb1b;
+  --sk-white: #fff;
+  --sk-off-white: #f8f9f7;
+  --sk-pearl: #edf0ec;
+  --sk-charcoal: #171c1a;
+  --sk-gray-text: #515c56;
+  --sk-green-ink: #245e19;
+  --sk-volt-soft: color-mix(in srgb, var(--sk-volt-400) 12%, transparent);
+  --sk-volt-tint: color-mix(in srgb, var(--sk-volt-400) 24%, transparent);
+
+  /* Paleta histórica usada por el sitio, los portales y la marca. */
+  --sk-ink-950: #011a1d;
   --sk-ink-900: #0e1116;
   --sk-ink-800: #161b22;
   --sk-ink-700: #222a33;
   --sk-ink-500: #5b6675;
   --sk-ink-300: #a9b3bf;
-  --sk-chalk-50: #f5f7f2;
-  --sk-chalk-100: #eaeee5;
+  --sk-chalk-50: var(--sk-off-white);
+  --sk-chalk-100: var(--sk-pearl);
   --sk-pitch-900: #02241f;
   --sk-pitch-700: #0b3d2e;
-  --sk-pitch-600: #1f7a0a; /* verde de texto sobre blanco: 5.4:1 (AA) */
-  --sk-pitch-500: #2a8f12; /* verde legible sobre fondo claro (texto grande, 4.2:1) */
-  --sk-volt-400: #8bfb1b; /* acento principal: verde de los botones de la referencia */
-  --sk-volt-300: #7af521; /* verde de "de fútbol" */
+  --sk-pitch-600: #1f7a0a;
+  --sk-pitch-500: #2a8f12;
+  --sk-volt-300: var(--sk-volt-400);
   --sk-teal-400: #19d3c5;
-  --sk-font-data: "Geist Variable", sans-serif;
 
-  /* Color — semánticos (contraste AA verificado sobre su fondo previsto) */
-  --sk-success: #1f9d55;
-  --sk-warning: #e0a100;
-  --sk-danger: #d92d3a;
-  --sk-info: #2f6fde;
-
-  /* Superficies (tema claro por defecto) */
-  --sk-bg: var(--sk-chalk-50);
-  --sk-surface: #ffffff;
-  --sk-surface-2: var(--sk-chalk-100);
-  --sk-border: #d9dfd3;
-  --sk-text: var(--sk-ink-900);
-  --sk-text-muted: #4a5462;
-  --sk-primary: var(--sk-pitch-700);
-  --sk-primary-contrast: #ffffff;
+  --sk-bg: var(--sk-off-white);
+  --sk-surface: var(--sk-white);
+  --sk-surface-2: var(--sk-pearl);
+  --sk-border: #d7ddd7;
+  --sk-control-border: #738076;
+  --sk-text: var(--sk-charcoal);
+  --sk-text-muted: var(--sk-gray-text);
   --sk-accent: var(--sk-volt-400);
-  --sk-accent-text: var(--sk-pitch-700);
   --sk-accent-contrast: var(--sk-ink-900);
-  --sk-focus: #2f6fde;
-
-  /* Marca del organizador (sobrescrita por portal) */
-  --org-primary: var(--sk-primary);
+  --sk-accent-text: var(--sk-green-ink);
+  --sk-accent-hover: color-mix(in srgb, var(--sk-accent) 88%, var(--sk-white));
+  --sk-primary: var(--sk-accent-text);
+  --sk-primary-contrast: var(--sk-white);
+  --sk-focus: var(--sk-pitch-600);
+  --org-primary: var(--sk-pitch-700);
   --org-accent: var(--sk-accent);
 
-  /* Tipografía — pila de sistema (sin CDN externo: rendimiento y privacidad) */
-  /* Plus Jakarta Sans (OFL), autohospedada en la app: titulares y texto (referencia del propietario). */
-  --sk-font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sk-success: #216234;
+  --sk-warning: #784900;
+  --sk-danger: #a31c32;
+  --sk-danger-solid: #a31c32;
+  --sk-danger-hover: #871529;
+  --sk-info: #245ca8;
+  --sk-pending: var(--sk-warning);
+  --sk-completed: var(--sk-success);
+  --sk-limit: var(--sk-danger);
+  --sk-warning-ink: var(--sk-warning);
+  --sk-success-bg: color-mix(in srgb, var(--sk-success) 9%, var(--sk-surface));
+  --sk-warning-bg: color-mix(in srgb, var(--sk-warning) 9%, var(--sk-surface));
+  --sk-danger-bg: color-mix(in srgb, var(--sk-danger) 9%, var(--sk-surface));
+  --sk-info-bg: color-mix(in srgb, var(--sk-info) 9%, var(--sk-surface));
+
+  --sk-font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
   --sk-font-display: var(--sk-font-sans);
-  /* Complemento de la marca ("SPORTS"): Chakra Petch (OFL), angular como las letras del logotipo. */
+  --sk-font-data: "Geist Variable", var(--sk-font-sans);
   --sk-font-brand: "Chakra Petch", var(--sk-font-sans);
-  --sk-text-xs: 0.75rem;
-  --sk-text-sm: 0.875rem;
+  /* Medidas originales del wordmark. Las pantallas ajustan --brand-h. */
+  --sk-brand-height: 22px;
+  --sk-brand-gap-ratio: .38;
+  --sk-brand-type-ratio: 1.12;
+  --sk-brand-tracking: .01em;
+  --sk-text-xs: .75rem;
+  --sk-text-sm: .875rem;
   --sk-text-md: 1rem;
   --sk-text-lg: 1.125rem;
   --sk-text-xl: 1.375rem;
   --sk-text-2xl: 1.75rem;
   --sk-text-3xl: 2.25rem;
   --sk-text-hero: clamp(2.5rem, 6vw, 4.5rem);
+  --sk-weight-regular: 400;
+  --sk-weight-medium: 500;
+  --sk-weight-semibold: 600;
+  --sk-weight-bold: 700;
+  --sk-leading-solid: 1;
+  --sk-leading-heading: 1.15;
+  --sk-leading-label: 1.35;
+  --sk-leading-body: 1.5;
+  --sk-tracking-heading: -.03em;
 
-  /* Espaciado (escala de 4px) */
-  --sk-space-1: 0.25rem;
-  --sk-space-2: 0.5rem;
-  --sk-space-3: 0.75rem;
+  --sk-space-1: .25rem;
+  --sk-space-2: .5rem;
+  --sk-space-3: .75rem;
   --sk-space-4: 1rem;
   --sk-space-5: 1.5rem;
   --sk-space-6: 2rem;
   --sk-space-7: 3rem;
   --sk-space-8: 4rem;
-
-  /* Forma y elevación */
-  --sk-radius-sm: 6px;
-  --sk-radius-md: 10px;
+  --sk-gutter: clamp(var(--sk-space-4), 3vw, 2.5rem);
+  --sk-container: 1180px;
+  --sk-grid-item-min: 280px;
+  --sk-dialog-width: 32rem;
+  --sk-radius-sm: 8px;
+  --sk-radius-md: 12px;
   --sk-radius-lg: 16px;
+  --sk-radius-xl: 24px;
   --sk-radius-pill: 999px;
-  --sk-shadow-1: 0 1px 2px rgb(7 9 12 / 0.06), 0 1px 1px rgb(7 9 12 / 0.04);
-  --sk-shadow-2: 0 8px 24px rgb(7 9 12 / 0.10);
-
-  /* Movimiento discreto */
-  --sk-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --sk-dur-fast: 120ms;
-  --sk-dur: 200ms;
-
-  /* Objetivos táctiles móviles (árbitros con prisa, sol, guantes) */
+  --sk-hairline: 1px;
+  --sk-stroke: 2px;
+  --sk-focus-width: 3px;
+  --sk-focus-offset: 2px;
+  --sk-icon: 1.25rem;
+  --sk-meter-height: 6px;
+  --sk-touch-min: 44px;
   --sk-touch: 48px;
-}
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    --sk-bg: var(--sk-ink-950);
-    --sk-surface: var(--sk-ink-900);
-    --sk-surface-2: var(--sk-ink-800);
-    --sk-border: var(--sk-ink-700);
-    --sk-text: var(--sk-chalk-50);
-    --sk-text-muted: var(--sk-ink-300);
-    --sk-primary: var(--sk-volt-400);
-    --sk-primary-contrast: var(--sk-ink-900);
-  }
-}
+  --sk-shadow-sm: 0 1px 3px rgb(23 28 26 / .07);
+  --sk-shadow-md: 0 4px 16px rgb(23 28 26 / .08);
+  --sk-shadow-lg: 0 12px 32px rgb(23 28 26 / .10);
+  --sk-shadow-floating: 0 16px 40px rgb(23 28 26 / .14);
+  --sk-shadow-1: var(--sk-shadow-sm);
+  --sk-shadow-2: var(--sk-shadow-md);
+  --sk-opacity-disabled: .55;
+  --sk-opacity-pulse: .58;
+  --sk-scrim: rgb(14 20 17 / .38);
+  --sk-glass-solid: var(--sk-surface);
+  --sk-glass-bg: color-mix(in srgb, var(--sk-glass-solid) 92%, transparent);
+  --sk-glass-border: color-mix(in srgb, var(--sk-border) 85%, transparent);
+  --sk-glass-blur: 12px;
+  --sk-glass-saturation: 125%;
+  --sk-glass-filter: blur(var(--sk-glass-blur)) saturate(var(--sk-glass-saturation));
+  --sk-glass-reflection: inset 0 1px rgb(255 255 255 / .45);
+  --sk-glass-shadow: var(--sk-glass-reflection), var(--sk-shadow-md);
+  --sk-glass: var(--sk-glass-bg);
 
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --sk-dur-fast: 0ms;
-    --sk-dur: 0ms;
-  }
+  --sk-ease: cubic-bezier(.2, .7, .2, 1);
+  --sk-dur-fast: 150ms;
+  --sk-dur: 200ms;
+  --sk-dur-slow: 300ms;
+  --sk-press-scale: .98;
+  --sk-z-header: 10;
+  --sk-z-floating: 20;
+  --sk-z-dialog: 30;
+  --sk-z-tooltip: 40;
+
+  /* Anchos de referencia para diseño y QA. @media necesita valores literales. */
+  --sk-bp-mobile: 360px;
+  --sk-bp-mobile-wide: 390px;
+  --sk-bp-tablet: 768px;
+  --sk-bp-laptop: 1024px;
+  --sk-bp-desktop: 1440px;
+  --sk-bp-wide: 1920px;
 }
 
 :root[data-theme="night"] {
   color-scheme: dark;
-  --sk-accent-text: var(--sk-volt-400);
   --sk-bg: var(--sk-ink-950);
   --sk-surface: #0a2928;
   --sk-surface-2: #123834;
   --sk-border: #42675f;
-  --sk-control-border: #739187;
+  --sk-control-border: #88a69c;
   --sk-text: #f5f9f3;
   --sk-text-muted: #bbcfc8;
-  --sk-primary: var(--sk-volt-400);
+  --sk-accent-text: var(--sk-accent);
   --sk-primary-contrast: var(--sk-ink-950);
-  --sk-focus: var(--sk-volt-400);
+  --sk-focus: var(--sk-accent);
   --sk-success: #adf484;
   --sk-warning: #ffdf87;
-  --sk-warning-ink: #ffdf87;
   --sk-danger: #ffabb3;
-  --sk-danger-solid: #9c2535;
   --sk-info: #a7ceff;
-  --sk-glass: rgb(63 130 97 / 0.28);
-  --org-primary: var(--sk-pitch-700);
+  --sk-glass-reflection: inset 0 1px rgb(255 255 255 / .12);
 }
 
-:root[data-theme="day"] {
-  color-scheme: light;
-  --sk-bg: #fff;
-  --sk-surface: #fff;
-  --sk-surface-2: #f5f7f4;
-  --sk-text: var(--sk-ink-950);
-  --sk-accent-text: var(--sk-pitch-600);
-  --sk-control-border: #728277;
-  --sk-focus: var(--sk-pitch-600);
-  --sk-success: #216234;
-  --sk-warning: #f5b800;
-  --sk-warning-ink: #694500;
-  --sk-danger: #a31c32;
-  --sk-info: #245ca8;
+@supports not (backdrop-filter: blur(1px)) {
+  :root {
+    --sk-glass-bg: var(--sk-glass-solid);
+    --sk-glass-border: var(--sk-border);
+    --sk-glass-filter: none;
+    --sk-glass-shadow: var(--sk-shadow-sm);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --sk-glass-bg: var(--sk-glass-solid);
+    --sk-glass-border: var(--sk-border);
+    --sk-glass-filter: none;
+    --sk-glass-shadow: var(--sk-shadow-sm);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sk-dur-fast: 0ms;
+    --sk-dur: 0ms;
+    --sk-dur-slow: 0ms;
+    --sk-press-scale: 1;
+  }
 }

@@ -1,8 +1,8 @@
-import { useId, useState } from "react";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { cloneElement, isValidElement, useId, useState } from "react";
+import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import { WORDMARK_PATH, WORDMARK_VIEWBOX } from "./wordmark.ts";
 
-type Variant = "primary" | "accent" | "ghost" | "danger";
+type Variant = "primary" | "accent" | "secondary" | "ghost" | "danger";
 
 export function Button({
   variant = "primary",
@@ -14,26 +14,33 @@ export function Button({
   const cls = ["sk-btn", `sk-btn--${variant}`, size === "lg" && "sk-btn--lg", block && "sk-btn--block", className]
     .filter(Boolean)
     .join(" ");
-  return <button className={cls} {...rest} />;
+  const busy = rest["aria-busy"] === true || rest["aria-busy"] === "true";
+  return <button className={cls} {...rest} disabled={rest.disabled || busy} />;
 }
 
-export function Card({ title, children, flush, className = "" }: { title?: ReactNode; children: ReactNode; flush?: boolean; className?: string }) {
+export function Card({ title, children, flush, variant, className = "" }: {
+  title?: ReactNode;
+  children: ReactNode;
+  flush?: boolean;
+  variant?: "metric" | "action" | "featured" | "glass";
+  className?: string;
+}) {
   return (
-    <section className={`sk-card ${flush ? "sk-card--flush" : ""} ${className}`}>
+    <section className={`sk-card ${variant ? `sk-card--${variant}` : ""} ${flush ? "sk-card--flush" : ""} ${className}`}>
       {title ? <h2 className="sk-card__title">{title}</h2> : null}
       {children}
     </section>
   );
 }
 
-export function Badge({ tone, children }: { tone?: "success" | "warning" | "danger" | "provisional"; children: ReactNode }) {
+export function Badge({ tone, children }: { tone?: "success" | "warning" | "danger" | "provisional" | "info" | "pending" | "completed" | "limit"; children: ReactNode }) {
   return <span className={`sk-badge ${tone ? `sk-badge--${tone}` : ""}`}>{children}</span>;
 }
 
-export function EmptyState({ icon = "⚽", title, children }: { icon?: string; title: string; children?: ReactNode }) {
+export function EmptyState({ icon, title, children }: { icon?: ReactNode; title: string; children?: ReactNode }) {
   return (
     <div className="sk-empty" role="status">
-      <div className="sk-empty__icon" aria-hidden="true">{icon}</div>
+      {icon && <div className="sk-empty__icon" aria-hidden="true">{icon}</div>}
       <strong>{title}</strong>
       {children ? <div className="sk-muted">{children}</div> : null}
     </div>
@@ -59,12 +66,20 @@ export function Alert({ tone, children }: { tone?: "danger" | "warning"; childre
 }
 
 export function Field({ label, help, error, children, htmlFor }: { label: string; help?: string; error?: string | null; htmlFor: string; children: ReactNode }) {
+  let control = children;
+  if ((help || error) && isValidElement<HTMLAttributes<HTMLElement>>(children) && children.props.id === htmlFor) {
+    const descriptions = [children.props["aria-describedby"], help && `${htmlFor}-help`, error && `${htmlFor}-error`];
+    control = cloneElement(children, {
+      "aria-describedby": descriptions.filter(Boolean).join(" "),
+      "aria-invalid": error ? true : children.props["aria-invalid"],
+    });
+  }
   return (
     <div className="sk-field">
       <label className="sk-label" htmlFor={htmlFor}>{label}</label>
-      {children}
-      {help ? <span className="sk-help">{help}</span> : null}
-      {error ? <span className="sk-error" role="alert">{error}</span> : null}
+      {control}
+      {help ? <span id={`${htmlFor}-help`} className="sk-help">{help}</span> : null}
+      {error ? <span id={`${htmlFor}-error`} className="sk-error" role="alert">{error}</span> : null}
     </div>
   );
 }
