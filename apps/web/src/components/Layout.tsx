@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { PageLink, PageNavLink } from "./PageLink.tsx";
-import { ChevronDown, PanelLeftClose, PanelLeftOpen, ClipboardCheck, ClipboardList, House, LogOut, Menu, ShoppingBag, Trophy, UserRound, Users, X, Zap, Shield, IdCard, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronDown, PanelLeftClose, PanelLeftOpen, ClipboardCheck, ClipboardList, House, LogOut, Menu, ShoppingBag, Trophy, UserRound, Users, X, Zap, Shield, IdCard, type LucideIcon } from "lucide-react";
 import { accountDestination, ROLE_LABELS, type OrgRole } from "@silkka/shared";
 import { Brand } from "@silkka/ui";
 import { useSession } from "../lib/session.tsx";
@@ -285,6 +285,7 @@ function AppSidebar({ links, orgLinks: sideOrgLinks, organizationName, onSignOut
   const labelClass = collapsed ? "sk-visually-hidden" : "app-side__text";
   const isOrgActive = (link: OrgLink) => link.to === `${pathname}${hash}` || (!link.to.includes("#") && pathname === link.to);
   const orgActive = sideOrgLinks.some(isOrgActive);
+  const promo = collapsed ? undefined : sideOrgLinks.find((link) => link.primary);
 
   function toggle() {
     setCollapsed(!collapsed);
@@ -342,10 +343,6 @@ function AppSidebar({ links, orgLinks: sideOrgLinks, organizationName, onSignOut
             if (preview) { event.preventDefault(); nav("/inicio?espacios=1"); }
           }}><Brand href="/inicio?espacios=1" /></span>}
         </span>
-        <button className="app-side__toggle" type="button" aria-expanded={!collapsed} aria-controls="app-side-nav"
-          aria-label={collapsed ? "Expandir menú" : "Contraer menú"} onClick={toggle}>
-          {collapsed ? <PanelLeftOpen size={18} aria-hidden /> : <PanelLeftClose size={18} aria-hidden />}
-        </button>
       </div>
       <div id="app-side-nav" className="app-side__scroll">
         <nav aria-label="Aplicación" className="app-side__nav">
@@ -362,10 +359,21 @@ function AppSidebar({ links, orgLinks: sideOrgLinks, organizationName, onSignOut
         </nav>
         {sideOrgLinks.length > 0 && <nav aria-label="Organización" className="app-side__nav">
           <span className="app-side__label">{organizationName ?? "Organización"}</span>
-          {sideOrgLinks.map((link) => <SideOrgLink key={link.key} link={link} labelClass={labelClass} active={isOrgActive(link)} />)}
+          {sideOrgLinks.filter((link) => link !== promo).map((link) => <SideOrgLink key={link.key} link={link} labelClass={labelClass} active={isOrgActive(link)} />)}
         </nav>}
+        {promo && <div className="app-side__promo">
+          <Trophy className="app-side__promo-art" size={64} strokeWidth={1.2} aria-hidden />
+          <strong>{organizationName ?? "Tu liga"}</strong>
+          <span>Arma tu próxima liga: equipos, jugadores, partidos y credenciales en un solo lugar.</span>
+          <PageLink className="app-side__promo-go" to={promo.to} aria-current={isOrgActive(promo) ? "page" : undefined}>Armar liga<ArrowRight size={16} aria-hidden /></PageLink>
+        </div>}
       </div>
       <div className="app-side__foot">
+        <button className="app-side__account app-side__toggle" type="button" aria-expanded={!collapsed} aria-controls="app-side-nav"
+          aria-label={collapsed ? "Expandir menú" : "Contraer menú"} onClick={toggle}>
+          {collapsed ? <PanelLeftOpen size={18} aria-hidden /> : <PanelLeftClose size={18} aria-hidden />}
+          <span className={labelClass} aria-hidden>{collapsed ? "Expandir menú" : "Contraer menú"}</span>
+        </button>
         <NavLink className="app-side__account" to="/cuenta"><UserRound size={18} aria-hidden /><span className={labelClass}>Mi cuenta</span></NavLink>
         <button className="app-side__account" onClick={onSignOut}><LogOut size={18} aria-hidden /><span className={labelClass}>Salir</span></button>
       </div>

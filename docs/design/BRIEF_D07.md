@@ -118,3 +118,15 @@ Verde y logo intactos; web y app con el mismo sistema; predominantemente claro; 
 - Comandos: `pnpm typecheck`, `pnpm test`, `cd apps/web && npx vite build`. Claude corre la E2E.
 - No hacer commit ni push (lo hace Claude). No tocar `supabase/`, `packages/shared`, `tests/`.
 - Datos ficticios solamente; no subir fotos de terceros.
+
+## Imagen de referencia del propietario (recibida 2026-12-10)
+
+"Literalmente este diseño pero con nuestro tono de verde". Panel de escritorio:
+- Lateral claro: logo grande arriba, opciones con ícono, la seleccionada en píldora verde con brillo suave; tarjeta inferior con trofeo y botón de flecha.
+- Barra superior: título del calendario, selector de temporada, tira de días con flechas (día elegido en verde), buscar, notificaciones y avatar.
+- "Bienvenido a" + título grande en itálica + subtítulo separado por una línea; selector de temporada a la derecha.
+- Fila de 5 indicadores tipo píldora (ícono verde, número, etiqueta, insignia de % opcional).
+- Bento: Resumen de la liga (estado "En curso", "Jornada X de Y", barra delgada con %, trofeo con trazo verde), Equipos (escudos), Próximos partidos (fecha, escudo VS escudo, hora y sede; el primero resaltado), Jugadores (fotos), Tareas del día (casillas), Acciones rápidas (la primera en verde claro).
+- Panel derecho: credencial blanca con trazos verdes (logo, "Credencial de jugador", foto, nombre, ID, QR, franja verde con la liga), resumen del jugador, estado "Credencial activa" y vigencia.
+
+Adaptación con datos reales: escudos con el color y las iniciales del equipo (no hay logotipos cargados), iniciales cuando no hay foto, tareas a partir de pendientes reales, acciones solo hacia funciones existentes. No se agregan "Reportes" ni "Configuración" porque no existen.

@@ -97,6 +97,16 @@ export function Brand({ href = "/", tone }: { href?: string; tone?: "dark" }) {
   );
 }
 
+/** Marca sin enlace, para documentos como la credencial. */
+export function BrandMark({ className }: { className?: string }) {
+  return <span className={["sk-brand", className].filter(Boolean).join(" ")} role="img" aria-label="Silkka Sports">
+    <svg className="sk-brand__word" viewBox={WORDMARK_VIEWBOX} aria-hidden="true" focusable="false">
+      <path fillRule="evenodd" fill="currentColor" d={WORDMARK_PATH} />
+    </svg>
+    <span className="sk-brand__sub" aria-hidden="true">Sports</span>
+  </span>;
+}
+
 export function Disclosure({ children, openLabel = "Saber más", closeLabel = "Ver menos" }: {
   children: ReactNode;
   openLabel?: string;

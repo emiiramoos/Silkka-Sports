@@ -143,3 +143,14 @@ El lateral consume los destinos y contadores de `orgLinks`. La selección utiliz
 | `components/EventIcon.tsx`, `MatchReportView.tsx`, `Referee.tsx`, `Sanctions.tsx`, `Tournament.tsx`, `LeaguePortal.tsx`, `app.css` | Íconos de jugada, trofeo y estados vacíos sin emojis. |
 | `packages/ui/src/{premium,index}.tsx` | `meterStatusFor(value, max)`. |
 | `tests/e2e/smoke.mjs` | El aviso de deshacer ya no lleva emoji: se espera `/^Gol de .* · 5'$/`. |
+
+## Resultado: panel según la imagen de referencia (Claude)
+
+| Archivo | Cambio |
+|---|---|
+| `components/OrgOverview.tsx` (nuevo) | `useOrgOverview` (equipos, próximos partidos, conteo de partidos, jugadores recientes, avance del torneo en curso, credenciales activas y la última activada; solo lectura con RLS), `StatPills`, `LeagueOverviewCard` con trofeo SVG, `TeamsCard` con `TeamCrest` (color + iniciales), `UpcomingCard`, `PlayersCard`, `TasksCard`, `QuickActions`, `CredentialPreview`. |
+| `pages/Dashboard.tsx` | Bienvenida, indicadores, bento y panel derecho. Las tarjetas de uso del plan pasan a insignias de % con tono y texto; el detalle sigue en "Torneos de tu plan". `#equipos-organizacion` envuelve la lista de equipos. |
+| `components/Layout.tsx`, `shell.css` | Logo de 20 px, botón de contraer en el pie, tarjeta "Armar liga". Contenedores (`@container`) para que filas de partidos y escudos quepan en columnas angostas. |
+| `packages/ui/src/index.tsx` | `BrandMark`: marca sin enlace para documentos. |
+
+Nombres nuevos sin choque con la E2E: "Ver equipos", "Ver calendario", "Ver plantillas", "Ir a credenciales", "Agregar jugador", "Registrar equipo", "Revisar actas", "Emitir credencial" y tareas con `aria-label` "<tarea>: N pendientes". Acciones rápidas ocultas por debajo de 1160 px (allí siguen los accesos del celular).

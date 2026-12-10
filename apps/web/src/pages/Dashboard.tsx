@@ -4,6 +4,7 @@ import { ArrowRight, BadgeCheck, Building2, CalendarCheck, ClipboardCheck, FileC
 import { ROLE_LABELS, formatMXN, isWritable, type SubscriptionStatus } from "@silkka/shared";
 import { Alert, Badge, Button, Card, EmptyState, GradientMeter, Skeleton, meterStatusFor } from "@silkka/ui";
 import { CompetitionSlots, loadCompetitionSlots } from "../components/CompetitionSlots.tsx";
+import { CredentialPreview, LeagueOverviewCard, PlayersCard, QUICK_ICONS, QuickActions, StatPills, TasksCard, TeamsCard, UpcomingCard, useOrgOverview } from "../components/OrgOverview.tsx";
 import { OrganizationTeams } from "../components/OrganizationTeams.tsx";
 import { WorkTeam } from "../components/WorkTeam.tsx";
 import { friendlyError, supabase } from "../lib/supabase.ts";
@@ -122,6 +123,8 @@ export function OrgDashboard() {
     };
   }, [orgId, canReadFinance]);
 
+  const current = state.data?.orgId === orgId ? state.data.competitions.find((c) => c.phase === "Fase regular" || c.phase === "Liguilla") : undefined;
+  const overview = useOrgOverview(orgId, current, viewCredentials, state.data?.orgId === orgId);
   if (access.error) return <div className="sk-container section"><Alert tone="danger">{access.error}</Alert></div>;
   if (!orgAccess || (state.loading && state.data?.orgId !== orgId)) return <div className="sk-container section"><Skeleton lines={6} /></div>;
   if (membership && !orgRoles.length && (state.error || !state.data)) return <section className="sk-container section sk-stack">
@@ -136,30 +139,27 @@ export function OrgDashboard() {
   const plan = d.sub?.plans as unknown as { name: string; max_admins: number; max_teams: number; max_players: number } | null;
   const status = d.sub?.status as SubscriptionStatus | undefined;
   const canBuild = orgAccess.editTeams && (owner || orgAccess.organizationAdmin.includes("sports.manage"));
+  const showTeams = import.meta.env.VITE_PREVIEW !== "1" && (owner || orgRoles.includes("league_admin") || orgRoles.includes("coordinator"));
 
   return (
-    <div className="sk-container section sk-stack">
-      <section className="org-hero" aria-labelledby="org-hero-title">
-        <div className="org-hero__top">
-          <div>
-            <p className="org-hero__eyebrow">Panel de la organización</p>
-            <h1 id="org-hero-title">{d.org.name}</h1>
-          </div>
-          <div className="org-hero__badges">{roles.map((role) => <Badge key={role}>{ROLE_LABELS[role]}</Badge>)}
-          {status && <Badge tone={isWritable(status) ? (status === "active" ? "success" : "warning") : "danger"}>{plan?.name} · {STATUS_LABEL[status]}</Badge>}</div>
+    <div className="sk-container section sk-stack org-dash">
+      <header className="org-welcome">
+        <div className="org-welcome__title">
+          <p className="org-hero__eyebrow">Bienvenido a</p>
+          <h1 id="org-hero-title">{d.org.name}</h1>
+          <span className="org-welcome__sub">Panel de la liga</span>
         </div>
-        <div className="kpis org-bento">
-          <Kpi icon={Trophy} label="Torneos en curso" value={d.slots?.regular_active ?? 0} max={d.slots?.max_active ?? undefined} />
-          <Kpi icon={Shield} label="Equipos" value={d.teams} max={plan?.max_teams} />
-          <Kpi icon={UserRound} label="Jugadores" value={d.players} max={plan?.max_players} />
-          <article className={`org-feature${d.pending > 0 ? " has-pending" : ""}`}>
-            <span className="org-feature__icon"><FileCheck2 size={20} aria-hidden /></span>
-            <span className="sk-meta">Resultados por aprobar</span>
-            <strong className="kpi__value">{d.pending.toLocaleString("es-MX")}</strong>
-            <span className="org-feature__detail">{d.pending > 0 ? "Actas pendientes de revisión" : "Todo al día"}</span>
-          </article>
-        </div>
-      </section>
+        <div className="org-hero__badges">{roles.map((role) => <Badge key={role}>{ROLE_LABELS[role]}</Badge>)}
+        {status && <Badge tone={isWritable(status) ? (status === "active" ? "success" : "warning") : "danger"}>{plan?.name} · {STATUS_LABEL[status]}</Badge>}</div>
+      </header>
+      <StatPills items={[
+        { icon: Trophy, value: d.leagues.length, label: d.leagues.length === 1 ? "Liga" : "Ligas" },
+        { icon: Users, value: d.teams, label: "Equipos", ...usage(d.teams, plan?.max_teams) },
+        { icon: UserRound, value: d.players, label: "Jugadores", ...usage(d.players, plan?.max_players) },
+        ...(viewCredentials ? [{ icon: IdCard, value: overview.data?.credentials ?? null, label: "Credenciales",
+          ...(overview.data?.credentials != null && d.players > 0 ? { badge: `${Math.round(overview.data.credentials / d.players * 100)}%` } : {}) }] : []),
+        { icon: CalendarCheck, value: overview.data?.matches ?? null, label: "Partidos" },
+      ]} />
       {status === "incomplete" && <ActivateSubscription orgId={orgId as string} planName={plan?.name ?? ""} isOwner={roles.includes("owner")} onPaid={() => location.reload()} />}
       {status && status !== "incomplete" && !isWritable(status) && <Alert tone="danger">Tu suscripción está {STATUS_LABEL[status].toLowerCase()}. Tus datos están a salvo: puedes consultarlos y exportarlos.</Alert>}
 
@@ -179,6 +179,27 @@ export function OrgDashboard() {
         <Link to="#ligas-organizacion"><span className="org-actions__icon"><Trophy size={19} aria-hidden /></span><span>Ver ligas</span></Link>
         {canBuild && <Link className="org-actions--primary" to={`/panel/${orgId}/armar-liga`}><span className="org-actions__icon"><Hammer size={19} aria-hidden /></span><span>Armar liga</span></Link>}
       </nav>
+
+      <div className="org-dash__layout">
+        <div className="org-bento-grid">
+          <LeagueOverviewCard competition={current} data={overview.data ?? null} league={d.leagues.find((l) => l.id === current?.league)?.name} />
+          <TeamsCard data={overview.data ?? null} total={d.teams} to={showTeams ? "#equipos-organizacion" : "#ligas-organizacion"} />
+          <UpcomingCard data={overview.data ?? null} to={`/panel/${orgId}/partidos`} />
+          <PlayersCard data={overview.data ?? null} total={d.players} to={canBuild ? `/panel/${orgId}/jugadores` : undefined} />
+          <TasksCard tasks={[
+            ...(permissions.includes("results.manage") ? [{ label: "Aprobar actas", count: d.pending, to: `/panel/${orgId}/partidos` }] : []),
+            ...(reviewRegistrations ? [{ label: "Revisar registros", count: checkins.data ?? 0, to: `/panel/${orgId}/registros-por-revisar` }] : []),
+            ...(viewCredentials && overview.data?.credentials != null ? [{ label: "Activar credenciales", count: Math.max(0, d.players - overview.data.credentials), to: `/panel/${orgId}/credenciales` }] : []),
+          ]} />
+          <QuickActions actions={[
+            ...(canBuild ? [{ to: `/panel/${orgId}/jugadores`, label: "Agregar jugador", icon: QUICK_ICONS.player }] : []),
+            ...(canBuild && d.leagues[0] ? [{ to: `/panel/${orgId}/ligas/${d.leagues[0].id}`, label: "Registrar equipo", icon: QUICK_ICONS.team }] : []),
+            ...(permissions.includes("results.manage") ? [{ to: `/panel/${orgId}/partidos`, label: "Revisar actas", icon: QUICK_ICONS.match }] : []),
+            ...(viewCredentials ? [{ to: `/panel/${orgId}/credenciales`, label: "Emitir credencial", icon: QUICK_ICONS.credential }] : []),
+          ]} />
+        </div>
+        {viewCredentials && <CredentialPreview data={overview.data ?? null} orgName={d.org.name} to={`/panel/${orgId}/credenciales`} />}
+      </div>
 
       {d.slots && <CompetitionSlots orgId={orgId} slots={d.slots} writable={orgAccess.writable}
         canBuy={owner || permissions.includes("finance.manage")} onChanged={state.reload} />}
@@ -221,10 +242,15 @@ export function OrgDashboard() {
         owner={owner} maxAdmins={plan?.max_admins} scoped={scopedTeam} writable={orgAccess.writable}
         administrator={administrator} canManage={manageTeam}
         permissions={permissions.filter((key) => key !== "finance.view" || canReadFinance)} /></div>}
-      {import.meta.env.VITE_PREVIEW === "1" ? null : (owner || orgRoles.includes("league_admin") || orgRoles.includes("coordinator"))
-        && <OrganizationTeams key={orgId} orgId={orgId} editable={orgAccess.editTeams} />}
+      {showTeams && <div id="equipos-organizacion"><OrganizationTeams key={orgId} orgId={orgId} editable={orgAccess.editTeams} /></div>}
     </div>
   );
+}
+
+function usage(value: number, max?: number) {
+  if (!max) return {};
+  const status = meterStatusFor(value, max);
+  return { badge: `${Math.round(value / max * 100)}%`, tone: status === "available" ? undefined : status };
 }
 
 function Kpi({ label, value, max, icon: Icon }: { label: string; value: number | string; max?: number; icon?: LucideIcon }) {

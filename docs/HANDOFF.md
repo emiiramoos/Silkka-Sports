@@ -2,6 +2,15 @@
 
 **Última actualización:** 2026-12-10 · **Por:** Claude · **Revisión pendiente:** propietario (fase 4 D-07)
 
+## D-07 · Panel según la imagen de referencia del propietario (2026-12-10, Claude)
+
+- El propietario envió la imagen y pidió "literalmente este diseño con nuestro verde". Descripción en `docs/design/BRIEF_D07.md`.
+- Panel de la organización: "Bienvenido a" + nombre en itálica, 5 indicadores (Ligas, Equipos y Jugadores con % del plan en color y texto, Credenciales activas con % de jugadores, Partidos), bento con Resumen de la liga (jornada actual y avance real del torneo en curso), Equipos (escudos con color e iniciales), Próximos partidos, Jugadores, Pendientes (actas, registros y credenciales por activar, con casilla marcada cuando están al día) y Acciones rápidas (solo laptop, nombres distintos a la barra lateral).
+- Panel derecho (con permiso de credenciales): credencial clara con logo, foto, nombre, ID y QR real de la última credencial activada; si la organización no tiene credenciales activas muestra al jugador más reciente marcado "Sin activar" (QR atenuado). Equipo, posición, número y vigencia van fuera de la tarjeta.
+- Lateral: logo más grande, botón de contraer abajo, píldora verde con brillo, tarjeta "Armar liga" (mismo enlace con el mismo nombre).
+- Componentes nuevos en `components/OrgOverview.tsx`; `BrandMark` en `@silkka/ui`. El ID mostrado se deriva del id del jugador (`playerCode`); la fase 5 decidirá el formato definitivo.
+- Pendiente de la referencia: tira de días en la barra superior, buscador y notificaciones (no existen aún), fotos y logotipos reales.
+
 ## D-07 · Fase 4 · Dashboards por rol (2026-12-10, Claude)
 
 - GPT llegó a su límite de uso; el propietario pidió que Claude siguiera ("Sigue tú Claude"). Claude implementó la fase 4.

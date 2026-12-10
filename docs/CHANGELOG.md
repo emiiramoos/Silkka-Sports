@@ -1,5 +1,10 @@
 # Changelog
 
+## Sin publicar · Panel con el diseño de referencia del propietario
+
+- Panel de la organización igual a la imagen enviada: bienvenida, cinco indicadores, resumen de la liga con jornada y avance, equipos con escudos de color, próximos partidos, jugadores, pendientes, acciones rápidas y credencial del jugador a la derecha.
+- Menú lateral con logo grande, selección verde con brillo y tarjeta para armar liga.
+
 ## Sin publicar · D-07 fase 4: dashboards claros por rol
 
 - **Panel de la organización**: tarjetas claras tipo bento con ícono, valor y uso del plan con estado escrito (Disponible, Próximo al límite, Límite alcanzado). "Resultados por aprobar" en verde cuando hay actas pendientes.
