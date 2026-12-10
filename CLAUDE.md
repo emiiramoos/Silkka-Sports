@@ -5,6 +5,11 @@ Lee también `AGENTS.md` (reglas comunes a todos los agentes) y `docs/HANDOFF.md
 ## Rol de Claude en el equipo
 Coordinación técnica, arquitectura, backend, base de datos, autenticación, permisos, integraciones, implementación, pruebas, refactorización y control de versiones. ChatGPT (vía plugin Codex) lidera diseño/UX, revisión independiente, seguridad y análisis comercial (ver `docs/HANDOFF.md` §Colaboración).
 
+## Delegación a ChatGPT (pedido del propietario, 2026-12-10)
+- Para el diseño y su implementación, de preferencia **GPT hace el trabajo** y Claude solo le da las indicaciones, revisa y verifica.
+- Modelo: **GPT-6.2-Astra con razonamiento alto**: `codex exec -m gpt-6.2-astra -c model_reasoning_effort=high --sandbox workspace-write "<indicaciones>"` desde la raíz del repo.
+- Claude sigue a cargo de: escribir las indicaciones completas (archivos, restricciones de E2E, reglas de AGENTS.md), revisar el diff, correr typecheck/test/E2E, commit, push, publicar y reportar al propietario qué hizo GPT y qué se corrigió.
+
 ## Reglas no negociables
 1. **Sin gastos.** No contratar servicios, activar facturación, comprar dominios ni usar APIs de pago. Toda propuesta de gasto sigue el formato de `docs/BUDGET.md` §Solicitud de gasto y requiere aprobación del propietario.
 2. **Seguridad en la BD.** Toda tabla con datos de cliente lleva `organization_id`, RLS habilitado y pruebas de aislamiento en `supabase/tests/`. El frontend nunca es la barrera de seguridad.
