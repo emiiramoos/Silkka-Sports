@@ -10,6 +10,11 @@
 
 ## Resultados reales registrados
 
+**2026-12-10**, D-07 fase 4, dashboards claros por rol (Claude)
+
+- `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 7 de web. Sin cambios de esquema.
+- E2E con `CHECKIN_CAMERA=1` tras `supabase db reset`: **40/40**. Se ajustó la espera del aviso de deshacer gol (`/^Gol de .* · 5'$/`) porque ya no lleva emoji.
+
 **2026-12-10**, Rediseño de la app con detalles de cristal, D-06 (Claude)
 
 - `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 7 de web. Sin cambios de esquema (no se corrió `test:db`).
