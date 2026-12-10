@@ -190,7 +190,6 @@ export function Layout() {
             <ChevronDown size={16} aria-hidden />
           </div>
         </div>}
-        <NavLink className="app-bar__account" to="/cuenta" aria-label="Mi cuenta"><UserRound size={20} aria-hidden /></NavLink>
       </div> : <div className="sk-container app-header__inner">
         <span className="app-brand-slot" onClickCapture={(event) => { if (preview) { event.preventDefault(); nav("/"); } }}>
           <Brand href="/" />
