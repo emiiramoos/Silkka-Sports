@@ -28,3 +28,7 @@ Thumbs.db
 
 apps/web/dist-preview/
 apps/web/dist-hosted/
+
+# Skill de diseño de terceros (40 MB con fotos y scripts): se reinstala con skills-lock.json
+.agents/
+.claude/skills/design-taste-frontend
