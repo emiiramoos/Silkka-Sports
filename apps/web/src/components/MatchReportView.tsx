@@ -1,6 +1,7 @@
 import { Badge } from "@silkka/ui";
 import { fmtDate } from "../lib/league-data.ts";
 import { reportTotals, type MatchReport, type ReportEvent } from "../lib/match-report.ts";
+import { EventIcon } from "./EventIcon.tsx";
 
 const STATUS: Partial<Record<MatchReport["status"], { label: string; tone?: "success" | "warning" }>> = {
   approved: { label: "Finalizado", tone: "success" },
@@ -11,7 +12,6 @@ const STATUS: Partial<Record<MatchReport["status"], { label: string; tone?: "suc
   suspended: { label: "Suspendido" },
   cancelled: { label: "Cancelado" },
 };
-const ICON: Record<ReportEvent["type"], string> = { goal: "⚽", penalty_goal: "⚽", own_goal: "⚽", yellow_card: "🟨", red_card: "🟥" };
 const WHAT: Record<ReportEvent["type"], string> = { goal: "Gol", penalty_goal: "Gol de penal", own_goal: "Autogol", yellow_card: "Amarilla", red_card: "Roja" };
 
 const who = (e: ReportEvent) => `${e.player ?? "Sin jugador"}${e.number != null ? ` (${e.number})` : ""}`;
@@ -55,7 +55,7 @@ export function MatchReportView({ report: r, timezone, stage, compact }: { repor
           <ol className="plain-list match-report__timeline">
             {r.events.map((e) => (
               <li key={e.id} className={`match-report__event match-report__event--${side(e)}`}>
-                <span className="match-report__what"><span aria-hidden="true">{ICON[e.type]}</span> {WHAT[e.type]}: {who(e)}
+                <span className="match-report__what"><EventIcon type={e.type} /> {WHAT[e.type]}: {who(e)}
                   <span className="sk-visually-hidden"> · {e.team_id === r.home.id ? r.home.name : r.away.name}</span></span>
                 <span className="match-report__minute">{e.minute != null ? `${e.minute}'` : "—"}</span>
               </li>
@@ -68,8 +68,8 @@ export function MatchReportView({ report: r, timezone, stage, compact }: { repor
         <table className="sk-table match-report__totals">
           <caption className="sk-visually-hidden">Totales por equipo</caption>
           <thead><tr><th scope="col">Equipo</th><th className="num" scope="col">Goles</th>
-            <th className="num" scope="col"><span aria-hidden="true">🟨</span><span className="sk-visually-hidden">Amarillas</span></th>
-            <th className="num" scope="col"><span aria-hidden="true">🟥</span><span className="sk-visually-hidden">Rojas</span></th>
+            <th className="num" scope="col"><EventIcon type="yellow_card" /><span className="sk-visually-hidden">Amarillas</span></th>
+            <th className="num" scope="col"><EventIcon type="red_card" /><span className="sk-visually-hidden">Rojas</span></th>
             {r.lineups && <th className="num" scope="col"><abbr title="Registrados">Reg.</abbr></th>}</tr></thead>
           <tbody>{totals.map((t, i) => <tr key={t.team.id}>
             <th scope="row">{t.team.name}</th>

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
-import { BadgeCheck, CalendarCheck, ClipboardCheck, Hammer, IdCard, ShieldAlert, Trophy, Users } from "lucide-react";
+import { ArrowRight, BadgeCheck, Building2, CalendarCheck, ClipboardCheck, FileCheck2, Hammer, IdCard, Shield, ShieldAlert, Trophy, UserRound, Users, type LucideIcon } from "lucide-react";
 import { ROLE_LABELS, formatMXN, isWritable, type SubscriptionStatus } from "@silkka/shared";
-import { Alert, Badge, Button, Card, EmptyState, GradientMeter, NeonCard, Skeleton } from "@silkka/ui";
+import { Alert, Badge, Button, Card, EmptyState, GradientMeter, Skeleton, meterStatusFor } from "@silkka/ui";
 import { CompetitionSlots, loadCompetitionSlots } from "../components/CompetitionSlots.tsx";
 import { OrganizationTeams } from "../components/OrganizationTeams.tsx";
 import { WorkTeam } from "../components/WorkTeam.tsx";
@@ -22,13 +22,15 @@ export function DashboardIndex() {
     <div className="sk-container section sk-stack">
       <h1>Mis organizaciones</h1>
       {memberships.length === 0 ? (
-        <EmptyState title="Aún no perteneces a ninguna organización"><Link to="/onboarding" className="sk-btn sk-btn--primary">Crear organización</Link></EmptyState>
+        <EmptyState icon={<Building2 size={28} aria-hidden />} title="Aún no perteneces a ninguna organización"><Link to="/onboarding" className="sk-btn sk-btn--primary">Crear organización</Link></EmptyState>
       ) : (
         <div className="sk-grid">
           {memberships.map((m) => (
-            <Link key={m.organizationId} to={`/panel/${m.organizationId}`} className="sk-card card-link">
+            <Link key={m.organizationId} to={`/panel/${m.organizationId}`} className="sk-card card-link choice-tile">
+              <span className="choice-tile__icon"><Building2 size={20} aria-hidden /></span>
               <strong>{m.organizationName}</strong>
-              <div className="sk-row" style={{ marginTop: 8 }}>{m.roles.map((r) => <Badge key={r}>{ROLE_LABELS[r]}</Badge>)}</div>
+              <div className="sk-row" style={{ marginTop: 4 }}>{m.roles.map((r) => <Badge key={r}>{ROLE_LABELS[r]}</Badge>)}</div>
+              <ArrowRight className="choice-tile__go" size={18} aria-hidden />
             </Link>
           ))}
         </div>
@@ -146,18 +148,23 @@ export function OrgDashboard() {
           <div className="org-hero__badges">{roles.map((role) => <Badge key={role}>{ROLE_LABELS[role]}</Badge>)}
           {status && <Badge tone={isWritable(status) ? (status === "active" ? "success" : "warning") : "danger"}>{plan?.name} · {STATUS_LABEL[status]}</Badge>}</div>
         </div>
-        <div className="kpis">
-          <Kpi label="Torneos en curso" value={d.slots?.regular_active ?? 0} max={d.slots?.max_active ?? undefined} />
-          <Kpi label="Equipos" value={d.teams} max={plan?.max_teams} />
-          <Kpi label="Jugadores" value={d.players} max={plan?.max_players} />
-          <NeonCard label="Resultados por aprobar" value={d.pending.toLocaleString("es-MX")} detail="Actas pendientes de revisión" />
+        <div className="kpis org-bento">
+          <Kpi icon={Trophy} label="Torneos en curso" value={d.slots?.regular_active ?? 0} max={d.slots?.max_active ?? undefined} />
+          <Kpi icon={Shield} label="Equipos" value={d.teams} max={plan?.max_teams} />
+          <Kpi icon={UserRound} label="Jugadores" value={d.players} max={plan?.max_players} />
+          <article className={`org-feature${d.pending > 0 ? " has-pending" : ""}`}>
+            <span className="org-feature__icon"><FileCheck2 size={20} aria-hidden /></span>
+            <span className="sk-meta">Resultados por aprobar</span>
+            <strong className="kpi__value">{d.pending.toLocaleString("es-MX")}</strong>
+            <span className="org-feature__detail">{d.pending > 0 ? "Actas pendientes de revisión" : "Todo al día"}</span>
+          </article>
         </div>
       </section>
       {status === "incomplete" && <ActivateSubscription orgId={orgId as string} planName={plan?.name ?? ""} isOwner={roles.includes("owner")} onPaid={() => location.reload()} />}
       {status && status !== "incomplete" && !isWritable(status) && <Alert tone="danger">Tu suscripción está {STATUS_LABEL[status].toLowerCase()}. Tus datos están a salvo: puedes consultarlos y exportarlos.</Alert>}
 
       <nav className="org-actions" aria-label="Acciones de la organización">
-        {(permissions.includes("results.manage") || import.meta.env.VITE_PREVIEW === "1") && <Link className="org-actions--dark" to={`/panel/${orgId}/partidos`} aria-label={d.pending > 0 ? `Partidos (${d.pending} por aprobar)` : undefined}>
+        {(permissions.includes("results.manage") || import.meta.env.VITE_PREVIEW === "1") && <Link to={`/panel/${orgId}/partidos`} aria-label={d.pending > 0 ? `Partidos (${d.pending} por aprobar)` : undefined}>
           <span className="org-actions__icon"><CalendarCheck size={19} aria-hidden /></span>
           <span>Partidos{d.pending > 0 && <span className="org-actions__count"><span className="sk-visually-hidden"> (</span>{d.pending}<span className="sk-visually-hidden"> por aprobar)</span></span>}</span>
         </Link>}
@@ -220,14 +227,15 @@ export function OrgDashboard() {
   );
 }
 
-function Kpi({ label, value, max }: { label: string; value: number | string; max?: number }) {
+function Kpi({ label, value, max, icon: Icon }: { label: string; value: number | string; max?: number; icon?: LucideIcon }) {
   return (
     <div className="kpi">
+      {Icon && <span className="kpi__icon"><Icon size={18} aria-hidden /></span>}
       <span className="sk-meta">{label}</span>
       <span className="kpi__value">{typeof value === "number" ? value.toLocaleString("es-MX") : value}</span>
       {max !== undefined && typeof value === "number" && <>
         <span className="sk-help">{value.toLocaleString("es-MX")} de {max.toLocaleString("es-MX")} en tu plan</span>
-        {max > 0 && <GradientMeter label={`Uso del plan: ${label}`} value={value} max={max}
+        {max > 0 && <GradientMeter label={`Uso del plan: ${label}`} value={value} max={max} status={meterStatusFor(value, max)}
           text={`${value} de ${max} en tu plan`} from="0" to={max.toLocaleString("es-MX")} />}
       </>}
     </div>

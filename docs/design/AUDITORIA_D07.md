@@ -130,3 +130,16 @@ El lateral consume los destinos y contadores de `orgLinks`. La selección utiliz
 | Renderizado estático de React con membresías ficticias | Verificados ambos estados del lateral, `Credenciales`, `Registros por revisar (1)`, `Partidos (2 por aprobar)`, el activo, el selector multirrol, el globo de Actas y la composición móvil por rol. |
 
 **Pendiente de Claude.** Revisar en navegador el foco, los tooltips, la persistencia tras recargar, el cambio de ancho y la captura arbitral con diez filas completas a 360 × 900. Chromium abortó al iniciar con `shutdown: Operation not permitted` y el entorno denegó la escucha local con `EPERM`. La E2E de esta fase queda pendiente. Para la fase 5 se identificó por lectura un caso previo en Mi credencial. Si hay historial y el jugador carece de Plus, aparece un enlace público «Player Plus» dentro de Mi historial y otro «Player Plus» en la navegación de la app. Tienen destinos distintos. El ajuste de la pantalla requiere conciliar esos dos nombres con el contrato de accesibilidad.
+
+## Resultado Fase 4 (Claude)
+
+| Archivo | Cambio |
+|---|---|
+| `components/Layout.tsx`, `shell.css` | Espacio entre logo y botón de contraer. "Organizaciones" usa `is-parent` (marca lateral) cuando un enlace de la organización está activo; solo `aria-current` lleva fondo verde. CTA "Armar liga" en verde suave. |
+| `pages/Dashboard.tsx`, `shell.css` | `.org-hero` claro con `.org-bento`: KPI con ícono y medidor con `status`; `.org-feature` para resultados por aprobar. Sin `.org-actions--dark`. Mis organizaciones con `.choice-tile`. |
+| `pages/Referee.tsx`, `shell.css` | `.ref-summary` y `.date-strip` (botones con `aria-pressed`). Escudos claros. Mismos `a.card-link`, etiquetas "Capturar:/Ver resumen:" y estados. |
+| `pages/{Account,Admin}.tsx` | Tarjetas de elección e indicadores con íconos Lucide. |
+| `components/{CompetitionSlots,WorkTeam}.tsx`, `pages/Credentials.tsx` | Medidores con `meterStatusFor` (≥ 80 % próximo, ≥ 100 % límite). |
+| `components/EventIcon.tsx`, `MatchReportView.tsx`, `Referee.tsx`, `Sanctions.tsx`, `Tournament.tsx`, `LeaguePortal.tsx`, `app.css` | Íconos de jugada, trofeo y estados vacíos sin emojis. |
+| `packages/ui/src/{premium,index}.tsx` | `meterStatusFor(value, max)`. |
+| `tests/e2e/smoke.mjs` | El aviso de deshacer ya no lleva emoji: se espera `/^Gol de .* · 5'$/`. |

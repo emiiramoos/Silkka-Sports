@@ -1,3 +1,4 @@
+import { Trophy } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Alert, Badge, Card, EmptyState, Skeleton } from "@silkka/ui";
@@ -52,7 +53,7 @@ export function LeaguePortal() {
           </select>
         </label>}
         {d.competitions.length === 1 && competition && <p className="sk-muted" style={{ margin: 0 }}>{competition.name} · {competition.season}</p>}
-        {champion && <div className="portal-champion" role="status"><span aria-hidden="true">🏆</span> Campeón del {competition!.name}: <strong>{champion}</strong></div>}
+        {champion && <div className="portal-champion" role="status"><Trophy size={18} aria-hidden /> Campeón del {competition!.name}: <strong>{champion}</strong></div>}
         {d.announcements.map((a) => (
           <Card key={a.id} title={a.title}>
             {/* Texto plano: nunca se interpreta como HTML (protección XSS). */}

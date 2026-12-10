@@ -40,6 +40,12 @@ const meterStatus = {
   limit: "Límite alcanzado",
 } as const;
 
+/** Estado de uso de un límite: disponible, próximo (≥ 80 %) o alcanzado. */
+export function meterStatusFor(value: number, max: number): keyof typeof meterStatus {
+  if (max > 0 && value >= max) return "limit";
+  return max > 0 && value / max >= .8 ? "near" : "available";
+}
+
 export function GradientMeter({ label, value, max, text, from, to, icon = "→", status }: {
   label: string; value?: number; max: number; text: string; from: ReactNode; to: ReactNode; icon?: ReactNode;
   status?: keyof typeof meterStatus;

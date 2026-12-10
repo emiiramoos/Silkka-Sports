@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
+import { CircleCheck, ClipboardPen, Flag, Goal } from "lucide-react";
 import {
   ADDED_TIME_OPTIONS, MemoryStorage, OfflineEventQueue, advance, formatClock, parseClock, phaseRank, playFormatLabel, readClock,
   scoreFromEvents, setAddedTime, startMatch, type MatchClock, type MatchEvent, type MatchEventType, type QueueStorage,
@@ -12,6 +13,7 @@ import { MatchCheckin, type CheckinResult, type Registration, type RosterPlayer 
 import { enqueueCheckin, isCurrentCredential, readLocal, writeLocal, type CheckinItem } from "../lib/credentials.ts";
 import { downloadRosterPhotos } from "../lib/roster-photos.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { EventIcon } from "../components/EventIcon.tsx";
 import "./referee.css";
 
 /** Persistencia local de la cola (sobrevive recargas y cortes de red). */
@@ -70,16 +72,43 @@ export function RefereeHome() {
   }, [session?.user.id]);
   const teamsOf = (m: { home: unknown; away: unknown }) =>
     `${(m.home as { name: string } | null)?.name ?? "Local"} vs ${(m.away as { name: string } | null)?.name ?? "Visitante"}`;
-  const pending = (state.data ?? []).filter((m) => m.status === "scheduled" || m.status === "in_progress");
-  const finished = (state.data ?? []).filter((m) => !pending.includes(m));
+  const [day, setDay] = useState<string | null>(null);
+  const all = state.data ?? [];
+  const days = useMemo(() => [...new Map(all.filter((m) => m.scheduled_at).map((m) => {
+    const date = new Date(m.scheduled_at as string);
+    return [dayKey(date), date] as const;
+  })).entries()].sort(([a], [b]) => a.localeCompare(b)), [all]);
+  const shown = day ? all.filter((m) => m.scheduled_at && dayKey(new Date(m.scheduled_at)) === day) : all;
+  const pending = shown.filter((m) => m.status === "scheduled" || m.status === "in_progress");
+  const finished = shown.filter((m) => !pending.includes(m));
+  const pendingTotal = all.filter((m) => m.status === "scheduled" || m.status === "in_progress").length;
 
   return (
     <div className="sk-container section sk-stack referee">
       <h1 style={{ margin: 0 }}>Mis partidos</h1>
-      {state.loading ? <Skeleton /> : state.error ? <Alert tone="danger">{state.error}</Alert> : !state.data?.length ? <EmptyState icon="🟨" title="No tienes partidos asignados" /> : <>
+      {state.loading ? <Skeleton /> : state.error ? <Alert tone="danger">{state.error}</Alert> : !all.length ? <EmptyState icon={<Flag size={28} aria-hidden />} title="No tienes partidos asignados" /> : <>
+        <div className="ref-summary">
+          <div className={`ref-summary__item${pendingTotal ? " is-featured" : ""}`}>
+            <span className="ref-summary__icon"><ClipboardPen size={18} aria-hidden /></span>
+            <strong>{pendingTotal}</strong><span>Por capturar</span>
+          </div>
+          <div className="ref-summary__item">
+            <span className="ref-summary__icon"><CircleCheck size={18} aria-hidden /></span>
+            <strong>{all.length - pendingTotal}</strong><span>Terminados</span>
+          </div>
+        </div>
+        {days.length > 1 && <div className="date-strip" role="group" aria-label="Filtrar por fecha">
+          <button type="button" aria-pressed={day === null} onClick={() => setDay(null)}><span>Todos</span><strong>{all.length}</strong></button>
+          {days.map(([key, date]) => <button key={key} type="button" aria-pressed={day === key} onClick={() => setDay(key)}
+            aria-label={date.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })}>
+            <span>{date.toLocaleDateString("es-MX", { weekday: "short" }).replace(".", "")}</span>
+            <strong>{date.getDate()}</strong>
+            <span>{date.toLocaleDateString("es-MX", { month: "short" }).replace(".", "")}</span>
+          </button>)}
+        </div>}
         {pending.length ? <div className="match-tiles">{pending.map((m) => (
           <MatchTile key={m.id} to={`/arbitro/partido/${m.id}`} label={`Capturar: ${teamsOf(m)}`} m={m} />
-        ))}</div> : <p className="sk-muted" style={{ margin: 0 }}>No tienes partidos por jugar.</p>}
+        ))}</div> : <p className="sk-muted" style={{ margin: 0 }}>No tienes partidos por jugar{day ? " ese día" : ""}.</p>}
         {finished.length > 0 && <>
           <h2 style={{ margin: "var(--sk-space-4) 0 0" }}>Partidos terminados</h2>
           <div className="match-tiles">{finished.map((m) => (
@@ -91,6 +120,9 @@ export function RefereeHome() {
   );
 }
 
+function dayKey(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
 
 type TileMatch = { round: number | null; playoff_round?: unknown; scheduled_at: string | null; status: Tables<"matches">["status"];
   home_score: number | null; away_score: number | null; home: unknown; away: unknown };
@@ -508,7 +540,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
       setRetry((current) => current + 1);
       if (type === "goal") setBump((current) => current + 1);
       vibrate(type === "goal" ? [40, 40, 60] : 35);
-      setToast({ id: event.clientEventId, text: `${type === "goal" ? "⚽ Gol de" : type === "yellow_card" ? "🟨 Amarilla a" : "🟥 Roja a"} ${playerName(playerId)} · ${event.minute}'` });
+      setToast({ id: event.clientEventId, text: `${type === "goal" ? "Gol de" : type === "yellow_card" ? "Amarilla a" : "Roja a"} ${playerName(playerId)} · ${event.minute}'` });
     } catch {
       setError("No se pudo guardar el evento en este dispositivo.");
     }
@@ -650,7 +682,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
                         return <span className="roster__action" key={type}>
                           <button type="button" className={`sk-btn roster__btn roster__btn--${type}`} aria-label={label} title={label}
                             disabled={type === "goal" ? !canScore : !canCard} onClick={() => add(type, tid, p.player_id)}>
-                            {type === "goal" ? <span className="roster__ball" aria-hidden>⚽︎</span> : <svg width="15" height="19" viewBox="0 0 15 19" aria-hidden="true"><rect x="2" y="1" width="11" height="17" rx="2" /></svg>}
+                            {type === "goal" ? <Goal className="roster__ball" size={16} aria-hidden /> : <svg width="15" height="19" viewBox="0 0 15 19" aria-hidden="true"><rect x="2" y="1" width="11" height="17" rx="2" /></svg>}
                           </button>
                           {count > 0 && <span key={count} className="roster__count" aria-label={`${EVENT_LABEL[type]}: ${count}`}>{count}</span>}
                         </span>;
@@ -689,7 +721,6 @@ function EventLog({ events, teamName, playerName, confirm, setConfirm, onRemove 
   const list = events.filter((e) => EVENT_LABEL[e.type]).map((e, index) => ({ e, index }))
     .sort((a, b) => (a.e.minute ?? 999) - (b.e.minute ?? 999) || a.index - b.index);
   if (!list.length) return null;
-  const icon = (type: MatchEventType) => type === "yellow_card" ? "🟨" : type === "red_card" ? "🟥" : "⚽";
   return <Card title="Jugadas del partido">
     <ul className="plain-list event-log">
       {list.map(({ e }) => {
@@ -697,7 +728,7 @@ function EventLog({ events, teamName, playerName, confirm, setConfirm, onRemove 
         const asking = typeof confirm === "object" && confirm?.remove === e.clientEventId;
         return <li key={e.clientEventId} className={`event-log__item${asking ? " is-confirming" : ""}`}>
           <span className="event-log__minute">{e.minute != null ? `${e.minute}'` : "—"}</span>
-          <span className="event-log__what"><span aria-hidden>{icon(e.type)}</span> {what}<span className="sk-help"> · {teamName(e.teamId)}</span></span>
+          <span className="event-log__what"><EventIcon type={e.type} /> {what}<span className="sk-help"> · {teamName(e.teamId)}</span></span>
           {asking
             ? <span className="event-log__confirm">
                 <Button variant="danger" onClick={() => onRemove(e.clientEventId)}>Sí, quitar</Button>

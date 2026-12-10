@@ -118,4 +118,4 @@ export function Disclosure({ children, openLabel = "Saber más", closeLabel = "V
   );
 }
 
-export { GradientMeter, NeonCard, NeonLine, useArrival } from "./premium.tsx";
+export { GradientMeter, NeonCard, NeonLine, meterStatusFor, useArrival } from "./premium.tsx";

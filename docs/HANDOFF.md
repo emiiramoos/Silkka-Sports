@@ -1,6 +1,16 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-10 · **Por:** Codex · **Revisión pendiente:** Claude
+**Última actualización:** 2026-12-10 · **Por:** Claude · **Revisión pendiente:** propietario (fase 4 D-07)
+
+## D-07 · Fase 4 · Dashboards por rol (2026-12-10, Claude)
+
+- GPT llegó a su límite de uso; el propietario pidió que Claude siguiera ("Sigue tú Claude"). Claude implementó la fase 4.
+- Lateral: el logo ya no choca con el botón de contraer. Solo el destino actual va en verde; "Organizaciones" queda con una marca lateral sutil cuando hay un enlace de la organización activo, y "Armar liga" pasa a verde suave.
+- Panel de la organización: el bloque oscuro se reemplazó por un bento claro con tarjetas de métrica (ícono, valor, uso del plan y estado visible: Disponible / Próximo al límite / Límite alcanzado). "Resultados por aprobar" es la tarjeta verde destacada cuando hay pendientes. Los accesos rápidos son claros (sin variante oscura).
+- Árbitro: resumen "Por capturar / Terminados" y filtro horizontal por fecha ("Todos" por defecto, día elegido en verde, `aria-pressed`). Escudos claros.
+- Inicio, Mis organizaciones y Superadmin: tarjetas con íconos Lucide. Medidores de torneos, administradores y credenciales con estado (`meterStatusFor` en `@silkka/ui`).
+- Emojis reemplazados por íconos: jugadas (portería y tarjetas de color, `components/EventIcon.tsx`), trofeos de campeón y estados vacíos. La E2E esperaba "⚽ Gol de…" en el aviso de deshacer; ahora espera "Gol de…".
+- Sin cambios de lógica, BD, permisos ni precios. Player Plus y la credencial quedan para la fase 5.
 
 ## D-07 · Fase 3 · Estructura compartida de la app (2026-12-10)
 

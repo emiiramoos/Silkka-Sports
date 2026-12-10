@@ -1,3 +1,4 @@
+import { ArrowRight, Building2, Flag, MailOpen, Trophy, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { accountDestination, ROLE_LABELS, rolePath } from "@silkka/shared";
@@ -29,9 +30,11 @@ export function AccountHome() {
     return <section className="sk-container section account-page">
       <h1>Inicio</h1>
       <div className="account-choices">
-        <Link className="sk-card" to={accountAppPath(destination.path)}>
+        <Link className="sk-card choice-tile" to={accountAppPath(destination.path)}>
+          <span className="choice-tile__icon"><Building2 size={20} aria-hidden /></span>
           <strong>{membership?.organizationName ?? "Silkka Sports"}</strong>
           <span>{label}</span>
+          <ArrowRight className="choice-tile__go" size={18} aria-hidden />
         </Link>
       </div>
     </section>;
@@ -41,17 +44,19 @@ export function AccountHome() {
     {destination.kind === "intent" ? <>
       <h1>¿Qué quieres hacer en Silkka?</h1>
       <div className="account-choices">
-        <Link className="sk-card" to="/onboarding">Organizar una liga</Link>
-        <Link className="sk-card" to="/invitacion">Me invitaron</Link>
-        <Link className="sk-card" to="/player-plus">Soy jugador</Link>
+        <Link className="sk-card choice-tile" to="/onboarding"><span className="choice-tile__icon"><Trophy size={20} aria-hidden /></span><strong>Organizar una liga</strong><ArrowRight className="choice-tile__go" size={18} aria-hidden /></Link>
+        <Link className="sk-card choice-tile" to="/invitacion"><span className="choice-tile__icon"><MailOpen size={20} aria-hidden /></span><strong>Me invitaron</strong><ArrowRight className="choice-tile__go" size={18} aria-hidden /></Link>
+        <Link className="sk-card choice-tile" to="/player-plus"><span className="choice-tile__icon"><UserRound size={20} aria-hidden /></span><strong>Soy jugador</strong><ArrowRight className="choice-tile__go" size={18} aria-hidden /></Link>
       </div>
     </> : <>
       <h1>Elige dónde continuar</h1>
       <div className="account-choices">{destination.choices.map(({ organizationId, role, path }) =>
-        <Link className="sk-card" to={accountAppPath(path)} key={`${organizationId}:${role}`}>
+        <Link className="sk-card choice-tile" to={accountAppPath(path)} key={`${organizationId}:${role}`}>
+          <span className="choice-tile__icon">{role === "referee" ? <Flag size={20} aria-hidden /> : role === "player" ? <UserRound size={20} aria-hidden /> : <Building2 size={20} aria-hidden />}</span>
           <strong>{memberships.find((m) => m.organizationId === organizationId)?.organizationName || "Silkka Sports"}</strong>
           <span>{ROLE_LABELS[role]}</span>
           <span className="sk-muted">Ir a {role === "referee" ? "Arbitraje" : role === "player" ? "Player Plus" : "Mi panel"}</span>
+          <ArrowRight className="choice-tile__go" size={18} aria-hidden />
         </Link>)}</div>
     </>}
   </section>;

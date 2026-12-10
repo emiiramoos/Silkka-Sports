@@ -1,5 +1,12 @@
 # Changelog
 
+## Sin publicar · D-07 fase 4: dashboards claros por rol
+
+- **Panel de la organización**: tarjetas claras tipo bento con ícono, valor y uso del plan con estado escrito (Disponible, Próximo al límite, Límite alcanzado). "Resultados por aprobar" en verde cuando hay actas pendientes.
+- **Menú lateral**: solo el destino actual en verde; el logo ya no se encima con el botón de contraer.
+- **Mis partidos (árbitro)**: resumen de por capturar y terminados, y filtro por fecha deslizable.
+- **Inicio, organizaciones y superadmin**: tarjetas con íconos. Los emojis de jugadas, trofeos y estados vacíos ahora son íconos.
+
 ## Sin publicar · Rediseño de la app con detalles de cristal (D-06)
 
 - **Laptop**: barra lateral oscura fija con la marca, las secciones generales y los accesos de la organización (Partidos con contador de actas, Jugadores, Credenciales, Sanciones, Registros por revisar con contador, Equipo de trabajo, Ver ligas y **Armar liga** en verde). La cuenta y Salir quedan abajo. El selector de organización y rol vive en una barra de cristal arriba.

@@ -283,6 +283,8 @@ function AppSidebar({ links, orgLinks: sideOrgLinks, organizationName, onSignOut
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [hint, setHint] = useState<{ top: number; label: string } | null>(null);
   const labelClass = collapsed ? "sk-visually-hidden" : "app-side__text";
+  const isOrgActive = (link: OrgLink) => link.to === `${pathname}${hash}` || (!link.to.includes("#") && pathname === link.to);
+  const orgActive = sideOrgLinks.some(isOrgActive);
 
   function toggle() {
     setCollapsed(!collapsed);
@@ -350,6 +352,9 @@ function AppSidebar({ links, orgLinks: sideOrgLinks, organizationName, onSignOut
           <span className="app-side__label">General</span>
           {links.map(([to, label]) => {
             const Icon = SIDE_ICONS[label];
+            if (to === "/panel" && orgActive) return <PageLink key={to} to={to} className="is-parent">
+              {Icon && <Icon size={18} aria-hidden />}<span className={labelClass}>{label}</span>
+            </PageLink>;
             return <PageNavLink key={to} end={to.startsWith("/inicio?")} to={to}>
               {Icon && <Icon size={18} aria-hidden />}<span className={labelClass}>{label}</span>
             </PageNavLink>;
@@ -357,7 +362,7 @@ function AppSidebar({ links, orgLinks: sideOrgLinks, organizationName, onSignOut
         </nav>
         {sideOrgLinks.length > 0 && <nav aria-label="Organización" className="app-side__nav">
           <span className="app-side__label">{organizationName ?? "Organización"}</span>
-          {sideOrgLinks.map((link) => <SideOrgLink key={link.key} link={link} labelClass={labelClass} active={link.to === `${pathname}${hash}` || (!link.to.includes("#") && pathname === link.to)} />)}
+          {sideOrgLinks.map((link) => <SideOrgLink key={link.key} link={link} labelClass={labelClass} active={isOrgActive(link)} />)}
         </nav>}
       </div>
       <div className="app-side__foot">

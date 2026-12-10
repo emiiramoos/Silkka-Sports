@@ -268,7 +268,7 @@ await step("Reloj del árbitro: iniciar, quitar gol, tiempo agregado y finalizar
     // Gol y "Deshacer" inmediato.
     const goal = page.locator("button[aria-label^='Gol de ']").first();
     await goal.click();
-    await page.getByText(/⚽ Gol de .* · 5'/).waitFor();
+    await page.getByText(/^Gol de .* · 5'$/).waitFor();
     await page.waitForTimeout(600);
     await shot(page, "reloj-gol-deshacer-390");
     await page.getByRole("button", { name: "Deshacer" }).click();

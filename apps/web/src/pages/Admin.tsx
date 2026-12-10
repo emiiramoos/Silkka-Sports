@@ -1,5 +1,6 @@
 import { AdminContact } from "./AdminContact.tsx";
 import { Link } from "react-router";
+import { Building2, CircleDollarSign, LifeBuoy, PauseCircle, Shield, TrendingUp, Trophy, UserRound, type LucideIcon } from "lucide-react";
 import { formatMXN } from "@silkka/shared";
 import { Alert, Badge, Card, Skeleton } from "@silkka/ui";
 import { supabase } from "../lib/supabase.ts";
@@ -45,14 +46,14 @@ export function Admin() {
       <h1 style={{ margin: 0 }}>Negocio</h1>
       <div><a className="sk-btn sk-btn--ghost" href="#contact-inbox">Mensajes de contacto</a></div>
       <div className="kpis">
-        <Kpi label="MRR" value={formatMXN(m.mrr_cents)} />
-        <Kpi label="ARR" value={formatMXN(m.arr_cents)} />
-        <Kpi label="Organizaciones" value={`${m.organizations_active} / ${m.organizations_total}`} hint="activas / total" />
-        <Kpi label="Suspendidas" value={m.organizations_suspended} />
-        <Kpi label="Ligas" value={m.leagues_total} />
-        <Kpi label="Equipos" value={m.teams_total} />
-        <Kpi label="Jugadores" value={m.players_total.toLocaleString("es-MX")} />
-        <Kpi label="Tickets abiertos" value={m.open_tickets} />
+        <Kpi icon={TrendingUp} label="MRR" value={formatMXN(m.mrr_cents)} />
+        <Kpi icon={CircleDollarSign} label="ARR" value={formatMXN(m.arr_cents)} />
+        <Kpi icon={Building2} label="Organizaciones" value={`${m.organizations_active} / ${m.organizations_total}`} hint="activas / total" />
+        <Kpi icon={PauseCircle} label="Suspendidas" value={m.organizations_suspended} />
+        <Kpi icon={Trophy} label="Ligas" value={m.leagues_total} />
+        <Kpi icon={Shield} label="Equipos" value={m.teams_total} />
+        <Kpi icon={UserRound} label="Jugadores" value={m.players_total.toLocaleString("es-MX")} />
+        <Kpi icon={LifeBuoy} label="Tickets abiertos" value={m.open_tickets} />
       </div>
       <p className="sk-help">MRR a precio de lista de suscripciones activas/en gracia/pago pendiente. Las pruebas gratuitas no suman. Reserva de comisiones (5%) no descontada.</p>
       <AdminContact />
@@ -95,9 +96,10 @@ export function Admin() {
   );
 }
 
-function Kpi({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
+function Kpi({ label, value, hint, icon: Icon }: { label: string; value: string | number; hint?: string; icon?: LucideIcon }) {
   return (
     <div className="kpi">
+      {Icon && <span className="kpi__icon"><Icon size={18} aria-hidden /></span>}
       <span className="sk-meta">{label}</span>
       <span className="kpi__value">{value}</span>
       {hint && <span className="sk-help">{hint}</span>}

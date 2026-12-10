@@ -262,3 +262,10 @@ html { scroll-padding-top: 8rem; }
 .match-report__totals th[scope="row"] { min-width: 7.5rem; overflow-wrap: normal; word-break: normal; }
 .match-report__totals th, .match-report__totals td { padding-inline: var(--sk-space-2); }
 .match-report__totals abbr { text-decoration: none; }
+
+/* Íconos de jugada (sin emojis) */
+.event-card { display: inline-block; width: 10px; height: 14px; border-radius: 2px; vertical-align: -2px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); }
+.event-card--yellow { background: #f5c518; }
+.event-card--red { background: #d7263d; }
+.event-goal { vertical-align: -3px; color: currentColor; }
+.portal-champion svg, .champion-card svg { vertical-align: -3px; color: var(--sk-accent-text); }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { Alert, Brand, Button, Card, GradientMeter, Skeleton } from "@silkka/ui";
+import { Alert, Brand, Button, Card, GradientMeter, meterStatusFor, Skeleton } from "@silkka/ui";
 import { formatMXN } from "@silkka/shared";
 import { CredentialIdentity, CredentialQr, PlayerPhoto } from "../components/CredentialCard.tsx";
 import { MyHistory } from "../components/MyHistory.tsx";
@@ -140,7 +140,7 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
     <div aria-live="polite">{message && <Alert>{message}</Alert>}</div>
     {error && <div role="alert"><Alert tone="danger">{error}</Alert></div>}
     {balance && <Card title="Saldo de credenciales">
-      <GradientMeter label="Credenciales incluidas usadas" value={balance.included_used} max={Math.max(1, balance.included_total)}
+      <GradientMeter label="Credenciales incluidas usadas" value={balance.included_used} max={Math.max(1, balance.included_total)} status={meterStatusFor(balance.included_used, balance.included_total)}
         from={0} to={balance.included_total} text={`${balance.included_used} de ${balance.included_total} incluidas usadas`} />
       <p>{Math.max(0, balance.purchased_total - balance.purchased_used)} compradas disponibles</p>
       <p className="sk-help">Tu plan incluye {balance.included_per_competition} credenciales por cada torneo en curso o jugado en los últimos 12 meses

@@ -1,3 +1,4 @@
+import { Trophy } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Alert, Badge, Button, Card, EmptyState, Skeleton } from "@silkka/ui";
@@ -76,7 +77,7 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
       </div>
       {finished && !champion && <Alert>Este torneo terminó: ya no ocupa lugar en tu plan y queda guardado como registro.</Alert>}
       {champion && <div className="champion-card" role="status">
-        <span aria-hidden="true">🏆</span>
+        <Trophy size={18} aria-hidden />
         <div><span className="sk-muted">Campeón</span><strong>{champion}</strong></div>
       </div>}
       <nav className="sk-row">

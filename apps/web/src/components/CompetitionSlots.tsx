@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { formatMXN } from "@silkka/shared";
-import { Alert, Button, Card, GradientMeter } from "@silkka/ui";
+import { Alert, Button, Card, GradientMeter, meterStatusFor } from "@silkka/ui";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 
 export interface CompetitionSlotsData {
@@ -60,7 +60,7 @@ export function CompetitionSlots({ orgId, slots, canBuy, writable, onChanged }: 
   return <Card title="Torneos de tu plan">
     <div className="sk-stack">
       {max == null ? <p>Tu plan no tiene límite de torneos.</p> : <>
-        <GradientMeter label="Torneos en curso del plan" value={Math.min(used, max)} max={max}
+        <GradientMeter label="Torneos en curso del plan" value={Math.min(used, max)} max={max} status={meterStatusFor(used, max)}
           text={`${used} de ${max} torneos en curso`} from="0" to={String(max)} />
         <p>
           {used} de {max} {max === 1 ? "torneo" : "torneos"} en curso.

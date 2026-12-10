@@ -1,3 +1,4 @@
+import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useParams } from "react-router";
@@ -84,7 +85,7 @@ export function OrganizerSanctions() {
       {message && <div className={message.tone === "ok" ? "sk-alert import-ok" : "sk-alert sk-alert--danger"} role={message.tone === "ok" ? "status" : "alert"}>{message.text}</div>}
       {state.error ? <Alert tone="danger">{state.error}</Alert> : !state.data ? <Skeleton lines={6} /> : <>
         <Card title={`Suspendidos ahora (${active.length})`}>
-          {active.length === 0 ? <EmptyState icon="🟨" title="Nadie suspendido">Cuando un acta aprobada traiga rojas o amarillas acumuladas, aparecerán aquí.</EmptyState>
+          {active.length === 0 ? <EmptyState icon={<ShieldCheck size={28} aria-hidden />} title="Nadie suspendido">Cuando un acta aprobada traiga rojas o amarillas acumuladas, aparecerán aquí.</EmptyState>
             : <ul className="plain-list sanction-list">
               {active.map((row) => <SanctionItem key={row.id} row={row} canEdit={canEdit} busy={busy} onCancel={() => void run(
                 () => call(supabase.rpc("cancel_sanction", { p_sanction: row.id })),
