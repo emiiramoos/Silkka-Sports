@@ -81,9 +81,10 @@
 
 html { scroll-padding-top: 8rem; }
 .app-main { overflow-wrap: anywhere; }
-.app-skip { position: fixed; z-index: 20; inset: .5rem auto auto .5rem; transform: translateY(-150%); background: var(--sk-bg); padding: .65rem; }
+.app-skip { position: fixed; z-index: calc(var(--sk-z-floating) + 1); inset: .5rem auto auto .5rem; transform: translateY(-150%); background: var(--sk-bg); padding: .65rem; }
 .app-skip:focus { transform: none; }
-.app-header { position: sticky; z-index: 10; top: 0; background: #011a1df5; backdrop-filter: blur(12px); border-bottom: 1px solid var(--sk-border); }
+.app-header { position: sticky; z-index: var(--sk-z-header); top: 0; }
+.app-header:where(:not([data-app="true"])) { background: #011a1df5; backdrop-filter: blur(12px); border-bottom: 1px solid var(--sk-border); }
 .app-header__inner { display: flex; align-items: center; gap: .55rem; min-height: 64px; }
 .app-header .sk-brand { --brand-h: 16px; flex: none; }
 .app-brand-slot { display: inline-flex; flex: none; }
@@ -92,16 +93,37 @@ html { scroll-padding-top: 8rem; }
 .app-header__actions .sk-btn { padding-inline: .65rem; font-size: .75rem; white-space: nowrap; }
 .app-header__actions:not([data-app="true"]) .sk-btn--ghost + .sk-btn { display: none; }
 .app-menu-toggle { width: 44px; flex: none; padding: 0; }
-.app-menu { margin: 0 0 0 auto; width: min(100%, 24rem); max-width: 100%; height: 100%; max-height: 100%; padding: 0; border: 0; border-left: 1px solid var(--sk-border); background: var(--sk-surface); color: var(--sk-text); }
-.app-menu::backdrop { background: #000a; }
-.app-menu__panel { display: grid; gap: 1rem; padding: 1rem; }
+.app-menu {
+  margin: var(--sk-space-2) var(--sk-space-2) var(--sk-space-2) auto;
+  width: min(calc(100% - 2 * var(--sk-space-2)), 24rem);
+  height: calc(100% - 2 * var(--sk-space-2));
+  max-height: none;
+  padding: 0;
+}
+:root[data-shell="app"] :is(dialog, [role="dialog"], [role="menu"], [role="listbox"], [popover]) {
+  color: var(--sk-text);
+  background: var(--sk-glass-bg);
+  border: var(--sk-hairline) solid var(--sk-glass-border);
+  border-radius: var(--sk-radius-xl);
+  box-shadow: var(--sk-glass-shadow);
+  -webkit-backdrop-filter: var(--sk-glass-filter);
+  backdrop-filter: var(--sk-glass-filter);
+}
+:root[data-shell="app"] dialog::backdrop { background: var(--sk-scrim); }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-shell="app"] :is(dialog[open], [role="dialog"], [role="menu"], [role="listbox"], [popover]:popover-open) {
+    animation: sk-appear var(--sk-dur) var(--sk-ease);
+  }
+}
+.app-menu__panel {
+  display: grid; gap: var(--sk-space-4);
+  padding: max(var(--sk-space-4), env(safe-area-inset-top)) max(var(--sk-space-4), env(safe-area-inset-right)) max(var(--sk-space-4), env(safe-area-inset-bottom)) max(var(--sk-space-4), env(safe-area-inset-left));
+}
 .app-menu__top { display: flex; justify-content: space-between; align-items: center; }
 .app-menu__top button { padding: 0; width: 44px; }
 .app-menu nav { display: grid; }
 .app-menu nav a, .app-nav a { display: flex; align-items: center; min-height: 44px; color: var(--sk-text-muted); text-decoration: none; font-weight: 700; }
-.app-menu nav a { padding: .5rem .75rem; border-bottom: 1px solid var(--sk-border); }
-.app-context { display: flex; align-items: center; justify-content: flex-end; gap: .55rem; padding-bottom: .45rem; font-size: .8rem; }
-.app-context select { min-width: 0; max-width: min(60%, 23rem); }
+.app-menu nav a { padding: var(--sk-space-2) var(--sk-space-3); border-radius: var(--sk-radius-md); }
 .app-footer { background: var(--sk-pitch-900); margin-top: 0; padding-block: 2.2rem; }
 .app-footer__grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .app-footer__grid > div { grid-column: 1 / -1; }
@@ -153,55 +175,17 @@ html { scroll-padding-top: 8rem; }
   .app-header__actions .app-signout { display: none; }
 }
 
-:root[data-theme="day"] .app-header { background: rgb(255 255 255 / .97); }
 :root[data-theme="day"] .app-footer, :root[data-theme="day"] .work-team { background: var(--sk-surface-2); }
 :root[data-theme="day"] .kpi { background: var(--sk-surface); box-shadow: var(--sk-shadow-1); }
 :root[data-theme="day"] .app-main a:not(.sk-btn, .card-link) { color: var(--sk-accent-text); }
 .app-nav a[aria-current], .app-menu nav a[aria-current], .app-header__actions a[aria-current],
-.app-bottom a[aria-current], .tab--active, .sk-selected, .plan-option:has(input:checked) {
+.tab--active, .sk-selected, .plan-option:has(input:checked) {
   background: var(--sk-accent);
   color: var(--sk-accent-contrast);
 }
 .app-nav a { padding-inline: .55rem; border-radius: .65rem; }
 .app-nav a:hover:not([aria-current]) { color: var(--sk-accent-text); }
-.app-bottom { display: none; }
 .preview-banner { background: var(--sk-surface-2); color: var(--sk-text); text-align: center; padding: .32rem; font-size: var(--sk-text-xs); }
-@media (max-width: 1159px) {
-  .app-header[data-app="true"] .app-header__actions { display: none; }
-  .app-bottom {
-    position: fixed;
-    z-index: 11;
-    inset: auto 0 0;
-    display: flex;
-    justify-content: center;
-    background: var(--sk-surface);
-    border-top: 1px solid var(--sk-border);
-    padding: .25rem .35rem calc(.25rem + env(safe-area-inset-bottom));
-  }
-  .app-bottom a {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    gap: 2px;
-    flex: 1;
-    max-width: 8rem;
-    min-width: 0;
-    min-height: 48px;
-    padding-inline: 2px;
-    border-radius: .65rem;
-    text-align: center;
-    font-size: .6875rem;
-    font-weight: 750;
-    text-decoration: none;
-  }
-  .app-bottom ~ .app-footer { padding-bottom: calc(1.5rem + var(--app-bottom-space)); }
-  :root[data-theme="day"] {
-    --app-bottom-space: calc(3.6rem + env(safe-area-inset-bottom));
-    scroll-padding-bottom: var(--app-bottom-space);
-  }
-}
-
 .kpi__value, .sk-score__value, .lp-page-head .pp-price { font-family: var(--sk-font-data); font-weight: 600; letter-spacing: -.04em; }
 .referee__score .sk-gradient-meter { margin-top: .6rem; }
 

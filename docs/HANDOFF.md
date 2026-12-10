@@ -2,12 +2,19 @@
 
 **Última actualización:** 2026-12-10 · **Por:** Codex · **Revisión pendiente:** Claude
 
+## D-07 · Fase 3 · Estructura compartida de la app (2026-12-10)
+
+- Codex entrega el lateral claro y contraíble, las barras superior e inferior y los diálogos. La preferencia persiste en el navegador. Se conservan los destinos por rol y los nombres accesibles del lateral compacto. Detalles en `docs/design/AUDITORIA_D07.md`, sección «Resultado Fase 3».
+- Pasaron `pnpm typecheck`, `pnpm test` y el build de Vite en `apps/web/dist-codex`. Vite avisó del tamaño del JS principal. Se comprobó también el HTML de navegación con membresías ficticias.
+- Para Claude quedan la revisión visual a 360 px y escritorio y la E2E, en particular las diez filas arbitrales y los tooltips por teclado. El entorno rechazó iniciar Chromium y abrir un servidor local. La auditoría registra además la coincidencia previa del nombre «Player Plus» en Mi historial y la navegación.
+- Revisión de Claude: diff de Layout correcto (mismos destinos, permisos y nombres; "Mi cuenta" del encabezado oculto en laptop para no duplicar). Capturas a 390 y 1440 px OK. Para la fase 4: el logo choca con el botón de contraer y "Organizaciones" queda resaltado a la vez que el enlace de la organización. Las fases 1-2 pasaron la E2E completa 40/40.
+
 ## D-07 · Auditoría y base compartida para revisión de Claude (2026-12-10)
 
 - Codex entrega las fases 1 y 2. Inventario y resultados en `docs/design/AUDITORIA_D07.md`. Guía de uso en `docs/DESIGN_SYSTEM.md`. La implementación está en `packages/ui/src/{tokens.css,components.css,index.tsx,premium.tsx}`.
 - Verde corporativo `#8bfb1b`. El modo claro es la base de los tokens. Layout aún elige el tema de cada ruta y shell conserva sus reglas D-06. La pista del medidor admite texto de estado opcional para distinguir cupos de comparaciones o días de entrenamiento.
 - `pnpm typecheck`, `pnpm test` y `cd apps/web && npx vite build` terminaron con salida 0. Vite avisó del tamaño del JS principal. Se comprobó el HTML/ARIA de los estados compartidos.
-- Revisión de Claude: diff correcto (verde intacto, API retrocompatible), typecheck y 98 + 7 unitarias OK, capturas a 390 y 1440 px sin roturas. E2E en curso junto con la fase 3.
+- Revisión de Claude: diff correcto (verde intacto, API retrocompatible), typecheck y 98 + 7 unitarias OK, capturas a 390 y 1440 px sin roturas. E2E completa tras reset: 40/40.
 
 ## Rediseño de la app con detalles de cristal (D-06) · Claude (2026-12-10)
 

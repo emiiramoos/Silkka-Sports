@@ -1,11 +1,12 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { PageLink, PageNavLink } from "./PageLink.tsx";
-import { ClipboardCheck, ClipboardList, House, LogOut, Menu, ShoppingBag, Trophy, UserRound, Users, X, Zap, Shield, IdCard, type LucideIcon } from "lucide-react";
+import { ChevronDown, PanelLeftClose, PanelLeftOpen, ClipboardCheck, ClipboardList, House, LogOut, Menu, ShoppingBag, Trophy, UserRound, Users, X, Zap, Shield, IdCard, type LucideIcon } from "lucide-react";
 import { accountDestination, ROLE_LABELS, type OrgRole } from "@silkka/shared";
 import { Brand } from "@silkka/ui";
 import { useSession } from "../lib/session.tsx";
 import { clearInvitation, clearPlan } from "../lib/account-flow.ts";
+import { readLocal, writeLocal } from "../lib/credentials.ts";
 import { LegalGate, legalPages } from "../pages/Legal.tsx";
 import { HomeClose } from "../pages/Home.tsx";
 import { supabase, supabaseConfigured } from "../lib/supabase.ts";
@@ -83,7 +84,8 @@ export function Layout() {
   useLayoutEffect(() => {
     document.documentElement.dataset.shell = inApp ? "app" : "site";
     document.documentElement.dataset.theme = inApp ? "day" : "night";
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", inApp ? "#ffffff" : "#011a1d");
+    const canvas = getComputedStyle(document.documentElement).getPropertyValue("--sk-bg").trim();
+    if (canvas) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", canvas);
   }, [inApp]);
 
   useEffect(() => {
@@ -127,14 +129,14 @@ export function Layout() {
     return () => observer.disconnect();
   }, [pathname, hash]);
 
-  const links: ReadonlyArray<readonly [string, string]> = inApp ? [
+  const links: ReadonlyArray<readonly [string, string]> = [
     ["/inicio?espacios=1", "Inicio"],
     ...(memberships.some((item) => item.roles.some((role) => role !== "player" && role !== "referee")) ? [["/panel", "Organizaciones"] as const] : []),
     ...(isReferee ? [["/arbitro", "Arbitraje"] as const] : []),
     ...(memberships.some((item) => item.roles.includes("player")) ? [["/player-plus?app=1", "Player Plus"] as const, ["/mi-credencial", "Mi credencial"] as const] : []),
     ...(isPlatformAdmin ? [["/admin", "Superadmin"] as const] : []),
     [storePath, "Tienda"],
-  ] : PUBLIC_LINKS;
+  ];
 
   async function signOut() {
     if (preview) { nav("/"); return; }
@@ -149,17 +151,15 @@ export function Layout() {
     nav("/");
   }
 
-  const accountLinks = inApp ? <>
-    <NavLink className="sk-btn sk-btn--ghost" to="/cuenta">Mi cuenta</NavLink>
-    <button className="sk-btn sk-btn--ghost app-signout" onClick={() => void signOut()}>Salir</button>
-  </> : preview ? <>
+  const organizationName = memberships.find((item) => item.organizationId === orgId)?.organizationName;
+  const accountLinks = preview ? <>
     <PageLink className="sk-btn sk-btn--ghost" to="/entrar">Iniciar sesión</PageLink>
     <PageLink className="sk-btn sk-btn--accent" to="/inicio">Ver demo</PageLink>
   </> : session ? <PageLink className="sk-btn sk-btn--accent" to="/inicio">Ir a mi app</PageLink> : <>
     <PageLink className="sk-btn sk-btn--ghost" to="/entrar">Iniciar sesión</PageLink>
     <PageLink className="sk-btn sk-btn--accent" to="/entrar?modo=registro">Crear cuenta</PageLink>
   </>;
-  const navLinks = links.map(([to, label]) => <PageNavLink viewTransition={!inApp} key={to} end={to === "/" || to.startsWith("/inicio?")} to={to} onClick={() => { if (menu.current?.open) closeMenu(); }}>{label}</PageNavLink>);
+  const navLinks = PUBLIC_LINKS.map(([to, label]) => <PageNavLink key={to} end={to === "/"} to={to} onClick={() => { if (menu.current?.open) closeMenu(); }}>{label}</PageNavLink>);
 
   return <>
     <div aria-hidden className="app-whistle-snapshot" />
@@ -169,35 +169,44 @@ export function Layout() {
       document.getElementById("main")?.focus();
     }}>Saltar al contenido</a>
     {preview && <div className="preview-banner">Vista previa con datos ficticios</div>}
-    <header className={home ? "app-header nav h-nav" : "app-header"} data-app={inApp}>
-      <div className="sk-container app-header__inner">
-        <span className="app-brand-slot" onClickCapture={(event) => { if (preview) { event.preventDefault(); nav(inApp ? "/inicio?espacios=1" : "/"); } }}>
-          <Brand href={inApp ? "/inicio?espacios=1" : "/"} {...(inApp ? { tone: "dark" as const } : {})} />
+    <header className={inApp ? "app-header sk-glass" : home ? "app-header nav h-nav" : "app-header"} data-app={inApp}>
+      {inApp ? <div className="app-bar">
+        <PageLink className="app-bar__brand" to="/inicio?espacios=1" aria-label="Silkka Sports, inicio">
+          <img src={`${import.meta.env.BASE_URL}icon.svg`} width="28" height="28" alt="" />
+        </PageLink>
+        <strong className="app-bar__title">{appTitle(pathname, organizationName)}</strong>
+        {destination.kind === "select" && <div className="app-context">
+          <label htmlFor="app-context">Organización y rol</label>
+          <div className="app-context__field">
+            <select id="app-context" className={`sk-select${chosenContext >= 0 ? " sk-selected" : ""}`} value={chosenContext >= 0 ? chosenContext : ""} onChange={(event) => {
+              const choice = destination.choices[Number(event.target.value)];
+              if (choice) { setWorkspace({ role: choice.role, organizationId: choice.organizationId }); nav(choice.path === "/player-plus" ? "/player-plus?app=1" : choice.path); }
+            }}>
+              <option value="" disabled>Cambiar de espacio</option>
+              {destination.choices.map(({ organizationId, role }, index) => <option key={`${organizationId}:${role}`} value={index}>
+                {memberships.find((item) => item.organizationId === organizationId)?.organizationName ?? "Silkka Sports"} · {ROLE_LABELS[role]}
+              </option>)}
+            </select>
+            <ChevronDown size={16} aria-hidden />
+          </div>
+        </div>}
+        <NavLink className="app-bar__account" to="/cuenta" aria-label="Mi cuenta"><UserRound size={20} aria-hidden /></NavLink>
+      </div> : <div className="sk-container app-header__inner">
+        <span className="app-brand-slot" onClickCapture={(event) => { if (preview) { event.preventDefault(); nav("/"); } }}>
+          <Brand href="/" />
         </span>
-        <nav aria-label={inApp ? "Aplicación" : "Principal"} className="app-nav">{navLinks}</nav>
-        <div className="app-header__actions" data-app={inApp}>{accountLinks}</div>
-        {!inApp && <button ref={trigger} className="sk-btn sk-btn--ghost app-menu-toggle" aria-label="Abrir menú"
+        <nav aria-label="Principal" className="app-nav">{navLinks}</nav>
+        <div className="app-header__actions" data-app={false}>{accountLinks}</div>
+        <button ref={trigger} className="sk-btn sk-btn--ghost app-menu-toggle" aria-label="Abrir menú"
           aria-controls="site-menu" aria-expanded={open} onClick={() => {
             menu.current?.showModal();
             menu.current?.querySelector("button")?.focus();
             setOpen(true);
-          }}><Menu size={21} aria-hidden /></button>}
-      </div>
-      {inApp && destination.kind === "select" && <div className="sk-container app-context">
-        <label htmlFor="app-context">Organización y rol</label>
-        <select id="app-context" className={`sk-select${chosenContext >= 0 ? " sk-selected" : ""}`} value={chosenContext >= 0 ? chosenContext : ""} onChange={(event) => {
-          const choice = destination.choices[Number(event.target.value)];
-          if (choice) { setWorkspace({ role: choice.role, organizationId: choice.organizationId }); nav(choice.path === "/player-plus" ? "/player-plus?app=1" : choice.path); }
-        }}>
-          <option value="" disabled>Cambiar de espacio</option>
-          {destination.choices.map(({ organizationId, role }, index) => <option key={`${organizationId}:${role}`} value={index}>
-            {memberships.find((item) => item.organizationId === organizationId)?.organizationName ?? "Silkka Sports"} · {ROLE_LABELS[role]}
-          </option>)}
-        </select>
+          }}><Menu size={21} aria-hidden /></button>
       </div>}
       {signOutError && <div role="alert" className="sk-container">No se pudo cerrar la sesión. Intenta de nuevo.</div>}
     </header>
-    <dialog ref={menu} id="site-menu" className="app-menu" aria-labelledby="site-menu-title"
+    {!inApp && <dialog ref={menu} id="site-menu" className="app-menu sk-dialog" aria-labelledby="site-menu-title"
       onClose={() => { setOpen(false); trigger.current?.focus(); }}
       onKeyDown={(event) => {
         if (event.key !== "Tab") return;
@@ -216,33 +225,19 @@ export function Layout() {
       <div className="app-menu__panel">
         <div className="app-menu__top"><strong id="site-menu-title">Menú</strong><button autoFocus className="sk-btn sk-btn--ghost" onClick={closeMenu} aria-label="Cerrar menú"><X size={22} aria-hidden /></button></div>
         <nav aria-label="Principal móvil">{navLinks}</nav>
-        {!inApp && preview && <PageLink className="sk-btn sk-btn--accent" to="/inicio" onClick={closeMenu}>Ver demo</PageLink>}
-        {!inApp && (!session || preview) && <PageLink className="sk-btn sk-btn--accent" to="/entrar?modo=registro" onClick={closeMenu}>Crear cuenta</PageLink>}
+        {preview && <PageLink className="sk-btn sk-btn--accent" to="/inicio" onClick={closeMenu}>Ver demo</PageLink>}
+        {(!session || preview) && <PageLink className="sk-btn sk-btn--accent" to="/entrar?modo=registro" onClick={closeMenu}>Crear cuenta</PageLink>}
       </div>
-    </dialog>
+    </dialog>}
     {!preview && !supabaseConfigured && <div className="sk-container" style={{ marginTop: 16 }}>
       <div className="sk-alert sk-alert--warning">Falta configurar <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_ANON_KEY</code> en <code>apps/web/.env.local</code>. Ver README.</div>
     </div>}
-    {inApp && <nav className="app-bottom" aria-label="Aplicación">
+    {inApp && <nav className="app-bottom sk-glass" aria-label="Aplicación">
       {mobileLinks.map(({ to, label, active, Icon, fab, badge }) => <PageLink key={to} to={to} className={fab ? "app-bottom__fab" : undefined} aria-current={active ? "page" : undefined}>
         <span className="app-bottom__icon"><Icon size={fab ? 24 : 20} aria-hidden />{badge ? <b className="app-bottom__badge" aria-hidden>{badge}</b> : null}</span><span>{label}</span>
       </PageLink>)}
     </nav>}
-    {inApp && <aside className="app-side" aria-label="Menú de la aplicación">
-      <span className="app-side__brand" onClickCapture={(event) => { if (preview) { event.preventDefault(); nav("/inicio?espacios=1"); } }}><Brand href="/inicio?espacios=1" /></span>
-      <nav aria-label="Aplicación" className="app-side__nav">
-        <span className="app-side__label">General</span>
-        {links.map(([to, label]) => <PageNavLink key={to} end={to.startsWith("/inicio?")} to={to}>{SIDE_ICONS[label] && (() => { const Icon = SIDE_ICONS[label]; return <Icon size={18} aria-hidden />; })()}<span>{label}</span></PageNavLink>)}
-      </nav>
-      {sideOrgLinks.length > 0 && <nav aria-label="Organización" className="app-side__nav">
-        <span className="app-side__label">{memberships.find((item) => item.organizationId === orgId)?.organizationName ?? "Organización"}</span>
-        {sideOrgLinks.map((link) => <SideOrgLink key={link.key} link={link} active={link.to === `${pathname}${hash}` || (!link.to.includes("#") && pathname === link.to)} />)}
-      </nav>}
-      <div className="app-side__foot">
-        <NavLink className="app-side__account" to="/cuenta"><UserRound size={18} aria-hidden /><span>Mi cuenta</span></NavLink>
-        <button className="app-side__account" onClick={() => void signOut()}><LogOut size={18} aria-hidden /><span>Salir</span></button>
-      </div>
-    </aside>}
+    {inApp && <AppSidebar links={links} orgLinks={sideOrgLinks} organizationName={organizationName} onSignOut={() => void signOut()} />}
     <main id="main" className="app-main" tabIndex={-1}><Suspense fallback={<div className="sk-container section sk-muted">Cargando…</div>}><Outlet /></Suspense></main>
     {inApp ? <footer className="app-footer"><div className="sk-container sk-row app-footer__app">
       <PageLink to="/">Sitio público</PageLink>
@@ -274,15 +269,129 @@ const SIDE_ICONS: Record<string, LucideIcon> = {
   Inicio: House, Organizaciones: Trophy, Arbitraje: ClipboardList, "Player Plus": Zap, "Mi credencial": IdCard, Superadmin: Shield, Tienda: ShoppingBag,
 };
 
-function SideOrgLink({ link, active }: { link: OrgLink; active: boolean }) {
+const SIDEBAR_STORAGE_KEY = "silkka.menu.contraido";
+
+function AppSidebar({ links, orgLinks: sideOrgLinks, organizationName, onSignOut }: {
+  links: ReadonlyArray<readonly [string, string]>;
+  orgLinks: OrgLink[];
+  organizationName?: string;
+  onSignOut: () => void;
+}) {
+  const nav = useNavigate();
+  const { pathname, hash } = useLocation();
+  const side = useRef<HTMLElement>(null);
+  const [collapsed, setCollapsed] = useState(() => readLocal<boolean>(SIDEBAR_STORAGE_KEY) === true);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [hint, setHint] = useState<{ top: number; label: string } | null>(null);
+  const labelClass = collapsed ? "sk-visually-hidden" : "app-side__text";
+
+  function toggle() {
+    setCollapsed(!collapsed);
+    setAnchor(null);
+    writeLocal(SIDEBAR_STORAGE_KEY, !collapsed);
+  }
+
+  function showHint(target: EventTarget | null) {
+    if (!collapsed) return;
+    const element = target instanceof Element ? target : null;
+    if (!element?.closest('[role="tooltip"]')) setAnchor(element?.closest<HTMLElement>("a, button") ?? null);
+  }
+
+  useLayoutEffect(() => {
+    if (!anchor || !side.current) { setHint(null); return; }
+    const sidebar = side.current;
+    function position() {
+      if (!anchor || !sidebar.contains(anchor)) { setAnchor(null); return; }
+      const bounds = anchor.getBoundingClientRect();
+      const scrollArea = anchor.closest(".app-side__scroll")?.getBoundingClientRect();
+      if (!bounds.height || (scrollArea && (bounds.bottom <= scrollArea.top || bounds.top >= scrollArea.bottom))) {
+        setAnchor(null);
+        return;
+      }
+      setHint({
+        top: bounds.top - sidebar.getBoundingClientRect().top + bounds.height / 2,
+        label: anchor.getAttribute("aria-label") ?? anchor.textContent?.trim() ?? "",
+      });
+    }
+    function dismiss(event: KeyboardEvent) { if (event.key === "Escape") setAnchor(null); }
+    position();
+    anchor.setAttribute("aria-describedby", "app-side-tip");
+    sidebar.addEventListener("scroll", position, true);
+    window.addEventListener("resize", position);
+    window.addEventListener("keydown", dismiss);
+    return () => {
+      anchor.removeAttribute("aria-describedby");
+      sidebar.removeEventListener("scroll", position, true);
+      window.removeEventListener("resize", position);
+      window.removeEventListener("keydown", dismiss);
+    };
+  }, [anchor, sideOrgLinks]);
+
+  return (
+    <aside ref={side} className="app-side sk-glass" data-collapsed={collapsed} aria-label="Menú de la aplicación"
+      onMouseOver={(event) => showHint(event.target)}
+      onMouseLeave={() => showHint(side.current?.querySelector(":focus") ?? null)}
+      onFocus={(event) => showHint(event.target)}
+      onBlur={() => setAnchor(null)}>
+      <div className="app-side__top">
+        <span className="app-side__brand">
+          {collapsed ? <PageLink className="app-side__mark" to="/inicio?espacios=1" aria-label="Silkka Sports, inicio">
+            <img src={`${import.meta.env.BASE_URL}icon.svg`} width="32" height="32" alt="" />
+          </PageLink> : <span onClickCapture={(event) => {
+            if (preview) { event.preventDefault(); nav("/inicio?espacios=1"); }
+          }}><Brand href="/inicio?espacios=1" /></span>}
+        </span>
+        <button className="app-side__toggle" type="button" aria-expanded={!collapsed} aria-controls="app-side-nav"
+          aria-label={collapsed ? "Expandir menú" : "Contraer menú"} onClick={toggle}>
+          {collapsed ? <PanelLeftOpen size={18} aria-hidden /> : <PanelLeftClose size={18} aria-hidden />}
+        </button>
+      </div>
+      <div id="app-side-nav" className="app-side__scroll">
+        <nav aria-label="Aplicación" className="app-side__nav">
+          <span className="app-side__label">General</span>
+          {links.map(([to, label]) => {
+            const Icon = SIDE_ICONS[label];
+            return <PageNavLink key={to} end={to.startsWith("/inicio?")} to={to}>
+              {Icon && <Icon size={18} aria-hidden />}<span className={labelClass}>{label}</span>
+            </PageNavLink>;
+          })}
+        </nav>
+        {sideOrgLinks.length > 0 && <nav aria-label="Organización" className="app-side__nav">
+          <span className="app-side__label">{organizationName ?? "Organización"}</span>
+          {sideOrgLinks.map((link) => <SideOrgLink key={link.key} link={link} labelClass={labelClass} active={link.to === `${pathname}${hash}` || (!link.to.includes("#") && pathname === link.to)} />)}
+        </nav>}
+      </div>
+      <div className="app-side__foot">
+        <NavLink className="app-side__account" to="/cuenta"><UserRound size={18} aria-hidden /><span className={labelClass}>Mi cuenta</span></NavLink>
+        <button className="app-side__account" onClick={onSignOut}><LogOut size={18} aria-hidden /><span className={labelClass}>Salir</span></button>
+      </div>
+      {collapsed && hint && <span id="app-side-tip" role="tooltip" className="sk-tooltip app-side__tip" style={{ top: hint.top }}>
+        {hint.label}
+      </span>}
+    </aside>
+  );
+}
+
+function appTitle(pathname: string, organizationName?: string) {
+  const [, section = "", subpage] = pathname.split("/");
+  if (section === "panel" && subpage) return organizationName ?? "Panel de organización";
+  if (section === "arbitro") return subpage ? "Captura de partido" : "Mis partidos";
+  if (section === "admin") return subpage === "player-plus" ? "Player Plus" : "Superadmin";
+  const titles: Record<string, string> = {
+    inicio: "Inicio", cuenta: "Mi cuenta", onboarding: "Crear organización", panel: "Organizaciones",
+    "mi-credencial": "Mi credencial", "player-plus": "Player Plus", tienda: "Tienda",
+  };
+  return titles[section] ?? "Silkka Sports";
+}
+
+function SideOrgLink({ link, active, labelClass }: { link: OrgLink; active: boolean; labelClass: string }) {
   const { Icon } = link;
   const count = link.key === "partidos" ? Number(/\((\d+)/.exec(link.label)?.[1] ?? 0) : link.count;
   const label = link.key === "partidos" ? "Partidos" : link.label;
   const name = link.key === "partidos" && count ? `Partidos (${count} por aprobar)` : link.key === "registros" && count != null ? `${label} (${count})` : undefined;
   return <PageLink to={link.to} className={link.primary ? "app-side__cta" : undefined} aria-current={active ? "page" : undefined} aria-label={name}>
-    <Icon size={18} aria-hidden /><span>{label}</span>
-    {link.key === "partidos" && count ? <span className="app-side__count"><span className="sk-visually-hidden"> (</span>{count}<span className="sk-visually-hidden"> por aprobar)</span></span> : null}
-    {link.key === "registros" && count != null ? <span className={`app-side__count${count ? "" : " is-zero"}`}><span className="sk-visually-hidden"> (</span>{count}<span className="sk-visually-hidden">)</span></span> : null}
+    <Icon size={18} aria-hidden /><span className={labelClass}>{label}</span>
+    {name && <span aria-hidden className={`app-side__count${count ? "" : " is-zero"}`}>{count}</span>}
   </PageLink>;
 }
 

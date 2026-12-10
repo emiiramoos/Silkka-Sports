@@ -110,3 +110,23 @@ Rutas relativas a `apps/web/src/`, salvo indicación. Mantener los contratos de 
 | Renderizado React a HTML | Verificados el rango, el valor real sobre el máximo, los tres estados de cupo e indeterminado, el botón ocupado, el vacío textual y la asociación accesible de error y ayuda. |
 
 **Pendiente de revisión:** validar en navegador a 360 px y escritorio. El entorno rechazó el arranque de Chromium y la escucha del servidor local con `Operation not permitted`. La prueba E2E con Supabase local queda a cargo de Claude, según el brief.
+
+## Resultado Fase 3
+
+| Archivo | Cambio |
+|---|---|
+| `apps/web/src/components/Layout.tsx` | Lateral con dos categorías, marca, cuenta y salida. El botón controla `#app-side-nav` y guarda la preferencia en `localStorage`. En modo compacto los enlaces conservan su texto en el DOM y muestran una etiqueta al recibir foco o puntero. La barra superior presenta el nombre de la organización o de la ruta y el selector de espacio existente. |
+| `apps/web/src/shell.css` | Fondo claro y tres barras con el material de fase 2. Desde 1160 px, el lateral pasa de 252 a 72 px y el contenido acompaña el cambio. Por debajo del corte, la barra inferior reserva el área segura y utiliza objetivos de 48 px de alto. El encabezado cabe en una fila. En Mi cuenta, los documentos legales se muestran junto a los recibos y se evita repetir el mismo grupo en el pie. |
+| `apps/web/src/app.css` | Material de diálogos y desplegables, menú público con la primitiva `.sk-dialog`, transición de entrada y foco del enlace para saltar al contenido. |
+| `docs/design/AUDITORIA_D07.md`, `docs/HANDOFF.md` | Resultados de implementación y puntos de revisión para Claude. |
+
+El lateral consume los destinos y contadores de `orgLinks`. La selección utiliza `--sk-accent` (#8bfb1b) y `--sk-accent-contrast`. Para el espacio reducido se reutiliza el icono de aplicación disponible en `public/icon.svg`. El selector mantiene su etiqueta visible a 360 px. Cuando comparte esa fila, el acceso a Cuenta sigue en la barra inferior. Los materiales reutilizan los respaldos sólidos y las duraciones reducidas de los tokens de fase 2.
+
+| Verificación en este checkout | Resultado |
+|---|---|
+| `pnpm typecheck` | Salida 0, incluidos la app web y los tipos de las pruebas de BD. |
+| `pnpm test` | Salida 0 en `@silkka/shared` y `@silkka/web`. |
+| `cd apps/web && npx vite build --outDir dist-codex` | Salida 0. Vite 8.4.1 transformó 2428 módulos y emitió el aviso de tamaño de chunk superior a 500 kB. |
+| Renderizado estático de React con membresías ficticias | Verificados ambos estados del lateral, `Credenciales`, `Registros por revisar (1)`, `Partidos (2 por aprobar)`, el activo, el selector multirrol, el globo de Actas y la composición móvil por rol. |
+
+**Pendiente de Claude.** Revisar en navegador el foco, los tooltips, la persistencia tras recargar, el cambio de ancho y la captura arbitral con diez filas completas a 360 × 900. Chromium abortó al iniciar con `shutdown: Operation not permitted` y el entorno denegó la escucha local con `EPERM`. La E2E de esta fase queda pendiente. Para la fase 5 se identificó por lectura un caso previo en Mi credencial. Si hay historial y el jugador carece de Plus, aparece un enlace público «Player Plus» dentro de Mi historial y otro «Player Plus» en la navegación de la app. Tienen destinos distintos. El ajuste de la pantalla requiere conciliar esos dos nombres con el contrato de accesibilidad.
