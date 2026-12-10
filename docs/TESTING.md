@@ -10,6 +10,12 @@
 
 ## Resultados reales registrados
 
+**2026-12-10**, Nueva portada del sitio público (Claude)
+
+- `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 7 de web. `pnpm test:db` tras reset: 197/197 (sin cambios de esquema).
+- E2E con `CHECKIN_CAMERA=1` tras reset: 39/40. Pasos nuevos o reescritos de la portada (panel con pestañas, acta, equipo de trabajo, preguntas con teclado, cifras del plan, "Elegir Starter" y movimiento reducido) a 360 y 1366 px: correctos. Falla **Temporada** en la corrida completa (un clic que no responde en 30 s). Ese paso pasa solo y junto con "Torneos del plan" tras reset, y no toca la portada. Se agregó una espera a las semifinales; queda en observación.
+- Guía de diseño `design-taste-frontend`: OPEN 4 tras 3 rondas (alturas en celular), 2 excepciones registradas. Detalle en HANDOFF.
+
 **2026-12-09**, Resumen de partidos terminados (Claude)
 
 - `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 7 de web.
