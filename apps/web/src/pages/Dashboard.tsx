@@ -250,7 +250,9 @@ export function OrgDashboard() {
 function usage(value: number, max?: number) {
   if (!max) return {};
   const status = meterStatusFor(value, max);
-  return { badge: `${Math.round(value / max * 100)}%`, tone: status === "available" ? undefined : status };
+  const label = { available: "Disponible", near: "Próximo al límite", limit: "Límite alcanzado" }[status];
+  return { badge: `${Math.round(value / max * 100)}%`, tone: status === "available" ? undefined : status,
+    hint: `${value.toLocaleString("es-MX")} de ${max.toLocaleString("es-MX")} en tu plan · ${label}` };
 }
 
 function Kpi({ label, value, max, icon: Icon }: { label: string; value: number | string; max?: number; icon?: LucideIcon }) {

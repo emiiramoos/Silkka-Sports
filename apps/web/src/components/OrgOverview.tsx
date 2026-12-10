@@ -69,11 +69,12 @@ export function TeamCrest({ team, size = 40 }: { team: TeamRef; size?: number })
   </svg>;
 }
 
-export function StatPills({ items }: { items: { icon: LucideIcon; value: number | null; label: string; badge?: string; tone?: string }[] }) {
+export function StatPills({ items }: { items: { icon: LucideIcon; value: number | null; label: string; badge?: string; tone?: string; hint?: string }[] }) {
   return <ul className="stat-pills" aria-label="Resumen de la organización">
-    {items.map(({ icon: Icon, value, label, badge, tone }) => <li key={label} className="stat-pill">
+    {items.map(({ icon: Icon, value, label, badge, tone, hint }) => <li key={label} className="stat-pill">
       <span className="stat-pill__icon"><Icon size={22} aria-hidden /></span>
-      <span className="stat-pill__text"><strong>{value == null ? "—" : value.toLocaleString("es-MX")}</strong><span>{label}</span></span>
+      <span className="stat-pill__text"><strong>{value == null ? "—" : value.toLocaleString("es-MX")}</strong><span>{label}</span>
+        {hint && <small className="stat-pill__hint">{hint}</small>}</span>
       {badge && <span className={`stat-pill__badge${tone ? ` is-${tone}` : ""}`}>{badge}</span>}
     </li>)}
   </ul>;

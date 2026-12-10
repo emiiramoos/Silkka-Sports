@@ -10,6 +10,12 @@
 
 ## Resultados reales registrados
 
+**2026-12-10**, D-07 panel según la imagen de referencia del propietario (Claude)
+
+- `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 7 de web. Sin cambios de esquema.
+- E2E completa tras reset: **39/40**. Falló "organizador ve su panel con límites del plan y finanzas": las nuevas píldoras solo mostraban el % y ya no se veía "N de 400 en tu plan". Se agregó esa línea con el estado escrito; el paso y "sin errores de JavaScript en escritorio" pasan en una corrida filtrada tras reset. No se repitió la suite completa después de ese ajuste (solo cambió el texto de las píldoras).
+- Publicado en el sitio de pruebas (Cloudflare Workers, sin migraciones).
+
 **2026-12-10**, D-07 fase 4, dashboards claros por rol (Claude)
 
 - `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 7 de web. Sin cambios de esquema.

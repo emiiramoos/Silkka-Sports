@@ -346,6 +346,7 @@
 .stat-pill__text { display: grid; min-width: 0; }
 .stat-pill__text strong { font: 700 1.6rem/1.05 var(--sk-font-data); letter-spacing: -.035em; }
 .stat-pill__text span { color: var(--sk-text-muted); font-size: var(--sk-text-sm); }
+.stat-pill__hint { margin-top: .1rem; color: var(--sk-text-muted); font-size: .68rem; line-height: 1.25; }
 .stat-pill__badge {
   position: absolute; top: .55rem; right: .6rem; padding: .05rem .45rem; border-radius: 999px;
   background: var(--sk-volt-tint); color: var(--sk-green-ink); font: 700 .66rem/1.5 var(--sk-font-data);
