@@ -1116,7 +1116,7 @@ await step("Partidos: el organizador suspende y reprograma un partido sin choque
     await shot(organizer, "partidos-reprogramar-360");
     await card().getByRole("button", { name: "Guardar nueva fecha" }).click();
     await organizer.getByText(/Leones Mirador vs Atlético Río se reprogramó para/).waitFor();
-    await organizer.getByRole("tab", { name: /Próximos/ }).click();
+    await organizer.getByRole("tab", { name: /Programados/ }).click();
     await card().getByText("Reprogramado").waitFor();
     await card().getByText(/22 de may.*10:00/i).waitFor();
     await withinViewport(organizer);
@@ -1368,13 +1368,13 @@ await step("Resumen de partidos terminados: árbitro, organizador y portal (390 
     await withinViewport(page);
     await shot(page, "resumen-partido-arbitro-390");
 
-    // Organizador: desde Partidos → Jugados.
+    // Organizador: desde Partidos → Terminados.
     await page.context().clearCookies();
     await page.evaluate(() => localStorage.clear());
     await login(page, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
     const org = new URL(page.url()).pathname.split("/")[2];
     await page.goto(`${BASE}/panel/${org}/partidos`);
-    await page.getByRole("tab", { name: /Jugados/ }).click();
+    await page.getByRole("tab", { name: /Terminados/ }).click();
     await page.getByRole("link", { name: /^Ver resumen de / }).first().click();
     await page.getByRole("heading", { name: "Cómo fue el partido" }).waitFor();
     await page.getByText(/^Registrados · /).first().waitFor();

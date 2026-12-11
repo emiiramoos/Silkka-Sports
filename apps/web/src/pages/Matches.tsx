@@ -7,6 +7,8 @@ import type { Database } from "@silkka/types";
 import { fmtDate } from "../lib/league-data.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { CalendarClock, CircleCheck, CirclePause, ClipboardCheck, Radio } from "lucide-react";
+import { Scoreboard, type CrestTeam } from "../components/Scoreboard.tsx";
 import "./players.css";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
@@ -16,7 +18,7 @@ interface Venue { id: string; name: string; fields_count: number }
 interface Referee { id: string; display_name: string }
 interface Match {
   id: string; round: number; stage: string; status: Status; scheduled_at: string | null; venue_id: string | null; field_number: number | null;
-  home_score: number | null; away_score: number | null; result_note: string | null; competition: string; home: string; away: string; changes: number;
+  home_score: number | null; away_score: number | null; result_note: string | null; competition: string; home: string; away: string; changes: number; homeTeam?: CrestTeam; awayTeam?: CrestTeam;
   referee_id?: string | null; playoff_round?: number | null; seeds?: number; shootout_home?: number | null; shootout_away?: number | null;
 }
 
@@ -34,10 +36,11 @@ const STATUS: Record<Status, { label: string; tone?: "success" | "warning" | "da
   forfeit: { label: "Por default", tone: "success" },
 };
 const TABS = [
-  { key: "review", label: "Por aprobar", statuses: ["submitted"] },
-  { key: "upcoming", label: "Próximos", statuses: ["scheduled", "in_progress"] },
-  { key: "stopped", label: "Suspendidos", statuses: ["suspended", "cancelled"] },
-  { key: "played", label: "Jugados", statuses: ["approved", "forfeit"] },
+  { key: "upcoming", label: "Programados", statuses: ["scheduled"], Icon: CalendarClock },
+  { key: "live", label: "En juego", statuses: ["in_progress"], Icon: Radio },
+  { key: "review", label: "Por aprobar", statuses: ["submitted"], Icon: ClipboardCheck },
+  { key: "played", label: "Terminados", statuses: ["approved", "forfeit"], Icon: CircleCheck },
+  { key: "stopped", label: "Suspendidos", statuses: ["suspended", "cancelled"], Icon: CirclePause },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
 
@@ -50,7 +53,7 @@ async function load(orgId: string) {
     supabase.from("matches").select(`id, round, stage, status, scheduled_at, venue_id, field_number, home_score, away_score, result_note,
       referee_id, playoff_round, shootout_home, shootout_away,
       competition:competitions!matches_organization_id_competition_id_fkey(name, playoff_seeds),
-      home:teams!matches_organization_id_home_team_id_fkey(name), away:teams!matches_organization_id_away_team_id_fkey(name)`)
+      home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color)`)
       .eq("organization_id", orgId).order("scheduled_at", { nullsFirst: true }).limit(2000).then(must),
     supabase.from("match_schedule_changes").select("match_id").eq("organization_id", orgId).not("previous_at", "is", null).limit(5000).then(must),
     supabase.rpc("org_referees", { p_org: orgId }).then((r) => r.data ?? []),
@@ -64,6 +67,7 @@ async function load(orgId: string) {
       id: m.id, round: m.round, stage: m.stage, status: m.status, scheduled_at: m.scheduled_at, venue_id: m.venue_id, field_number: m.field_number,
       home_score: m.home_score, away_score: m.away_score, result_note: m.result_note, competition: m.competition?.name ?? "",
       home: m.home?.name ?? "Local", away: m.away?.name ?? "Visitante", changes: count.get(m.id) ?? 0,
+      homeTeam: m.home ?? { name: "Local" }, awayTeam: m.away ?? { name: "Visitante" },
       referee_id: m.referee_id, playoff_round: m.playoff_round, seeds: m.competition?.playoff_seeds?.length ?? 0,
       shootout_home: m.shootout_home, shootout_away: m.shootout_away,
     })) as Match[],
@@ -80,10 +84,15 @@ export function OrganizerMatches() {
   const [message, setMessage] = useState<{ tone: "ok" | "danger"; text: string } | null>(null);
   const matches = local ?? state.data?.matches ?? [];
   const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t.key, matches.filter((m) => (t.statuses as readonly Status[]).includes(m.status)).length])), [matches]);
-  const current: Tab = tab ?? (counts.review ? "review" : "upcoming");
+  const current: Tab = tab ?? (counts.review ? "review" : counts.live ? "live" : "upcoming");
+  const [day, setDay] = useState<string | null>(null);
   const statuses = TABS.find((t) => t.key === current)!.statuses as readonly Status[];
   const query = normalizeText(search);
-  const visible = matches.filter((m) => statuses.includes(m.status) && (!query || normalizeText(`${m.home} ${m.away} ${m.competition}`).includes(query)));
+  const timezone = state.data?.timezone;
+  const dayOf = (iso: string | null) => iso ? new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso)) : "";
+  const inTab = matches.filter((m) => statuses.includes(m.status) && (!query || normalizeText(`${m.home} ${m.away} ${m.competition}`).includes(query)));
+  const days = current === "upcoming" ? [...new Set(inTab.map((m) => dayOf(m.scheduled_at)).filter(Boolean))].slice(0, 14) : [];
+  const visible = day && days.includes(day) ? inTab.filter((m) => dayOf(m.scheduled_at) === day) : inTab;
   if (current === "played") visible.reverse();
 
   async function act(match: Match, run: () => PromiseLike<{ error: { code?: string; message: string; hint?: string } | null }>, ok: string, demo: Partial<Match>) {
@@ -111,17 +120,30 @@ export function OrganizerMatches() {
       {preview && <Alert tone="warning">Vista previa: los cambios solo se ven en pantalla.</Alert>}
       {message && <div className={message.tone === "ok" ? "sk-alert import-ok" : "sk-alert sk-alert--danger"} role={message.tone === "ok" ? "status" : "alert"}>{message.text}</div>}
       {state.error ? <Alert tone="danger">{state.error}</Alert> : !state.data ? <Skeleton lines={6} /> : <>
-        <div className="match-tabs" role="tablist" aria-label="Filtrar partidos">
-          {TABS.map((t) => <button key={t.key} type="button" role="tab" aria-selected={current === t.key}
-            className={`sk-btn ${current === t.key ? "sk-btn--primary" : "sk-btn--ghost"}`} onClick={() => { setTab(t.key); setLimit(40); }}>
-            {t.label} ({counts[t.key]})
+        <div className="chip-tabs" role="tablist" aria-label="Filtrar partidos">
+          {TABS.map(({ key, label, Icon }) => <button key={key} type="button" role="tab" aria-selected={current === key}
+            className={`chip-tab chip-tab--${key}`} onClick={() => { setTab(key); setLimit(40); setDay(null); }}>
+            <Icon size={16} aria-hidden />{label}<span className="chip-tab__count"><span className="sk-visually-hidden"> (</span>{counts[key]}<span className="sk-visually-hidden">)</span></span>
           </button>)}
         </div>
+        {days.length > 1 && <div className="date-strip" role="group" aria-label="Filtrar por día">
+          <button type="button" aria-pressed={!day} onClick={() => setDay(null)}><span>Todos</span><strong>{inTab.length}</strong></button>
+          {days.map((key) => {
+            const date = new Date(`${key}T12:00:00`);
+            const today = key === dayOf(new Date().toISOString());
+            return <button key={key} type="button" aria-pressed={day === key} onClick={() => setDay(key)}
+              aria-label={date.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })}>
+              <span>{today ? "Hoy" : date.toLocaleDateString("es-MX", { weekday: "short" }).replace(".", "")}</span>
+              <strong>{date.getDate()}</strong>
+              <span>{date.toLocaleDateString("es-MX", { month: "short" }).replace(".", "")}</span>
+            </button>;
+          })}
+        </div>}
         <Field label="Buscar equipo" htmlFor="match-search">
           <input id="match-search" type="search" className="sk-input" value={search} onChange={(e) => setSearch(e.target.value)} />
         </Field>
         {visible.length === 0 ? <EmptyState title="Sin partidos aquí" />
-          : <ul className="plain-list match-list">
+          : <ul className="plain-list match-list match-board-list">
             {visible.slice(0, limit).map((m) => <MatchItem key={m.id} match={m} venues={state.data!.venues} timezone={state.data!.timezone}
               canEdit={state.data!.canEdit} canAssign={state.data!.canAssign} referees={state.data!.referees} act={act} />)}
           </ul>}
@@ -212,14 +234,11 @@ function MatchItem({ match, venues, timezone, canEdit, canAssign, referees, act 
     setBusy(false);
   }
   return <li className={`match-item match-item--${match.status}`}>
-    <div className="match-item__head">
-      <span className="sk-muted">{matchStageLabel(match)} · {match.competition}</span>
-      <Badge tone={status.tone}>{status.label}</Badge>
-    </div>
-    <strong className="match-item__teams">
-      {match.home} {match.home_score != null && match.away_score != null ? <span className="match-score">{match.home_score} – {match.away_score}{shootout(match)}</span> : "vs"} {match.away}
-    </strong>
-    <span className="sk-muted">{fmtDate(match.scheduled_at, timezone)} · {venueName ?? "Sede por definir"}{match.field_number ? ` · Cancha ${match.field_number}` : ""}
+    <Scoreboard status={match.status} home={match.homeTeam ?? { name: match.home }} away={match.awayTeam ?? { name: match.away }}
+      homeScore={match.home_score} awayScore={match.away_score} extra={shootout(match)}
+      top={matchStageLabel(match)} sub={match.competition}
+      chip={<Badge tone={status.tone}>{status.label}</Badge>} />
+    <span className="match-item__when">{fmtDate(match.scheduled_at, timezone)} · {venueName ?? "Sede por definir"}{match.field_number ? ` · Cancha ${match.field_number}` : ""}
       {match.changes > 0 && <> · <Badge>Reprogramado</Badge></>}</span>
     {["submitted", "approved", "forfeit"].includes(match.status) && !preview &&
       <Link className="match-report-link" to={`/partido/${match.id}/resumen`} aria-label={`Ver resumen de ${label}`}>Ver resumen del partido →</Link>}

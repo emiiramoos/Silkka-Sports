@@ -14,6 +14,7 @@ import { enqueueCheckin, isCurrentCredential, readLocal, writeLocal, type Checki
 import { downloadRosterPhotos } from "../lib/roster-photos.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { EventIcon } from "../components/EventIcon.tsx";
+import { Scoreboard, type CrestTeam } from "../components/Scoreboard.tsx";
 import "./referee.css";
 
 /** Persistencia local de la cola (sobrevive recargas y cortes de red). */
@@ -62,7 +63,7 @@ export function RefereeHome() {
     if (preview) return (await import("../preview/data.ts")).refereeMatches;
     const refs = must(await supabase.from("referees").select("id, organization_id").eq("user_id", session?.user.id ?? "").eq("status", "active"));
     if (!refs.length) return [];
-    const columns = "id, round, playoff_round, scheduled_at, status, home_score, away_score, home:teams!matches_organization_id_home_team_id_fkey(name), away:teams!matches_organization_id_away_team_id_fkey(name)";
+    const columns = "id, round, playoff_round, scheduled_at, status, home_score, away_score, home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color)";
     const mine = refs.map((r) => r.id);
     const [pending, finished] = await Promise.all([
       supabase.from("matches").select(columns).in("referee_id", mine).in("status", ["scheduled", "in_progress"]).order("scheduled_at").limit(20),
@@ -127,32 +128,16 @@ function dayKey(date: Date) {
 type TileMatch = { round: number | null; playoff_round?: unknown; scheduled_at: string | null; status: Tables<"matches">["status"];
   home_score: number | null; away_score: number | null; home: unknown; away: unknown };
 
-function initials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
-}
-
-/** Tarjeta de partido estilo marcador: equipos apilados, escudo con iniciales y marcador o fecha a la derecha. */
+/** Tarjeta de partido estilo marcador: escudos a los lados, marcador o "vs" al centro, jornada y hora arriba. */
 function MatchTile({ m, to, label, finished }: { m: TileMatch; to: string; label: string; finished?: boolean }) {
-  const home = (m.home as { name: string } | null)?.name ?? "Local";
-  const away = (m.away as { name: string } | null)?.name ?? "Visitante";
-  const scored = m.home_score != null && m.away_score != null;
+  const home = (m.home as CrestTeam | null) ?? { name: "Local" };
+  const away = (m.away as CrestTeam | null) ?? { name: "Visitante" };
   const date = m.scheduled_at ? new Date(m.scheduled_at) : null;
+  const when = date ? `${date.toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" })} · ${date.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" })}` : "Fecha por definir";
   return <Link to={to} className={`sk-card card-link match-tile match-tile--${m.status}`} aria-label={label}>
-    <span className="match-tile__meta">{m.playoff_round ? "Liguilla" : `Jornada ${m.round}`}{finished && ` · ${fmtDate(m.scheduled_at)}`}</span>
-    <span className="match-tile__body">
-      <span className="match-tile__teams">
-        {[[home, m.home_score], [away, m.away_score]].map(([name, score], index) => <span key={index} className={`match-tile__team${scored && Number(score) > Number(index ? m.home_score : m.away_score) ? " is-winner" : ""}`}>
-          <span className="match-tile__crest" aria-hidden>{initials(String(name))}</span>
-          <span className="match-tile__name">{name}</span>
-          {finished && scored && <span className="match-tile__score">{score}</span>}
-        </span>)}
-      </span>
-      {!finished && <span className="match-tile__when">
-        <strong>{date ? date.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" }) : "—"}</strong>
-        <span>{date ? date.toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" }) : "Por definir"}</span>
-      </span>}
-    </span>
-    <span className="match-tile__foot"><MatchStatus status={m.status} />{finished ? <span className="sk-help">Ver resumen →</span> : <span className="match-tile__go">Capturar →</span>}</span>
+    <Scoreboard status={m.status} home={home} away={away} homeScore={finished ? m.home_score : null} awayScore={finished ? m.away_score : null}
+      top={m.playoff_round ? "Liguilla" : `Jornada ${m.round}`} sub={when} chip={<MatchStatus status={m.status} />} />
+    <span className="match-tile__foot">{finished ? <span className="sk-help">Ver resumen →</span> : <span className="match-tile__go">Capturar →</span>}</span>
   </Link>;
 }
 

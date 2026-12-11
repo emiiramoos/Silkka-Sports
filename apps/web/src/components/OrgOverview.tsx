@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { Badge, BrandMark, Skeleton } from "@silkka/ui";
 import { CredentialQr, PlayerPhoto } from "./CredentialCard.tsx";
+import { Crest, Scoreboard, type BoardStatus } from "./Scoreboard.tsx";
 import { credentialDate } from "../lib/credentials.ts";
 import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
@@ -15,6 +16,16 @@ type CredentialPlayer = { id: string; first_name: string; last_name: string; jer
 type Competition = { id: string; name: string; season: string; phase: string };
 
 const nowIso = () => new Date().toISOString();
+const MATCH_COLUMNS = "id, round, playoff_round, status, scheduled_at, field_number, home_score, away_score, venue:venues!matches_organization_id_venue_id_fkey(name), home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color)";
+export const BOARD = [
+  { key: "upcoming", label: "Programados", statuses: ["scheduled"] },
+  { key: "live", label: "En juego", statuses: ["in_progress"] },
+  { key: "review", label: "Por aprobar", statuses: ["submitted"] },
+  { key: "played", label: "Terminados", statuses: ["approved", "forfeit"] },
+] as const satisfies readonly { key: string; label: string; statuses: readonly BoardStatus[] }[];
+type BoardKey = (typeof BOARD)[number]["key"];
+type BoardMatch = { id: string; round: number | null; playoff_round: number | null; status: BoardStatus; scheduled_at: string | null; field_number: number | null;
+  home_score: number | null; away_score: number | null; venue: string | null; home: TeamRef; away: TeamRef };
 const fullName = (p: { first_name: string; last_name: string }) => `${p.first_name} ${p.last_name}`.trim();
 /** Identificador visible de la credencial: derivado del id único del jugador. */
 export const playerCode = (id: string) => `ID ${id.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
@@ -24,8 +35,10 @@ export function useOrgOverview(orgId: string, competition: (Competition & { leag
     if (import.meta.env.VITE_PREVIEW === "1" || !ready) return null;
     const [teams, upcoming, matches, players, progress, active, latest] = await Promise.all([
       supabase.from("teams").select("id, name, short_name, primary_color").eq("organization_id", orgId).eq("status", "active").order("name").limit(4),
-      supabase.from("matches").select("id, scheduled_at, field_number, venue:venues!matches_organization_id_venue_id_fkey(name), home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color)")
-        .eq("organization_id", orgId).eq("status", "scheduled").gte("scheduled_at", nowIso()).order("scheduled_at").limit(3),
+      Promise.all(BOARD.map((b) => {
+        const q = supabase.from("matches").select(MATCH_COLUMNS, { count: "exact" }).eq("organization_id", orgId).in("status", b.statuses);
+        return (b.key === "upcoming" ? q.gte("scheduled_at", nowIso()).order("scheduled_at") : q.order("scheduled_at", { ascending: b.key !== "played" })).limit(8);
+      })),
       supabase.from("matches").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
       supabase.from("players").select("id, first_name, last_name, jersey_number, position, photo_path, credential_token, team:teams!players_organization_id_team_id_fkey(name)")
         .eq("organization_id", orgId).eq("status", "active").order("created_at", { ascending: false }).limit(3),
@@ -42,7 +55,10 @@ export function useOrgOverview(orgId: string, competition: (Competition & { leag
     const credential = latest ? (must(latest)[0] ?? null) : null;
     return {
       teams: must(teams),
-      upcoming: must(upcoming).map((m) => ({ ...m, home: m.home as TeamRef, away: m.away as TeamRef, venue: (m.venue as { name: string } | null)?.name ?? null })),
+      board: Object.fromEntries(BOARD.map((b, i) => [b.key, {
+        count: upcoming[i]!.count ?? 0,
+        rows: must(upcoming[i]!).map((m) => ({ ...m, home: m.home as TeamRef, away: m.away as TeamRef, venue: (m.venue as { name: string } | null)?.name ?? null })),
+      }])) as Record<BoardKey, { count: number; rows: BoardMatch[] }>,
       matches: matches.count ?? 0,
       players: must(players).map((p) => ({ ...p, team: (p.team as { name: string } | null)?.name ?? null })),
       progress: rounds.length ? { total, current: open.length ? Math.min(...open) : total, done: rounds.filter((m) => done(m.status)).length, matches: rounds.length } : null,
@@ -148,7 +164,7 @@ export function UpcomingCard({ data, to, timezone }: { data: OrgOverviewData | n
       <span className="bento__titles"><h2 id="bento-upcoming">Próximos partidos</h2></span>
       <Link className="bento__more" to={to}>Ver calendario<ArrowRight size={14} aria-hidden /></Link>
     </div>
-    {!data ? <Skeleton lines={3} /> : data.upcoming.length ? <ul className="upcoming">{data.upcoming.map((m, i) => {
+    {!data ? <Skeleton lines={3} /> : data.board.upcoming.rows.length ? <ul className="upcoming">{data.board.upcoming.rows.slice(0, 3).map((m, i) => {
       const date = m.scheduled_at ? new Date(m.scheduled_at) : null;
       return <li key={m.id} className={i === 0 ? "is-next" : undefined}>
         <span className="upcoming__date">{date ? <><span>{date.toLocaleDateString("es-MX", { weekday: "short", ...opts }).replace(".", "")}</span>
