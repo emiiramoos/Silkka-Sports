@@ -84,3 +84,20 @@ Documento para presentar: "Presupuesto de arranque — Silkka Sports" (Claude Do
 | **Primer mes** | **$9,865.39** | **$12,825.01** |
 
 Decisión de correo: primero Resend gratis (3,000 al mes, 100 al día) si basta. El plan Pro sí está presupuestado. Las plantillas en español del sitio de pruebas requieren SMTP propio, que Resend da, y un dominio verificado.
+
+## Compras mínimas para lanzar la beta (2026-12-11) — ⏳ pendiente de aprobación
+Ya comprado por el propietario: dominio, Google Workspace y la suscripción de Claude. Tipo de cambio presupuestario $20.00 e IVA 16% sobre servicios en dólares. Precios consultados el 2026-12-11.
+
+| Concepto | ¿Cuándo? | Precio oficial | MXN con IVA |
+|---|---|---|---:|
+| Cloudflare Workers (sitio y app) | Ya | Gratis | $0 |
+| Supabase Free (pruebas cerradas) | Ya | Gratis | $0 |
+| Resend Free (correos, 3,000 al mes, 100 al día) | Ya | Gratis | $0 |
+| Stripe en México | Al cobrar | Sin mensualidad; 3.6% + $3 MXN + IVA por cobro | Por transacción |
+| **Supabase Pro** (respaldos diarios, sin pausa por inactividad) | **Sí o sí antes del primer cliente real** | $25 USD al mes ([supabase.com/pricing](https://supabase.com/pricing)) | **≈ $580 al mes** |
+| **Higgsfield Plus mensual** (fotos y loops del sitio) | Para el mes de producción visual | $49 USD al mes; anual $29 al mes con promoción que termina el 2026-12-13 (herramienta de precios de Higgsfield) | **≈ $1,137** un mes |
+| Resend Pro | Cuando haya más de 100 correos al día | $20 USD al mes ([resend.com/pricing](https://resend.com/pricing)) | ≈ $464 al mes |
+| Facturama (CFDI) | Cuando se facture a clientes | Pendiente de cotizar | — |
+
+- **Plan Starter de Higgsfield:** no aparece en la lista de planes de la herramienta (solo Plus y Ultra).
+- **Recomendación de Claude:** comprar solo Supabase Pro, al pasar a clientes reales, y Higgsfield Plus por un mes para producir el material del sitio. Todo lo demás arranca gratis.
