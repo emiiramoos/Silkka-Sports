@@ -10,6 +10,15 @@
 
 ## Resultados reales registrados
 
+**2026-12-12**, D-08 Estadio nocturno + escudos (GPT fase 1 y parte de la 2; Claude terminó)
+
+- `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 7 de web. `pnpm test:db` tras reset: **203/203** (incluye 6 nuevas de `team-logos.test.ts`).
+- E2E fase 1: 38/40. Fallaron "árbitro no puede iniciar antes de su hora" (la jornada 8 del seed cae hoy; el paso ahora fija el reloj al 11 de diciembre) y "Partidos: suspende y reprograma" (la pestaña por defecto ocultaba el resultado de la búsqueda; ahora la búsqueda elige la pestaña).
+- E2E fase 2: 39/40. Falló "panel y captura arbitral… 360 px": solo cabían 7-9 jugadores. Se compactó el marcador en celular; medido: la fila 10 termina en 829 px y la barra inferior empieza en 834 px.
+- E2E completa tras esos ajustes: **40/40**.
+- Prueba manual en navegador: subir un escudo PNG desde Editar liga → aparece en la tabla del torneo y en la tarjeta de campeón (WebP 256 px desde el bucket público).
+- Nota: correr `pnpm test:db` justo después de la E2E sin `supabase db reset` da falsos fallos por los datos que deja la E2E.
+
 **2026-12-10**, D-07 panel según la imagen de referencia del propietario (Claude)
 
 - `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 7 de web. Sin cambios de esquema.

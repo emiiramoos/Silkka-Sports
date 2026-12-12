@@ -1,5 +1,14 @@
 # Changelog
 
+## Sin publicar · D-08 Estadio nocturno, escudos y correos con dominio
+
+- **Todo en oscuro con nuestro verde**: app, panel y sitio público (inicio, precios, contacto, cómo funciona, nosotros, ligas, tienda, Player Plus) con fondo casi negro, tarjetas de vidrio y brillo verde. Animaciones suaves que respetan "reducir movimiento".
+- **Partidos**: píldora EN VIVO, selector de día, carrusel destacado, lista agrupada por competencia y búsqueda que salta a la pestaña donde está el partido.
+- **Resumen del partido**: cancha dibujada con la sede, marcador con muescas y jugadas de cada equipo a su lado.
+- **Escudos**: cada equipo puede subir su escudo (PNG, JPG o WebP) al armar o editar la liga; se ve en partidos, tablas, campeón y portal. Mientras no haya escudo se muestran las iniciales.
+- **Captura del árbitro**: en celular vuelven a caber 10 jugadores; tarjetas amarilla y roja con su color real para no confundirlas.
+- **Contacto**: correos `admin+contacto`, `+ventas`, `+soporte` y `+privacidad` @silkkasports.com.mx en contacto, pie de página y documentos legales.
+
 ## Sin publicar · Panel con el diseño de referencia del propietario
 
 - Panel de la organización igual a la imagen enviada: bienvenida, cinco indicadores, resumen de la liga con jornada y avance, equipos con escudos de color, próximos partidos, jugadores, pendientes, acciones rápidas y credencial del jugador a la derecha.

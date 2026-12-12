@@ -1,6 +1,14 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-12 · **Por:** Codex · **Revisión pendiente:** Claude (D-08) y propietario (fase 4 D-07)
+**Última actualización:** 2026-12-12 · **Por:** Claude · **Revisión pendiente:** propietario (D-08, dominio de correo)
+
+## D-08 · Cierre de Claude, escudos y correos (2026-12-12)
+
+- **Quién hizo qué.** GPT-6.2-Astra (Codex) completó la fase 1 (Partidos, resumen e inicio del árbitro) y parte de la fase 2 (tokens oscuros globales, lateral, panel, escudos en `Crest`, editor de escudos en Editar liga). Llegó a su límite de uso ("try again at Dec 13th, 2026 1:13 AM") y Claude terminó, como pidió el propietario.
+- **Claude:** migración `20261217002600_team_logos.sql` (bucket público `team-logos`, 300 KB, PNG/JPG/WebP, sin SVG; políticas por organización y `sports.manage`; trigger que valida que la ruta sea del mismo equipo y que el archivo exista) con 6 pruebas; `lib/team-logos.ts`; escudos opcionales en Armar liga (se suben después de publicar); inicio público en oscuro; correos `admin+etiqueta@silkkasports.com.mx` en contacto, pie y legales (`lib/contact.ts`); búsqueda de Partidos que elige pestaña; captura arbitral compacta a 360 px; tarjetas amarilla y roja con color real (decisión de Claude: son información del partido, no decoración, y un árbitro no debe confundirlas); tarjeta "Armar liga" sin cortes en pantallas bajas.
+- **Pruebas:** ver `docs/TESTING.md` (2026-12-12). E2E 40/40, BD 203/203, unitarias 105.
+- **Pendiente del propietario:** confirmar la ortografía del dominio (se usó **silkkasports.com.mx** para correo y **silkkasports.com** para la web; por voz se entendió "silcasports") y crear en Google Workspace las etiquetas `contacto`, `ventas`, `soporte`, `facturacion`, `privacidad`, `seguridad`.
+- **Siguiente con GPT** (cuando se reinicie su límite): pulir lo que el propietario marque en su revisión.
 
 ## D-08 · Estadio nocturno (2026-12-12, Codex)
 
