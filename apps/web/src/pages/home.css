@@ -329,3 +329,83 @@
   .h-nav .app-header__inner { gap: .3rem; }
   .h-nav .app-header__actions .sk-btn { padding-inline: .5rem; }
 }
+
+/* ───────── D-08 · Estadio nocturno (2026-12-12) ─────────
+   Todas las secciones de la portada en oscuro: vidrio ahumado, luz verde desde abajo y
+   maquetas de la app en su versión oscura. Solo verde, grises y blanco. */
+.h {
+  --paper: #0b0e0d; --mist: #101513; --line: rgb(255 255 255 / .08); --text-2: #a3afa9; --on-night-2: #a3afa9;
+  --glass: linear-gradient(180deg, rgb(255 255 255 / .065), rgb(255 255 255 / .025));
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / .08);
+  --glow-up: radial-gradient(60% 70% at 50% 115%, rgb(139 251 27 / .22), transparent 70%);
+  color: #f2f6f3;
+}
+.h-sec--paper, .h-sec--mist, .h-sec--night { background: var(--paper); color: #f2f6f3; }
+.h-sec--mist { background: var(--mist); }
+/* Luz de estadio: un halo verde muy suave arriba de cada sección y una línea de cal entre secciones. */
+.h-sec::before { content: ""; position: absolute; inset: 0 0 auto; height: 60%; pointer-events: none; z-index: 0;
+  background: radial-gradient(50% 60% at 50% 0, rgb(139 251 27 / .07), transparent 70%); }
+.h-sec + .h-sec { border-top: 1px solid rgb(255 255 255 / .05); }
+.h-lead, .h-muted { color: var(--text-2); }
+.h :focus-visible { outline-color: var(--volt); }
+
+.h-icon { background: var(--glass); color: var(--volt); box-shadow: var(--glass-edge), 0 0 0 1px rgb(255 255 255 / .07); }
+.h-icon--volt { background: var(--volt); color: #071006; box-shadow: 0 0 22px rgb(139 251 27 / .35); }
+.h-btn--line { border-color: rgb(255 255 255 / .18); color: #f2f6f3; }
+@media (hover: hover) {
+  .h-btn--line:hover, .h-sec--night .h-btn--line:hover, .h-hero .h-btn--line:hover { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .3); color: #fff; }
+  .h-btn--volt:hover { box-shadow: 0 0 28px rgb(139 251 27 / .45); }
+}
+
+/* Cartas de vidrio con brillo inferior */
+.h-flow li, .h-role, .h-faq details, .h-plan, .h-acta, .h-team {
+  background: var(--glow-up), var(--glass); border: 1px solid var(--line); box-shadow: var(--glass-edge), 0 24px 60px -30px rgb(0 0 0 / .7);
+  color: #f2f6f3; backdrop-filter: blur(16px);
+}
+.h-flow svg, .h-role > svg { color: var(--volt); }
+.h-acta__top, .h-team__top, .h-acta__done { border-color: rgb(255 255 255 / .08); }
+.h-acta__events li, .h-team li { background: rgb(255 255 255 / .04); border: 1px solid rgb(255 255 255 / .05); }
+.h-acta__done li, .h-team em { border-color: rgb(255 255 255 / .12); }
+.h-acta__score strong { font-weight: 300; font-size: clamp(2.4rem, 4vw, 3.4rem); text-shadow: 0 0 24px rgb(139 251 27 / .45); }
+@media (hover: hover) {
+  .h-role:hover { border-color: rgb(139 251 27 / .45); background: var(--glow-up), rgb(255 255 255 / .06); }
+}
+
+/* Precios: la carta destacada se enciende */
+.h-plan.is-featured { background: radial-gradient(70% 80% at 50% 115%, rgb(139 251 27 / .35), transparent 70%), var(--glass);
+  border-color: rgb(139 251 27 / .55); box-shadow: 0 0 0 1px rgb(139 251 27 / .25), 0 0 50px -10px rgb(139 251 27 / .35), var(--glass-edge); }
+.h-plan--plus { background: var(--glow-up), var(--glass); }
+.h-plan__price b { font-weight: 300; font-size: 2.7rem; }
+.h-plan li::before { outline: 0; box-shadow: 0 0 8px rgb(139 251 27 / .6); border-radius: 50%; }
+
+/* Preguntas */
+.h-faq details:hover, .h-faq details[open] { border-color: rgb(139 251 27 / .4); }
+.h-faq summary::after { color: var(--volt); }
+
+/* Maquetas de la app en oscuro (como la app real) */
+.h-app { background: #0f1312; color: #eef3f0; border-color: rgb(255 255 255 / .08); box-shadow: 0 40px 90px -30px rgb(0 0 0 / .8), 0 0 0 1px rgb(255 255 255 / .04); }
+.h-app__bar { background: rgb(255 255 255 / .03); border-bottom-color: rgb(255 255 255 / .06); }
+.h-app__bar i { background: rgb(255 255 255 / .16); }
+.h-app__body { background: radial-gradient(30rem 16rem at 90% -10%, rgb(139 251 27 / .1), transparent 60%), #0f1312; }
+.h-app__panel { background: rgb(255 255 255 / .04); color: #eef3f0; box-shadow: var(--glass-edge); }
+.h-tabs { background: rgb(255 255 255 / .05); border-color: rgb(255 255 255 / .08); }
+.h-tabs button { color: #a3afa9; }
+.h-tabs button[aria-selected="true"] { background: rgb(139 251 27 / .14); color: var(--volt); box-shadow: inset 0 -2px 0 var(--volt); }
+.h-phone { background: radial-gradient(14rem 10rem at 100% 0, rgb(139 251 27 / .12), transparent 65%), #0f1312; color: #eef3f0; border-color: #1b211f; }
+.h-checkin li, .h-tiles li { background: rgb(255 255 255 / .05); color: #eef3f0; box-shadow: none; }
+.h-tiles b { background: rgb(255 255 255 / .06); }
+.h-tiles span + span i { background: rgb(139 251 27 / .14); color: var(--volt); }
+.h-scan { background: rgb(255 255 255 / .05); border-color: rgb(255 255 255 / .1); color: #eef3f0; }
+.h-checkin small { background: rgb(139 251 27 / .14); color: var(--volt); }
+.h-checkin li.is-out small { background: rgb(255 255 255 / .08); color: #c9d1cd; }
+
+/* La carta destacada de precios respira despacio */
+@media (prefers-reduced-motion: no-preference) {
+  .h-plan.is-featured { animation: h-breathe 5.5s ease-in-out infinite; }
+}
+@keyframes h-breathe {
+  0%, 100% { box-shadow: 0 0 0 1px rgb(139 251 27 / .25), 0 0 40px -12px rgb(139 251 27 / .3), var(--glass-edge); }
+  50% { box-shadow: 0 0 0 1px rgb(139 251 27 / .35), 0 0 60px -8px rgb(139 251 27 / .45), var(--glass-edge); }
+}
+.h-link { color: var(--volt); }
+.h-link:hover { text-decoration-color: var(--volt); }
