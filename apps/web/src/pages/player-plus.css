@@ -7,7 +7,7 @@
 .lp-page-head .pp-page p { margin: .75rem auto 0; }
 .lp-page-head .pp-price { color: var(--sk-volt-400); font-weight: 800; font-size: 1.25rem; }
 .pp-document { white-space: pre-wrap; }
-.pp-question { min-inline-size: 0; padding: .75rem; border: 1px solid currentColor; border-radius: .5rem; }
+.pp-question { min-inline-size: 0; padding: .75rem; border: 1px solid var(--sk-border); border-radius: var(--sk-radius-md); }
 .pp-question label { display: inline-flex; align-items: center; min-height: 2.75rem; gap: .4rem; margin-inline-end: 1rem; }
 .pp-choice { display: flex; align-items: baseline; gap: .65rem; }
 .pp-choice input { flex: none; }
@@ -24,7 +24,7 @@
   inset: auto 0 var(--app-bottom-space, 0px);
   padding: .65rem 0 calc(.65rem + env(safe-area-inset-bottom));
   background: var(--sk-surface, #14191c);
-  border-top: 1px solid var(--sk-volt-400);
+  border-top: 1px solid var(--sk-border); box-shadow: var(--stage-rim);
   font-size: .875rem;
   max-height: 35vh;
   overflow: auto;

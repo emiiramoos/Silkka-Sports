@@ -1,3 +1,4 @@
+import { useActiveSlide } from "../components/useActiveSlide.ts";
 import { memo, useEffect, useRef, useState } from "react";
 import {
   ArrowRight, BadgeCheck, CalendarCheck, CalendarDays, ChartColumnIncreasing, ClipboardCheck, ClipboardList, Coins, Crown, Flag, Globe,
@@ -106,6 +107,7 @@ function PhoneBar({ center }: { center: "Partidos" | "Credencial" | "Actas" }) {
 }
 
 function AppFrame() {
+  const strip = useActiveSlide<HTMLDivElement>('[aria-selected="true"]');
   const [tab, setTab] = useState<Tab>("tabla");
   const tabs: [Tab, string][] = [["tabla", "Tabla"], ["calendario", "Calendario"], ["goleo", "Goleo"]];
   return <div className="h-app" data-ui aria-label="Panel de Silkka con datos de ejemplo" role="group">
@@ -126,7 +128,7 @@ function AppFrame() {
               <div key={label}><small>{label}</small><b>{value}</b>{max ? <span className="h-app__meter"><i style={{ width: `${(value / max) * 100}%` }} /></span> : <span className="h-app__note">Jornada 6</span>}</div>)}
           </div>
         </div>
-        <div className="h-tabs" role="tablist" aria-label="Vista del torneo">
+        <div ref={strip} className="h-tabs" role="tablist" aria-label="Vista del torneo">
           {tabs.map(([id, label]) => <button key={id} type="button" role="tab" id={`h-tab-${id}`} aria-controls="h-tabpanel"
             aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>)}
         </div>

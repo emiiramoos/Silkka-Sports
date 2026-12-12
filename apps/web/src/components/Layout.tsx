@@ -1,3 +1,4 @@
+import { useActiveSlide } from "./useActiveSlide.ts";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { PageLink, PageNavLink } from "./PageLink.tsx";
@@ -279,7 +280,7 @@ function AppSidebar({ links, orgLinks: sideOrgLinks, organizationName, onSignOut
 }) {
   const nav = useNavigate();
   const { pathname, hash } = useLocation();
-  const side = useRef<HTMLElement>(null);
+  const side = useActiveSlide<HTMLElement>('.app-side__nav a[aria-current], .app-side__account[aria-current]');
   const [collapsed, setCollapsed] = useState(() => readLocal<boolean>(SIDEBAR_STORAGE_KEY) === true);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [hint, setHint] = useState<{ top: number; label: string } | null>(null);

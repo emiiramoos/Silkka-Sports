@@ -1,3 +1,4 @@
+import { useActiveSlide } from "../components/useActiveSlide.ts";
 import { Crest, TeamLabel } from "../components/Scoreboard.tsx";
 import { Trophy } from "lucide-react";
 import { useState } from "react";
@@ -17,6 +18,7 @@ const TAB_LABEL: Record<Tab, string> = { tabla: "Tabla", liguilla: "Liguilla", c
 export function LeaguePortal() {
   const { org = "", league = "" } = useParams();
   const state = useAsync(() => loadLeague(org, league), [org, league]);
+  const strip = useActiveSlide<HTMLElement>('[aria-selected="true"]');
   const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState<Tab | null>(null);
 
@@ -61,7 +63,7 @@ export function LeaguePortal() {
           </Card>
         ))}
 
-        <nav className="tabs" aria-label="Secciones de la liga" role="tablist">
+        <nav ref={strip} className="tabs" aria-label="Secciones de la liga" role="tablist">
           {tabs.map((t) => (
             <button key={t} role="tab" aria-selected={current === t} className={`tab ${current === t ? "tab--active" : ""}`} onClick={() => setTab(t)}>
               {TAB_LABEL[t]}

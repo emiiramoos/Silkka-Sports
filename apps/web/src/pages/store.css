@@ -1,11 +1,11 @@
 .store-theme h1 svg { width: .55em; height: .55em; vertical-align: .05em; }
-.store-grid .sk-card { background: linear-gradient(145deg, var(--sk-glass), var(--sk-surface)); }
+.store-grid .sk-card { background: var(--sk-card-bg); }
 .store-theme h1 svg, .store-prices dd, .store-theme a:not(.sk-btn) { color: var(--sk-accent-text); }
 .store-org { max-width: 28rem; }
 .store-grid { display: grid; gap: var(--sk-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); align-items: start; }
 .store-category, .store-product { overflow-wrap: anywhere; }
 .store-category p, .store-product p { margin-block: var(--sk-space-2); }
 .store-prices div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sk-space-2); }
-.store-prices dd { font-weight: 700; margin-inline-start: 0; }
+.store-prices dd { font: 500 1.1rem var(--sk-font-data); margin-inline-start: 0; }
 .store-product .sk-disclosure { margin-top: var(--sk-space-3); }
 .store-quote-form { margin-top: var(--sk-space-3); }

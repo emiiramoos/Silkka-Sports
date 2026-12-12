@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { CircleCheck, ClipboardPen, FileText, Flag, Goal, Play } from "lucide-react";
+import { CircleCheck, ClipboardPen, FileText, Flag, Goal, Play, RectangleVertical } from "lucide-react";
 import {
   ADDED_TIME_OPTIONS, MemoryStorage, OfflineEventQueue, advance, formatClock, parseClock, phaseRank, playFormatLabel, readClock,
   scoreFromEvents, setAddedTime, startMatch, type MatchClock, type MatchEvent, type MatchEventType, type QueueStorage,
@@ -667,7 +667,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
                         return <span className="roster__action" key={type}>
                           <button type="button" className={`sk-btn roster__btn roster__btn--${type}`} aria-label={label} title={label}
                             disabled={type === "goal" ? !canScore : !canCard} onClick={() => add(type, tid, p.player_id)}>
-                            {type === "goal" ? <Goal className="roster__ball" size={16} aria-hidden /> : <svg width="15" height="19" viewBox="0 0 15 19" aria-hidden="true"><rect x="2" y="1" width="11" height="17" rx="2" /></svg>}
+                            {type === "goal" ? <Goal className="roster__ball" size={16} aria-hidden /> : <RectangleVertical size={19} aria-hidden />}
                           </button>
                           {count > 0 && <span key={count} className="roster__count" aria-label={`${EVENT_LABEL[type]}: ${count}`}>{count}</span>}
                         </span>;

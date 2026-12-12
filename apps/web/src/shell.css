@@ -453,7 +453,6 @@
 }
 .quick-actions a svg { stroke-width: 1.6; }
 .quick-actions a.is-primary { background: var(--sk-card-lit); border-color: var(--sk-volt-tint); color: var(--sk-accent-text); box-shadow: 0 12px 24px -14px rgb(90 170 0 / .7); }
-.quick-actions a:hover { transform: translateY(-2px); }
 
 .cred-panel {
   display: grid; gap: var(--sk-space-3); padding: 1rem; border-radius: 28px;
@@ -520,7 +519,6 @@
   .bento { padding: 1rem; border-radius: 22px; }
   .bento__overview-text { max-width: 68%; }
 }
-@media (prefers-reduced-motion: reduce) { .quick-actions a, :root[data-shell="app"] .app-main .org-actions a { transition: none; } .quick-actions a:hover { transform: none; } }
 
 /* Árbitro: resumen y filtro horizontal por fecha */
 .ref-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; max-width: 520px; }
@@ -581,7 +579,6 @@
 .choice-tile > :not(.choice-tile__icon, .choice-tile__go) { grid-column: 2; }
 .choice-tile__icon { grid-row: span 3; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--sk-volt-soft); color: var(--sk-accent-text); }
 .choice-tile__go { position: absolute; inset-inline-end: var(--sk-space-4); top: 50%; translate: 0 -50%; color: var(--sk-text-muted); }
-:root[data-shell="app"] .app-main .choice-tile:hover { transform: translateY(-2px); }
 :root[data-shell="app"] .app-main .choice-tile:hover .choice-tile__go { color: var(--sk-accent-text); }
 @media (prefers-reduced-motion: reduce) { :root[data-shell="app"] .app-main .choice-tile { transition: none; } :root[data-shell="app"] .app-main .choice-tile:hover { transform: none; } }
 .choice-tile strong { color: var(--sk-text); }

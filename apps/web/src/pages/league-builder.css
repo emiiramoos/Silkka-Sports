@@ -8,4 +8,7 @@
 .builder-check { display: flex; min-height: 44px; align-items: center; gap: var(--sk-space-2); cursor: pointer; }
 .builder-check > input { inline-size: 1.15rem; block-size: 1.15rem; }
 .builder-textarea { padding-block: var(--sk-space-2); }
-.builder-progress { width: 100%; accent-color: var(--sk-pitch-600); }
+.builder-progress { height: 6px; width: 100%; accent-color: var(--sk-accent); }
+
+.team-logo-editor { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--sk-border); }
+.team-logo-editor .sk-alert { flex-basis: 100%; }

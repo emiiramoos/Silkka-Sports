@@ -1,3 +1,4 @@
+import { useActiveSlide } from "../components/useActiveSlide.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useParams } from "react-router";
@@ -83,6 +84,7 @@ export function OrganizerMatches() {
   const matches = local ?? state.data?.matches ?? [];
   const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t.key, matches.filter((m) => (t.statuses as readonly Status[]).includes(m.status)).length])), [matches]);
   const current: Tab = tab ?? (counts.review ? "review" : counts.live ? "live" : "upcoming");
+  const tabs = useActiveSlide<HTMLDivElement>('[aria-selected="true"]');
   const activeTab = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const selected = activeTab.current;
@@ -154,7 +156,7 @@ export function OrganizerMatches() {
             <input id="match-search" type="search" className="sk-input" placeholder="Buscar equipo" value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
         </div>
-        <div className="chip-tabs" role="tablist" aria-label="Filtrar partidos">
+        <div ref={tabs} className="chip-tabs" role="tablist" aria-label="Filtrar partidos">
           {TABS.map(({ key, label, Icon }, index) => <button key={key} type="button" role="tab" aria-selected={current === key}
             className="chip-tab" tabIndex={current === key ? 0 : -1} ref={current === key ? activeTab : undefined}
             onKeyDown={(e) => {
@@ -189,6 +191,7 @@ export function OrganizerMatches() {
 function MatchDays({ days, day, today, onChange }: {
   days: string[]; day: string | null; today: string; onChange: (value: string | null) => void;
 }) {
+  const strip = useActiveSlide<HTMLDivElement>('[aria-pressed="true"]');
   const options = [null, ...days];
   const selected = options.indexOf(day);
   const start = Math.max(0, Math.min(selected - 1, options.length - 3));
@@ -198,7 +201,7 @@ function MatchDays({ days, day, today, onChange }: {
     const weekday = key === today ? "Hoy" : date.toLocaleDateString("es-MX", { weekday: "short" });
     return `${weekday} ${date.getDate()} ${date.toLocaleDateString("es-MX", { month: "short" })}`.replaceAll(".", "");
   }
-  return <div className="stage-days" role="group" aria-label="Filtrar por día">
+  return <div ref={strip} className="stage-days" role="group" aria-label="Filtrar por día">
     <button type="button" aria-label="Día anterior" disabled={selected === 0} onClick={() => onChange(options[selected - 1]!)}><ChevronsLeft size={17} /></button>
     {options.slice(start, start + 3).map((key) => <button type="button" key={key ?? "all"} aria-pressed={key === day}
       onClick={() => onChange(key)}>{label(key)}</button>)}

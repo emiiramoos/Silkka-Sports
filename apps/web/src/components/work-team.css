@@ -5,7 +5,7 @@
   padding: .75rem;
   margin: 0;
   border: 1px solid var(--sk-border);
-  border-radius: .5rem;
+  border-radius: var(--sk-radius-md);
 }
 
 .permission-switch {
@@ -26,7 +26,7 @@
   padding: .18rem;
   margin: 0;
   color: var(--sk-text);
-  border: 1px solid currentColor;
+  border: 1px solid var(--sk-control-border); background: var(--sk-surface-2);
   border-radius: 1rem;
   cursor: pointer;
 }
