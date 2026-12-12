@@ -1,4 +1,5 @@
-import { Badge } from "@silkka/ui";
+import { MapPin } from "lucide-react";
+import { Crest, Scoreboard } from "./Scoreboard.tsx";
 import { fmtDate } from "../lib/league-data.ts";
 import { reportTotals, type MatchReport, type ReportEvent } from "../lib/match-report.ts";
 import { EventIcon } from "./EventIcon.tsx";
@@ -28,21 +29,27 @@ export function MatchReportView({ report: r, timezone, stage, compact }: { repor
   return (
     <article className="match-report" aria-label={`Resumen: ${r.home.name} contra ${r.away.name}`}>
       {!compact && <>
-      <p className="sk-meta" style={{ margin: 0 }}>
-        {[r.competition, label, fmtDate(r.scheduled_at, timezone), r.venue ?? "Sede por definir", r.field_number ? `Cancha ${r.field_number}` : ""].filter(Boolean).join(" · ")}
-      </p>
-      <div className="match-report__score">
-        <strong className="match-report__team">{r.home.name}</strong>
-        <span className="match-report__value">
-          {scored ? `${r.home_score} – ${r.away_score}` : "vs"}
-          {r.shootout_home != null && r.shootout_away != null && <small>Penales {r.shootout_home}-{r.shootout_away}</small>}
-        </span>
-        <strong className="match-report__team match-report__team--away">{r.away.name}</strong>
-      </div>
-      <div className="sk-row" style={{ justifyContent: "center" }}>
-        <Badge tone={status.tone}>{status.label}</Badge>
+        <div className="report-strip" aria-hidden="true">
+          <Crest team={r.home} size="sm" /><strong>{scored ? `${r.home_score} – ${r.away_score}` : "– : –"}</strong><Crest team={r.away} size="sm" />
+        </div>
+        <div className="report-boards">
+          <div className="report-venue">
+            <svg viewBox="0 0 340 200" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+              <g stroke="currentColor" strokeWidth="1.5">
+                <rect x="12" y="10" width="316" height="180" rx="3"/><path d="M170 10v180 M12 50h48v100H12 M328 50h-48v100h48 M12 72h17v56H12 M328 72h-17v56h17"/>
+                <circle cx="170" cy="100" r="28"/><circle cx="170" cy="100" r="2"/>
+                <path d="M60 80q19 20 0 40m220-40q-19 20 0 40"/>
+              </g>
+            </svg>
+            <MapPin size={24} aria-hidden /><strong>{r.venue ?? "Sede por definir"}</strong>
+            {r.field_number != null && <small>Cancha {r.field_number}</small>}
+          </div>
+          <Scoreboard home={r.home} away={r.away} homeScore={r.home_score} awayScore={r.away_score}
+            competition={r.competition} venue={r.venue ?? "Sede por definir"} subtitle={fmtDate(r.scheduled_at, timezone)}
+            status={r.status} stateLabel={label} foot={status.label}
+            extra={r.shootout_home != null && r.shootout_away != null ? `Penales ${r.shootout_home}-${r.shootout_away}` : undefined} />
+        </div>
         {r.referee && <span className="sk-muted">Árbitro: {r.referee}</span>}
-      </div>
       </>}
 
       {r.status === "forfeit" || r.is_administrative_result
@@ -66,10 +73,10 @@ export function MatchReportView({ report: r, timezone, stage, compact }: { repor
 
       <div className="sk-table-wrap">
         <table className="sk-table match-report__totals">
-          <caption className="sk-visually-hidden">Totales por equipo</caption>
+          <caption className={compact ? "sk-visually-hidden" : "report-caption"}>Totales por equipo</caption>
           <thead><tr><th scope="col">Equipo</th><th className="num" scope="col">Goles</th>
-            <th className="num" scope="col"><EventIcon type="yellow_card" /><span className="sk-visually-hidden">Amarillas</span></th>
-            <th className="num" scope="col"><EventIcon type="red_card" /><span className="sk-visually-hidden">Rojas</span></th>
+            <th className="num" scope="col"><EventIcon type="yellow_card" /><span className={compact ? "sk-visually-hidden" : undefined}>Amarillas</span></th>
+            <th className="num" scope="col"><EventIcon type="red_card" /><span className={compact ? "sk-visually-hidden" : undefined}>Rojas</span></th>
             {r.lineups && <th className="num" scope="col"><abbr title="Registrados">Reg.</abbr></th>}</tr></thead>
           <tbody>{totals.map((t, i) => <tr key={t.team.id}>
             <th scope="row">{t.team.name}</th>

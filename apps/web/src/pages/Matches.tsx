@@ -1,14 +1,14 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useParams } from "react-router";
-import { Alert, Badge, Button, Card, EmptyState, Field, Skeleton } from "@silkka/ui";
+import { Alert, Badge, Button, EmptyState, Field, Skeleton } from "@silkka/ui";
 import { isoToZonedInput, normalizeText, playoffRoundName, zonedInputToIso } from "@silkka/shared";
 import type { Database } from "@silkka/types";
 import { fmtDate } from "../lib/league-data.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
-import { CalendarClock, CircleCheck, CirclePause, ClipboardCheck, Radio } from "lucide-react";
-import { Scoreboard, type CrestTeam } from "../components/Scoreboard.tsx";
+import { CalendarClock, CalendarDays, ChevronsLeft, ChevronsRight, FileText, Search, Trophy, CircleCheck, CirclePause, ClipboardCheck, Radio } from "lucide-react";
+import { matchRibbon, Scoreboard, ScoreRow, type CrestTeam } from "../components/Scoreboard.tsx";
 import "./players.css";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
@@ -95,6 +95,19 @@ export function OrganizerMatches() {
   const visible = day && days.includes(day) ? inTab.filter((m) => dayOf(m.scheduled_at) === day) : inTab;
   if (current === "played") visible.reverse();
 
+  const groups = new Map<string, Match[]>();
+  for (const match of visible.slice(0, limit)) {
+    const group = groups.get(match.competition);
+    if (group) group.push(match);
+    else groups.set(match.competition, [match]);
+  }
+
+  function selectTab(next: Tab) {
+    setTab(next);
+    setDay(null);
+    setLimit(40);
+  }
+
   async function act(match: Match, run: () => PromiseLike<{ error: { code?: string; message: string; hint?: string } | null }>, ok: string, demo: Partial<Match>) {
     setMessage(null);
     if (preview) {
@@ -111,46 +124,104 @@ export function OrganizerMatches() {
   }
 
   return (
-    <div className="sk-container section sk-stack players-page">
-      <Link to={`/panel/${orgId}`}>← Volver al panel</Link>
+    <div className="sk-container sk-stack match-stage">
+      <Link className="stage-back" to={`/panel/${orgId}`}>← Volver al panel</Link>
       <div>
         <h1 style={{ margin: 0 }}>Partidos</h1>
-        <p className="sk-muted" style={{ margin: 0 }}>Aprueba actas, reprograma, suspende o resuelve por default. Los cambios se ven al momento en el portal y en la app del árbitro.</p>
       </div>
       {preview && <Alert tone="warning">Vista previa: los cambios solo se ven en pantalla.</Alert>}
       {message && <div className={message.tone === "ok" ? "sk-alert import-ok" : "sk-alert sk-alert--danger"} role={message.tone === "ok" ? "status" : "alert"}>{message.text}</div>}
       {state.error ? <Alert tone="danger">{state.error}</Alert> : !state.data ? <Skeleton lines={6} /> : <>
+        <div className="stage-toolbar">
+          {counts.live > 0 && <button className="stage-live" type="button" onClick={() => { selectTab("live"); setSearch(""); }}>
+            <span aria-hidden />EN VIVO
+          </button>}
+          {days.length > 0 && <MatchDays days={days} day={day && days.includes(day) ? day : null}
+            today={dayOf(new Date().toISOString())} onChange={(value) => { setDay(value); setLimit(40); }} />}
+          <label className="stage-search">
+            <Search size={17} aria-hidden /><span className="sk-visually-hidden">Buscar equipo</span>
+            <input id="match-search" type="search" className="sk-input" placeholder="Buscar equipo" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </label>
+        </div>
         <div className="chip-tabs" role="tablist" aria-label="Filtrar partidos">
           {TABS.map(({ key, label, Icon }) => <button key={key} type="button" role="tab" aria-selected={current === key}
-            className={`chip-tab chip-tab--${key}`} onClick={() => { setTab(key); setLimit(40); setDay(null); }}>
+            className={`chip-tab chip-tab--${key}`} onClick={() => selectTab(key)}>
             <Icon size={16} aria-hidden />{label}<span className="chip-tab__count"><span className="sk-visually-hidden"> (</span>{counts[key]}<span className="sk-visually-hidden">)</span></span>
           </button>)}
         </div>
-        {days.length > 1 && <div className="date-strip" role="group" aria-label="Filtrar por día">
-          <button type="button" aria-pressed={!day} onClick={() => setDay(null)}><span>Todos</span><strong>{inTab.length}</strong></button>
-          {days.map((key) => {
-            const date = new Date(`${key}T12:00:00`);
-            const today = key === dayOf(new Date().toISOString());
-            return <button key={key} type="button" aria-pressed={day === key} onClick={() => setDay(key)}
-              aria-label={date.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })}>
-              <span>{today ? "Hoy" : date.toLocaleDateString("es-MX", { weekday: "short" }).replace(".", "")}</span>
-              <strong>{date.getDate()}</strong>
-              <span>{date.toLocaleDateString("es-MX", { month: "short" }).replace(".", "")}</span>
-            </button>;
-          })}
-        </div>}
-        <Field label="Buscar equipo" htmlFor="match-search">
-          <input id="match-search" type="search" className="sk-input" value={search} onChange={(e) => setSearch(e.target.value)} />
-        </Field>
-        {visible.length === 0 ? <EmptyState title="Sin partidos aquí" />
-          : <ul className="plain-list match-list match-board-list">
-            {visible.slice(0, limit).map((m) => <MatchItem key={m.id} match={m} venues={state.data!.venues} timezone={state.data!.timezone}
-              canEdit={state.data!.canEdit} canAssign={state.data!.canAssign} referees={state.data!.referees} act={act} />)}
-          </ul>}
+        {visible.length === 0 ? <EmptyState title="Sin partidos aquí" /> : <>
+          <FeaturedMatches key={visible.slice(0, 5).map((m) => m.id).join("|")} matches={visible.slice(0, 5)}
+            venues={state.data.venues} timezone={state.data.timezone} />
+          {Array.from(groups, ([competition, group]) => <section className="stage-competition" key={competition}>
+            <header><Trophy size={21} aria-hidden /><div><h2>{competition || "Competencia"}</h2>
+              <p>{Array.from(new Set(group.map((m) => m.playoff_round ? "Liguilla" : matchStageLabel(m)))).join(" · ")}</p>
+            </div><ChevronsRight size={18} aria-hidden /></header>
+            <ul className="plain-list match-board-list">{group.map((m) => <MatchItem key={m.id} match={m} venues={state.data!.venues}
+              timezone={state.data!.timezone} canEdit={state.data!.canEdit} canAssign={state.data!.canAssign}
+              referees={state.data!.referees} act={act} />)}</ul>
+          </section>)}
+        </>}
         {visible.length > limit && <Button variant="ghost" onClick={() => setLimit(limit + 40)}>Ver más partidos ({visible.length - limit} restantes)</Button>}
       </>}
     </div>
   );
+}
+
+function MatchDays({ days, day, today, onChange }: {
+  days: string[]; day: string | null; today: string; onChange: (value: string | null) => void;
+}) {
+  const options = [null, ...days];
+  const selected = options.indexOf(day);
+  const start = Math.max(0, Math.min(selected - 1, options.length - 3));
+  function label(key: string | null) {
+    if (!key) return "Todos";
+    const date = new Date(`${key}T12:00:00`);
+    const weekday = key === today ? "Hoy" : date.toLocaleDateString("es-MX", { weekday: "short" });
+    return `${weekday} ${date.getDate()} ${date.toLocaleDateString("es-MX", { month: "short" })}`.replaceAll(".", "");
+  }
+  return <div className="stage-days" role="group" aria-label="Filtrar por día">
+    <button type="button" aria-label="Día anterior" disabled={selected === 0} onClick={() => onChange(options[selected - 1]!)}><ChevronsLeft size={17} /></button>
+    {options.slice(start, start + 3).map((key) => <button type="button" key={key ?? "all"} aria-pressed={key === day}
+      onClick={() => onChange(key)}>{label(key)}</button>)}
+    <button type="button" aria-label="Día siguiente" disabled={selected === options.length - 1} onClick={() => onChange(options[selected + 1]!)}><ChevronsRight size={17} /></button>
+    <label className="stage-calendar"><CalendarDays size={17} aria-hidden />
+      <select aria-label="Elegir día" value={day ?? ""} onChange={(e) => onChange(e.target.value || null)}>
+        {options.map((key) => <option key={key ?? "all"} value={key ?? ""}>{label(key)}</option>)}
+      </select>
+    </label>
+  </div>;
+}
+
+function FeaturedMatches({ matches, venues, timezone }: { matches: Match[]; venues: Venue[]; timezone: string }) {
+  const track = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  function position(index: number) {
+    const list = track.current!;
+    const slide = list.children[index] as HTMLElement;
+    return slide.offsetLeft - (list.clientWidth - slide.offsetWidth) / 2;
+  }
+  function syncPage() {
+    const left = track.current!.scrollLeft;
+    let nearest = 0;
+    for (let i = 1; i < matches.length; i++) {
+      if (Math.abs(position(i) - left) < Math.abs(position(nearest) - left)) nearest = i;
+    }
+    setActive(nearest);
+  }
+  return <section className="stage-feature" aria-label="Partidos destacados">
+    <div className="stage-track" ref={track} onScroll={syncPage}>
+      {matches.map((m, i) => <div className="stage-slide" key={m.id} role="group" aria-label={`Partido ${i + 1} de ${matches.length}`} aria-hidden={i !== active}>
+        <Scoreboard status={m.status} home={m.homeTeam ?? { name: m.home }} away={m.awayTeam ?? { name: m.away }}
+          homeScore={m.home_score} awayScore={m.away_score} extra={shootout(m)} competition={m.competition}
+          venue={venues.find((v) => v.id === m.venue_id)?.name ?? "Sede por definir"} subtitle={matchStageLabel(m)} stateLabel={STATUS[m.status].label}
+          foot={m.status === "scheduled" ? fmtDate(m.scheduled_at, timezone) : m.status === "approved" ? "Final" : STATUS[m.status].label} />
+      </div>)}
+    </div>
+    {matches.length > 1 && <div className="stage-dots" role="group" aria-label="Elegir partido destacado">
+      {matches.map((m, i) => <button type="button" key={m.id} aria-label={`Mostrar destacado ${i + 1} de ${matches.length}`}
+        aria-pressed={active === i} onClick={() => track.current?.scrollTo({ left: position(i) })} />)}
+    </div>}
+  </section>;
 }
 
 type Mode = null | "reschedule" | "suspend" | "cancel" | "void" | "forfeit" | "reopen";
@@ -234,14 +305,12 @@ function MatchItem({ match, venues, timezone, canEdit, canAssign, referees, act 
     setBusy(false);
   }
   return <li className={`match-item match-item--${match.status}`}>
-    <Scoreboard status={match.status} home={match.homeTeam ?? { name: match.home }} away={match.awayTeam ?? { name: match.away }}
-      homeScore={match.home_score} awayScore={match.away_score} extra={shootout(match)}
-      top={matchStageLabel(match)} sub={match.competition}
-      chip={<Badge tone={status.tone}>{status.label}</Badge>} />
-    <span className="match-item__when">{fmtDate(match.scheduled_at, timezone)} · {venueName ?? "Sede por definir"}{match.field_number ? ` · Cancha ${match.field_number}` : ""}
+    <ScoreRow status={match.status} home={match.homeTeam ?? { name: match.home }} away={match.awayTeam ?? { name: match.away }}
+      homeScore={match.home_score} awayScore={match.away_score} side={matchRibbon(match.status, match.scheduled_at, timezone)}
+      action={["submitted", "approved", "forfeit"].includes(match.status) && !preview &&
+        <Link className="stage-round-button" to={`/partido/${match.id}/resumen`} aria-label={`Ver resumen de ${label}`}><FileText size={18} aria-hidden /></Link>} />
+    <span className="match-item__when">{matchStageLabel(match)} · {status.label}{shootout(match)} · {fmtDate(match.scheduled_at, timezone)} · {venueName ?? "Sede por definir"}{match.field_number ? ` · Cancha ${match.field_number}` : ""}
       {match.changes > 0 && <> · <Badge>Reprogramado</Badge></>}</span>
-    {["submitted", "approved", "forfeit"].includes(match.status) && !preview &&
-      <Link className="match-report-link" to={`/partido/${match.id}/resumen`} aria-label={`Ver resumen de ${label}`}>Ver resumen del partido →</Link>}
     {match.result_note && (["suspended", "cancelled", "forfeit"].includes(match.status) || (match.status === "scheduled" && match.changes > 0)) && <span className="sk-help">Motivo: {match.result_note}</span>}
     {canAssign && ["scheduled", "suspended"].includes(match.status) && !preview
       ? <label className="referee-pick"><span className="sk-muted">Árbitro</span>

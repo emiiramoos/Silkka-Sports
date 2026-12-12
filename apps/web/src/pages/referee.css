@@ -78,3 +78,18 @@
 .penalties { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sk-space-2); border: 1px solid var(--sk-border); border-radius: var(--sk-radius, 10px); padding: var(--sk-space-2) var(--sk-space-3); margin: 0; }
 .penalties legend { font-weight: 600; padding: 0 4px; }
 .penalties label { display: grid; gap: 4px; font-size: .9rem; }
+
+/* Inicio del árbitro */
+.referee-home .ref-summary__item { background: var(--stage-glass); color: var(--sk-text); border-color: var(--sk-border); box-shadow: var(--stage-rim); }
+.referee-home .ref-summary__item > span:last-child { color: var(--sk-text-muted); }
+.referee-home .ref-summary__item .ref-summary__icon { background: var(--sk-surface-2); color: var(--sk-text-muted); }
+.referee-home .ref-summary__item.is-featured .ref-summary__icon { color: var(--sk-accent); }
+.referee-home .date-strip button { background: var(--stage-glass); border-color: var(--sk-border); }
+.referee-home .date-strip button[aria-pressed="true"] { color: var(--sk-accent); border-color: var(--sk-accent); }
+.referee-home .date-strip button[aria-pressed="true"] span { color: var(--sk-accent); }
+.referee-home .referee-tile { text-decoration: none; color: var(--sk-text); }
+.referee-home .referee-tile:focus-visible .stage-round-button { color: var(--sk-accent); }
+@media (hover: hover) {
+  .referee-home .referee-tile:hover { border-color: var(--sk-control-border); }
+  .referee-home .referee-tile:hover .stage-round-button { color: var(--sk-accent); }
+}

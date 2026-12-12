@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { CircleCheck, ClipboardPen, Flag, Goal } from "lucide-react";
+import { CircleCheck, ClipboardPen, FileText, Flag, Goal, Play } from "lucide-react";
 import {
   ADDED_TIME_OPTIONS, MemoryStorage, OfflineEventQueue, advance, formatClock, parseClock, phaseRank, playFormatLabel, readClock,
   scoreFromEvents, setAddedTime, startMatch, type MatchClock, type MatchEvent, type MatchEventType, type QueueStorage,
@@ -14,7 +14,7 @@ import { enqueueCheckin, isCurrentCredential, readLocal, writeLocal, type Checki
 import { downloadRosterPhotos } from "../lib/roster-photos.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { EventIcon } from "../components/EventIcon.tsx";
-import { Scoreboard, type CrestTeam } from "../components/Scoreboard.tsx";
+import { matchRibbon, ScoreRow, type CrestTeam } from "../components/Scoreboard.tsx";
 import "./referee.css";
 
 /** Persistencia local de la cola (sobrevive recargas y cortes de red). */
@@ -85,7 +85,7 @@ export function RefereeHome() {
   const pendingTotal = all.filter((m) => m.status === "scheduled" || m.status === "in_progress").length;
 
   return (
-    <div className="sk-container section sk-stack referee">
+    <div className="sk-container sk-stack match-stage referee-home">
       <h1 style={{ margin: 0 }}>Mis partidos</h1>
       {state.loading ? <Skeleton /> : state.error ? <Alert tone="danger">{state.error}</Alert> : !all.length ? <EmptyState icon={<Flag size={28} aria-hidden />} title="No tienes partidos asignados" /> : <>
         <div className="ref-summary">
@@ -128,16 +128,15 @@ function dayKey(date: Date) {
 type TileMatch = { round: number | null; playoff_round?: unknown; scheduled_at: string | null; status: Tables<"matches">["status"];
   home_score: number | null; away_score: number | null; home: unknown; away: unknown };
 
-/** Tarjeta de partido estilo marcador: escudos a los lados, marcador o "vs" al centro, jornada y hora arriba. */
 function MatchTile({ m, to, label, finished }: { m: TileMatch; to: string; label: string; finished?: boolean }) {
   const home = (m.home as CrestTeam | null) ?? { name: "Local" };
   const away = (m.away as CrestTeam | null) ?? { name: "Visitante" };
   const date = m.scheduled_at ? new Date(m.scheduled_at) : null;
   const when = date ? `${date.toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" })} · ${date.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" })}` : "Fecha por definir";
-  return <Link to={to} className={`sk-card card-link match-tile match-tile--${m.status}`} aria-label={label}>
-    <Scoreboard status={m.status} home={home} away={away} homeScore={finished ? m.home_score : null} awayScore={finished ? m.away_score : null}
-      top={m.playoff_round ? "Liguilla" : `Jornada ${m.round}`} sub={when} chip={<MatchStatus status={m.status} />} />
-    <span className="match-tile__foot">{finished ? <span className="sk-help">Ver resumen →</span> : <span className="match-tile__go">Capturar →</span>}</span>
+  return <Link to={to} className="card-link referee-tile" aria-label={label}>
+    <ScoreRow status={m.status} home={home} away={away} homeScore={finished ? m.home_score : null} awayScore={finished ? m.away_score : null}
+      side={matchRibbon(m.status, m.scheduled_at)} action={<span className="stage-round-button" aria-hidden>{finished ? <FileText size={18} /> : <Play size={18} />}</span>} />
+    <span className="referee-tile__meta">{m.playoff_round ? "Liguilla" : `Jornada ${m.round}`} · {when} · {m.status === "forfeit" ? "Finalizado por incomparecencia" : MATCH_STATUS[m.status]}</span>
   </Link>;
 }
 

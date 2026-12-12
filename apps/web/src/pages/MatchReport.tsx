@@ -10,11 +10,11 @@ export function MatchReportPage() {
   const navigate = useNavigate();
   const state = useAsync(() => loadMatchReport(matchId), [matchId]);
   return (
-    <div className="sk-container section sk-stack">
+    <div className="sk-container sk-stack match-stage">
       <button type="button" className="sk-btn sk-btn--ghost" style={{ alignSelf: "flex-start" }} onClick={() => (history.length > 1 ? navigate(-1) : navigate("/inicio"))}>← Volver</button>
       <h1 style={{ margin: 0 }}>Resumen del partido</h1>
       {state.loading ? <Skeleton lines={8} /> : state.error || !state.data ? <Alert tone="danger">{state.error ?? "No disponible"}</Alert>
-        : <div className="sk-card"><MatchReportView report={state.data} timezone={state.data.timezone} /></div>}
+        : <MatchReportView report={state.data} timezone={state.data.timezone} />}
     </div>
   );
 }
