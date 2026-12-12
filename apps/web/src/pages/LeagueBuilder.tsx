@@ -8,6 +8,7 @@ import {
 import { useSession } from "../lib/session.tsx";
 import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { uploadTeamLogo } from "../lib/team-logos.ts";
 import {
   BulkTeams, CalendarPreview, CalendarRulesFields, Check, CompetitionFields, FORMATS,
   Input, LeagueFields, SeasonFields, validateVenue, VenueFields,
@@ -54,6 +55,8 @@ function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string })
   const [storageAvailable, setStorageAvailable] = useState(true);
   const [preview, setPreview] = useState<Calendar>();
   const [checking, setChecking] = useState(false);
+  const [logos, setLogos] = useState<Map<string, File>>(() => new Map());
+  const [logoWarning, setLogoWarning] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const { step } = draft;
   const needsCalendar = step >= 5;
@@ -154,7 +157,15 @@ function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string })
         p_fixtures: schedulePayload(result),
       });
       checkSaved(publication);
-      setSaved(must(publication));
+      const slug = must(publication);
+      const failed: string[] = [];
+      for (const team of draft.teams) {
+        const file = logos.get(team.id);
+        if (!file) continue;
+        try { await uploadTeamLogo(data.org.id, team.id, file, null); } catch { failed.push(team.name); }
+      }
+      if (failed.length) setLogoWarning(`No se pudo subir el escudo de ${failed.join(", ")}; puedes subirlo desde Editar liga.`);
+      setSaved(slug);
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo guardar la liga.");
     } finally { setBusy(false); }
@@ -163,6 +174,7 @@ function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string })
   if (saved) return <Card title="Liga creada">
     <div className="sk-stack">
       <p role="status">{draft.name} y su calendario están listos.</p>
+      {logoWarning && <Alert tone="warning">{logoWarning}</Alert>}
       {draft.is_public && <Link className="sk-btn sk-btn--primary" to={`/l/${data.org.slug}/${saved}`}>Abrir portal público</Link>}
       <Link className="sk-btn sk-btn--ghost" to={`/panel/${data.org.id}/ligas/${draft.id}`}>Editar liga</Link>
     </div>
@@ -218,7 +230,12 @@ function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string })
       {step === 4 && <>
         <p role="status">{totalTeams} de {data.maxTeams} equipos de tu plan · {draft.teams.length} en esta liga</p>
         <BulkTeams teams={draft.teams} list={draft.teamList} onChange={(teams) => patch({ teams })}
-          onListChange={(teamList) => patch({ teamList })} />
+          onListChange={(teamList) => patch({ teamList })} logos={logos}
+          onLogo={(teamId, file) => setLogos((current) => {
+            const next = new Map(current);
+            if (file) next.set(teamId, file); else next.delete(teamId);
+            return next;
+          })} />
       </>}
       {needsCalendar && checking && <p role="status">Consultando horarios y preparando el calendario…</p>}
       {step === 5 && <>

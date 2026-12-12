@@ -12,3 +12,11 @@
 
 .team-logo-editor { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--sk-border); }
 .team-logo-editor .sk-alert { flex-basis: 100%; }
+
+/* Escudo opcional por equipo en el armado */
+.team-logo-pick { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; }
+.team-logo-pick__img { width: 52px; height: 52px; object-fit: contain; border-radius: 14px; padding: 4px;
+  background: linear-gradient(180deg, rgb(255 255 255 / .1), rgb(255 255 255 / .04)); border: 1px solid rgb(255 255 255 / .1); }
+.team-logo-pick__btn { cursor: pointer; }
+.team-logo-pick__btn:focus-within { outline: 2px solid var(--sk-color-accent, #8bfb1b); outline-offset: 2px; }
+.team-logo-pick .sk-help { flex-basis: 100%; }

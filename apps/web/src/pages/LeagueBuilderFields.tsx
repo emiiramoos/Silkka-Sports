@@ -1,9 +1,10 @@
-import type { ComponentProps, ReactNode } from "react";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@silkka/ui";
 import { PLAY_FORMATS, playFormatLabel, type BracketMatch, type Tiebreaker } from "@silkka/shared";
 import {
   newTeam, type Calendar, type Competition, type League, type Rules, type Season, type Team, type Venue,
 } from "../lib/league-builder.ts";
+import { Crest } from "../components/Scoreboard.tsx";
 
 export function Input({ label, ...props }: ComponentProps<"input"> & { label: string }) {
   return <label className="sk-field"><span className="sk-label">{label}</span><input {...props} className="sk-input" /></label>;
@@ -209,8 +210,30 @@ export function TeamFields({ value, onChange }: { value: Team; onChange: (value:
   </div>;
 }
 
-export function BulkTeams({ teams, list, onChange, onListChange }: {
+/** Escudo elegido en el armado: se sube a Storage después de publicar la liga. */
+function LogoPick({ team, index, file, onLogo }: { team: Team; index: number; file?: File; onLogo: (file: File | null) => void }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!file) return setUrl(null);
+    const next = URL.createObjectURL(file);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [file]);
+  return <div className="team-logo-pick">
+    {url ? <img className="team-logo-pick__img" src={url} alt="" /> : <Crest size="md" team={{ name: team.name || "Equipo", short_name: team.short_name, primary_color: team.primary_color }} />}
+    <label className="sk-btn sk-btn--ghost team-logo-pick__btn">
+      {file ? "Cambiar escudo" : "Elegir escudo"}
+      <input className="sk-visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" aria-label={`Escudo del equipo ${index + 1}`}
+        onChange={(e) => { onLogo(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+    </label>
+    {file && <Button type="button" variant="ghost" aria-label={`Quitar escudo del equipo ${index + 1}`} onClick={() => onLogo(null)}>Quitar</Button>}
+    <span className="sk-help">PNG, JPG o WebP. Opcional; también puedes subirlo después en Editar liga.</span>
+  </div>;
+}
+
+export function BulkTeams({ teams, list, onChange, onListChange, logos, onLogo }: {
   teams: Team[]; list: string; onChange: (value: Team[]) => void; onListChange: (value: string) => void;
+  logos?: ReadonlyMap<string, File>; onLogo?: (teamId: string, file: File | null) => void;
 }) {
   return <>
     <label className="sk-field"><span className="sk-label">Lista de equipos (uno por renglón)</span>
@@ -224,6 +247,7 @@ export function BulkTeams({ teams, list, onChange, onListChange }: {
     {teams.map((team, index) => <fieldset className="builder-box sk-stack" key={team.id}>
       <legend>Equipo {index + 1}</legend>
       <TeamFields value={team} onChange={(value) => onChange(teams.map((item) => item.id === value.id ? value : item))} />
+      {onLogo && <LogoPick team={team} index={index} file={logos?.get(team.id)} onLogo={(file) => onLogo(team.id, file)} />}
       <Button type="button" variant="ghost" aria-label={`Quitar equipo ${index + 1}`} onClick={() => onChange(teams.filter((item) => item.id !== team.id))}>Quitar equipo</Button>
     </fieldset>)}
   </>;

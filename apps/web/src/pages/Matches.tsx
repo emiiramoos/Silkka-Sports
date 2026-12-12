@@ -82,8 +82,13 @@ export function OrganizerMatches() {
   const [limit, setLimit] = useState(40);
   const [message, setMessage] = useState<{ tone: "ok" | "danger"; text: string } | null>(null);
   const matches = local ?? state.data?.matches ?? [];
-  const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t.key, matches.filter((m) => (t.statuses as readonly Status[]).includes(m.status)).length])), [matches]);
-  const current: Tab = tab ?? (counts.review ? "review" : counts.live ? "live" : "upcoming");
+  const query = normalizeText(search);
+  const found = useMemo(() => query ? matches.filter((m) => normalizeText(`${m.home} ${m.away} ${m.competition}`).includes(query)) : matches, [matches, query]);
+  // Los contadores siguen a la búsqueda; si no se ha elegido pestaña, se abre la primera con resultados.
+  const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t.key, found.filter((m) => (t.statuses as readonly Status[]).includes(m.status)).length])), [found]);
+  const current: Tab = tab ?? (query
+    ? TABS.find((t) => counts[t.key])?.key ?? "upcoming"
+    : counts.review ? "review" : counts.live ? "live" : "upcoming");
   const tabs = useActiveSlide<HTMLDivElement>('[aria-selected="true"]');
   const activeTab = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -95,10 +100,9 @@ export function OrganizerMatches() {
   }, [current, state.data]);
   const [day, setDay] = useState<string | null>(null);
   const statuses = TABS.find((t) => t.key === current)!.statuses as readonly Status[];
-  const query = normalizeText(search);
   const timezone = state.data?.timezone;
   const dayOf = (iso: string | null) => iso ? new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso)) : "";
-  const inTab = matches.filter((m) => statuses.includes(m.status) && (!query || normalizeText(`${m.home} ${m.away} ${m.competition}`).includes(query)));
+  const inTab = found.filter((m) => statuses.includes(m.status));
   const days = current === "upcoming" ? [...new Set(inTab.map((m) => dayOf(m.scheduled_at)).filter(Boolean))].slice(0, 14) : [];
   const visible = day && days.includes(day) ? inTab.filter((m) => dayOf(m.scheduled_at) === day) : inTab;
   if (current === "played") visible.reverse();
