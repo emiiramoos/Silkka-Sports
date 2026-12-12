@@ -1,3 +1,4 @@
+import { Crest, TeamLabel, type CrestTeam } from "../components/Scoreboard.tsx";
 import { Trophy } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -27,7 +28,7 @@ async function load(orgId: string, competitionId: string) {
   const [org, league, teams, matches, permissions] = await Promise.all([
     supabase.from("organizations").select("timezone").eq("id", orgId).single().then(must),
     supabase.from("leagues").select("name, slug, is_public, settings").eq("id", leagueId).single().then(must),
-    supabase.from("teams").select("id, name, status").eq("organization_id", orgId).eq("league_id", leagueId).order("name").then(must),
+    supabase.from("teams").select("id, name, status, logo_path").eq("organization_id", orgId).eq("league_id", leagueId).order("name").then(must),
     supabase.from("matches").select("id, round, status, scheduled_at, home_team_id, away_team_id, home_score, away_score, playoff_round, playoff_slot, shootout_home, shootout_away, referee_id")
       .eq("organization_id", orgId).eq("competition_id", competitionId).order("round").limit(3000).then(must),
     supabase.rpc("my_permissions", { p_org: orgId }).then(must),
@@ -45,7 +46,7 @@ export function Tournament() {
 
 function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<typeof load>>; orgId: string; reload: () => void }) {
   const { competition, league, teams, matches, canManage, org } = data;
-  const names = useMemo(() => new Map(teams.map((t) => [t.id, t.name])), [teams]);
+  const names = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
   const regular = matches.filter((m) => m.playoff_round == null);
   const playoff = matches.filter((m) => m.playoff_round != null);
   const pending = regular.filter((m) => OPEN.includes(m.status)).length;
@@ -77,8 +78,8 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
       </div>
       {finished && !champion && <Alert>Este torneo terminó: ya no ocupa lugar en tu plan y queda guardado como registro.</Alert>}
       {champion && <div className="champion-card" role="status">
-        <Trophy size={18} aria-hidden />
-        <div><span className="sk-muted">Campeón</span><strong>{champion}</strong></div>
+        <Crest team={champion} size="lg" /><Trophy size={18} aria-hidden />
+        <div><span className="sk-muted">Campeón</span><strong>{champion.name}</strong></div>
       </div>}
       <nav className="sk-row">
         <Link className="sk-btn" to={`/panel/${orgId}/partidos`}>Partidos, fechas y árbitros</Link>
@@ -86,7 +87,7 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
 
       <Card title="Fase regular">
         <p style={{ marginTop: 0 }}>{played} de {regular.length} partidos con resultado oficial{pending > 0 && ` · faltan ${pending}`}.</p>
-        <Standings rows={table} cut={seeds ? seeds.length : rules.qualifiers ?? 0} />
+        <Standings teams={names} rows={table} cut={seeds ? seeds.length : rules.qualifiers ?? 0} />
       </Card>
 
       {seeds ? <Bracket seeds={seeds} matches={playoff} names={names} timezone={org.timezone} canManage={canManage}
@@ -131,15 +132,15 @@ function FinishCompetition({ competitionId, unplayed, live, reload }: {
   </Card>;
 }
 
-function Standings({ rows, cut }: { rows: StandingRow[]; cut: number }) {
+function Standings({ teams, rows, cut }: { teams: Map<string, CrestTeam>; rows: StandingRow[]; cut: number }) {
   if (!rows.length) return <EmptyState title="Este torneo aún no tiene partidos" />;
   return <div className="sk-table-wrap">
     <table className="sk-table">
       <caption className="sk-visually-hidden">Tabla de la fase regular</caption>
       <thead><tr><th scope="col">#</th><th scope="col">Equipo</th><th className="num" title="Jugados">PJ</th><th className="num" title="Diferencia de goles">DG</th><th className="num" title="Puntos">PTS</th></tr></thead>
-      <tbody>{rows.map((r) => <tr key={r.teamId} className={r.position <= cut && !r.withdrawn ? "zone-top" : ""}>
+      <tbody>{rows.map((r) => <tr data-leader={r.position === 1 || undefined} key={r.teamId} className={r.position <= cut && !r.withdrawn ? "zone-top" : ""}>
         <td className="pos">{r.position}{r.unresolvedTie && <span title="Empate sin resolver"> *</span>}</td>
-        <th scope="row">{r.teamName}</th><td className="num">{r.played}</td>
+        <th scope="row"><TeamLabel team={teams.get(r.teamId) ?? { name: r.teamName }} /></th><td className="num">{r.played}</td>
         <td className="num">{r.goalDifference > 0 ? `+${r.goalDifference}` : r.goalDifference}</td><td className="num"><strong>{r.points}</strong></td>
       </tr>)}</tbody>
     </table>
@@ -221,14 +222,14 @@ function PlayoffSetup({ table, defaultCount, pending, competitionId, reload }: {
 }
 
 function Bracket({ seeds, matches, names, timezone, canManage, competitionId, reload }: {
-  seeds: string[]; matches: TournamentMatch[]; names: Map<string, string>; timezone: string; canManage: boolean; competitionId: string; reload: () => void;
+  seeds: string[]; matches: TournamentMatch[]; names: Map<string, CrestTeam>; timezone: string; canManage: boolean; competitionId: string; reload: () => void;
 }) {
   const plan = buildBracket(seeds);
   const rounds = [...new Set(plan.map((m) => m.round))];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const started = matches.some((m) => m.status !== "scheduled");
-  const name = (id: string | null | undefined) => (id && names.get(id)) || "Por definir";
+  const name = (id: string | null | undefined) => <TeamLabel team={names.get(id ?? "") ?? { name: "Por definir" }} />;
 
   async function undo() {
     setBusy(true);

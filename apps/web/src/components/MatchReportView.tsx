@@ -1,5 +1,5 @@
 import { MapPin } from "lucide-react";
-import { Crest, Scoreboard } from "./Scoreboard.tsx";
+import { Crest, Scoreboard, TeamLabel } from "./Scoreboard.tsx";
 import { fmtDate } from "../lib/league-data.ts";
 import { reportTotals, type MatchReport, type ReportEvent } from "../lib/match-report.ts";
 import { EventIcon } from "./EventIcon.tsx";
@@ -73,7 +73,7 @@ export function MatchReportView({ report: r, timezone, stage, compact }: { repor
             <th className="num" scope="col"><EventIcon type="red_card" /><span className={compact ? "sk-visually-hidden" : undefined}>Rojas</span></th>
             {r.lineups && <th className="num" scope="col"><abbr title="Registrados">Reg.</abbr></th>}</tr></thead>
           <tbody>{totals.map((t, i) => <tr key={t.team.id}>
-            <th scope="row">{t.team.name}</th>
+            <th scope="row"><TeamLabel team={t.team} /></th>
             <td className="num">{scored ? (i === 0 ? r.home_score : r.away_score) : "—"}</td>
             <td className="num">{t.yellow}</td><td className="num">{t.red}</td>
             {r.lineups && <td className="num">{t.registered}</td>}

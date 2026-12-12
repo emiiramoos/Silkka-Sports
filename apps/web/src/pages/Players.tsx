@@ -6,6 +6,7 @@ import {
   IMPORT_FIELD_LABELS, IMPORT_MAX_ROWS, SpreadsheetError, normalizeText, parseJersey, parsePlayerRows, readSpreadsheet, reviewConflicts,
 } from "@silkka/shared";
 import type { ImportField, ImportResult, PlayerPosition } from "@silkka/shared";
+import { TeamLabel } from "../components/Scoreboard.tsx";
 import { removePlayerPhoto } from "../lib/player-photos.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
@@ -13,7 +14,7 @@ import "./players.css";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
 
-interface Team { id: string; name: string; league: string; leagueId: string }
+interface Team { logo_path?: string | null; id: string; name: string; league: string; leagueId: string }
 interface RosterPlayer {
   id: string; team_id: string | null; first_name: string; last_name: string; sport_name: string | null;
   jersey_number: number | null; position: string | null;
@@ -31,7 +32,7 @@ async function loadRoster(orgId: string): Promise<{ teams: Team[]; players: Rost
   if (!must(await supabase.rpc("can_edit_teams", { p_org: orgId }))) {
     throw new Error("No tienes permiso para gestionar jugadores en esta organización, o la suscripción está en solo lectura.");
   }
-  const teams = must(await supabase.from("teams").select("id, name, league_id, league:leagues!teams_organization_id_league_id_fkey(name)")
+  const teams = must(await supabase.from("teams").select("id, name, logo_path, league_id, league:leagues!teams_organization_id_league_id_fkey(name)")
     .eq("organization_id", orgId).eq("status", "active").order("name"));
   const players: RosterPlayer[] = [];
   for (let start = 0; ; start += 1000) {
@@ -41,7 +42,7 @@ async function loadRoster(orgId: string): Promise<{ teams: Team[]; players: Rost
     players.push(...page);
     if (page.length < 1000) break;
   }
-  return { teams: teams.map((team) => ({ id: team.id, name: team.name, league: team.league?.name ?? "", leagueId: team.league_id })), players };
+  return { teams: teams.map((team) => ({ id: team.id, name: team.name, logo_path: team.logo_path, league: team.league?.name ?? "", leagueId: team.league_id })), players };
 }
 
 interface Draft {
@@ -441,7 +442,7 @@ function RosterList({ teams, players, onChanged }: {
           const roster = active.filter((player) => player.team_id === team.id)
             .sort((a, b) => (a.jersey_number ?? 999) - (b.jersey_number ?? 999) || a.last_name.localeCompare(b.last_name, "es"));
           return <details key={team.id} className="roster-team">
-            <summary><strong>{team.name}</strong> <span className="sk-muted">{manyLeagues ? `· ${team.league} ` : ""}· {roster.length} jugador{roster.length === 1 ? "" : "es"}</span></summary>
+            <summary><strong><TeamLabel team={team} /></strong> <span className="sk-muted">{manyLeagues ? `· ${team.league} ` : ""}· {roster.length} jugador{roster.length === 1 ? "" : "es"}</span></summary>
             {roster.length ? <ul className="plain-list roster-list">
               {roster.map((player) => <li key={player.id} className={editing === player.id ? "is-editing" : undefined}>
                 <span className="roster-number">{player.jersey_number ?? "–"}</span>

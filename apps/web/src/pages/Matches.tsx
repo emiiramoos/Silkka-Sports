@@ -51,7 +51,7 @@ async function load(orgId: string) {
     supabase.from("matches").select(`id, round, stage, status, scheduled_at, venue_id, field_number, home_score, away_score, result_note,
       referee_id, playoff_round, shootout_home, shootout_away,
       competition:competitions!matches_organization_id_competition_id_fkey(name, playoff_seeds),
-      home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color)`)
+      home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color, logo_path), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color, logo_path)`)
       .eq("organization_id", orgId).order("scheduled_at", { nullsFirst: true }).limit(2000).then(must),
     supabase.from("match_schedule_changes").select("match_id").eq("organization_id", orgId).not("previous_at", "is", null).limit(5000).then(must),
     supabase.rpc("org_referees", { p_org: orgId }).then((r) => r.data ?? []),
@@ -327,7 +327,8 @@ function MatchItem({ match, venues, timezone, canEdit, canAssign, referees, act 
     <ScoreRow status={match.status} home={match.homeTeam ?? { name: match.home }} away={match.awayTeam ?? { name: match.away }}
       homeScore={match.home_score} awayScore={match.away_score} side={matchRibbon(match.status, match.scheduled_at, timezone)}
       action={["submitted", "approved", "forfeit"].includes(match.status) && !preview &&
-        <Link className="stage-round-button" to={`/partido/${match.id}/resumen`} aria-label={`Ver resumen de ${label}`}><FileText size={18} aria-hidden /></Link>} />
+        <Link className="stage-round-button" to={`/partido/${match.id}/resumen`}
+          state={{ homeLogo: match.homeTeam?.logo_path, awayLogo: match.awayTeam?.logo_path }} aria-label={`Ver resumen de ${label}`}><FileText size={18} aria-hidden /></Link>} />
     <span className="match-item__when">{matchStageLabel(match)} · {status}{shootout(match)} · {fmtDate(match.scheduled_at, timezone)} · {venueName ?? "Sede por definir"}{match.field_number ? ` · Cancha ${match.field_number}` : ""}
       {match.changes > 0 && <> · <Badge>Reprogramado</Badge></>}</span>
     {match.result_note && (["suspended", "cancelled", "forfeit"].includes(match.status) || (match.status === "scheduled" && match.changes > 0)) && <span className="sk-help">Motivo: {match.result_note}</span>}

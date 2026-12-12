@@ -14,7 +14,7 @@ import { enqueueCheckin, isCurrentCredential, readLocal, writeLocal, type Checki
 import { downloadRosterPhotos } from "../lib/roster-photos.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { EventIcon } from "../components/EventIcon.tsx";
-import { matchRibbon, ScoreRow, type CrestTeam } from "../components/Scoreboard.tsx";
+import { TeamLabel, matchRibbon, ScoreRow, type CrestTeam } from "../components/Scoreboard.tsx";
 import "./referee.css";
 
 /** Persistencia local de la cola (sobrevive recargas y cortes de red). */
@@ -63,7 +63,7 @@ export function RefereeHome() {
     if (preview) return (await import("../preview/data.ts")).refereeMatches;
     const refs = must(await supabase.from("referees").select("id, organization_id").eq("user_id", session?.user.id ?? "").eq("status", "active"));
     if (!refs.length) return [];
-    const columns = "id, round, playoff_round, scheduled_at, status, home_score, away_score, home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color)";
+    const columns = "id, round, playoff_round, scheduled_at, status, home_score, away_score, home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color, logo_path), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color, logo_path)";
     const mine = refs.map((r) => r.id);
     const [pending, finished] = await Promise.all([
       supabase.from("matches").select(columns).in("referee_id", mine).in("status", ["scheduled", "in_progress"]).order("scheduled_at").limit(20),
@@ -133,7 +133,7 @@ function MatchTile({ m, to, label, finished }: { m: TileMatch; to: string; label
   const away = (m.away as CrestTeam | null) ?? { name: "Visitante" };
   const date = m.scheduled_at ? new Date(m.scheduled_at) : null;
   const when = date ? `${date.toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" })} · ${date.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" })}` : "Fecha por definir";
-  return <Link to={to} className="card-link referee-tile" aria-label={label}>
+  return <Link to={to} state={finished ? { homeLogo: home.logo_path, awayLogo: away.logo_path } : undefined} className="card-link referee-tile" aria-label={label}>
     <ScoreRow status={m.status} home={home} away={away} homeScore={finished ? m.home_score : null} awayScore={finished ? m.away_score : null}
       side={matchRibbon(m.status, m.scheduled_at)} action={<span className="stage-round-button" aria-hidden>{finished ? <FileText size={18} /> : <Play size={18} />}</span>} />
     <span className="referee-tile__meta">{m.playoff_round ? "Liguilla" : `Jornada ${m.round}`} · {when} · {m.status === "forfeit" ? "Finalizado por incomparecencia" : MATCH_STATUS[m.status]}</span>
@@ -152,7 +152,7 @@ export function MatchCapture() {
 
 interface CaptureSnapshot {
   match: Pick<Tables<"matches">, "id" | "organization_id" | "status" | "home_team_id" | "away_team_id"> & { clock?: unknown; playoff_round?: number | null; scheduled_at?: string | null };
-  teams: { id: string; name: string }[];
+  teams: (CrestTeam & { id: string })[];
   roster: RosterPlayer[];
   synced: MatchEvent[];
   registered: Registration[];
@@ -265,7 +265,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
     if (matchResult.error && matchResult.status === 0) return cached();
     const match = must(matchResult);
     const [teams, roster, events, registered, minutes] = await Promise.all([
-      supabase.from("teams").select("id, name").in("id", [match.home_team_id, match.away_team_id]),
+      supabase.from("teams").select("id, name, logo_path").in("id", [match.home_team_id, match.away_team_id]),
       supabase.rpc("referee_match_roster", { p_match: matchId }),
       supabase.from("match_events").select("client_event_id, match_id, type, team_id, player_id, minute, voided, created_at").eq("match_id", matchId).order("created_at"),
       supabase.from("match_checkins").select("player_id, review_status").eq("match_id", matchId),
@@ -497,7 +497,8 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
     return true;
   }
 
-  const tName = (id: string) => teams.find((t) => t.id === id)?.name ?? "";
+  const team = (id: string) => teams.find((t) => t.id === id);
+  const tName = (id: string) => team(id)?.name ?? "";
   const hidden = new Set([...voids, ...voidsSent]);
   const all = [...new Map([...synced, ...sent, ...pending].map((event) => [event.clientEventId, event])).values()]
     .filter((event) => !event.voided && !hidden.has(event.clientEventId));
@@ -579,9 +580,9 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
       {!online && !preview && <Alert tone="warning">Sin conexión · se guarda en tu teléfono</Alert>}
       <Card className="referee__score">
         <div className="sk-score">
-          <strong>{tName(match.home_team_id)}</strong>
+          <strong><TeamLabel team={team(match.home_team_id)} /></strong>
           <span className="sk-score__value" aria-live="polite"><span key={bump} className={bump ? "score-pop" : undefined}>{score.home} – {score.away}</span></span>
-          <strong style={{ textAlign: "right" }}>{tName(match.away_team_id)}</strong>
+          <strong><TeamLabel team={team(match.away_team_id)} /></strong>
         </div>
         {editable && <div className={`match-clock match-clock--${phase}${reading.timeUp ? " is-up" : ""}`}>
           {phase === "not_started" && <>
@@ -641,7 +642,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
       </Card>
       {msg && <Alert>{msg}</Alert>}
       {!preview && ["submitted", "approved", "forfeit"].includes(match.status) &&
-        <Link className="sk-btn sk-btn--primary" to={`/partido/${matchId}/resumen`}>Ver resumen del partido</Link>}
+        <Link className="sk-btn sk-btn--primary" to={`/partido/${matchId}/resumen`} state={{ homeLogo: team(match.home_team_id)?.logo_path, awayLogo: team(match.away_team_id)?.logo_path }}>Ver resumen del partido</Link>}
       {error && <Alert tone="danger">{error}</Alert>}
       {online && !preview && error && (checkins.length > 0 || unsent > 0) &&
         <Button disabled={busy} onClick={() => setRetry((current) => current + 1)}>Reintentar sincronización</Button>}

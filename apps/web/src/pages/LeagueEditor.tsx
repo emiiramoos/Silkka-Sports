@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { Alert, Button, Skeleton } from "@silkka/ui";
 import {
@@ -7,6 +7,8 @@ import {
 } from "../lib/league-builder.ts";
 import { supabase, type Tables } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { Crest } from "../components/Scoreboard.tsx";
+import { removeTeamLogo, uploadTeamLogo } from "../lib/team-logos.ts";
 import { BuilderPage } from "./LeagueBuilder.tsx";
 import {
   CalendarPreview, CalendarRulesFields, Check, CompetitionFields, EditorSection, Input, KnockoutPreview, LeagueFields,
@@ -120,6 +122,7 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
       </Select>
       <TeamForm key={team?.id ?? "new"} orgId={orgId} leagueId={leagueId} record={team}
         onSaved={(id) => { setTeam(id); refresh(); }} />
+      <TeamLogoEditor key={team?.id ?? "unsaved"} orgId={orgId} team={team} onSaved={state.reload} />
     </EditorSection>
     <EditorSection title="Calendario">
       <Select label="Competición para el calendario" value={calendarId} onChange={(e) => setCalendar(e.target.value)}>
@@ -241,6 +244,49 @@ function TeamForm({ orgId, leagueId, record, onSaved }: {
     <TeamFields value={value} onChange={setValue} />
     {record && <Check label="Dar de baja al equipo" checked={withdrawn} onChange={(e) => setWithdrawn(e.target.checked)} />}
   </SaveForm>;
+}
+
+function TeamLogoEditor({ orgId, team, onSaved }: {
+  orgId: string; team?: Tables<"teams">; onSaved: () => void;
+}) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [logoPath, setLogoPath] = useState(team?.logo_path ?? null);
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState("");
+
+  async function change(file: File | null) {
+    if (!team || working) return;
+    setWorking(true);
+    setError("");
+    try {
+      if (file) setLogoPath(await uploadTeamLogo(orgId, team.id, file, logoPath));
+      else {
+        await removeTeamLogo(team.id, logoPath);
+        setLogoPath(null);
+      }
+      onSaved();
+    } catch {
+      setError(file ? "No se pudo subir el escudo. Elige un PNG, JPG o WebP de hasta 8 MB e intenta de nuevo."
+        : "No se pudo quitar el escudo. Intenta de nuevo.");
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  return <div className="team-logo-editor">
+    <Crest size="lg" team={{ name: team?.name ?? "", short_name: team?.short_name, logo_path: logoPath }} />
+    <input ref={fileInput} type="file" hidden accept="image/png,image/jpeg,image/webp" disabled={!team || working}
+      onChange={(event) => {
+        const file = event.currentTarget.files?.[0];
+        event.currentTarget.value = "";
+        if (file) void change(file);
+      }} />
+    <Button type="button" variant="ghost" disabled={!team || working} onClick={() => fileInput.current?.click()}>
+      {logoPath ? "Cambiar escudo" : "Subir escudo"}
+    </Button>
+    <Button type="button" variant="danger" disabled={!team || !logoPath || working} onClick={() => void change(null)}>Quitar escudo</Button>
+    {error && <Alert tone="danger">{error}</Alert>}
+  </div>;
 }
 
 function TimeZoneForm({ data, onSaved }: { data: BuilderData; onSaved: () => void }) {

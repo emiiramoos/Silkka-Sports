@@ -5,18 +5,18 @@ import {
 } from "lucide-react";
 import { Badge, BrandMark, Skeleton } from "@silkka/ui";
 import { CredentialQr, PlayerPhoto } from "./CredentialCard.tsx";
-import { Crest, Scoreboard, type BoardStatus } from "./Scoreboard.tsx";
+import { Crest, type CrestTeam, type BoardStatus } from "./Scoreboard.tsx";
 import { credentialDate } from "../lib/credentials.ts";
 import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 
 const POSITION_LABEL: Record<string, string> = { POR: "Portero", DEF: "Defensa", MED: "Medio", DEL: "Delantero" };
-type TeamRef = { name: string; short_name: string | null; primary_color: string | null } | null;
+type TeamRef = CrestTeam | null;
 type CredentialPlayer = { id: string; first_name: string; last_name: string; jersey_number: number | null; position: string | null; photo_path: string | null; credential_token: string; team: { name: string } | null };
 type Competition = { id: string; name: string; season: string; phase: string };
 
 const nowIso = () => new Date().toISOString();
-const MATCH_COLUMNS = "id, round, playoff_round, status, scheduled_at, field_number, home_score, away_score, venue:venues!matches_organization_id_venue_id_fkey(name), home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color)";
+const MATCH_COLUMNS = "id, round, playoff_round, status, scheduled_at, field_number, home_score, away_score, venue:venues!matches_organization_id_venue_id_fkey(name), home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color, logo_path), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color, logo_path)";
 export const BOARD = [
   { key: "upcoming", label: "Programados", statuses: ["scheduled"] },
   { key: "live", label: "En juego", statuses: ["in_progress"] },
@@ -34,7 +34,7 @@ export function useOrgOverview(orgId: string, competition: (Competition & { leag
   return useAsync(async () => {
     if (import.meta.env.VITE_PREVIEW === "1" || !ready) return null;
     const [teams, upcoming, matches, players, progress, active, latest] = await Promise.all([
-      supabase.from("teams").select("id, name, short_name, primary_color").eq("organization_id", orgId).eq("status", "active").order("name").limit(4),
+      supabase.from("teams").select("id, name, short_name, primary_color, logo_path").eq("organization_id", orgId).eq("status", "active").order("name").limit(4),
       Promise.all(BOARD.map((b) => {
         const q = supabase.from("matches").select(MATCH_COLUMNS, { count: "exact" }).eq("organization_id", orgId).in("status", b.statuses);
         return (b.key === "upcoming" ? q.gte("scheduled_at", nowIso()).order("scheduled_at") : q.order("scheduled_at", { ascending: b.key !== "played" })).limit(8);
@@ -73,17 +73,6 @@ export function useOrgOverview(orgId: string, competition: (Competition & { leag
 
 export type OrgOverviewData = NonNullable<ReturnType<typeof useOrgOverview>["data"]>;
 
-/** Escudo con el color del equipo y sus iniciales (no se inventan logotipos). */
-export function TeamCrest({ team, size = 40 }: { team: TeamRef; size?: number }) {
-  const name = team?.name ?? "Por definir";
-  const label = (team?.short_name || name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("")).slice(0, 3).toUpperCase();
-  return <svg className="team-crest" width={size} height={size * 1.12} viewBox="0 0 40 45" aria-hidden="true">
-    <path d="M20 1.5 37 7v15.5C37 33 29.6 40.4 20 43.5 10.4 40.4 3 33 3 22.5V7z" fill={team?.primary_color ?? "#9aa59e"} />
-    <path d="M20 1.5 37 7v15.5C37 33 29.6 40.4 20 43.5z" fill="#000" opacity=".12" />
-    <path d="M20 4.6 34 9.2v13.1c0 8.6-5.9 14.8-14 17.8-8.1-3-14-9.2-14-17.8V9.2z" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="1.2" />
-    <text x="20" y="27" textAnchor="middle" fontSize={label.length > 2 ? 10 : 12} fontWeight="800" fill="#fff" fontFamily="var(--sk-font-data)">{label}</text>
-  </svg>;
-}
 
 export function StatPills({ items }: { items: { icon: LucideIcon; value: number | null; label: string; badge?: string; tone?: string; hint?: string }[] }) {
   return <ul className="stat-pills" aria-label="Resumen de la organización">
@@ -151,7 +140,7 @@ export function TeamsCard({ data, total, to }: { data: OrgOverviewData | null; t
   return <section className="bento" aria-labelledby="bento-teams">
     <CardHead id="bento-teams" icon={Shield} title="Equipos" sub={`${total.toLocaleString("es-MX")} equipos registrados`} action={{ to, label: "Ver equipos" }} />
     {!data ? <Skeleton lines={2} /> : data.teams.length ? <ul className="team-tiles">{data.teams.map((t) => <li key={t.id}>
-      <TeamCrest team={t} size={44} /><span>{t.name}</span>
+      <Crest team={t} /><span>{t.name}</span>
     </li>)}</ul> : <p className="sk-muted">Aún no hay equipos.</p>}
   </section>;
 }
@@ -169,9 +158,9 @@ export function UpcomingCard({ data, to, timezone }: { data: OrgOverviewData | n
       return <li key={m.id} className={i === 0 ? "is-next" : undefined}>
         <span className="upcoming__date">{date ? <><span>{date.toLocaleDateString("es-MX", { weekday: "short", ...opts }).replace(".", "")}</span>
           <strong>{date.toLocaleDateString("es-MX", { day: "numeric", month: "short", ...opts }).replace(".", "")}</strong></> : "Por definir"}</span>
-        <span className="upcoming__team"><TeamCrest team={m.home} size={24} /><span>{m.home?.name ?? "Local"}</span></span>
+        <span className="upcoming__team"><Crest team={m.home ?? { name: "Local" }} size="sm" /><span>{m.home?.name ?? "Local"}</span></span>
         <span className="upcoming__vs" aria-label="contra">VS</span>
-        <span className="upcoming__team"><TeamCrest team={m.away} size={24} /><span>{m.away?.name ?? "Visitante"}</span></span>
+        <span className="upcoming__team"><Crest team={m.away ?? { name: "Visitante" }} size="sm" /><span>{m.away?.name ?? "Visitante"}</span></span>
         <span className="upcoming__when"><strong>{date ? date.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", ...opts }) : "—"}</strong>
           <span><MapPin size={12} aria-hidden />{m.venue ? `${m.venue}${m.field_number ? ` · C${m.field_number}` : ""}` : "Sede por definir"}</span></span>
       </li>;

@@ -1,6 +1,6 @@
-/* D-07 · Una base clara para el producto. Night es opt-in durante la migración. */
+/* Estadio nocturno. El papel de las credenciales usa su propia tinta. */
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   --sk-volt-400: #8bfb1b;
   --sk-white: #fff;
   --sk-off-white: #f8f9f7;
@@ -12,7 +12,7 @@
   --sk-volt-tint: color-mix(in srgb, var(--sk-volt-400) 24%, transparent);
 
   /* Paleta histórica usada por el sitio, los portales y la marca. */
-  --sk-ink-950: #011a1d;
+  --sk-ink-950: #0c110e;
   --sk-ink-900: #0e1116;
   --sk-ink-800: #161b22;
   --sk-ink-700: #222a33;
@@ -25,31 +25,31 @@
   --sk-pitch-600: #1f7a0a;
   --sk-pitch-500: #2a8f12;
   --sk-volt-300: var(--sk-volt-400);
-  --sk-teal-400: #19d3c5;
+  --sk-teal-400: var(--sk-volt-400);
 
-  --sk-bg: var(--sk-off-white);
-  --sk-surface: var(--sk-white);
-  --sk-surface-2: var(--sk-pearl);
-  --sk-border: #d7ddd7;
-  --sk-control-border: #738076;
-  --sk-text: var(--sk-charcoal);
-  --sk-text-muted: var(--sk-gray-text);
+  --sk-bg: #101411;
+  --sk-surface: #1a1f1c;
+  --sk-surface-2: #2a302c;
+  --sk-border: #3b423d;
+  --sk-control-border: #768079;
+  --sk-text: #f2f5f2;
+  --sk-text-muted: #b0bab3;
   --sk-accent: var(--sk-volt-400);
   --sk-accent-contrast: var(--sk-ink-900);
-  --sk-accent-text: var(--sk-green-ink);
+  --sk-accent-text: var(--sk-volt-400);
   --sk-accent-hover: color-mix(in srgb, var(--sk-accent) 88%, var(--sk-white));
   --sk-primary: var(--sk-accent-text);
-  --sk-primary-contrast: var(--sk-white);
-  --sk-focus: var(--sk-pitch-600);
-  --org-primary: var(--sk-pitch-700);
+  --sk-primary-contrast: var(--sk-accent-contrast);
+  --sk-focus: var(--sk-accent);
+  --org-primary: var(--sk-surface-2);
   --org-accent: var(--sk-accent);
 
-  --sk-success: #216234;
-  --sk-warning: #784900;
-  --sk-danger: #a31c32;
-  --sk-danger-solid: #a31c32;
-  --sk-danger-hover: #871529;
-  --sk-info: #245ca8;
+  --sk-success: var(--sk-accent);
+  --sk-warning: #d3d9d5;
+  --sk-danger: var(--sk-text);
+  --sk-danger-solid: #dfa2a2;
+  --sk-danger-hover: var(--sk-surface-2);
+  --sk-info: var(--sk-text-muted);
   --sk-pending: var(--sk-warning);
   --sk-completed: var(--sk-success);
   --sk-limit: var(--sk-danger);
@@ -112,24 +112,33 @@
   --sk-touch-min: 44px;
   --sk-touch: 48px;
 
-  --sk-shadow-sm: 0 1px 3px rgb(23 28 26 / .07);
-  --sk-shadow-md: 0 4px 16px rgb(23 28 26 / .08);
-  --sk-shadow-lg: 0 12px 32px rgb(23 28 26 / .10);
-  --sk-shadow-floating: 0 16px 40px rgb(23 28 26 / .14);
+  --sk-shadow-sm: 0 2px 6px rgb(0 0 0 / .14);
+  --sk-shadow-md: 0 8px 28px -20px rgb(0 0 0 / .7);
+  --sk-shadow-lg: 0 16px 40px -20px rgb(0 0 0 / .55);
+  --sk-shadow-floating: 0 16px 48px -12px rgb(0 0 0 / .7);
   --sk-shadow-1: var(--sk-shadow-sm);
   --sk-shadow-2: var(--sk-shadow-md);
   --sk-opacity-disabled: .55;
   --sk-opacity-pulse: .58;
-  --sk-scrim: rgb(14 20 17 / .38);
+  --sk-scrim: rgb(5 8 6 / .68);
   --sk-glass-solid: var(--sk-surface);
   --sk-glass-bg: color-mix(in srgb, var(--sk-glass-solid) 92%, transparent);
   --sk-glass-border: color-mix(in srgb, var(--sk-border) 85%, transparent);
   --sk-glass-blur: 12px;
   --sk-glass-saturation: 125%;
   --sk-glass-filter: blur(var(--sk-glass-blur)) saturate(var(--sk-glass-saturation));
-  --sk-glass-reflection: inset 0 1px rgb(255 255 255 / .45);
+  --sk-glass-reflection: inset 0 1px 0 rgb(255 255 255 / .07);
   --sk-glass-shadow: var(--sk-glass-reflection), var(--sk-shadow-md);
   --sk-glass: var(--sk-glass-bg);
+
+  --stage-glass: linear-gradient(155deg, rgb(255 255 255 / .055), rgb(255 255 255 / .008) 65%);
+  --stage-rim: var(--sk-glass-reflection);
+  --stage-faint: #869289;
+  --stage-light: radial-gradient(ellipse at 50% 120%, rgb(139 251 27 / .20), transparent 62%);
+  --stage-glow: 0 0 16px rgb(139 251 27 / .35);
+  --sk-card-bg: var(--stage-glass), var(--sk-surface);
+  --sk-card-lit: var(--stage-light), var(--sk-card-bg);
+  --sk-notch: polygon(0 8px, 19% 8px, 22% 0, 78% 0, 81% 8px, 100% 8px, 100% 100%, 0 100%);
 
   --sk-ease: cubic-bezier(.2, .7, .2, 1);
   --sk-dur-fast: 150ms;
@@ -148,25 +157,6 @@
   --sk-bp-laptop: 1024px;
   --sk-bp-desktop: 1440px;
   --sk-bp-wide: 1920px;
-}
-
-:root[data-theme="night"] {
-  color-scheme: dark;
-  --sk-bg: var(--sk-ink-950);
-  --sk-surface: #0a2928;
-  --sk-surface-2: #123834;
-  --sk-border: #42675f;
-  --sk-control-border: #88a69c;
-  --sk-text: #f5f9f3;
-  --sk-text-muted: #bbcfc8;
-  --sk-accent-text: var(--sk-accent);
-  --sk-primary-contrast: var(--sk-ink-950);
-  --sk-focus: var(--sk-accent);
-  --sk-success: #adf484;
-  --sk-warning: #ffdf87;
-  --sk-danger: #ffabb3;
-  --sk-info: #a7ceff;
-  --sk-glass-reflection: inset 0 1px rgb(255 255 255 / .12);
 }
 
 @supports not (backdrop-filter: blur(1px)) {

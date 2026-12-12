@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Alert, Button, Card } from "@silkka/ui";
 import { friendlyError, supabase } from "../lib/supabase.ts";
+import { TeamLabel } from "./Scoreboard.tsx";
 import { must, useAsync } from "../lib/useAsync.ts";
 
 export function OrganizationTeams({ orgId, editable }: { orgId: string; editable: boolean }) {
   const pageSize = 25;
   const [page, setPage] = useState(0);
-  const teams = useAsync(async () => must(await supabase.from("teams").select("id, name")
+  const teams = useAsync(async () => must(await supabase.from("teams").select("id, name, logo_path")
     .eq("organization_id", orgId).order("name").order("id").range(page * pageSize, (page + 1) * pageSize)), [orgId, page]);
   const [editing, setEditing] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -32,8 +33,8 @@ export function OrganizationTeams({ orgId, editable }: { orgId: string; editable
     {(error || teams.error) && <Alert tone="danger">{error ?? teams.error}</Alert>}
     {page === 0 && teams.data?.length === 0 && <p>No hay equipos registrados.</p>}
     {teams.data && <ul className="account-list">
-      {teams.data.slice(0, pageSize).map(({ id, name }) => <li key={id}>
-        <strong>{name}</strong>
+      {teams.data.slice(0, pageSize).map(({ id, name, logo_path }) => <li key={id}>
+        <strong><TeamLabel team={{ name, logo_path }} /></strong>
         {editable && (editing === id ? <form className="sk-stack" onSubmit={(event) => void save(event, id)}>
           <label className="sk-field">Nombre del equipo<input className="sk-input" name="name" defaultValue={name} required /></label>
           <Button type="submit" disabled={busy}>Guardar nombre</Button>

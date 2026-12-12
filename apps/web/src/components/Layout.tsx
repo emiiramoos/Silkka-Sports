@@ -81,12 +81,13 @@ export function Layout() {
     { to: "/cuenta", label: "Cuenta", Icon: UserRound, active: pathname === "/cuenta" },
   ];
 
+  const printCredential = /^\/panel\/[^/]+\/credenciales\/[^/]+\/imprimir\/?$/.test(pathname);
   useLayoutEffect(() => {
     document.documentElement.dataset.shell = inApp ? "app" : "site";
-    document.documentElement.dataset.theme = inApp ? "day" : "night";
+    document.documentElement.dataset.theme = printCredential ? "paper" : "night";
     const canvas = getComputedStyle(document.documentElement).getPropertyValue("--sk-bg").trim();
     if (canvas) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", canvas);
-  }, [inApp]);
+  }, [inApp, printCredential]);
 
   useEffect(() => {
     if (!session) { setWorkspace(undefined); return; }

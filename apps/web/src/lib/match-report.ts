@@ -37,8 +37,8 @@ export interface MatchReport {
   timezone?: string;
   venue: string | null;
   referee?: string | null;
-  home: { id: string; name: string };
-  away: { id: string; name: string };
+  home: { id: string; name: string; logo_path?: string | null };
+  away: { id: string; name: string; logo_path?: string | null };
   events: ReportEvent[];
   /** Solo en la versión privada. */
   lineups?: { team_id: string; player: string; number: number | null; method: "qr" | "manual"; review: string }[];
@@ -62,7 +62,7 @@ export async function loadPublicMatchReport(d: LeagueBundle, m: PublicMatch): Pr
     const { data } = await supabase.from("public_players").select("id, display_name").in("id", missing);
     for (const p of data ?? []) names.set(p.id as string, p.display_name as string);
   }
-  const team = (id: string) => ({ id, name: d.teams.find((t) => t.id === id)?.name ?? "Equipo" });
+  const team = (id: string) => d.teams.find((t) => t.id === id) ?? { id, name: "Equipo" };
   const competition = d.competitions.find((c) => c.id === m.competition_id);
   return {
     id: m.id, status: m.status, round: m.round, playoff_round: m.playoff_round, scheduled_at: m.scheduled_at,

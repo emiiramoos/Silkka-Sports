@@ -1,16 +1,26 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { House, Play, Trophy } from "lucide-react";
+import { teamLogoUrl } from "../lib/team-logos.ts";
 import "./match-stage.css";
 
-export type CrestTeam = { name: string; short_name?: string | null; primary_color?: string | null };
+export type CrestTeam = { name: string; short_name?: string | null; primary_color?: string | null; logo_path?: string | null };
 
 export function crestInitials(team: CrestTeam) {
   return (team.short_name || team.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("")).slice(0, 3).toUpperCase();
 }
 
 export function Crest({ team, size = "md" }: { team: CrestTeam; size?: "sm" | "md" | "lg" }) {
-  return <span className={`crest crest--${size}`} aria-hidden="true" data-initials={crestInitials(team)}
-    style={{ "--crest": team.primary_color || "#8f9a93" } as CSSProperties} />;
+  const [failed, setFailed] = useState<string>();
+  const src = teamLogoUrl(team.logo_path);
+  const showImage = src && src !== failed;
+  return <span className={`crest crest--${size}${showImage ? " crest--image" : ""}`} aria-hidden="true"
+    data-initials={showImage ? undefined : crestInitials(team)}>
+    {showImage && <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(src)} />}
+  </span>;
+}
+
+export function TeamLabel({ team }: { team?: CrestTeam | null }) {
+  return team && <span className="team-label"><Crest team={team} size="sm" /><span>{team.name}</span></span>;
 }
 
 export type BoardStatus = "scheduled" | "in_progress" | "submitted" | "approved" | "suspended" | "cancelled" | "forfeit";

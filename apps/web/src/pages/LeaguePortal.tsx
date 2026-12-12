@@ -1,5 +1,6 @@
+import { Crest, TeamLabel } from "../components/Scoreboard.tsx";
 import { Trophy } from "lucide-react";
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Alert, Badge, Card, EmptyState, Skeleton } from "@silkka/ui";
 import { buildBracket, playoffRoundName, playoffWinner } from "@silkka/shared";
@@ -26,12 +27,11 @@ export function LeaguePortal() {
   const view = competitionView(d, competition?.id ?? null);
   const tabs: Tab[] = ["tabla", ...(competition?.seeds ? ["liguilla" as const] : []), "calendario", "resultados", "goleadores", ...(competition ? ["jornada" as const] : []), "equipos"];
   const current: Tab = tab && tabs.includes(tab) ? tab : competition?.seeds ? "liguilla" : "tabla";
-  const champion = competition?.champion ? d.teams.find((t) => t.id === competition.champion)?.name : null;
-  const theme = { "--org-primary": d.org.primary_color, "--org-accent": d.org.secondary_color } as CSSProperties;
+  const champion = competition?.champion ? d.teams.find((t) => t.id === competition.champion) : null;
   const share = typeof window !== "undefined" ? window.location.href : "";
 
   return (
-    <div style={theme}>
+    <div>
       <section className="portal-hero">
         <div className="sk-container">
           <h1 className="sk-display portal-hero__title">{d.league.name}</h1>
@@ -53,7 +53,7 @@ export function LeaguePortal() {
           </select>
         </label>}
         {d.competitions.length === 1 && competition && <p className="sk-muted" style={{ margin: 0 }}>{competition.name} · {competition.season}</p>}
-        {champion && <div className="portal-champion" role="status"><Trophy size={18} aria-hidden /> Campeón del {competition!.name}: <strong>{champion}</strong></div>}
+        {champion && <div className="portal-champion" role="status"><Trophy size={18} aria-hidden /> Campeón del {competition!.name}: <strong><TeamLabel team={champion} /></strong></div>}
         {d.announcements.map((a) => (
           <Card key={a.id} title={a.title}>
             {/* Texto plano: nunca se interpreta como HTML (protección XSS). */}
@@ -79,7 +79,7 @@ export function LeaguePortal() {
           {current === "equipos" && (
             <div className="sk-grid">
               {d.teams.map((t) => (
-                <Card key={t.id}><div className="sk-row"><span className="team-dot" style={{ background: t.primary_color ?? "#999" }} aria-hidden="true" /><strong>{t.name}</strong></div></Card>
+                <Card key={t.id}><div className="sk-row"><Crest team={t} /><strong>{t.name}</strong></div></Card>
               ))}
             </div>
           )}
@@ -95,8 +95,9 @@ export function LeaguePortal() {
   );
 }
 
-function StandingsTable({ rows, competition }: { d: LeagueBundle; rows: ReturnType<typeof competitionView>["standings"]; competition: PublicCompetition | null }) {
+function StandingsTable({ d, rows, competition }: { d: LeagueBundle; rows: ReturnType<typeof competitionView>["standings"]; competition: PublicCompetition | null }) {
   if (rows.every((r) => r.played === 0)) return <EmptyState title="Aún no hay partidos jugados">La tabla aparecerá con el primer resultado aprobado.</EmptyState>;
+  const teams = new Map(d.teams.map((t) => [t.id, t]));
   const cut = competition?.seeds?.length ?? competition?.qualifiers ?? 0;
   return (
     <div className="sk-card sk-card--flush sk-table-wrap">
@@ -107,9 +108,9 @@ function StandingsTable({ rows, competition }: { d: LeagueBundle; rows: ReturnTy
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.teamId} className={r.position <= cut && !r.withdrawn ? "zone-top" : ""}>
+            <tr data-leader={r.position === 1 || undefined} key={r.teamId} className={r.position <= cut && !r.withdrawn ? "zone-top" : ""}>
               <td className="pos">{r.position}</td>
-              <th scope="row" style={{ fontWeight: 600 }}>{r.teamName} {r.withdrawn && <Badge tone="danger">Retirado</Badge>}</th>
+              <th scope="row" style={{ fontWeight: 600 }}><TeamLabel team={teams.get(r.teamId) ?? { name: r.teamName }} /> {r.withdrawn && <Badge tone="danger">Retirado</Badge>}</th>
               <td className="num">{r.played}</td><td className="num">{r.won}</td><td className="num">{r.drawn}</td><td className="num">{r.lost}</td>
               <td className="num">{r.goalsFor}</td><td className="num">{r.goalsAgainst}</td><td className="num">{r.goalDifference > 0 ? `+${r.goalDifference}` : r.goalDifference}</td>
               <td className="num"><strong>{r.points}</strong></td>
@@ -126,7 +127,7 @@ const shootout = (m: PublicMatch) => m.shootout_home != null && m.shootout_away 
 
 function PlayoffBracket({ d, competition, matches }: { d: LeagueBundle; competition: PublicCompetition; matches: PublicMatch[] }) {
   const seeds = competition.seeds ?? [];
-  const team = new Map(d.teams.map((t) => [t.id, t.name]));
+  const team = new Map(d.teams.map((t) => [t.id, t]));
   const plan = buildBracket(seeds);
   const rounds = [...new Set(plan.map((m) => m.round))];
   return <div className="bracket">
@@ -134,14 +135,14 @@ function PlayoffBracket({ d, competition, matches }: { d: LeagueBundle; competit
       <h3>{playoffRoundName(round, seeds.length)}</h3>
       <ul className="plain-list sk-stack">
         {plan.filter((p) => p.round === round).map((p) => {
-          if (round === 1 && p.isBye) return <li key={p.slot} className="sk-card bracket__match">{team.get(p.home ?? p.away ?? "")} <span className="sk-muted">pasa directo</span></li>;
+          if (round === 1 && p.isBye) return <li key={p.slot} className="sk-card bracket__match"><TeamLabel team={team.get(p.home ?? p.away ?? "")} /> <span className="sk-muted">pasa directo</span></li>;
           const m = matches.find((x) => x.playoff_round === round && x.playoff_slot === p.slot);
           if (!m) return <li key={p.slot} className="sk-card bracket__match sk-muted">Por definir</li>;
           const winner = playoffWinner({ homeTeamId: m.home_team_id, awayTeamId: m.away_team_id, homeScore: m.home_score, awayScore: m.away_score, shootoutHome: m.shootout_home, shootoutAway: m.shootout_away });
           return <li key={p.slot} className="sk-card bracket__match">
-            <span className={winner === m.home_team_id ? "is-winner" : ""}>{team.get(m.home_team_id)}</span>
+            <span className={winner === m.home_team_id ? "is-winner" : ""}><TeamLabel team={team.get(m.home_team_id)} /></span>
             <strong>{m.home_score != null ? `${m.home_score} – ${m.away_score}${shootout(m)}` : "vs"}</strong>
-            <span className={winner === m.away_team_id ? "is-winner" : ""}>{team.get(m.away_team_id)}</span>
+            <span className={winner === m.away_team_id ? "is-winner" : ""}><TeamLabel team={team.get(m.away_team_id)} /></span>
             {m.home_score == null && <span className="sk-meta">{fmtDate(m.scheduled_at, d.org.timezone)}</span>}
           </li>;
         })}
@@ -151,7 +152,7 @@ function PlayoffBracket({ d, competition, matches }: { d: LeagueBundle; competit
 }
 
 function Fixtures({ d, matches, seeds, upcoming }: { d: LeagueBundle; matches: PublicMatch[]; seeds: number; upcoming?: boolean }) {
-  const team = new Map(d.teams.map((t) => [t.id, t.name]));
+  const team = new Map(d.teams.map((t) => [t.id, t]));
   const list = matches.filter((m) => (upcoming ? m.status === "scheduled" : m.status === "approved" || m.status === "forfeit"));
   const shown = upcoming ? list.slice(0, 30) : list.slice(-30).reverse();
   if (!shown.length) return <EmptyState title={upcoming ? "Sin partidos programados" : "Sin resultados todavía"} />;
@@ -161,9 +162,9 @@ function Fixtures({ d, matches, seeds, upcoming }: { d: LeagueBundle; matches: P
         <article key={m.id} className="sk-card match-card">
           <p className="sk-meta" style={{ margin: 0 }}>{m.playoff_round ? `Liguilla · ${playoffRoundName(m.playoff_round, seeds)}` : `Jornada ${m.round}`}{m.stage?.startsWith("group_") && ` · Grupo ${m.stage.slice(6)}`} · {fmtDate(m.scheduled_at, d.org.timezone)} · {d.venues.get(m.venue_id ?? "") ?? "Sede por definir"}{m.field_number && ` · Cancha ${m.field_number}`}</p>
           <div className="sk-score">
-            <span className="match-card__team">{team.get(m.home_team_id)}</span>
+            <span className="match-card__team"><TeamLabel team={team.get(m.home_team_id)} /></span>
             <span className="sk-score__value">{upcoming ? "vs" : `${m.home_score} – ${m.away_score}${shootout(m)}`}</span>
-            <span className="match-card__team match-card__team--away">{team.get(m.away_team_id)}</span>
+            <span className="match-card__team match-card__team--away"><TeamLabel team={team.get(m.away_team_id)} /></span>
           </div>
           {!upcoming && <PortalMatchReport d={d} m={m} stage={m.playoff_round ? `Liguilla · ${playoffRoundName(m.playoff_round, seeds)}` : undefined} />}
         </article>
