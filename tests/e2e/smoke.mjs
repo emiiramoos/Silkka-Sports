@@ -231,6 +231,9 @@ await step("beneficios en móvil y tablet (360, 390 y 768 px)", async () => {
 await step("el árbitro no puede iniciar un partido antes de su hora programada", async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, timezoneId: "America/Mexico_City" });
   const page = await ctx.newPage();
+  // El seed tiene fechas fijas: la jornada 8 es el sáb 12 dic 2026. El reloj del navegador se fija
+  // el día anterior para que siga siendo "futura" sin importar cuándo corra la prueba.
+  await page.clock.install({ time: new Date("2026-12-11T12:00:00-06:00") });
   try {
     await login(page, "arbitro.liga-del-valle@demo.silkka.test", /\/arbitro$/);
     await page.locator("a.card-link", { hasText: "Jornada 8" }).first().click();
