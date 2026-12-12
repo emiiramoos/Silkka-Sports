@@ -296,3 +296,7 @@ html { scroll-padding-top: 8rem; }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .card-link:hover, .sk-card--action:hover, .choice-tile:hover, .quick-actions a:hover { transform: translateY(-2px); }
 }
+
+/* D-08 · Pie público como el resto del estadio: casi negro con luz verde desde abajo */
+.app-footer { background: radial-gradient(60% 120% at 50% 130%, rgb(139 251 27 / .12), transparent 70%), #0b0e0d; border-top: 1px solid rgb(255 255 255 / .06); }
+.app-footer nav[aria-label="Contacto"] a[href^="mailto:"] { overflow-wrap: normal; font-size: .85em; }

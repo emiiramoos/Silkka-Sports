@@ -12,6 +12,7 @@ import { LegalGate, legalPages } from "../pages/Legal.tsx";
 import { HomeClose } from "../pages/Home.tsx";
 import { supabase, supabaseConfigured } from "../lib/supabase.ts";
 import { orgLinks, useOrgAccess, type OrgLink } from "../lib/orgAccess.ts";
+import { EMAILS } from "../lib/contact.ts";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
 
@@ -257,7 +258,8 @@ export function Layout() {
           <nav aria-label="Producto"><strong>Producto</strong><PageLink to="/como-funciona">Cómo funciona</PageLink><PageLink to="/precios">Precios</PageLink><PageLink to="/ligas">Ligas</PageLink><PageLink to="/player-plus">Player Plus</PageLink></nav>
           <nav aria-label="Empresa"><strong>Empresa</strong><PageLink to="/nosotros">Nosotros</PageLink><PageLink to="/tienda">Tienda</PageLink></nav>
           <nav aria-label="Legal"><strong>Legal</strong>{Object.values(legalPages).map(({ path, label }) => <PageLink key={path} to={path}>{label}</PageLink>)}</nav>
-          <nav aria-label="Contacto"><strong>Contacto</strong><PageLink to="/contacto">Escríbenos</PageLink></nav>
+          <nav aria-label="Contacto"><strong>Contacto</strong><PageLink to="/contacto">Escríbenos</PageLink>
+            <a href={`mailto:${EMAILS.contact}`}>{EMAILS.contact.split("@")[0]}<wbr />@{EMAILS.contact.split("@")[1]}</a></nav>
         </div>
         <p className="app-footer__copy">© Silkka Sports</p>
         </div>

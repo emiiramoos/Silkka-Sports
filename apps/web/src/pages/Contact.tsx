@@ -1,9 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Handshake, Headset, Mail } from "lucide-react";
 import { Alert, Button, Field } from "@silkka/ui";
 import { supabase } from "../lib/supabase.ts";
 import "./landing.css";
+import { EMAILS } from "../lib/contact.ts";
+
+const CONTACT_EMAILS = [
+  ["Contacto general", EMAILS.contact, Mail],
+  ["Ventas y planes", EMAILS.sales, Handshake],
+  ["Soporte de la app", EMAILS.support, Headset],
+] as const;
 
 export const CONTACT_KINDS = {
   organizer: "Organizador",
@@ -46,6 +53,15 @@ export function Contact() {
       <aside className="sk-stack">
         <h2>Contacto</h2>
         <p className="sk-muted">Te respondemos por correo.</p>
+        <div className="sk-card contact-direct">
+          <h3>Escríbenos directo</h3>
+          <dl>
+            {CONTACT_EMAILS.map(([label, address, Icon]) => <div key={address}>
+              <dt><Icon size={18} aria-hidden /> {label}</dt>
+              <dd><a href={`mailto:${address}`}>{address}</a></dd>
+            </div>)}
+          </dl>
+        </div>
       </aside>
       <form className="sk-card sk-stack" onSubmit={(event) => void submit(event)}>
         <Field label="Nombre" htmlFor="contact-name"><input className="sk-input" id="contact-name" name="name" autoComplete="name" required maxLength={100} /></Field>
