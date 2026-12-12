@@ -20,3 +20,4 @@
 .team-logo-pick__btn { cursor: pointer; }
 .team-logo-pick__btn:focus-within { outline: 2px solid var(--sk-color-accent, #8bfb1b); outline-offset: 2px; }
 .team-logo-pick .sk-help { flex-basis: 100%; }
+.builder__back { align-self: flex-start; }

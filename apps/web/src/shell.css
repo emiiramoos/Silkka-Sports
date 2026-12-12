@@ -509,7 +509,12 @@
   .team-tiles li { min-height: 92px; font-size: .68rem; padding: .55rem .25rem; }
   .player-tiles strong { font-size: .76rem; }
 }
-@media (max-height: 940px) { .app-side__promo > span { display: none; } }
+@media (max-height: 940px) {
+  /* Pantallas bajas: la tarjeta queda solo con el botón para que no se corte (el nombre ya está arriba). */
+  .app-side__promo { margin-top: var(--sk-space-2); padding: var(--sk-space-3); }
+  .app-side__promo > span, .app-side__promo strong, .app-side__promo-art { display: none; }
+  .app-side__nav a.app-side__promo-go, .app-side__promo-go { margin-top: 0; }
+}
 .cred-face__qr[data-inactive] { opacity: .45; }
 @media (max-width: 640px) {
   .stat-pills { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }

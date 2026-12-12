@@ -21,7 +21,7 @@ export function BuilderPage({ title, children }: { title: string; children: (dat
   const { orgId = "" } = useParams();
   const state = useAsync(() => loadBuilder(orgId), [orgId]);
   return <section className="sk-container section sk-stack builder">
-    <Link className="sk-btn sk-btn--ghost" to={`/panel/${orgId}`}>Volver al panel</Link>
+    <Link className="builder__back" to={`/panel/${orgId}`}>← Volver al panel</Link>
     <h1>{title}</h1>
     {state.error ? <Alert tone="danger">{state.error}</Alert>
       : state.data?.org.id === orgId ? children(state.data, state.reload) : <Skeleton lines={6} />}
