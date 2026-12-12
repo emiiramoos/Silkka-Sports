@@ -1,6 +1,14 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-10 · **Por:** Claude · **Revisión pendiente:** propietario (fase 4 D-07)
+**Última actualización:** 2026-12-12 · **Por:** Codex · **Revisión pendiente:** Claude (D-08) y propietario (fase 4 D-07)
+
+## D-08 · Estadio nocturno (2026-12-12, Codex)
+
+- Partidos del organizador, resumen privado e inicio del árbitro comparten un escenario de vidrio ahumado con luz inferior verde. El carrusel sigue los filtros, y la lista agrupa partidos por competencia con los formularios y acciones a la vista.
+- El resumen dibuja la cancha con la sede disponible y organiza las jugadas por equipo. El portal conserva la variante compacta clara. La captura arbitral conserva su interfaz.
+- Pasaron `pnpm typecheck`, `pnpm test` y los builds de producción y preview de Vite. El build de producción mantiene el aviso de tamaño del paquete principal.
+- Se verificó el HTML generado por React con partidos ficticios, incluidos los textos de marcador, las acciones de actas empatadas, el orden de enlaces arbitrales y las dos variantes del resumen.
+- Pendiente para Claude: E2E y revisión visual a 360, 390 y 1440 px, incluido el desbordamiento del documento y la consola. El entorno de Codex impidió iniciar Chromium por permisos de sockets.
 
 ## D-07 · Panel según la imagen de referencia del propietario (2026-12-10, Claude)
 

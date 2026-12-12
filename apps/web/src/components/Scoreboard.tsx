@@ -77,7 +77,7 @@ export function ScoreRow({ home, away, homeScore, awayScore, side, status, actio
       {([home, away] as const).map((team, i) => {
         const goals = i === 0 ? homeScore : awayScore;
         const opponent = i === 0 ? awayScore : homeScore;
-        return <div key={i} className={`score-row__team${scored && goals! < opponent! ? " is-loser" : ""}`}>
+        return <div key={i} className={`score-row__team${goals != null && opponent != null && goals < opponent ? " is-loser" : ""}`}>
           <Crest team={team} size="sm" /><span>{team.name}</span><strong>{scored ? goals : "–"}</strong>
         </div>;
       })}

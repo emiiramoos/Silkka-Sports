@@ -4,14 +4,9 @@ import { fmtDate } from "../lib/league-data.ts";
 import { reportTotals, type MatchReport, type ReportEvent } from "../lib/match-report.ts";
 import { EventIcon } from "./EventIcon.tsx";
 
-const STATUS: Partial<Record<MatchReport["status"], { label: string; tone?: "success" | "warning" }>> = {
-  approved: { label: "Finalizado", tone: "success" },
-  forfeit: { label: "Por default", tone: "warning" },
-  submitted: { label: "Acta enviada, por aprobar", tone: "warning" },
-  in_progress: { label: "En juego" },
-  scheduled: { label: "Programado" },
-  suspended: { label: "Suspendido" },
-  cancelled: { label: "Cancelado" },
+const STATUS: Record<MatchReport["status"], string> = {
+  approved: "Finalizado", forfeit: "Por default", submitted: "Acta enviada, por aprobar",
+  in_progress: "En juego", scheduled: "Programado", suspended: "Suspendido", cancelled: "Cancelado",
 };
 const WHAT: Record<ReportEvent["type"], string> = { goal: "Gol", penalty_goal: "Gol de penal", own_goal: "Autogol", yellow_card: "Amarilla", red_card: "Roja" };
 
@@ -19,7 +14,6 @@ const who = (e: ReportEvent) => `${e.player ?? "Sin jugador"}${e.number != null 
 
 /** Resumen de lo que pasó en un partido: marcador, jugadas por minuto, tarjetas y registrados. */
 export function MatchReportView({ report: r, timezone, stage, compact }: { report: MatchReport; timezone?: string; stage?: string; compact?: boolean }) {
-  const status = STATUS[r.status] ?? { label: r.status };
   const scored = r.home_score != null && r.away_score != null;
   const totals = reportTotals(r);
   // Un autogol suma al rival: se muestra del lado del equipo que recibe el gol a favor.
@@ -46,7 +40,7 @@ export function MatchReportView({ report: r, timezone, stage, compact }: { repor
           </div>
           <Scoreboard home={r.home} away={r.away} homeScore={r.home_score} awayScore={r.away_score}
             competition={r.competition} venue={r.venue ?? "Sede por definir"} subtitle={fmtDate(r.scheduled_at, timezone)}
-            status={r.status} stateLabel={label} foot={status.label}
+            status={r.status} stateLabel={label} foot={STATUS[r.status]}
             extra={r.shootout_home != null && r.shootout_away != null ? `Penales ${r.shootout_home}-${r.shootout_away}` : undefined} />
         </div>
         {r.referee && <span className="sk-muted">Árbitro: {r.referee}</span>}
