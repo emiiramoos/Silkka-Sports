@@ -2,6 +2,7 @@ import { readLocal, writeLocal } from "../lib/credentials.ts";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Alert, Button, Card } from "@silkka/ui";
+import { EMAILS } from "../lib/contact.ts";
 import { useSession } from "../lib/session.tsx";
 import { supabase, type Tables } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
@@ -57,6 +58,7 @@ export function LegalPage({ kind }: { kind: keyof typeof legalPages }) {
     {doc.loading ? <p role="status">Cargando documento…</p>
       : doc.error || !doc.data ? <Alert tone="danger">No pudimos abrir el documento. Intenta de nuevo.</Alert>
         : <><Version document={doc.data} /><DocumentBody body={doc.data.body} /></>}
+    <p className="legal-contact">¿Dudas sobre tus datos o este documento? Escríbenos a <a href={`mailto:${EMAILS.privacy}`}>{EMAILS.privacy}</a>.</p>
   </section>;
 }
 

@@ -586,7 +586,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
         </div>
         {editable && <div className={`match-clock match-clock--${phase}${reading.timeUp ? " is-up" : ""}`}>
           {phase === "not_started" && <>
-            <p className="match-clock__hint">Tiempo de juego: {playFormatLabel(playMinutes)}. Los goles y tarjetas se anotan cuando inicies el partido.</p>
+            <p className="match-clock__hint">Tiempo de juego: {playFormatLabel(playMinutes)}. Inicia el partido para anotar.</p>
             {!kickoffReached
               ? <div className="match-clock__wait" role="status">
                   <Button size="lg" variant="accent" block disabled>Iniciar partido</Button>

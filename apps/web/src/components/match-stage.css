@@ -144,8 +144,8 @@
 }
 .match-stage .match-report__event { grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); font-size: .88rem; }
 .match-stage .match-report__minute { background: #252c27; border: 1px solid rgb(255 255 255 / .18); color: var(--sk-text); font: 550 .8rem/1.7 var(--sk-font-data); }
-.match-stage .event-card { background: #d0d8d3; border: 1px solid #c0c8c2; }
-.match-stage .event-card--red { background: repeating-linear-gradient(135deg, #252a27 0 2px, #c0c8c2 2px 3px); }
+.match-stage .event-card--yellow { background: #f5c518; }
+.match-stage .event-card--red { background: #e5484d; }
 .match-stage .event-goal { color: var(--sk-accent); }
 .match-stage .report-caption { padding: 12px; font-weight: 650; text-align: left; color: var(--sk-text); }
 .match-stage .sk-table { color: var(--sk-text); }

@@ -25,7 +25,7 @@
   font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
 .match-clock__time { display: flex; align-items: baseline; gap: .35rem; white-space: nowrap; font-family: var(--sk-font-data);
   font-variant-numeric: tabular-nums; line-height: 1; }
-.match-clock__main { font-size: clamp(2.4rem, 10vw, 4.2rem); font-weight: 350; letter-spacing: -.03em; }
+.match-clock__main { font-size: clamp(2.1rem, 9vw, 4.2rem); font-weight: 350; letter-spacing: -.03em; }
 .match-clock__extra { font-size: clamp(.9rem, 3.6vw, 1.3rem); font-weight: 700; color: var(--sk-accent); }
 .match-clock--halftime .match-clock__main { color: var(--sk-text-muted, #5b6560); }
 .match-clock.is-up .match-clock__main { color: var(--sk-accent); }
@@ -101,3 +101,21 @@
 .referee .sk-score { text-align: center; }
 .referee .sk-score .team-label { display: grid; justify-items: center; gap: 4px; }
 .referee .sk-score__value { font-weight: 350; font-size: clamp(2.4rem, 9vw, 4rem); }
+
+/* Celular: marcador compacto para que la plantilla (10 jugadores a 360 px) quede a la vista. */
+@media (max-width: 480px) {
+  .referee .referee__score { padding-block: 8px; }
+  .referee .sk-score__value { font-size: 2.1rem; }
+  .referee .capture-locked { display: none; }
+  .referee .sk-score .team-label { display: flex; align-items: center; justify-content: center; gap: 6px; text-align: left; }
+  .referee .sk-score > strong:last-child .team-label { flex-direction: row-reverse; text-align: right; }
+  .referee.sk-stack { gap: .6rem; }
+  .referee__top { flex-wrap: nowrap; gap: .5rem; }
+  .referee__top > a { white-space: nowrap; }
+  .referee__top .sync-chip, .referee__top .sk-badge { font-size: .68rem; }
+}
+
+/* Tarjetas: amarillo y rojo reales solo en el ícono, para distinguirlas de un vistazo en la cancha. */
+.roster__btn--yellow_card svg { fill: #f5c518; stroke: #8a6d00; }
+.roster__btn--red_card svg { fill: #e5484d; stroke: #7a1d20; }
+.roster__btn:disabled svg { opacity: .55; }
