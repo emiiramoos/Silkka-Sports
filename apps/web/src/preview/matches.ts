@@ -24,7 +24,7 @@ export function demoMatches() {
         home_score: null, away_score: null, result_note: "Lluvia ficticia", competition: "Torneo Apertura", home: "Club Delta Ficticio", away: "Club Roble Ficticio", changes: 0 },
       { id: "p-5", round: 5, stage: "regular", status: "approved" as const, scheduled_at: at(-8, 12), venue_id: "sede-norte", field_number: 1,
         home_score: 0, away_score: 3, result_note: null, competition: "Torneo Apertura", home: "Club Brisa Ficticio", away: "Club Cima Ficticio", changes: 1 },
-    ],
+    ].map((match) => ({ ...match, competition_id: "apertura-ficticia" })),
   };
 }
 

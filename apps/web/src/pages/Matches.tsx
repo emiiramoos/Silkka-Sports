@@ -6,6 +6,7 @@ import { Alert, Badge, Button, EmptyState, Field, Skeleton } from "@silkka/ui";
 import { isoToZonedInput, normalizeText, playoffRoundName, zonedInputToIso } from "@silkka/shared";
 import type { Database } from "@silkka/types";
 import { fmtDate } from "../lib/league-data.ts";
+import { bulkRefereeTargets, hasScheduledRound, splitSameKickoff } from "../lib/bulk-referee.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { CalendarClock, CalendarDays, ChevronDown, Ellipsis, ChevronsLeft, ChevronsRight, FileText, Search, Trophy, CircleCheck, CirclePause, ClipboardCheck, Radio } from "lucide-react";
@@ -18,6 +19,7 @@ type Status = Database["public"]["Enums"]["match_status"];
 interface Venue { id: string; name: string; fields_count: number }
 interface Referee { id: string; display_name: string }
 interface Match {
+  competition_id: string;
   id: string; round: number; stage: string; status: Status; scheduled_at: string | null; venue_id: string | null; field_number: number | null;
   home_score: number | null; away_score: number | null; result_note: string | null; competition: string; home: string; away: string; changes: number; homeTeam?: CrestTeam; awayTeam?: CrestTeam;
   referee_id?: string | null; playoff_round?: number | null; seeds?: number; shootout_home?: number | null; shootout_away?: number | null;
@@ -49,7 +51,7 @@ async function load(orgId: string) {
     supabase.from("organizations").select("timezone").eq("id", orgId).single().then(must),
     supabase.rpc("my_permissions", { p_org: orgId }).then(must),
     supabase.from("venues").select("id, name, fields_count").eq("organization_id", orgId).order("name").then(must),
-    supabase.from("matches").select(`id, round, stage, status, scheduled_at, venue_id, field_number, home_score, away_score, result_note,
+    supabase.from("matches").select(`id, competition_id, round, stage, status, scheduled_at, venue_id, field_number, home_score, away_score, result_note,
       referee_id, playoff_round, shootout_home, shootout_away,
       competition:competitions!matches_organization_id_competition_id_fkey(name, playoff_seeds),
       home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color, logo_path), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color, logo_path)`)
@@ -63,7 +65,7 @@ async function load(orgId: string) {
     timezone: org.timezone, canEdit: permissions.includes("results.manage"), canAssign: permissions.includes("sports.manage"),
     venues, referees: referees as Referee[],
     matches: rows.map((m) => ({
-      id: m.id, round: m.round, stage: m.stage, status: m.status, scheduled_at: m.scheduled_at, venue_id: m.venue_id, field_number: m.field_number,
+      id: m.id, competition_id: m.competition_id, round: m.round, stage: m.stage, status: m.status, scheduled_at: m.scheduled_at, venue_id: m.venue_id, field_number: m.field_number,
       home_score: m.home_score, away_score: m.away_score, result_note: m.result_note, competition: m.competition?.name ?? "",
       home: m.home?.name ?? "Local", away: m.away?.name ?? "Visitante", changes: count.get(m.id) ?? 0,
       homeTeam: m.home ?? { name: "Local" }, awayTeam: m.away ?? { name: "Visitante" },
@@ -75,6 +77,10 @@ async function load(orgId: string) {
 
 export function OrganizerMatches() {
   const { orgId = "" } = useParams();
+  return <OrganizationMatchList key={orgId} orgId={orgId} />;
+}
+
+function OrganizationMatchList({ orgId }: { orgId: string }) {
   const state = useAsync(() => load(orgId), [orgId]);
   const [local, setLocal] = useState<Match[] | null>(null);
   const [tab, setTab] = useState<Tab | null>(null);
@@ -192,6 +198,8 @@ export function OrganizerMatches() {
             </button>)}
           </div>
         </div>
+        {state.data.canAssign && !preview && <BulkRefereeAssignment matches={matches} referees={state.data.referees}
+          refreshing={state.loading} onComplete={state.reload} />}
         {visible.length === 0 ? <EmptyState title="Sin partidos aquí" /> : <div className="stage-results">
           <FeaturedMatches key={featured.map((m) => m.id).join("|")} matches={featured}
             venues={state.data.venues} timezone={state.data.timezone} />
@@ -216,6 +224,85 @@ export function OrganizerMatches() {
       </>}
     </div>
   );
+}
+
+function saveMatchReferee(matchId: string, refereeId: string | null) {
+  return supabase.rpc("assign_match_referee", { p_match: matchId, p_referee: refereeId });
+}
+
+const matchCount = (count: number) => `${count} ${count === 1 ? "partido" : "partidos"}`;
+
+function BulkRefereeAssignment({ matches, referees, refreshing, onComplete }: {
+  matches: Match[]; referees: Referee[]; refreshing: boolean; onComplete: () => void;
+}) {
+  const rounds = useMemo(() => {
+    const options = new Map<string, { key: string; competitionId: string; competition: string; round: number; count: number }>();
+    for (const match of matches) {
+      if (!hasScheduledRound(match)) continue;
+      const key = `${match.competition_id}:${match.round}`;
+      const group = options.get(key);
+      if (group) group.count++;
+      else options.set(key, { key, competitionId: match.competition_id, competition: match.competition, round: match.round, count: 1 });
+    }
+    return [...options.values()].sort((a, b) => a.competition.localeCompare(b.competition, "es-MX") || a.round - b.round);
+  }, [matches]);
+  const [roundKey, setRoundKey] = useState("");
+  const [refereeId, setRefereeId] = useState("");
+  const [onlyUnassigned, setOnlyUnassigned] = useState(true);
+  const [progress, setProgress] = useState("");
+  const [summary, setSummary] = useState("");
+  const round = rounds.find((option) => option.key === roundKey) ?? rounds[0];
+  if (!round) return null;
+  const { assign: targets, clash } = splitSameKickoff(bulkRefereeTargets(matches, round.competitionId, round.round, onlyUnassigned));
+  const referee = referees.find((candidate) => candidate.id === refereeId);
+
+  async function assign(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!round || !referee || !targets.length || progress || refreshing) return;
+    setSummary("");
+    const failures: string[] = [];
+    for (const [index, match] of targets.entries()) {
+      setProgress(`Asignando ${index + 1} de ${targets.length}…`);
+      try {
+        const { error } = await saveMatchReferee(match.id, referee.id);
+        if (error) throw new Error(friendlyError(error) ?? error.message);
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : "No se pudo completar la solicitud";
+        failures.push(`${match.home} vs ${match.away} (${reason})`);
+      }
+    }
+    const result = `${referee.display_name} quedó en ${matchCount(targets.length - failures.length)} de la jornada ${round.round}.`;
+    const skipped = clash.length ? ` Se omitieron ${clash.length} a la misma hora que otro: ${clash.map((m) => `${m.home} vs ${m.away}`).join(", ")}.` : "";
+    setSummary(`${result}${failures.length ? ` No se pudo en ${failures.length}: ${failures.join(", ")}.` : ""}${skipped}`);
+    setProgress("");
+    onComplete();
+  }
+
+  return <details className="stage-competition bulk-referee">
+    <summary><strong>Asignar árbitro a la jornada</strong><ChevronDown size={16} aria-hidden /></summary>
+    <form onSubmit={assign}>
+      <fieldset disabled={Boolean(progress) || refreshing}>
+        <Field label="Jornada" htmlFor="bulk-round">
+          <select className="sk-select" id="bulk-round" value={round.key} onChange={(e) => setRoundKey(e.target.value)}>
+            {rounds.map((option) => <option key={option.key} value={option.key}>
+              {option.competition} · Jornada {option.round} ({matchCount(option.count)})
+            </option>)}
+          </select>
+        </Field>
+        <Field label="Árbitro" htmlFor="bulk-referee">
+          <select className="sk-select" id="bulk-referee" value={referee?.id ?? ""} onChange={(e) => setRefereeId(e.target.value)}>
+            <option value="">{referees.length ? "Elige un árbitro" : "Sin árbitros activos"}</option>
+            {referees.map((r) => <option key={r.id} value={r.id}>{r.display_name}</option>)}
+          </select>
+        </Field>
+        <label className="bulk-referee__check"><input type="checkbox" checked={onlyUnassigned}
+          onChange={(e) => setOnlyUnassigned(e.target.checked)} />Solo partidos sin árbitro</label>
+        <Button type="submit" disabled={!targets.length || !referee}>Asignar a {matchCount(targets.length)}</Button>
+        {clash.length > 0 && <p className="sk-help bulk-referee__note">{matchCount(clash.length)} a la misma hora que otro se omitirán: un árbitro no puede estar en dos canchas a la vez.</p>}
+      </fieldset>
+    </form>
+    <div className="bulk-referee__status" role="status">{progress || summary}</div>
+  </details>;
 }
 
 function dayLabel(key: string | null, today: string) {
@@ -339,7 +426,7 @@ function MatchItem({ match, focused, venues, timezone, canEdit, canAssign, refer
 
   async function assignReferee(referee: string) {
     setBusy(true);
-    await act(match, () => supabase.rpc("assign_match_referee", { p_match: match.id, p_referee: referee || null }),
+    await act(match, () => saveMatchReferee(match.id, referee || null),
       referee ? `${referees.find((r) => r.id === referee)?.display_name ?? "El árbitro"} pitará ${label}.` : `${label} quedó sin árbitro.`,
       { referee_id: referee || null });
     setBusy(false);

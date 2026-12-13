@@ -78,6 +78,15 @@
 .stage-competition h2 { font-size: 1rem; margin: 0; }
 .stage-competition summary p, .stage-competition__count { font-size: .75rem; margin: 0; color: var(--sk-text-muted); }
 .stage-competition__count { margin-left: auto; white-space: nowrap; }
+.bulk-referee summary { min-height: 44px; justify-content: space-between; }
+.bulk-referee fieldset {
+  display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px;
+  min-width: 0; margin: 0; padding: 0 0 12px; border: 0;
+}
+.bulk-referee .sk-field { flex: 1 1 14rem; }
+.bulk-referee .sk-select { width: 100%; border-radius: var(--sk-radius-pill); }
+.bulk-referee__check { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--sk-text-sm); }
+.bulk-referee__status:not(:empty) { padding-block: 8px 12px; border-top: 1px solid var(--sk-border); }
 .match-stage .match-board-list { gap: 0; }
 .match-stage .match-item { display: block; min-width: 0; border: 0; border-top: 1px solid var(--sk-border); border-radius: 0; padding: 0; background: transparent; }
 .match-item__row, .score-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -147,3 +156,4 @@ td:last-child .stat-track { justify-content: flex-end; }
   .match-item__row .score-row { grid-row: 1 / span 2; grid-column: 1; }
   .match-item__row > .stage-round-button { grid-column: 2; }
 }
+.bulk-referee__note { flex-basis: 100%; margin: 0; font-size: .8rem; }
