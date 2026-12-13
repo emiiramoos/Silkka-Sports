@@ -39,7 +39,7 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | T-12 | Materializar la tabla de posiciones en la BD | C | G | migración | T-03 | Coincide con `computeStandings` | BD | ⏳ |
 | T-13 | Job diario del ciclo de suscripción (`nextStatus`) | C | G | Edge Function/cron | T-11 | Transiciones probadas | Unitarias + BD | ⏳ |
 | T-14 | Edición de planes y precios desde el superadmin | C | G | `Admin.tsx` | — | Cambios auditados | E2E | ⏳ |
-| T-15 | Reducir el chunk principal (148 kB gzip) | C | G | `apps/web` | — | < 120 kB gzip en landing | Build | ⏳ |
+| T-15 | Reducir el chunk principal (148 kB gzip) | C | G | `apps/web` | — | < 120 kB gzip en landing | Build | ⏳ Medido 2026-12-13: ~206 KB gzip. Lo grueso es react-dom, supabase-js (auth, storage, realtime) y react-router; pasar páginas a carga diferida da poco. Para bajar de 120 KB hay que cargar supabase-js solo después de pintar la portada (cambio en `SessionProvider`) |
 | Q-01 | Accesibilidad automatizada (axe) en E2E | G | C | `tests/e2e` | — | 0 violaciones serias | E2E | ⏳ |
 | Q-02 | Pruebas de carga con k6 (10k visitas/mes, 130 partidos/mes) | C | G | `tests/load` | Staging | Reporte con p95 | Carga | ⏳ |
 | S-01 | Headers de seguridad y CSP | C | G | `apps/web/public/_headers` | — | Calificación A en un escáner de headers | — | ✅ CSP, HSTS y COOP: Worker de pruebas y `_headers` de producción con `scripts/hosted/write-headers.mjs`; páginas públicas y con sesión sin violaciones |
