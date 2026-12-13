@@ -12,8 +12,10 @@ export function MatchReportPage() {
   const state = useAsync(() => loadMatchReport(matchId), [matchId]);
   return (
     <div className="sk-container sk-stack match-stage">
-      <button type="button" className="sk-btn sk-btn--ghost" style={{ alignSelf: "flex-start" }} onClick={() => (history.length > 1 ? navigate(-1) : navigate("/inicio"))}>← Volver</button>
-      <h1 style={{ margin: 0 }}>Resumen del partido</h1>
+      <header className="stage-heading">
+        <h1>Resumen del partido</h1>
+        <button type="button" className="sk-btn sk-btn--ghost" onClick={() => (history.length > 1 ? navigate(-1) : navigate("/inicio"))}>← Volver</button>
+      </header>
       {state.loading ? <Skeleton lines={8} /> : state.error || !state.data ? <Alert tone="danger">{state.error ?? "No disponible"}</Alert>
         : <MatchReportView report={{ ...state.data,
           home: { ...state.data.home, logo_path: state.data.home.logo_path ?? logos?.homeLogo },

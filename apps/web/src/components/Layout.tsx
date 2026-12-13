@@ -31,11 +31,12 @@ export function Layout() {
     if (previousPath.current !== pathname && !document.startViewTransition) setWhistle(key);
     previousPath.current = pathname;
   }, [key, pathname]);
+  const bottom = useActiveSlide<HTMLElement>('a[aria-current="page"]');
   const menu = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
-  const inApp = Boolean(session) && (/^\/(?:inicio|cuenta|onboarding|panel|arbitro|admin|mi-credencial)(?:\/|$)/.test(pathname)
+  const inApp = Boolean(session) && (/^\/(?:inicio|cuenta|onboarding|panel|arbitro|partido|admin|mi-credencial)(?:\/|$)/.test(pathname)
     || (pathname === "/tienda" && (!preview || new URLSearchParams(search).get("app") === "1")) || (pathname === "/player-plus" && new URLSearchParams(search).get("app") === "1"));
   const home = pathname === "/" && !inApp;
   const destination = useMemo(() => accountDestination(isPlatformAdmin, memberships, isReferee), [isPlatformAdmin, memberships, isReferee]);
@@ -165,8 +166,8 @@ export function Layout() {
   const navLinks = PUBLIC_LINKS.map(([to, label]) => <PageNavLink key={to} end={to === "/"} to={to} onClick={() => { if (menu.current?.open) closeMenu(); }}>{label}</PageNavLink>);
 
   return <>
-    <div aria-hidden className="app-whistle-snapshot" />
-    {whistle && <div key={whistle} aria-hidden className="app-whistle" onAnimationEnd={() => setWhistle(undefined)} />}
+    {!inApp && <div aria-hidden className="app-whistle-snapshot" />}
+    {!inApp && whistle && <div key={whistle} aria-hidden className="app-whistle" onAnimationEnd={() => setWhistle(undefined)} />}
     <a href="#main" className="app-skip" onClick={(event) => {
       event.preventDefault();
       document.getElementById("main")?.focus();
@@ -234,9 +235,9 @@ export function Layout() {
     {!preview && !supabaseConfigured && <div className="sk-container" style={{ marginTop: 16 }}>
       <div className="sk-alert sk-alert--warning">Falta configurar <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_ANON_KEY</code> en <code>apps/web/.env.local</code>. Ver README.</div>
     </div>}
-    {inApp && <nav className="app-bottom sk-glass" aria-label="Aplicación">
+    {inApp && <nav ref={bottom} className="app-bottom sk-glass" aria-label="Aplicación">
       {mobileLinks.map(({ to, label, active, Icon, fab, badge }) => <PageLink key={to} to={to} className={fab ? "app-bottom__fab" : undefined} aria-current={active ? "page" : undefined}>
-        <span className="app-bottom__icon"><Icon size={fab ? 24 : 20} aria-hidden />{badge ? <b className="app-bottom__badge" aria-hidden>{badge}</b> : null}</span><span>{label}</span>
+        <span className="app-bottom__icon"><Icon size={fab ? 24 : 20} aria-hidden />{badge ? <b className="app-bottom__badge" aria-hidden>{badge}</b> : null}</span><span className="sk-visually-hidden">{label}</span>
       </PageLink>)}
     </nav>}
     {inApp && <AppSidebar links={links} orgLinks={sideOrgLinks} organizationName={organizationName} onSignOut={() => void signOut()} />}
@@ -395,7 +396,7 @@ function appTitle(pathname: string, organizationName?: string) {
   if (section === "admin") return subpage === "player-plus" ? "Player Plus" : "Superadmin";
   const titles: Record<string, string> = {
     inicio: "Inicio", cuenta: "Mi cuenta", onboarding: "Crear organización", panel: "Organizaciones",
-    "mi-credencial": "Mi credencial", "player-plus": "Player Plus", tienda: "Tienda",
+    partido: "Resumen del partido", "mi-credencial": "Mi credencial", "player-plus": "Player Plus", tienda: "Tienda",
   };
   return titles[section] ?? "Silkka Sports";
 }

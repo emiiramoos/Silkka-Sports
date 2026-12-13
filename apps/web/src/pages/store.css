@@ -2,10 +2,13 @@
 .store-grid .sk-card { background: var(--sk-card-bg); }
 .store-theme h1 svg, .store-prices dd, .store-theme a:not(.sk-btn) { color: var(--sk-accent-text); }
 .store-org { max-width: 28rem; }
-.store-grid { display: grid; gap: var(--sk-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); align-items: start; }
+.store-grid { display: grid; gap: var(--sk-space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); align-items: start; }
 .store-category, .store-product { overflow-wrap: anywhere; }
 .store-category p, .store-product p { margin-block: var(--sk-space-2); }
 .store-prices div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sk-space-2); }
 .store-prices dd { font: 500 1.1rem var(--sk-font-data); margin-inline-start: 0; }
 .store-product .sk-disclosure { margin-top: var(--sk-space-3); }
 .store-quote-form { margin-top: var(--sk-space-3); }
+
+:root[data-shell="app"] .store-theme :is(.lp-page-head, .lp-section) { padding-block: 16px; }
+:root[data-shell="app"] .store-theme h1 { font-size: clamp(1.8rem, 4vw, 2.65rem); }

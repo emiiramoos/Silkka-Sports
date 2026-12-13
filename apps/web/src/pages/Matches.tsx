@@ -8,8 +8,8 @@ import type { Database } from "@silkka/types";
 import { fmtDate } from "../lib/league-data.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
-import { CalendarClock, CalendarDays, ChevronsLeft, ChevronsRight, FileText, Search, Trophy, CircleCheck, CirclePause, ClipboardCheck, Radio } from "lucide-react";
-import { matchRibbon, Scoreboard, ScoreRow, type CrestTeam } from "../components/Scoreboard.tsx";
+import { CalendarClock, CalendarDays, ChevronDown, Ellipsis, ChevronsLeft, ChevronsRight, FileText, Search, Trophy, CircleCheck, CirclePause, ClipboardCheck, Radio } from "lucide-react";
+import { Scoreboard, ScoreRow, type CrestTeam } from "../components/Scoreboard.tsx";
 import "./players.css";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
@@ -101,9 +101,14 @@ export function OrganizerMatches() {
   const [day, setDay] = useState<string | null>(null);
   const statuses = TABS.find((t) => t.key === current)!.statuses as readonly Status[];
   const timezone = state.data?.timezone;
-  const dayOf = (iso: string | null) => iso ? new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso)) : "";
+  const dayFormatter = useMemo(() => new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit",
+  }), [timezone]);
+  const dayOf = (iso: string | null) => iso ? dayFormatter.format(new Date(iso)) : "";
   const inTab = found.filter((m) => statuses.includes(m.status));
-  const days = current === "upcoming" ? [...new Set(inTab.map((m) => dayOf(m.scheduled_at)).filter(Boolean))].slice(0, 14) : [];
+  const calendarDays = [...new Set(found.filter((m) => m.status === "scheduled").map((m) => dayOf(m.scheduled_at)).filter(Boolean))];
+  const today = dayOf(new Date().toISOString());
+  const days = current === "upcoming" ? calendarDays : [];
   const visible = day && days.includes(day) ? inTab.filter((m) => dayOf(m.scheduled_at) === day) : inTab;
   if (current === "played") visible.reverse();
 
@@ -112,6 +117,8 @@ export function OrganizerMatches() {
   const upcoming = current === "upcoming" ? visible.filter((m) => m.scheduled_at && Date.parse(m.scheduled_at) >= now)
     .sort((a, b) => Date.parse(a.scheduled_at!) - Date.parse(b.scheduled_at!)) : [];
   const featured = (upcoming.length ? upcoming : visible).slice(0, 5);
+  const groupCounts = new Map<string, number>();
+  for (const match of visible) groupCounts.set(match.competition, (groupCounts.get(match.competition) ?? 0) + 1);
   const groups = new Map<string, Match[]>();
   for (const match of visible.slice(0, limit)) {
     const group = groups.get(match.competition);
@@ -144,52 +151,78 @@ export function OrganizerMatches() {
     <div className="sk-container sk-stack match-stage">
       <header className="stage-heading">
         <h1>Partidos</h1>
-        <Link className="stage-back" to={`/panel/${orgId}`}>← Volver al panel</Link>
+        <div className="stage-heading__actions"><Link className="stage-back" to={`/panel/${orgId}`}>← Volver al panel</Link>
+          <label className="stage-calendar"><CalendarDays size={19} aria-hidden />
+            <select aria-label="Elegir día" disabled={!calendarDays.length} value={day ?? ""} onChange={(e) => {
+              selectTab("upcoming"); setDay(e.target.value || null);
+            }}>
+              <option value="">Todos</option>
+              {calendarDays.map((key) => <option key={key} value={key}>{dayLabel(key, today)}</option>)}
+            </select>
+          </label>
+        </div>
       </header>
       {preview && <Alert tone="warning">Vista previa: los cambios solo se ven en pantalla.</Alert>}
       {message && <div className={message.tone === "ok" ? "sk-alert import-ok" : "sk-alert sk-alert--danger"} role={message.tone === "ok" ? "status" : "alert"}>{message.text}</div>}
       {state.error ? <Alert tone="danger">{state.error}</Alert> : !state.data ? <Skeleton lines={6} /> : <>
-        <div className="stage-toolbar">
-          {Boolean(counts.live) && <button className="stage-live" type="button" onClick={() => { selectTab("live"); setSearch(""); }}>
-            <span aria-hidden />EN VIVO
-          </button>}
-          {days.length > 0 && <MatchDays days={days} day={day && days.includes(day) ? day : null}
-            today={dayOf(new Date().toISOString())} onChange={(value) => { setDay(value); setLimit(40); }} />}
-          <label className="stage-search">
-            <Search size={17} aria-hidden /><span className="sk-visually-hidden">Buscar equipo</span>
-            <input id="match-search" type="search" className="sk-input" placeholder="Buscar equipo" value={search} onChange={(e) => setSearch(e.target.value)} />
-          </label>
+        <div className="stage-controls">
+          <div className="stage-toolbar">
+            {Boolean(counts.live) && <button className="stage-live" type="button" onClick={() => { selectTab("live"); setSearch(""); }}>
+              <span aria-hidden />EN VIVO
+            </button>}
+            {days.length > 0 && <MatchDays days={days} day={day && days.includes(day) ? day : null}
+              today={today} onChange={(value) => { setDay(value); setLimit(40); }} />}
+            <label className="stage-search">
+              <Search size={17} aria-hidden /><span className="sk-visually-hidden">Buscar equipo</span>
+              <input id="match-search" type="search" className="sk-input" placeholder="Buscar equipo" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </label>
+          </div>
+          <div ref={tabs} className="chip-tabs" role="tablist" aria-label="Filtrar partidos">
+            {TABS.map(({ key, label, Icon }, index) => <button key={key} type="button" role="tab" aria-selected={current === key}
+              className="chip-tab" tabIndex={current === key ? 0 : -1} ref={current === key ? activeTab : undefined}
+              onKeyDown={(e) => {
+                const offset = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+                if (!offset) return;
+                e.preventDefault();
+                const next = (index + offset + TABS.length) % TABS.length;
+                selectTab(TABS[next]!.key);
+                (e.currentTarget.parentElement?.children[next] as HTMLButtonElement).focus();
+              }} onClick={() => selectTab(key)}>
+              <Icon size={16} aria-hidden />{label}<span className="chip-tab__count"><span className="sk-visually-hidden"> (</span>{counts[key]}<span className="sk-visually-hidden">)</span></span>
+            </button>)}
+          </div>
         </div>
-        <div ref={tabs} className="chip-tabs" role="tablist" aria-label="Filtrar partidos">
-          {TABS.map(({ key, label, Icon }, index) => <button key={key} type="button" role="tab" aria-selected={current === key}
-            className="chip-tab" tabIndex={current === key ? 0 : -1} ref={current === key ? activeTab : undefined}
-            onKeyDown={(e) => {
-              const offset = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-              if (!offset) return;
-              e.preventDefault();
-              const next = (index + offset + TABS.length) % TABS.length;
-              selectTab(TABS[next]!.key);
-              (e.currentTarget.parentElement?.children[next] as HTMLButtonElement).focus();
-            }} onClick={() => selectTab(key)}>
-            <Icon size={16} aria-hidden />{label}<span className="chip-tab__count"><span className="sk-visually-hidden"> (</span>{counts[key]}<span className="sk-visually-hidden">)</span></span>
-          </button>)}
-        </div>
-        {visible.length === 0 ? <EmptyState title="Sin partidos aquí" /> : <>
+        {visible.length === 0 ? <EmptyState title="Sin partidos aquí" /> : <div className="stage-results">
           <FeaturedMatches key={featured.map((m) => m.id).join("|")} matches={featured}
             venues={state.data.venues} timezone={state.data.timezone} />
-          {Array.from(groups, ([competition, group]) => <section className="stage-competition" key={competition}>
-            <header><Trophy size={21} aria-hidden /><div><h2>{competition || "Competencia"}</h2>
-              <p>{Array.from(new Set(group.map((m) => m.playoff_round ? "Liguilla" : m.stage === "regular" ? "Fase regular" : matchStageLabel(m)))).join(" · ")}</p>
-            </div><ChevronsRight size={18} aria-hidden /></header>
-            <ul className="plain-list match-board-list">{group.map((m) => <MatchItem key={m.id} match={m} venues={state.data!.venues}
-              timezone={state.data!.timezone} canEdit={state.data!.canEdit} canAssign={state.data!.canAssign}
-              referees={state.data!.referees} act={act} />)}</ul>
-          </section>)}
-        </>}
+          <div className="stage-groups">
+            {Array.from(groups, ([competition, group]) => <details className="stage-competition" key={competition} open>
+              <summary>
+                <Trophy size={20} aria-hidden />
+                <div>
+                  <h2>{competition || "Competencia"}</h2>
+                  <p>{Array.from(new Set(group.map((m) => m.playoff_round ? "Liguilla" : m.stage === "regular" ? "Fase regular" : matchStageLabel(m)))).join(" · ")}</p>
+                </div>
+                <span className="stage-competition__count">{groupCounts.get(competition)} {groupCounts.get(competition) === 1 ? "partido" : "partidos"}</span>
+                <ChevronDown size={16} aria-hidden />
+              </summary>
+              <ul className="plain-list match-board-list">{group.map((m) => <MatchItem key={m.id} match={m}
+                focused={Boolean(query) || current === "review"} venues={state.data!.venues} timezone={state.data!.timezone}
+                canEdit={state.data!.canEdit} canAssign={state.data!.canAssign} referees={state.data!.referees} act={act} />)}</ul>
+            </details>)}
+          </div>
+        </div>}
         {visible.length > limit && <Button variant="ghost" onClick={() => setLimit(limit + 40)}>Ver más partidos ({visible.length - limit} restantes)</Button>}
       </>}
     </div>
   );
+}
+
+function dayLabel(key: string | null, today: string) {
+  if (!key) return "Todos";
+  const date = new Date(`${key}T12:00:00`);
+  const weekday = key === today ? "Hoy" : date.toLocaleDateString("es-MX", { weekday: "short" });
+  return `${weekday} ${date.getDate()} ${date.toLocaleDateString("es-MX", { month: "short" })}`.replaceAll(".", "");
 }
 
 function MatchDays({ days, day, today, onChange }: {
@@ -199,23 +232,15 @@ function MatchDays({ days, day, today, onChange }: {
   const options = [null, ...days];
   const selected = options.indexOf(day);
   const start = Math.max(0, Math.min(selected - 1, options.length - 3));
-  function label(key: string | null) {
-    if (!key) return "Todos";
-    const date = new Date(`${key}T12:00:00`);
-    const weekday = key === today ? "Hoy" : date.toLocaleDateString("es-MX", { weekday: "short" });
-    return `${weekday} ${date.getDate()} ${date.toLocaleDateString("es-MX", { month: "short" })}`.replaceAll(".", "");
-  }
-  return <div ref={strip} className="stage-days" role="group" aria-label="Filtrar por día">
+  const month = new Date(`${day ?? days[0]}T12:00:00`).toLocaleDateString("es-MX", { month: "long", year: "numeric" });
+  return <div className="stage-dates"><span className="stage-month">{month}</span><div ref={strip} className="stage-days" role="group" aria-label="Filtrar por día">
     <button type="button" aria-label="Día anterior" disabled={selected === 0} onClick={() => onChange(options[selected - 1]!)}><ChevronsLeft size={17} /></button>
     {options.slice(start, start + 3).map((key) => <button type="button" key={key ?? "all"} aria-pressed={key === day}
-      onClick={() => onChange(key)}>{label(key)}</button>)}
+      aria-label={dayLabel(key, today)} onClick={() => onChange(key)}>{key ? <>
+        <span>{dayLabel(key, today).split(" ")[0]}</span><b>{Number(key.slice(-2))}</b>
+      </> : "Todos"}</button>)}
     <button type="button" aria-label="Día siguiente" disabled={selected === options.length - 1} onClick={() => onChange(options[selected + 1]!)}><ChevronsRight size={17} /></button>
-    <label className="stage-calendar"><CalendarDays size={17} aria-hidden />
-      <select aria-label="Elegir día" value={day ?? ""} onChange={(e) => onChange(e.target.value || null)}>
-        {options.map((key) => <option key={key ?? "all"} value={key ?? ""}>{label(key)}</option>)}
-      </select>
-    </label>
-  </div>;
+  </div></div>;
 }
 
 function FeaturedMatches({ matches, venues, timezone }: { matches: Match[]; venues: Venue[]; timezone: string }) {
@@ -252,10 +277,11 @@ function FeaturedMatches({ matches, venues, timezone }: { matches: Match[]; venu
 
 type Mode = null | "reschedule" | "suspend" | "cancel" | "void" | "forfeit" | "reopen";
 
-function MatchItem({ match, venues, timezone, canEdit, canAssign, referees, act }: {
-  match: Match; venues: Venue[]; timezone: string; canEdit: boolean; canAssign: boolean; referees: Referee[];
+function MatchItem({ match, focused, venues, timezone, canEdit, canAssign, referees, act }: {
+  match: Match; focused: boolean; venues: Venue[]; timezone: string; canEdit: boolean; canAssign: boolean; referees: Referee[];
   act: (match: Match, run: () => PromiseLike<{ error: { code?: string; message: string; hint?: string } | null }>, ok: string, demo: Partial<Match>) => Promise<boolean>;
 }) {
+  const [expanded, setExpanded] = useState<boolean | null>(null);
   const [mode, setMode] = useState<Mode>(null);
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState("");
@@ -330,86 +356,95 @@ function MatchItem({ match, venues, timezone, canEdit, canAssign, referees, act 
       `Penales guardados: ${match.home} ${home}-${away} ${match.away}. Ya puedes aprobar el acta.`, { shootout_home: home, shootout_away: away });
     setBusy(false);
   }
+  const hasActions = canEdit || (canAssign && !preview && ["scheduled", "suspended"].includes(match.status));
+  const showActions = hasActions && (expanded ?? focused);
   return <li className={`match-item match-item--${match.status}`}>
-    <ScoreRow status={match.status} home={match.homeTeam ?? { name: match.home }} away={match.awayTeam ?? { name: match.away }}
-      homeScore={match.home_score} awayScore={match.away_score} side={matchRibbon(match.status, match.scheduled_at, timezone)}
-      action={["submitted", "approved", "forfeit"].includes(match.status) && !preview &&
+    <div className="match-item__row">
+      <ScoreRow status={match.status} home={match.homeTeam ?? { name: match.home }} away={match.awayTeam ?? { name: match.away }}
+        homeScore={match.home_score} awayScore={match.away_score}
+        side={<>{fmtDate(match.scheduled_at, timezone)} · {status}{shootout(match)}</>}
+        meta={<>{venueName ?? "Sede por definir"}{match.field_number ? ` · Cancha ${match.field_number}` : ""} · {matchStageLabel(match)}</>} />
+      {["submitted", "approved", "forfeit"].includes(match.status) && !preview &&
         <Link className="stage-round-button" to={`/partido/${match.id}/resumen`}
-          state={{ homeLogo: match.homeTeam?.logo_path, awayLogo: match.awayTeam?.logo_path }} aria-label={`Ver resumen de ${label}`}><FileText size={18} aria-hidden /></Link>} />
-    <span className="match-item__when">{matchStageLabel(match)} · {status}{shootout(match)} · {fmtDate(match.scheduled_at, timezone)} · {venueName ?? "Sede por definir"}{match.field_number ? ` · Cancha ${match.field_number}` : ""}
-      {match.changes > 0 && <> · <Badge>Reprogramado</Badge></>}</span>
-    {match.result_note && (["suspended", "cancelled", "forfeit"].includes(match.status) || (match.status === "scheduled" && match.changes > 0)) && <span className="sk-help">Motivo: {match.result_note}</span>}
-    {canAssign && ["scheduled", "suspended"].includes(match.status) && !preview
-      ? <label className="referee-pick"><span className="sk-muted">Árbitro</span>
-        <select className="sk-select" aria-label={`Árbitro de ${label}`} value={match.referee_id ?? ""} disabled={busy}
-          onChange={(e) => void assignReferee(e.target.value)}>
-          <option value="">{referees.length ? "Sin árbitro" : "Invita árbitros desde el panel"}</option>
-          {referees.map((r) => <option key={r.id} value={r.id}>{r.display_name}</option>)}
-        </select></label>
-      : refereeName && <span className="sk-muted">Árbitro: {refereeName}</span>}
-    {needsPenalties && canEdit && <form className="match-form" onSubmit={savePenalties} aria-label={`Penales de ${label}`}>
-      <p style={{ margin: 0 }}><strong>Empate en liguilla.</strong> ¿Cómo quedaron los penales?</p>
-      <div className="sk-row">
-        <Field label={`Penales ${match.home}`} htmlFor={`pen-home-${match.id}`}>
-          <input id={`pen-home-${match.id}`} className="sk-input" type="number" min={0} max={99} inputMode="numeric" value={penalties.home}
-            onChange={(e) => setPenalties({ ...penalties, home: e.target.value })} />
-        </Field>
-        <Field label={`Penales ${match.away}`} htmlFor={`pen-away-${match.id}`}>
-          <input id={`pen-away-${match.id}`} className="sk-input" type="number" min={0} max={99} inputMode="numeric" value={penalties.away}
-            onChange={(e) => setPenalties({ ...penalties, away: e.target.value })} />
-        </Field>
-      </div>
-      {error && !mode && <p className="sk-error" role="alert">{error}</p>}
-      <Button type="submit" disabled={busy}>Guardar penales</Button>
-    </form>}
+          state={{ homeLogo: match.homeTeam?.logo_path, awayLogo: match.awayTeam?.logo_path }} aria-label={`Ver resumen de ${label}`}><FileText size={18} aria-hidden /></Link>}
+      {hasActions && <button className="stage-round-button" type="button" aria-label={`Acciones de ${label}, ${matchStageLabel(match)}`}
+        aria-controls={`actions-${match.id}`} aria-expanded={showActions} onClick={() => setExpanded(!showActions)}><Ellipsis size={18} aria-hidden /></button>}
+    </div>
+    {match.changes > 0 && <Badge>Reprogramado</Badge>}
+    <div className="match-item__panel" id={`actions-${match.id}`} hidden={hasActions && !showActions}>
+      {match.result_note && (["suspended", "cancelled", "forfeit"].includes(match.status) || (match.status === "scheduled" && match.changes > 0)) && <span className="sk-help">Motivo: {match.result_note}</span>}
+      {canAssign && ["scheduled", "suspended"].includes(match.status) && !preview
+        ? <label className="referee-pick"><span className="sk-muted">Árbitro</span>
+          <select className="sk-select" aria-label={`Árbitro de ${label}`} value={match.referee_id ?? ""} disabled={busy}
+            onChange={(e) => void assignReferee(e.target.value)}>
+            <option value="">{referees.length ? "Sin árbitro" : "Invita árbitros desde el panel"}</option>
+            {referees.map((r) => <option key={r.id} value={r.id}>{r.display_name}</option>)}
+          </select></label>
+        : refereeName && <span className="sk-muted">Árbitro: {refereeName}</span>}
+      {needsPenalties && canEdit && <form className="match-form" onSubmit={savePenalties} aria-label={`Penales de ${label}`}>
+        <p style={{ margin: 0 }}><strong>Empate en liguilla.</strong> ¿Cómo quedaron los penales?</p>
+        <div className="sk-row">
+          <Field label={`Penales ${match.home}`} htmlFor={`pen-home-${match.id}`}>
+            <input id={`pen-home-${match.id}`} className="sk-input" type="number" min={0} max={99} inputMode="numeric" value={penalties.home}
+              onChange={(e) => setPenalties({ ...penalties, home: e.target.value })} />
+          </Field>
+          <Field label={`Penales ${match.away}`} htmlFor={`pen-away-${match.id}`}>
+            <input id={`pen-away-${match.id}`} className="sk-input" type="number" min={0} max={99} inputMode="numeric" value={penalties.away}
+              onChange={(e) => setPenalties({ ...penalties, away: e.target.value })} />
+          </Field>
+        </div>
+        {error && !mode && <p className="sk-error" role="alert">{error}</p>}
+        <Button type="submit" disabled={busy}>Guardar penales</Button>
+      </form>}
 
-    {canEdit && !mode && <div className="sk-row match-actions">
-      {match.status === "submitted" && <>
-        <Button disabled={busy || needsPenalties} onClick={() => void run(() => act(match, () => supabase.rpc("approve_match_result", { p_match: match.id }),
-          `Acta aprobada: ${match.home} ${match.home_score}-${match.away_score} ${match.away}.`, { status: "approved" }))}>Aprobar acta</Button>
-        <Button variant="ghost" onClick={() => open("reopen")}>Devolver al árbitro</Button>
-      </>}
-      {editable && <Button variant={match.status === "scheduled" ? "ghost" : "primary"} onClick={() => open("reschedule")}>{match.scheduled_at ? "Reprogramar" : "Poner fecha"}</Button>}
-      {["scheduled", "in_progress"].includes(match.status) && <Button variant="ghost" onClick={() => open("suspend")}>Suspender</Button>}
-      {match.status === "scheduled" && <Button variant="ghost" onClick={() => open("cancel")}>Cancelar</Button>}
-      {match.status !== "cancelled" && !["approved", "forfeit"].includes(match.status) && <Button variant="ghost" onClick={() => { setScore({ home: 3, away: 0 }); open("forfeit"); }}>Por default</Button>}
-      {["approved", "forfeit"].includes(match.status) && <Button variant="ghost" onClick={() => open("void")}>Anular resultado</Button>}
-    </div>}
+      {canEdit && !mode && <div className="sk-row match-actions">
+        {match.status === "submitted" && <>
+          <Button disabled={busy || needsPenalties} onClick={() => void run(() => act(match, () => supabase.rpc("approve_match_result", { p_match: match.id }),
+            `Acta aprobada: ${match.home} ${match.home_score}-${match.away_score} ${match.away}.`, { status: "approved" }))}>Aprobar acta</Button>
+          <Button variant="ghost" onClick={() => open("reopen")}>Devolver al árbitro</Button>
+        </>}
+        {editable && <Button variant={match.status === "scheduled" ? "ghost" : "primary"} onClick={() => open("reschedule")}>{match.scheduled_at ? "Reprogramar" : "Poner fecha"}</Button>}
+        {["scheduled", "in_progress"].includes(match.status) && <Button variant="ghost" onClick={() => open("suspend")}>Suspender</Button>}
+        {match.status === "scheduled" && <Button variant="ghost" onClick={() => open("cancel")}>Cancelar</Button>}
+        {match.status !== "cancelled" && !["approved", "forfeit"].includes(match.status) && <Button variant="ghost" onClick={() => { setScore({ home: 3, away: 0 }); open("forfeit"); }}>Por default</Button>}
+        {["approved", "forfeit"].includes(match.status) && <Button variant="ghost" onClick={() => open("void")}>Anular resultado</Button>}
+      </div>}
 
-    {mode && <form className="match-form" onSubmit={submit}>
-      {mode === "reschedule" && <div className="add-player">
-        <Field label="Nueva fecha y hora" htmlFor={`when-${match.id}`} help={`Hora de la liga (${timezone.replace("_", " ")})`}>
-          <input id={`when-${match.id}`} type="datetime-local" className="sk-input" value={when} onChange={(e) => setWhen(e.target.value)} />
-        </Field>
-        <Field label="Sede" htmlFor={`venue-${match.id}`}>
-          <select id={`venue-${match.id}`} className="sk-select" value={venue} onChange={(e) => { setVenue(e.target.value); setField(""); }}>
-            <option value="">Por definir</option>
-            {venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-          </select>
-        </Field>
-        {fields > 1 && <Field label="Cancha" htmlFor={`field-${match.id}`}>
-          <select id={`field-${match.id}`} className="sk-select" value={field} onChange={(e) => setField(e.target.value)}>
-            <option value="">Sin asignar</option>
-            {Array.from({ length: fields }, (_, i) => <option key={i} value={i + 1}>Cancha {i + 1}</option>)}
-          </select>
+      {mode && <form className="match-form" onSubmit={submit}>
+        {mode === "reschedule" && <div className="add-player">
+          <Field label="Nueva fecha y hora" htmlFor={`when-${match.id}`} help={`Hora de la liga (${timezone.replace("_", " ")})`}>
+            <input id={`when-${match.id}`} type="datetime-local" className="sk-input" value={when} onChange={(e) => setWhen(e.target.value)} />
+          </Field>
+          <Field label="Sede" htmlFor={`venue-${match.id}`}>
+            <select id={`venue-${match.id}`} className="sk-select" value={venue} onChange={(e) => { setVenue(e.target.value); setField(""); }}>
+              <option value="">Por definir</option>
+              {venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+            </select>
+          </Field>
+          {fields > 1 && <Field label="Cancha" htmlFor={`field-${match.id}`}>
+            <select id={`field-${match.id}`} className="sk-select" value={field} onChange={(e) => setField(e.target.value)}>
+              <option value="">Sin asignar</option>
+              {Array.from({ length: fields }, (_, i) => <option key={i} value={i + 1}>Cancha {i + 1}</option>)}
+            </select>
+          </Field>}
+        </div>}
+        {mode === "forfeit" && <div className="sk-row">
+          <Button type="button" variant={score.home > score.away ? "primary" : "ghost"} onClick={() => setScore({ home: 3, away: 0 })}>Gana {match.home} 3-0</Button>
+          <Button type="button" variant={score.away > score.home ? "primary" : "ghost"} onClick={() => setScore({ home: 0, away: 3 })}>Gana {match.away} 0-3</Button>
+        </div>}
+        {mode === "void" && <Alert tone="warning">Se quita el resultado de la tabla y las sanciones automáticas de este partido.</Alert>}
+        {!(mode === "reschedule" && !match.scheduled_at) && <Field label={mode === "reopen" ? "Motivo (opcional)" : "Motivo"} htmlFor={`reason-${match.id}`}>
+          <input id={`reason-${match.id}`} className="sk-input" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)}
+            placeholder={mode === "reschedule" ? "Ej. lluvia, cancha no disponible" : mode === "forfeit" ? "Ej. no se presentó el equipo" : ""} />
         </Field>}
-      </div>}
-      {mode === "forfeit" && <div className="sk-row">
-        <Button type="button" variant={score.home > score.away ? "primary" : "ghost"} onClick={() => setScore({ home: 3, away: 0 })}>Gana {match.home} 3-0</Button>
-        <Button type="button" variant={score.away > score.home ? "primary" : "ghost"} onClick={() => setScore({ home: 0, away: 3 })}>Gana {match.away} 0-3</Button>
-      </div>}
-      {mode === "void" && <Alert tone="warning">Se quita el resultado de la tabla y las sanciones automáticas de este partido.</Alert>}
-      {!(mode === "reschedule" && !match.scheduled_at) && <Field label={mode === "reopen" ? "Motivo (opcional)" : "Motivo"} htmlFor={`reason-${match.id}`}>
-        <input id={`reason-${match.id}`} className="sk-input" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)}
-          placeholder={mode === "reschedule" ? "Ej. lluvia, cancha no disponible" : mode === "forfeit" ? "Ej. no se presentó el equipo" : ""} />
-      </Field>}
-      {error && <p className="sk-error" role="alert">{error}</p>}
-      <div className="sk-row">
-        <Button type="submit" variant={mode === "void" || mode === "cancel" ? "danger" : "primary"} disabled={busy}>
-          {busy ? "Guardando…" : { reschedule: match.scheduled_at ? "Guardar nueva fecha" : "Guardar fecha", suspend: "Suspender partido", cancel: "Cancelar partido", void: "Anular resultado", forfeit: "Guardar resultado por default", reopen: "Devolver acta" }[mode]}
-        </Button>
-        <Button type="button" variant="ghost" onClick={() => setMode(null)}>Cerrar</Button>
-      </div>
-    </form>}
+        {error && <p className="sk-error" role="alert">{error}</p>}
+        <div className="sk-row">
+          <Button type="submit" variant={mode === "void" || mode === "cancel" ? "danger" : "primary"} disabled={busy}>
+            {busy ? "Guardando…" : { reschedule: match.scheduled_at ? "Guardar nueva fecha" : "Guardar fecha", suspend: "Suspender partido", cancel: "Cancelar partido", void: "Anular resultado", forfeit: "Guardar resultado por default", reopen: "Devolver acta" }[mode]}
+          </Button>
+          <Button type="button" variant="ghost" onClick={() => setMode(null)}>Cerrar</Button>
+        </div>
+      </form>}
+    </div>
   </li>;
 }

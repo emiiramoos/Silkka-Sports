@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Crest } from "./Scoreboard.tsx";
 import { Badge, Card, Skeleton } from "@silkka/ui";
 import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
@@ -40,12 +40,13 @@ export function MyHistory() {
     </p>
     <ul className="plain-list history-list" aria-label="Mis goles por torneo">
       {rows.map((row) => <li key={`${row.competition_id}-${row.team_name}`}>
+        <Crest team={{ name: row.team_name }} size="sm" />
         <span className="history-list__title">{row.competition_name} <span className="sk-muted">· {row.league_name}</span>
           {row.is_current && <> <Badge tone="success">Actual</Badge></>}</span>
         <span className="history-list__stats">{row.team_name} · <strong>{row.goals} {row.goals === 1 ? "gol" : "goles"}</strong>
           {plus && <> · {row.played} PJ · {row.played ? (row.goals / row.played).toFixed(2) : "–"} por partido · {row.yellow_cards} <abbr title="tarjetas amarillas">TA</abbr> · {row.red_cards} <abbr title="tarjetas rojas">TR</abbr></>}</span>
       </li>)}
     </ul>
-    {!plus && <p className="sk-help">Con <Link to="/player-plus">Player Plus</Link> ves también tus partidos jugados, tarjetas y promedio de goles en cada torneo.</p>}
+    {!plus && <p className="sk-help">Con Player Plus ves también tus partidos jugados, tarjetas y promedio de goles en cada torneo.</p>}
   </Card>;
 }

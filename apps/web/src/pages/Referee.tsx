@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { CircleCheck, ClipboardPen, FileText, Flag, Goal, Play, RectangleVertical } from "lucide-react";
+import { CircleCheck, ClipboardPen, Flag, Football, LockKeyhole, RectangleVertical } from "lucide-react";
 import {
   ADDED_TIME_OPTIONS, MemoryStorage, OfflineEventQueue, advance, formatClock, parseClock, phaseRank, playFormatLabel, readClock,
   scoreFromEvents, setAddedTime, startMatch, type MatchClock, type MatchEvent, type MatchEventType, type QueueStorage,
@@ -14,7 +14,8 @@ import { enqueueCheckin, isCurrentCredential, readLocal, writeLocal, type Checki
 import { downloadRosterPhotos } from "../lib/roster-photos.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { EventIcon } from "../components/EventIcon.tsx";
-import { TeamLabel, matchRibbon, ScoreRow, type CrestTeam } from "../components/Scoreboard.tsx";
+import { useActiveSlide } from "../components/useActiveSlide.ts";
+import { TeamLabel, ScoreRow, type CrestTeam } from "../components/Scoreboard.tsx";
 import "./referee.css";
 
 /** Persistencia local de la cola (sobrevive recargas y cortes de red). */
@@ -74,6 +75,7 @@ export function RefereeHome() {
   const teamsOf = (m: { home: unknown; away: unknown }) =>
     `${(m.home as { name: string } | null)?.name ?? "Local"} vs ${(m.away as { name: string } | null)?.name ?? "Visitante"}`;
   const [day, setDay] = useState<string | null>(null);
+  const strip = useActiveSlide<HTMLDivElement>('[aria-pressed="true"]');
   const all = state.data ?? [];
   const days = useMemo(() => [...new Map(all.filter((m) => m.scheduled_at).map((m) => {
     const date = new Date(m.scheduled_at as string);
@@ -98,7 +100,7 @@ export function RefereeHome() {
             <strong>{all.length - pendingTotal}</strong><span>Terminados</span>
           </div>
         </div>
-        {days.length > 1 && <div className="date-strip" role="group" aria-label="Filtrar por fecha">
+        {days.length > 1 && <div ref={strip} className="date-strip" role="group" aria-label="Filtrar por fecha">
           <button type="button" aria-pressed={day === null} onClick={() => setDay(null)}><span>Todos</span><strong>{all.length}</strong></button>
           {days.map(([key, date]) => <button key={key} type="button" aria-pressed={day === key} onClick={() => setDay(key)}
             aria-label={date.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })}>
@@ -135,8 +137,7 @@ function MatchTile({ m, to, label, finished }: { m: TileMatch; to: string; label
   const when = date ? `${date.toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" })} · ${date.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" })}` : "Fecha por definir";
   return <Link to={to} state={finished ? { homeLogo: home.logo_path, awayLogo: away.logo_path } : undefined} className="card-link referee-tile" aria-label={label}>
     <ScoreRow status={m.status} home={home} away={away} homeScore={finished ? m.home_score : null} awayScore={finished ? m.away_score : null}
-      side={matchRibbon(m.status, m.scheduled_at)} action={<span className="stage-round-button" aria-hidden>{finished ? <FileText size={18} /> : <Play size={18} />}</span>} />
-    <span className="referee-tile__meta">{m.playoff_round ? "Liguilla" : `Jornada ${m.round}`} · {when} · {m.status === "forfeit" ? "Finalizado por incomparecencia" : MATCH_STATUS[m.status]}</span>
+      side={when} meta={<>{m.playoff_round ? "Liguilla" : `Jornada ${m.round}`} · {m.status === "forfeit" ? "Finalizado por incomparecencia" : MATCH_STATUS[m.status]}</>} />
   </Link>;
 }
 
@@ -651,7 +652,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
         disabled={!editable} syncing={busy} pending={checkins.length} onConfirm={register} />}
 
       {editable ? <>
-        {phase === "not_started" && <p className="sk-help capture-locked">🔒 Inicia el partido para anotar goles y tarjetas.</p>}
+        {phase === "not_started" && <p className="sk-help capture-locked"><LockKeyhole size={14} aria-hidden /> Inicia el partido para anotar goles y tarjetas.</p>}
         {phase === "halftime" && <p className="sk-help capture-locked">Medio tiempo: puedes anotar tarjetas; los goles, al reanudar.</p>}
         <div className={`capture-grid${canCard ? "" : " is-locked"}`}>
           {[match.home_team_id, match.away_team_id].map((tid) => (
@@ -667,7 +668,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
                         return <span className="roster__action" key={type}>
                           <button type="button" className={`sk-btn roster__btn roster__btn--${type}`} aria-label={label} title={label}
                             disabled={type === "goal" ? !canScore : !canCard} onClick={() => add(type, tid, p.player_id)}>
-                            {type === "goal" ? <Goal className="roster__ball" size={16} aria-hidden /> : <RectangleVertical size={19} aria-hidden />}
+                            {type === "goal" ? <Football className="roster__ball" size={16} aria-hidden /> : <RectangleVertical size={19} aria-hidden />}
                           </button>
                           {count > 0 && <span key={count} className="roster__count" aria-label={`${EVENT_LABEL[type]}: ${count}`}>{count}</span>}
                         </span>;

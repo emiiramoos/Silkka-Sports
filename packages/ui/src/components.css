@@ -15,9 +15,9 @@ button, input, select, textarea { font-family: inherit; }
 .sk-visually-hidden { position: absolute !important; width: var(--sk-hairline); height: var(--sk-hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .sk-container { width: min(var(--sk-container), 100% - 2 * var(--sk-space-4)); margin-inline: auto; }
-.sk-stack { display: flex; flex-direction: column; gap: var(--sk-space-4); }
+.sk-stack { display: flex; flex-direction: column; gap: var(--sk-space-3); }
 .sk-row { display: flex; gap: var(--sk-space-3); align-items: center; flex-wrap: wrap; }
-.sk-grid { display: grid; gap: var(--sk-space-4); grid-template-columns: repeat(auto-fill, minmax(min(var(--sk-grid-item-min), 100%), 1fr)); }
+.sk-grid { display: grid; gap: var(--sk-space-3); grid-template-columns: repeat(auto-fill, minmax(min(var(--sk-grid-item-min), 100%), 1fr)); }
 .sk-display, h1, h2, h3, h4, h5, h6 {
   font-family: var(--sk-font-display); font-weight: var(--sk-weight-bold);
   letter-spacing: var(--sk-tracking-heading); line-height: var(--sk-leading-heading);
@@ -53,7 +53,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 .sk-card {
-  min-width: 0; padding: var(--sk-space-5); border: var(--sk-hairline) solid var(--sk-border);
+  min-width: 0; padding: var(--sk-space-4); border: var(--sk-hairline) solid var(--sk-border);
   border-radius: var(--sk-radius-lg); background: var(--sk-card-bg); color: var(--sk-text); box-shadow: var(--sk-glass-shadow);
 }
 .sk-card--flush { padding: 0; overflow: hidden; }
@@ -90,8 +90,8 @@ textarea.sk-input, .sk-textarea { resize: vertical; }
 .sk-error { font-size: var(--sk-text-sm); color: var(--sk-danger); }
 
 .sk-table-wrap { max-width: 100%; min-width: 0; overflow-x: auto; }
-.sk-table tr[data-leader] { background: linear-gradient(90deg, var(--sk-volt-soft), transparent); }
-.sk-table tr[data-leader] .pos { color: var(--sk-accent); text-shadow: var(--stage-glow); }
+.sk-table tr[data-leader] { background: var(--sk-volt-soft); }
+.sk-table tr[data-leader] .pos { color: var(--sk-accent); box-shadow: inset 3px 0 var(--sk-accent); }
 .sk-table { width: 100%; border-collapse: collapse; font-size: var(--sk-text-sm); font-variant-numeric: tabular-nums; }
 .sk-table :is(th, td) { padding: var(--sk-space-3); border-bottom: var(--sk-hairline) solid var(--sk-border); }
 .sk-table th { text-align: start; }
@@ -128,9 +128,8 @@ textarea.sk-input, .sk-textarea { resize: vertical; }
 .sk-disclosure__button[aria-expanded="true"] .sk-disclosure__arrow { transform: rotate(225deg); }
 
 .sk-glass, .sk-liquid, .sk-card--glass, .sk-btn--secondary, .sk-tooltip, .sk-dialog {
-  background-color: var(--sk-glass-bg); color: var(--sk-text);
+  background-color: var(--sk-surface); color: var(--sk-text);
   border: var(--sk-hairline) solid var(--sk-glass-border); box-shadow: var(--sk-glass-shadow);
-  -webkit-backdrop-filter: var(--sk-glass-filter); backdrop-filter: var(--sk-glass-filter);
 }
 .sk-liquid { position: relative; isolation: isolate; border-radius: var(--sk-radius-lg); }
 .sk-glass, .sk-card--glass { border-radius: var(--sk-radius-lg); }
@@ -183,3 +182,6 @@ textarea.sk-input, .sk-textarea { resize: vertical; }
 .sk-gradient-meter[data-status="limit"] .sk-gradient-meter__status { background: var(--sk-danger-bg); color: var(--sk-limit); }
 
 .sk-input::placeholder, .sk-textarea::placeholder { color: var(--sk-text-muted); opacity: 1; }
+
+.sk-table:has(.pos) tbody tr { height: 50px; }
+.sk-table:has(.pos) :is(th, td) { padding: 6px 8px; }

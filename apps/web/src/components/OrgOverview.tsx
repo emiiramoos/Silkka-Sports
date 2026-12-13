@@ -1,11 +1,12 @@
 import { Link } from "react-router";
 import {
-  ArrowRight, CalendarDays, CalendarPlus, Check, ClipboardCheck, IdCard, MapPin, Shield, ShieldPlus, Trophy, UserPlus, UserRound, Users, Zap,
+  ArrowRight, CalendarDays, CalendarPlus, Check, ClipboardCheck, IdCard, Shield, ShieldPlus, Trophy, UserPlus, UserRound, Users, Zap,
   type LucideIcon,
 } from "lucide-react";
 import { Badge, BrandMark, Skeleton } from "@silkka/ui";
 import { CredentialQr, PlayerPhoto } from "./CredentialCard.tsx";
-import { Crest, type CrestTeam, type BoardStatus } from "./Scoreboard.tsx";
+import { Crest, ScoreRow, type CrestTeam, type BoardStatus } from "./Scoreboard.tsx";
+import { fmtDate } from "../lib/league-data.ts";
 import { credentialDate } from "../lib/credentials.ts";
 import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
@@ -32,7 +33,8 @@ export const playerCode = (id: string) => `ID ${id.replace(/-/g, "").slice(0, 8)
 
 export function useOrgOverview(orgId: string, competition: (Competition & { league?: string }) | undefined, credentials: boolean, ready: boolean) {
   return useAsync(async () => {
-    if (import.meta.env.VITE_PREVIEW === "1" || !ready) return null;
+    if (!ready) return null;
+    if (import.meta.env.VITE_PREVIEW === "1") return (await import("../preview/matches.ts")).demoOverview();
     const [teams, upcoming, matches, players, progress, active, latest] = await Promise.all([
       supabase.from("teams").select("id, name, short_name, primary_color, logo_path").eq("organization_id", orgId).eq("status", "active").order("name").limit(4),
       Promise.all(BOARD.map((b) => {
@@ -98,23 +100,6 @@ function Initials({ name, label }: { name: string; label?: string }) {
   return <span className="initials-avatar" role="img" aria-label={label ?? `Sin foto de ${name}`}><span aria-hidden>{text}</span></span>;
 }
 
-function TrophyArt() {
-  return <svg className="trophy-art" viewBox="0 0 200 200" aria-hidden="true">
-    <defs>
-      <linearGradient id="tr-cup" x1="0" x2="1"><stop offset="0" stopColor="#8d968f" /><stop offset=".35" stopColor="#f4f6f3" /><stop offset=".55" stopColor="#c9cfca" /><stop offset="1" stopColor="#7c857e" /></linearGradient>
-      <linearGradient id="tr-swoosh" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stopColor="#8bfb1b" stopOpacity="0" /><stop offset=".5" stopColor="#8bfb1b" stopOpacity=".85" /><stop offset="1" stopColor="#d9ffb0" stopOpacity=".2" /></linearGradient>
-    </defs>
-    <path d="M-10 170C60 150 120 110 210 20v40C140 120 80 165 0 200z" fill="url(#tr-swoosh)" />
-    <path d="M30 196C90 170 150 130 210 70" stroke="#8bfb1b" strokeWidth="5" fill="none" opacity=".7" />
-    <path d="M58 46c-26 0-30 40 8 52M142 46c26 0 30 40-8 52" stroke="url(#tr-cup)" strokeWidth="9" fill="none" strokeLinecap="round" />
-    <path d="M56 30h88v28c0 34-20 56-44 56S56 92 56 58z" fill="url(#tr-cup)" />
-    <path d="M90 112h20l4 26H86z" fill="url(#tr-cup)" />
-    <rect x="70" y="138" width="60" height="12" rx="3" fill="url(#tr-cup)" />
-    <rect x="62" y="150" width="76" height="20" rx="4" fill="#3d4440" />
-    <path d="M100 52l7 12h-14z" fill="#3d4440" opacity=".55" />
-  </svg>;
-}
-
 export function LeagueOverviewCard({ competition, data, league }: { competition?: Competition; data: OrgOverviewData | null; league?: string }) {
   const p = data?.progress;
   const pct = p ? Math.round(p.done / Math.max(1, p.matches) * 100) : 0;
@@ -132,7 +117,7 @@ export function LeagueOverviewCard({ competition, data, league }: { competition?
         </>}
       </> : <span className="bento__sub">Aún no hay torneos en curso.</span>}
     </div>
-    <TrophyArt />
+    <Trophy className="trophy-art" strokeWidth={1.2} aria-hidden />
   </section>;
 }
 
@@ -146,25 +131,21 @@ export function TeamsCard({ data, total, to }: { data: OrgOverviewData | null; t
 }
 
 export function UpcomingCard({ data, to, timezone }: { data: OrgOverviewData | null; to: string; timezone?: string }) {
-  const opts = timezone ? { timeZone: timezone } : {};
+  const fixtures = (rows: BoardMatch[]) => <ul className="upcoming">{rows.slice(0, 3).map((m) => <li key={m.id}>
+    <ScoreRow home={m.home ?? { name: "Local" }} away={m.away ?? { name: "Visitante" }} status={m.status}
+      homeScore={m.home_score} awayScore={m.away_score} side={fmtDate(m.scheduled_at, timezone)}
+      meta={m.venue ? `${m.venue}${m.field_number ? ` · C${m.field_number}` : ""}` : "Sede por definir"} />
+  </li>)}</ul>;
   return <section className="bento bento--wide" aria-labelledby="bento-upcoming">
     <div className="bento__head">
       <span className="bento__icon"><CalendarDays size={20} aria-hidden /></span>
       <span className="bento__titles"><h2 id="bento-upcoming">Próximos partidos</h2></span>
       <Link className="bento__more" to={to}>Ver calendario<ArrowRight size={14} aria-hidden /></Link>
     </div>
-    {!data ? <Skeleton lines={3} /> : data.board.upcoming.rows.length ? <ul className="upcoming">{data.board.upcoming.rows.slice(0, 3).map((m, i) => {
-      const date = m.scheduled_at ? new Date(m.scheduled_at) : null;
-      return <li key={m.id} className={i === 0 ? "is-next" : undefined}>
-        <span className="upcoming__date">{date ? <><span>{date.toLocaleDateString("es-MX", { weekday: "short", ...opts }).replace(".", "")}</span>
-          <strong>{date.toLocaleDateString("es-MX", { day: "numeric", month: "short", ...opts }).replace(".", "")}</strong></> : "Por definir"}</span>
-        <span className="upcoming__team"><Crest team={m.home ?? { name: "Local" }} size="sm" /><span>{m.home?.name ?? "Local"}</span></span>
-        <span className="upcoming__vs" aria-label="contra">VS</span>
-        <span className="upcoming__team"><Crest team={m.away ?? { name: "Visitante" }} size="sm" /><span>{m.away?.name ?? "Visitante"}</span></span>
-        <span className="upcoming__when"><strong>{date ? date.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", ...opts }) : "—"}</strong>
-          <span><MapPin size={12} aria-hidden />{m.venue ? `${m.venue}${m.field_number ? ` · C${m.field_number}` : ""}` : "Sede por definir"}</span></span>
-      </li>;
-    })}</ul> : <p className="sk-muted">No hay partidos programados.</p>}
+    {!data ? <Skeleton lines={3} /> : data.board.upcoming.rows.length ? fixtures(data.board.upcoming.rows) : <p className="sk-muted">No hay partidos programados.</p>}
+    {data && data.board.played.rows.length > 0 && <>
+      <h3>Resultados</h3>{fixtures(data.board.played.rows)}
+    </>}
   </section>;
 }
 

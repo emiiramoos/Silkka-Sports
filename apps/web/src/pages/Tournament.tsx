@@ -1,4 +1,4 @@
-import { Crest, TeamLabel, type CrestTeam } from "../components/Scoreboard.tsx";
+import { Crest, ScoreRow, TeamLabel, type CrestTeam, type BoardStatus } from "../components/Scoreboard.tsx";
 import { Trophy } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -13,7 +13,7 @@ import { must, useAsync } from "../lib/useAsync.ts";
 import "./players.css";
 
 interface TournamentMatch {
-  id: string; round: number; status: string; scheduled_at: string | null; home_team_id: string; away_team_id: string;
+  id: string; round: number; status: BoardStatus; scheduled_at: string | null; home_team_id: string; away_team_id: string;
   home_score: number | null; away_score: number | null; playoff_round: number | null; playoff_slot: number | null;
   shootout_home: number | null; shootout_away: number | null; referee_id: string | null;
 }
@@ -251,10 +251,10 @@ function Bracket({ seeds, matches, names, timezone, canManage, competitionId, re
             const winner = playoffWinner({ homeTeamId: match.home_team_id, awayTeamId: match.away_team_id, homeScore: match.status === "approved" || match.status === "forfeit" ? match.home_score : null, awayScore: match.away_score, shootoutHome: match.shootout_home, shootoutAway: match.shootout_away });
             const pens = match.shootout_home != null ? ` (${match.shootout_home}-${match.shootout_away} pen.)` : "";
             return <li key={p.slot} className="bracket__match">
-              <span className={winner === match.home_team_id ? "is-winner" : ""}>{name(match.home_team_id)}</span>
-              <span className="match-score">{match.home_score != null ? `${match.home_score} – ${match.away_score}${pens}` : "vs"}</span>
-              <span className={winner === match.away_team_id ? "is-winner" : ""}>{name(match.away_team_id)}</span>
-              {!winner && <span className="sk-muted bracket__meta">{match.scheduled_at ? fmtDate(match.scheduled_at, timezone) : "Sin fecha"}{!match.referee_id && " · sin árbitro"}</span>}
+              <ScoreRow home={names.get(match.home_team_id) ?? { name: "Por definir" }} away={names.get(match.away_team_id) ?? { name: "Por definir" }}
+                status={match.status} homeScore={match.home_score} awayScore={match.away_score} extra={pens}
+                winner={winner === match.home_team_id ? "home" : winner === match.away_team_id ? "away" : undefined}
+                side={!winner && <>{match.scheduled_at ? fmtDate(match.scheduled_at, timezone) : "Sin fecha"}{!match.referee_id && " · sin árbitro"}</>} />
             </li>;
           })}
         </ul>

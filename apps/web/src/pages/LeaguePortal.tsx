@@ -1,6 +1,6 @@
 import { useActiveSlide } from "../components/useActiveSlide.ts";
-import { Crest, TeamLabel } from "../components/Scoreboard.tsx";
-import { Trophy } from "lucide-react";
+import { Crest, ScoreRow, TeamLabel } from "../components/Scoreboard.tsx";
+import { Trophy, FileText } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Alert, Badge, Card, EmptyState, Skeleton } from "@silkka/ui";
@@ -142,10 +142,10 @@ function PlayoffBracket({ d, competition, matches }: { d: LeagueBundle; competit
           if (!m) return <li key={p.slot} className="sk-card bracket__match sk-muted">Por definir</li>;
           const winner = playoffWinner({ homeTeamId: m.home_team_id, awayTeamId: m.away_team_id, homeScore: m.home_score, awayScore: m.away_score, shootoutHome: m.shootout_home, shootoutAway: m.shootout_away });
           return <li key={p.slot} className="sk-card bracket__match">
-            <span className={winner === m.home_team_id ? "is-winner" : ""}><TeamLabel team={team.get(m.home_team_id)} /></span>
-            <strong>{m.home_score != null ? `${m.home_score} – ${m.away_score}${shootout(m)}` : "vs"}</strong>
-            <span className={winner === m.away_team_id ? "is-winner" : ""}><TeamLabel team={team.get(m.away_team_id)} /></span>
-            {m.home_score == null && <span className="sk-meta">{fmtDate(m.scheduled_at, d.org.timezone)}</span>}
+            <ScoreRow home={team.get(m.home_team_id) ?? { name: "Local" }} away={team.get(m.away_team_id) ?? { name: "Visitante" }}
+              status={m.status} homeScore={m.home_score} awayScore={m.away_score} extra={shootout(m)}
+              winner={winner === m.home_team_id ? "home" : winner === m.away_team_id ? "away" : undefined}
+              side={m.home_score == null ? fmtDate(m.scheduled_at, d.org.timezone) : undefined} />
           </li>;
         })}
       </ul>
@@ -162,12 +162,10 @@ function Fixtures({ d, matches, seeds, upcoming }: { d: LeagueBundle; matches: P
     <div className="sk-stack">
       {shown.map((m) => (
         <article key={m.id} className="sk-card match-card">
-          <p className="sk-meta" style={{ margin: 0 }}>{m.playoff_round ? `Liguilla · ${playoffRoundName(m.playoff_round, seeds)}` : `Jornada ${m.round}`}{m.stage?.startsWith("group_") && ` · Grupo ${m.stage.slice(6)}`} · {fmtDate(m.scheduled_at, d.org.timezone)} · {d.venues.get(m.venue_id ?? "") ?? "Sede por definir"}{m.field_number && ` · Cancha ${m.field_number}`}</p>
-          <div className="sk-score">
-            <span className="match-card__team"><TeamLabel team={team.get(m.home_team_id)} /></span>
-            <span className="sk-score__value">{upcoming ? "vs" : `${m.home_score} – ${m.away_score}${shootout(m)}`}</span>
-            <span className="match-card__team match-card__team--away"><TeamLabel team={team.get(m.away_team_id)} /></span>
-          </div>
+          <ScoreRow home={team.get(m.home_team_id) ?? { name: "Local" }} away={team.get(m.away_team_id) ?? { name: "Visitante" }}
+            status={m.status} homeScore={upcoming ? null : m.home_score} awayScore={upcoming ? null : m.away_score} extra={shootout(m)}
+            side={fmtDate(m.scheduled_at, d.org.timezone)}
+            meta={<>{d.venues.get(m.venue_id ?? "") ?? "Sede por definir"}{m.field_number && ` · Cancha ${m.field_number}`} · {m.playoff_round ? `Liguilla · ${playoffRoundName(m.playoff_round, seeds)}` : `Jornada ${m.round}`}{m.stage?.startsWith("group_") && ` · Grupo ${m.stage.slice(6)}`}</>} />
           {!upcoming && <PortalMatchReport d={d} m={m} stage={m.playoff_round ? `Liguilla · ${playoffRoundName(m.playoff_round, seeds)}` : undefined} />}
         </article>
       ))}
@@ -179,8 +177,8 @@ function PortalMatchReport({ d, m, stage }: { d: LeagueBundle; m: PublicMatch; s
   const [open, setOpen] = useState(false);
   const label = `${d.teams.find((t) => t.id === m.home_team_id)?.name ?? "Local"} contra ${d.teams.find((t) => t.id === m.away_team_id)?.name ?? "Visitante"}`;
   return <>
-    <button type="button" className="sk-btn sk-btn--ghost match-card__more" aria-expanded={open} aria-controls={`resumen-${m.id}`}
-      onClick={() => setOpen(!open)}>{open ? "Ocultar resumen" : "Ver resumen"}<span className="sk-visually-hidden">: {label}</span></button>
+    <button type="button" className="stage-round-button match-card__more" aria-expanded={open} aria-controls={`resumen-${m.id}`}
+      onClick={() => setOpen(!open)}><FileText size={15} aria-hidden />{open ? "Ocultar resumen" : "Ver resumen"}<span className="sk-visually-hidden">: {label}</span></button>
     {open && <div id={`resumen-${m.id}`}><PortalReportBody d={d} m={m} stage={stage} /></div>}
   </>;
 }

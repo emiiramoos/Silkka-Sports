@@ -1,6 +1,15 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-12 · **Por:** Claude · **Revisión pendiente:** propietario (D-08, dominio de correo)
+**Última actualización:** 2026-12-13 · **Por:** Codex · **Revisión pendiente:** Claude (D-09), propietario (dominio de correo)
+
+## D-09 · Marcador premium compacto (2026-12-13)
+
+- Los tokens, las superficies compartidas y el shell usan negro con verde, bordes finos y sombra corta. La navegación móvil conserva los nombres de destino en botones circulares de 48 px. La credencial conserva el fondo claro y la zona blanca del QR.
+- `Scoreboard`, `ScoreRow` y `Crest` se usan en Partidos, el panel de organización, el árbitro, el portal y la liguilla. Partidos agrupa por competencia y abre las acciones al buscar un equipo o revisar un acta. Player Plus y Mi historial usan el mismo disco de equipo. En Mi credencial el acceso a Player Plus queda en la navegación para evitar el enlace duplicado.
+- El resumen abre con cronología, tabla «Totales por equipo» y los registros disponibles según el perfil. Las pestañas permiten concentrarse en jugadas o estadísticas. Los autogoles se muestran bajo el equipo beneficiado. El panel de vista previa reutiliza los partidos, plantillas y credenciales ficticios existentes.
+- Pasaron `pnpm typecheck`, `pnpm test`, `npx vite build` en `apps/web` y el build con `--mode preview`. Vite mantiene el aviso de tamaño del paquete principal. Una comprobación del HTML renderizado con React verificó las filas con «vs» y «1 – 1», los controles de penales antes y después de guardarlos, el enlace arbitral, los escudos, los autogoles y las variantes pública y privada del resumen.
+- Para Claude quedan la E2E completa y la revisión visual a 360, 390 y 1440 px. Comprobar consola, desbordamiento horizontal y diez filas completas de la plantilla a 360 × 900. Playwright encontró Chromium, pero el entorno denegó la operación de socket al iniciarlo. La prueba de humo está intacta.
+- Los cambios están en el árbol de trabajo compartido, sin commit. El entorno monta `.git` en solo lectura e impidió crear la rama `codex/d09-marcador-compacto`.
 
 ## D-08 · Cierre de Claude, escudos y correos (2026-12-12)
 

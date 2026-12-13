@@ -1,4 +1,4 @@
-/* Estadio nocturno. El papel de las credenciales usa su propia tinta. */
+/* Marcador compacto. El papel de las credenciales usa su propia tinta. */
 :root {
   color-scheme: dark;
   --sk-volt-400: #8bfb1b;
@@ -27,10 +27,10 @@
   --sk-volt-300: var(--sk-volt-400);
   --sk-teal-400: var(--sk-volt-400);
 
-  --sk-bg: #101411;
-  --sk-surface: #1a1f1c;
-  --sk-surface-2: #2a302c;
-  --sk-border: #3b423d;
+  --sk-bg: #080c0a;
+  --sk-surface: #141a16;
+  --sk-surface-2: #202822;
+  --sk-border: rgb(255 255 255 / .095);
   --sk-control-border: #768079;
   --sk-text: #f2f5f2;
   --sk-text-muted: #b0bab3;
@@ -47,7 +47,7 @@
   --sk-success: var(--sk-accent);
   --sk-warning: #d3d9d5;
   --sk-danger: var(--sk-text);
-  --sk-danger-solid: #dfa2a2;
+  --sk-danger-solid: #d8ded9;
   --sk-danger-hover: var(--sk-surface-2);
   --sk-info: var(--sk-text-muted);
   --sk-pending: var(--sk-warning);
@@ -100,8 +100,8 @@
   --sk-dialog-width: 32rem;
   --sk-radius-sm: 8px;
   --sk-radius-md: 12px;
-  --sk-radius-lg: 16px;
-  --sk-radius-xl: 24px;
+  --sk-radius-lg: 20px;
+  --sk-radius-xl: 22px;
   --sk-radius-pill: 999px;
   --sk-hairline: 1px;
   --sk-stroke: 2px;
@@ -113,7 +113,7 @@
   --sk-touch: 48px;
 
   --sk-shadow-sm: 0 2px 6px rgb(0 0 0 / .14);
-  --sk-shadow-md: 0 8px 28px -20px rgb(0 0 0 / .7);
+  --sk-shadow-md: 0 10px 30px -12px rgb(0 0 0 / .6);
   --sk-shadow-lg: 0 16px 40px -20px rgb(0 0 0 / .55);
   --sk-shadow-floating: 0 16px 48px -12px rgb(0 0 0 / .7);
   --sk-shadow-1: var(--sk-shadow-sm);
@@ -122,23 +122,23 @@
   --sk-opacity-pulse: .58;
   --sk-scrim: rgb(5 8 6 / .68);
   --sk-glass-solid: var(--sk-surface);
-  --sk-glass-bg: color-mix(in srgb, var(--sk-glass-solid) 92%, transparent);
+  --sk-glass-bg: color-mix(in srgb, var(--sk-glass-solid) 84%, transparent);
   --sk-glass-border: color-mix(in srgb, var(--sk-border) 85%, transparent);
-  --sk-glass-blur: 12px;
-  --sk-glass-saturation: 125%;
+  --sk-glass-blur: 18px;
+  --sk-glass-saturation: 140%;
   --sk-glass-filter: blur(var(--sk-glass-blur)) saturate(var(--sk-glass-saturation));
-  --sk-glass-reflection: inset 0 1px 0 rgb(255 255 255 / .07);
+  --sk-glass-reflection: inset 0 1px 0 rgb(255 255 255 / .06);
   --sk-glass-shadow: var(--sk-glass-reflection), var(--sk-shadow-md);
   --sk-glass: var(--sk-glass-bg);
 
-  --stage-glass: linear-gradient(155deg, rgb(255 255 255 / .055), rgb(255 255 255 / .008) 65%);
-  --stage-rim: var(--sk-glass-reflection);
-  --stage-faint: #869289;
-  --stage-light: radial-gradient(ellipse at 50% 120%, rgb(139 251 27 / .20), transparent 62%);
-  --stage-glow: 0 0 16px rgb(139 251 27 / .35);
-  --sk-card-bg: var(--stage-glass), var(--sk-surface);
-  --sk-card-lit: var(--stage-light), var(--sk-card-bg);
-  --sk-notch: polygon(0 8px, 19% 8px, 22% 0, 78% 0, 81% 8px, 100% 8px, 100% 100%, 0 100%);
+  --sk-glass-sheen: linear-gradient(125deg, rgb(255 255 255 / .045), transparent 48%);
+  --stage-glass: var(--sk-surface);
+  --stage-rim: var(--sk-glass-shadow);
+  --stage-faint: #849087;
+  --stage-glow: 0 0 8px rgb(139 251 27 / .20);
+  --sk-card-bg: var(--sk-surface);
+  --sk-card-lit: linear-gradient(120deg, #1e3527, #152019 70%);
+  --sk-board-bg: var(--sk-glass-sheen), linear-gradient(115deg, rgb(18 49 33 / .94), rgb(28 69 40 / .94) 56%, rgb(14 40 26 / .96));
 
   --sk-ease: cubic-bezier(.2, .7, .2, 1);
   --sk-dur-fast: 150ms;

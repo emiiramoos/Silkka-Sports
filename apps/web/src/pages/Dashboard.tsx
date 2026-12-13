@@ -136,6 +136,7 @@ export function OrgDashboard() {
   </section>;
   if (state.error || !state.data) return <div className="sk-container section"><Alert tone="danger">{state.error}</Alert></div>;
   const d = state.data;
+  const displayName = session?.user.user_metadata?.display_name;
   const plan = d.sub?.plans as unknown as { name: string; max_admins: number; max_teams: number; max_players: number } | null;
   const status = d.sub?.status as SubscriptionStatus | undefined;
   const canBuild = orgAccess.editTeams && (owner || orgAccess.organizationAdmin.includes("sports.manage"));
@@ -144,8 +145,9 @@ export function OrgDashboard() {
   return (
     <div className="sk-container section sk-stack org-dash">
       <header className="org-welcome">
+        <span className="org-welcome__shield" aria-hidden><Shield size={24} /></span>
         <div className="org-welcome__title">
-          <p className="org-hero__eyebrow">Bienvenido a</p>
+          <p className="org-hero__eyebrow">Buenos días{typeof displayName === "string" && displayName.trim() ? `, ${displayName.trim()}` : ""} <span>· Bienvenido a</span></p>
           <h1 id="org-hero-title">{d.org.name}</h1>
           <span className="org-welcome__sub">Panel de la liga</span>
         </div>
