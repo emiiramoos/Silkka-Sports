@@ -15,6 +15,7 @@
 - `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 7 de web. Sin cambios de esquema.
 - E2E tras reset, primera corrida: **37/40**. Los 3 pasos del árbitro fallaban por modo estricto: GPT puso `sk-score__value` en los marcadores chicos de las listas. Se quitó; los 3 pasos pasan solos.
 - E2E completa tras la corrección (incluye T-24): **40/40**.
+- T-23 (árbitro por jornada): 2 pruebas unitarias nuevas (web: 9). Prueba en navegador a 390 y 1440 px: la jornada 7 asignó 8 partidos; la 8 asignó 5 y omitió 5 simultáneos. E2E completa después: **40/40**.
 - CSP del sitio de pruebas: páginas públicas (11) y con sesión (organizador en panel, partidos, jugadores, credenciales, sanciones, cuenta, tienda, Player Plus; árbitro en lista y captura) sin violaciones ni errores, servidas con la misma política.
 
 **2026-12-12**, D-08 Estadio nocturno + escudos (GPT fase 1 y parte de la 2; Claude terminó)
