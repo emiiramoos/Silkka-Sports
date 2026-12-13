@@ -42,7 +42,7 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | T-15 | Reducir el chunk principal (148 kB gzip) | C | G | `apps/web` | — | < 120 kB gzip en landing | Build | ⏳ |
 | Q-01 | Accesibilidad automatizada (axe) en E2E | G | C | `tests/e2e` | — | 0 violaciones serias | E2E | ⏳ |
 | Q-02 | Pruebas de carga con k6 (10k visitas/mes, 130 partidos/mes) | C | G | `tests/load` | Staging | Reporte con p95 | Carga | ⏳ |
-| S-01 | Headers de seguridad y CSP | C | G | `apps/web/public/_headers` | — | Calificación A en un escáner de headers | — | 🟡 CSP, HSTS y COOP en el Worker de pruebas (`scripts/hosted/csp.mjs`); falta `_headers` de producción |
+| S-01 | Headers de seguridad y CSP | C | G | `apps/web/public/_headers` | — | Calificación A en un escáner de headers | — | ✅ CSP, HSTS y COOP: Worker de pruebas y `_headers` de producción con `scripts/hosted/write-headers.mjs`; páginas públicas y con sesión sin violaciones |
 | S-02 | Rate limiting (Auth + Cloudflare + RPC) | C | G | config | Staging | Documentado y probado | — | ⏳ |
 | S-03 | Dependabot + `pnpm audit` en CI | C | — | `.github` | — | Workflow activo | CI | ✅ `pnpm audit --prod --audit-level high` en CI y `.github/dependabot.yml` (semanal, agrupado) |
 | B-07 | Facturación CFDI (PAC) para suscripciones | P | G | — | — | Proveedor elegido (solicitud de gasto) | — | ⏳ |

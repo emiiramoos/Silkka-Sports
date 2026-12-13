@@ -14,7 +14,7 @@
 1. Crear el proyecto de Supabase (región más cercana a MX) y guardar los secretos solo en el gestor de Cloudflare y GitHub.
 2. `supabase link` y `supabase db push`, aplicando únicamente migraciones versionadas. El seed **no** se carga en producción.
 3. Crear al primer superadmin manualmente (`insert into platform_admins`), con registro en auditoría.
-4. Cloudflare Pages: build `pnpm --filter @silkka/web build`, salida `apps/web/dist`, variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`, archivo `_headers` con CSP y HSTS, y fallback SPA.
+4. Cloudflare Pages: build `pnpm --filter @silkka/web build && node scripts/hosted/write-headers.mjs apps/web/dist`, salida `apps/web/dist`, variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`, y fallback SPA. El script genera `_headers` con CSP (hash del script en línea y origen de Supabase calculados del build), HSTS, COOP y demás encabezados; es la misma política que ya usa el sitio de pruebas.
 5. Auth: URL del sitio, redirecciones, SMTP (Resend), confirmación de email y rate limits.
 6. Respaldos: PITR o diarios en Supabase, más un dump lógico diario cifrado a R2 (Worker con cron).
 7. **Restauración probada:** restaurar mensualmente el último dump en un proyecto temporal y verificar conteos (documentar el resultado).
