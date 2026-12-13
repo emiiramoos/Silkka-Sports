@@ -90,6 +90,7 @@
 .score-row__vs { padding-inline: 2px; }
 .match-item__panel:not([hidden], :empty) { display: grid; gap: 8px; padding: 8px 0 12px; }
 .match-item__panel .match-actions { margin: 0; gap: 4px; }
+.match-item__panel > .sk-muted { font-size: .8rem; }
 .match-stage .match-actions .sk-btn { padding-inline: 11px; font-size: .78rem; }
 .match-stage .match-form { grid-template-columns: minmax(0, 1fr); }
 .match-stage .match-form .sk-row > .sk-field { flex: 1 1 7rem; }
@@ -99,6 +100,8 @@
 .match-tiles { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
 @media (min-width: 840px) {
   .stage-results { grid-template-columns: minmax(270px, .8fr) minmax(0, 1.4fr); align-items: start; }
+  /* El destacado acompaña al scroll de la lista para no dejar un hueco debajo. */
+  .stage-results > :first-child { position: sticky; top: 96px; }
 }
 @media (max-width: 639px) {
   .stage-search { flex: 1; }
@@ -136,4 +139,11 @@ td:last-child .stat-track { justify-content: flex-end; }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .stage-round-button, .bento__more { transition: transform 180ms var(--sk-ease); }
   .stage-round-button:hover, .bento__more:hover { transform: translateY(-1px); border-color: var(--sk-control-border); }
+}
+
+/* Celular: los botones redondos se apilan a la derecha para que los nombres respiren. */
+@media (max-width: 480px) {
+  .match-item__row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; column-gap: 8px; row-gap: 4px; align-items: center; }
+  .match-item__row .score-row { grid-row: 1 / span 2; grid-column: 1; }
+  .match-item__row > .stage-round-button { grid-column: 2; }
 }

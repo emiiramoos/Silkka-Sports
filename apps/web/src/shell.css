@@ -376,10 +376,7 @@
 .upcoming li + li { border-top: 1px solid var(--sk-border); }
 .bento--wide h3 { margin: 8px 0 0; font-size: .95rem; }
 .bento--wide, .bento:has(.quick-actions) { grid-column: 1 / -1; }
-@container (min-width: 580px) {
-  .bento--wide:has(h3) .upcoming { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-  .bento--wide .upcoming li + li { border-top: 0; }
-}
+/* D-09: próximos partidos y resultados en lista de una columna, como la referencia. */
 .player-tiles { display: grid; gap: .6rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .player-tiles li {
   display: grid; justify-items: center; gap: .15rem; padding: .55rem .5rem .8rem; border-radius: 18px; text-align: center;
