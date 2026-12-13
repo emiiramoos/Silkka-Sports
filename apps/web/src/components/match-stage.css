@@ -62,7 +62,7 @@
 .stadium-board__main { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 6px; }
 .stadium-board__team, .stadium-board__middle { display: grid; justify-items: center; text-align: center; gap: 4px; line-height: 1.2; }
 .stadium-board__team strong { font-size: .95rem; font-weight: 600; }
-.stadium-board__score.sk-score__value { font: 500 clamp(2.45rem, 4vw, 3.5rem)/1.1 var(--sk-font-data); font-variant-numeric: tabular-nums; letter-spacing: -.045em; }
+.stadium-board__score { font: 500 clamp(2.45rem, 4vw, 3.5rem)/1.1 var(--sk-font-data); font-variant-numeric: tabular-nums; letter-spacing: -.045em; }
 .stadium-board__score i { padding-inline: .1em; font-style: normal; color: #b9c5ba; }
 .stadium-board__status { max-width: 15ch; color: var(--sk-text); }
 .stadium-board[data-live] .stadium-board__status { color: var(--sk-accent); }
@@ -85,7 +85,7 @@
 .score-row { justify-content: space-between; min-height: 60px; padding-block: 5px; }
 .score-row__body { flex: 1; min-width: 0; text-align: center; }
 .score-row__teams { font: 600 .94rem/1.22 var(--sk-font-sans); overflow-wrap: anywhere; }
-.score-row__score.sk-score__value { display: inline-block; padding: 3px 7px; border-radius: 999px; background: var(--sk-surface-2); color: var(--sk-text); font: 650 .87rem/1.1 var(--sk-font-data); font-variant-numeric: tabular-nums; white-space: normal; }
+.score-row__score { display: inline-block; padding: 3px 7px; border-radius: 999px; background: var(--sk-surface-2); color: var(--sk-text); font: 650 .87rem/1.1 var(--sk-font-data); font-variant-numeric: tabular-nums; white-space: normal; }
 .score-row__vs, .score-row__meta { font: 500 .72rem/1.35 var(--sk-font-data); color: var(--sk-text-muted); }
 .score-row__vs { padding-inline: 2px; }
 .match-item__panel:not([hidden], :empty) { display: grid; gap: 8px; padding: 8px 0 12px; }

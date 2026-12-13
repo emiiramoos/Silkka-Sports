@@ -5,6 +5,7 @@
 // Uso: CLOUDFLARE_ACCOUNT_ID=... node scripts/hosted/deploy-worker.mjs [nombre]
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, relative } from "node:path";
+import { buildCsp } from "./csp.mjs";
 
 const account = process.env.CLOUDFLARE_ACCOUNT_ID;
 if (!account) throw new Error("Falta CLOUDFLARE_ACCOUNT_ID");
@@ -28,6 +29,7 @@ function walk(dir) {
   });
 }
 
+const csp = buildCsp(dist);
 const files = walk(dist).filter((path) => !path.endsWith(".map") && !path.endsWith("_headers") && !path.endsWith("_redirects"));
 const form = new FormData();
 const imports = [];
@@ -51,6 +53,9 @@ const BASE = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
   "permissions-policy": "camera=(self), microphone=(), geolocation=()",
+  "strict-transport-security": "max-age=31536000; includeSubDomains",
+  "cross-origin-opener-policy": "same-origin",
+  "content-security-policy": ${JSON.stringify(csp)},
 };
 export default {
   async fetch(request) {

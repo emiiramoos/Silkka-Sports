@@ -41,7 +41,7 @@ export function Scoreboard({ home, away, homeScore, awayScore, competition, venu
     <div className="stadium-board__main">
       <div className="stadium-board__team"><Crest team={home} size="lg" /><strong>{home.name}</strong><small>Local</small></div>
       <div className="stadium-board__middle">
-        <strong className="stadium-board__score sk-score__value">{scored ? homeScore : "–"}<i>:</i>{scored ? awayScore : "–"}</strong>
+        <strong className="stadium-board__score">{scored ? homeScore : "–"}<i>:</i>{scored ? awayScore : "–"}</strong>
         <span className="stadium-board__status">{stateLabel}</span>
         {extra && <small>{extra}</small>}
       </div>
@@ -65,7 +65,7 @@ export function ScoreRow({ home, away, homeScore, awayScore, side, meta, extra, 
       {side && <div className="score-row__meta">{side}</div>}
       <div className="score-row__teams">
         <span className={winner === "home" ? "is-winner" : undefined}>{home.name}</span>{" "}
-        <strong className={scored ? "score-row__score sk-score__value" : "score-row__vs"}>{scored ? `${homeScore} – ${awayScore}${extra ?? ""}` : "vs"}</strong>{" "}
+        <strong className={scored ? "score-row__score" : "score-row__vs"}>{scored ? `${homeScore} – ${awayScore}${extra ?? ""}` : "vs"}</strong>{" "}
         <span className={winner === "away" ? "is-winner" : undefined}>{away.name}</span>
       </div>
       {meta && <div className="score-row__meta">{meta}</div>}

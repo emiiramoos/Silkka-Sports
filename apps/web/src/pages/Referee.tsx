@@ -64,13 +64,18 @@ export function RefereeHome() {
     if (preview) return (await import("../preview/data.ts")).refereeMatches;
     const refs = must(await supabase.from("referees").select("id, organization_id").eq("user_id", session?.user.id ?? "").eq("status", "active"));
     if (!refs.length) return [];
-    const columns = "id, round, playoff_round, scheduled_at, status, home_score, away_score, home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color, logo_path), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color, logo_path)";
+    const columns = "id, organization_id, round, playoff_round, scheduled_at, status, home_score, away_score, home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color, logo_path), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color, logo_path)";
     const mine = refs.map((r) => r.id);
     const [pending, finished] = await Promise.all([
       supabase.from("matches").select(columns).in("referee_id", mine).in("status", ["scheduled", "in_progress"]).order("scheduled_at").limit(20),
       supabase.from("matches").select(columns).in("referee_id", mine).in("status", ["submitted", "approved", "forfeit"]).order("scheduled_at", { ascending: false }).limit(20),
     ]);
-    return [...must(pending), ...must(finished)];
+    const rows = [...must(pending), ...must(finished)];
+    // Las horas se muestran en la zona horaria de la liga, no en la del teléfono del árbitro.
+    const orgIds = [...new Set(refs.map((r) => r.organization_id))];
+    const orgs = await supabase.from("organizations").select("id, timezone").in("id", orgIds);
+    const zone = new Map((orgs.data ?? []).map((o) => [o.id, o.timezone]));
+    return rows.map((m) => ({ ...m, tz: zone.get(m.organization_id) ?? undefined }));
   }, [session?.user.id]);
   const teamsOf = (m: { home: unknown; away: unknown }) =>
     `${(m.home as { name: string } | null)?.name ?? "Local"} vs ${(m.away as { name: string } | null)?.name ?? "Visitante"}`;
@@ -79,9 +84,9 @@ export function RefereeHome() {
   const all = state.data ?? [];
   const days = useMemo(() => [...new Map(all.filter((m) => m.scheduled_at).map((m) => {
     const date = new Date(m.scheduled_at as string);
-    return [dayKey(date), date] as const;
+    return [dayKey(date, tzOf(m)), { date, tz: tzOf(m) }] as const;
   })).entries()].sort(([a], [b]) => a.localeCompare(b)), [all]);
-  const shown = day ? all.filter((m) => m.scheduled_at && dayKey(new Date(m.scheduled_at)) === day) : all;
+  const shown = day ? all.filter((m) => m.scheduled_at && dayKey(new Date(m.scheduled_at), tzOf(m)) === day) : all;
   const pending = shown.filter((m) => m.status === "scheduled" || m.status === "in_progress");
   const finished = shown.filter((m) => !pending.includes(m));
   const pendingTotal = all.filter((m) => m.status === "scheduled" || m.status === "in_progress").length;
@@ -102,11 +107,11 @@ export function RefereeHome() {
         </div>
         {days.length > 1 && <div ref={strip} className="date-strip" role="group" aria-label="Filtrar por fecha">
           <button type="button" aria-pressed={day === null} onClick={() => setDay(null)}><span>Todos</span><strong>{all.length}</strong></button>
-          {days.map(([key, date]) => <button key={key} type="button" aria-pressed={day === key} onClick={() => setDay(key)}
-            aria-label={date.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })}>
-            <span>{date.toLocaleDateString("es-MX", { weekday: "short" }).replace(".", "")}</span>
-            <strong>{date.getDate()}</strong>
-            <span>{date.toLocaleDateString("es-MX", { month: "short" }).replace(".", "")}</span>
+          {days.map(([key, { date, tz }]) => <button key={key} type="button" aria-pressed={day === key} onClick={() => setDay(key)}
+            aria-label={date.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: tz })}>
+            <span>{date.toLocaleDateString("es-MX", { weekday: "short", timeZone: tz }).replace(".", "")}</span>
+            <strong>{date.toLocaleDateString("es-MX", { day: "numeric", timeZone: tz })}</strong>
+            <span>{date.toLocaleDateString("es-MX", { month: "short", timeZone: tz }).replace(".", "")}</span>
           </button>)}
         </div>}
         {pending.length ? <div className="match-tiles">{pending.map((m) => (
@@ -123,9 +128,12 @@ export function RefereeHome() {
   );
 }
 
-function dayKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+/** Día calendario (AAAA-MM-DD) en la zona horaria dada; sin zona, la del dispositivo. */
+export function dayKey(date: Date, timeZone?: string) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 }
+
+const tzOf = (m: object) => ("tz" in m ? (m.tz as string | undefined) : undefined);
 
 type TileMatch = { round: number | null; playoff_round?: unknown; scheduled_at: string | null; status: Tables<"matches">["status"];
   home_score: number | null; away_score: number | null; home: unknown; away: unknown };
@@ -134,7 +142,8 @@ function MatchTile({ m, to, label, finished }: { m: TileMatch; to: string; label
   const home = (m.home as CrestTeam | null) ?? { name: "Local" };
   const away = (m.away as CrestTeam | null) ?? { name: "Visitante" };
   const date = m.scheduled_at ? new Date(m.scheduled_at) : null;
-  const when = date ? `${date.toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" })} · ${date.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" })}` : "Fecha por definir";
+  const timeZone = tzOf(m);
+  const when = date ? `${date.toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short", timeZone })} · ${date.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone })}` : "Fecha por definir";
   return <Link to={to} state={finished ? { homeLogo: home.logo_path, awayLogo: away.logo_path } : undefined} className="card-link referee-tile" aria-label={label}>
     <ScoreRow status={m.status} home={home} away={away} homeScore={finished ? m.home_score : null} awayScore={finished ? m.away_score : null}
       side={when} meta={<>{m.playoff_round ? "Liguilla" : `Jornada ${m.round}`} · {m.status === "forfeit" ? "Finalizado por incomparecencia" : MATCH_STATUS[m.status]}</>} />
