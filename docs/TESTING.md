@@ -10,6 +10,13 @@
 
 ## Resultados reales registrados
 
+**2026-12-13**, D-09 marcador premium compacto (GPT-6.2-Astra hizo el diseño; Claude revisó)
+
+- `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 7 de web. Sin cambios de esquema.
+- E2E tras reset, primera corrida: **37/40**. Los 3 pasos del árbitro fallaban por modo estricto: GPT puso `sk-score__value` en los marcadores chicos de las listas. Se quitó; los 3 pasos pasan solos.
+- E2E completa tras la corrección (incluye T-24): **40/40**.
+- CSP del sitio de pruebas: páginas públicas (11) y con sesión (organizador en panel, partidos, jugadores, credenciales, sanciones, cuenta, tienda, Player Plus; árbitro en lista y captura) sin violaciones ni errores, servidas con la misma política.
+
 **2026-12-12**, D-08 Estadio nocturno + escudos (GPT fase 1 y parte de la 2; Claude terminó)
 
 - `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 7 de web. `pnpm test:db` tras reset: **203/203** (incluye 6 nuevas de `team-logos.test.ts`).
