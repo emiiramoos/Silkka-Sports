@@ -51,7 +51,7 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | T-18 | Portal: selector de temporada y competición; cálculo por competición; paginación del directorio y del superadmin | C | G | `apps/web` | — | Sin mezcla de competiciones | E2E | 🟡 Selector de torneo y cálculo por torneo listos; falta paginación |
 | T-19 | Cuadro: origen de cada participante y desempate de series | C | G | `knockout.ts` | — | Avance probado | Unitarias | 🟡 Liguilla a partido único con penales lista (migración 2000); faltan series ida/vuelta |
 | T-20 | UI: mostrar empates pendientes (`unresolvedTie`) y plazas en disputa | C | G | `apps/web` | — | El organizador resuelve el empate | E2E | 🟡 Aviso de empate en el corte y sembrado manual listos |
-| T-23 | Asignar árbitro en bloque por jornada | C | G | `Matches.tsx` | — | Una acción asigna toda la jornada | E2E | ⏳ |
+| T-23 | Asignar árbitro en bloque por jornada | C | G | `Matches.tsx` | — | Una acción asigna toda la jornada | E2E | ✅ Panel "Asignar árbitro a la jornada" en Partidos; omite partidos a la misma hora (`lib/bulk-referee.ts`, 2 pruebas) |
 | T-24 | Lista del árbitro en la zona horaria de la liga | C | G | `Referee.tsx` | — | Hora correcta en otro huso | Unitarias | ✅ Lista y tira de días en la zona de la organización |
 | T-25 | Aviso en el panel de jugadores sin credencial vigente | C | G | `Dashboard.tsx` | — | Conteo visible antes del partido | E2E | ✅ "Activar credenciales" con conteo en Pendientes del panel |
 | T-26 | Jugadores: editar, dar de baja y transferir | C | G | migración 2100 + `Players.tsx` | — | Historial conservado | BD + E2E | ✅ |

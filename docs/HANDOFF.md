@@ -11,6 +11,8 @@
   - En celular, los botones redondos de cada partido se apilan para que los nombres respiren; "Árbitro: …" en tamaño de metadato.
   - GPT puso `sk-score__value` en los marcadores chicos de las listas; esa clase es del marcador de la captura arbitral y la usan las pruebas (3 pasos fallaban por modo estricto). Se quitó.
 - **Otros pendientes cerrados por Claude:** T-24 (la lista del árbitro usa la zona horaria de la organización) y T-25 (ya existía: "Activar credenciales" en Pendientes). S-01 parcial: el Worker de pruebas manda CSP calculada del build, HSTS y COOP; se probaron las páginas públicas sin violaciones.
+- **T-23 (asignar árbitro por jornada):** GPT-6.2-Astra lo empezó y llegó a su límite (se reinicia a las 10:30 PM). Claude lo terminó: errores en español con `friendlyError` y, además, se omiten los partidos que empiezan a la misma hora que otro de la lista, porque un árbitro no puede estar en dos canchas (la BD no lo valida; candidato a regla en la RPC). Probado en navegador: jornada 8 asignó 5 y avisó de 5 simultáneos.
+- **S-03:** `pnpm audit --prod --audit-level high` en CI (hoy sin vulnerabilidades) y Dependabot semanal agrupado. **S-01:** `scripts/hosted/write-headers.mjs` genera `_headers` para producción con la misma CSP.
 
 ## D-09 · Marcador premium compacto (2026-12-13, Codex)
 

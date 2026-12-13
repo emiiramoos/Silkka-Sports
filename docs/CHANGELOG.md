@@ -7,6 +7,7 @@
 - **Para todos**: organizador, árbitro, jugador, entrenador y portal público. Bordes finos, sombras suaves y vidrio solo en las barras.
 - **Celular**: barra inferior con botones redondos.
 - **Árbitro**: la lista muestra las horas en la zona horaria de la liga.
+- **Partidos**: asignar un árbitro a toda una jornada de un jalón; se saltan los partidos que coinciden de hora.
 - **Seguridad**: el sitio de pruebas envía política de contenido (CSP) y HSTS.
 
 ## Sin publicar · D-08 Estadio nocturno, escudos y correos con dominio
