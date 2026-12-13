@@ -1,5 +1,14 @@
 # Changelog
 
+## Sin publicar · Marcador premium compacto
+
+- **Toda la app con la referencia nueva y nuestro verde**: filas de partido compactas con escudos en círculo, hora arriba y sede abajo; tira de días en píldoras; tarjeta EN VIVO con degradado verde; partidos agrupados por torneo.
+- **Resumen del partido**: marcador grande con escudos, goleadores con minuto, pestañas (Resumen, Jugadas, Estadísticas) y estadísticas por equipo.
+- **Para todos**: organizador, árbitro, jugador, entrenador y portal público. Bordes finos, sombras suaves y vidrio solo en las barras.
+- **Celular**: barra inferior con botones redondos.
+- **Árbitro**: la lista muestra las horas en la zona horaria de la liga.
+- **Seguridad**: el sitio de pruebas envía política de contenido (CSP) y HSTS.
+
 ## Sin publicar · D-08 Estadio nocturno, escudos y correos con dominio
 
 - **Todo en oscuro con nuestro verde**: app, panel y sitio público (inicio, precios, contacto, cómo funciona, nosotros, ligas, tienda, Player Plus) con fondo casi negro, tarjetas de vidrio y brillo verde. Animaciones suaves que respetan "reducir movimiento".

@@ -1,8 +1,18 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-13 · **Por:** Codex · **Revisión pendiente:** Claude (D-09), propietario (dominio de correo)
+**Última actualización:** 2026-12-13 · **Por:** Claude · **Revisión pendiente:** propietario (D-09 marcador premium)
 
-## D-09 · Marcador premium compacto (2026-12-13)
+## D-09 · Revisión de Claude y pendientes cerrados (2026-12-13)
+
+- **Dominios confirmados por el propietario:** web `silkkasports.com`, correo `silkkasports.com.mx`. Las etiquetas `admin+…` las define Claude (todas llegan a la misma bandeja).
+- **GPT-6.2-Astra (alto)** hizo el rediseño completo de D-09 (en el backlog es **D-11**; D-09 es el de escudos). Claude lo revisó con capturas a 390 y 1440 px y corrigió:
+  - Próximos partidos y Resultados del panel en lista de una columna (las tres columnas se veían amontonadas).
+  - Tarjeta destacada de Partidos fija al hacer scroll en escritorio (dejaba un hueco grande).
+  - En celular, los botones redondos de cada partido se apilan para que los nombres respiren; "Árbitro: …" en tamaño de metadato.
+  - GPT puso `sk-score__value` en los marcadores chicos de las listas; esa clase es del marcador de la captura arbitral y la usan las pruebas (3 pasos fallaban por modo estricto). Se quitó.
+- **Otros pendientes cerrados por Claude:** T-24 (la lista del árbitro usa la zona horaria de la organización) y T-25 (ya existía: "Activar credenciales" en Pendientes). S-01 parcial: el Worker de pruebas manda CSP calculada del build, HSTS y COOP; se probaron las páginas públicas sin violaciones.
+
+## D-09 · Marcador premium compacto (2026-12-13, Codex)
 
 - Los tokens, las superficies compartidas y el shell usan negro con verde, bordes finos y sombra corta. La navegación móvil conserva los nombres de destino en botones circulares de 48 px. La credencial conserva el fondo claro y la zona blanca del QR.
 - `Scoreboard`, `ScoreRow` y `Crest` se usan en Partidos, el panel de organización, el árbitro, el portal y la liguilla. Partidos agrupa por competencia y abre las acciones al buscar un equipo o revisar un acta. Player Plus y Mi historial usan el mismo disco de equipo. En Mi credencial el acceso a Player Plus queda en la navegación para evitar el enlace duplicado.
