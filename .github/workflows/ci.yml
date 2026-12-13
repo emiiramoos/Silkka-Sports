@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - name: Auditoría de dependencias de producción
+        run: pnpm audit --prod --audit-level high
       - run: pnpm -r --filter "!@silkka/db-tests" typecheck
       - run: pnpm --filter @silkka/shared test
       - run: pnpm --filter @silkka/web build

@@ -44,7 +44,7 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | Q-02 | Pruebas de carga con k6 (10k visitas/mes, 130 partidos/mes) | C | G | `tests/load` | Staging | Reporte con p95 | Carga | ⏳ |
 | S-01 | Headers de seguridad y CSP | C | G | `apps/web/public/_headers` | — | Calificación A en un escáner de headers | — | 🟡 CSP, HSTS y COOP en el Worker de pruebas (`scripts/hosted/csp.mjs`); falta `_headers` de producción |
 | S-02 | Rate limiting (Auth + Cloudflare + RPC) | C | G | config | Staging | Documentado y probado | — | ⏳ |
-| S-03 | Dependabot + `pnpm audit` en CI | C | — | `.github` | — | Workflow activo | CI | ⏳ |
+| S-03 | Dependabot + `pnpm audit` en CI | C | — | `.github` | — | Workflow activo | CI | ✅ `pnpm audit --prod --audit-level high` en CI y `.github/dependabot.yml` (semanal, agrupado) |
 | B-07 | Facturación CFDI (PAC) para suscripciones | P | G | — | — | Proveedor elegido (solicitud de gasto) | — | ⏳ |
 | T-16 | Permisos propios de roles acotados a liga/equipo (RLS y RPC por `league_id`) | C | G | migración nueva | — | El admin de la liga A gestiona A y no ve B | BD | ⏳ |
 | T-17 | Aplicar en la BD las prestaciones del plan (`sponsors`, `custom_branding`) | C | G | migración | — | Plan sin la prestación no puede usarla | BD | ⏳ |
