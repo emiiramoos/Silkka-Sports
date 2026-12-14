@@ -1,13 +1,19 @@
 -- Secreto global de la instalación. No contiene datos de ningún tenant.
-create table app.private_settings (key text primary key, value text not null);
+create table app.private_settings (
+  key text primary key,
+  value text not null,
+  organization_id uuid references public.organizations on delete cascade,
+  check (key <> 'curp_pepper' or organization_id is null)
+);
 alter table app.private_settings enable row level security;
 revoke all on app.private_settings from public, anon, authenticated, service_role;
-insert into app.private_settings values ('curp_pepper', encode(extensions.gen_random_bytes(32), 'hex'));
+insert into app.private_settings(key,value) values ('curp_pepper', encode(extensions.gen_random_bytes(32), 'hex'));
 
 create function app.normalize_curp(p_curp text) returns text
 language plpgsql stable set search_path = '' as $$
 declare
-  c text := upper(regexp_replace(p_curp, '[[:space:]]', '', 'g'));
+  -- El mismo conjunto de espacios Unicode que /\s/g en JavaScript.
+  c text := upper(translate(p_curp, U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF',''));
   birthday date;
   total integer := 0;
 begin
@@ -44,7 +50,11 @@ language sql stable set search_path = '' as $$
 $$;
 revoke all on function app.normalize_curp(text), app.curp_hash(text), app.curp_birthdate(text) from public, anon, authenticated, service_role;
 
-alter table public.athletes add column curp_hash bytea unique, add column curp_masked text, add column curp_set_at timestamptz;
+alter table public.athletes
+  add column curp_hash bytea unique,
+  add column curp_masked text,
+  add column curp_set_at timestamptz,
+  add constraint athlete_curp_complete check (num_nonnulls(curp_hash, curp_masked, curp_set_at) in (0, 3));
 revoke select on public.athletes from public, anon, authenticated, service_role;
 grant select (id, sport_code, user_id, public_profile, created_at) on public.athletes to authenticated, service_role;
 
@@ -63,7 +73,7 @@ begin
   p := app.player_for_management(p_player);
   c := app.normalize_curp(p_curp);
   birthday := app.curp_birthdate(c);
-  if (app.is_minor(birthday) or app.is_minor(p.birthdate)) and p.guardian_consent_at is null then
+  if (app.is_minor(birthday) or (p.birthdate is not null and app.is_minor(p.birthdate))) and p.guardian_consent_at is null then
     raise exception 'Se requiere el consentimiento del tutor.' using errcode = '42501', hint = 'guardian_consent_required';
   end if;
   if p.birthdate is not null and p.birthdate <> birthday then
@@ -75,6 +85,7 @@ begin
   if a.user_id is not null and a.curp_hash is not null then
     raise exception 'El CURP está ligado a una cuenta. Pide el cambio a soporte.' using errcode = '42501', hint = 'curp_locked';
   end if;
+  if a.curp_hash = h then return a.curp_masked; end if;
   select id into existing from public.athletes where curp_hash = h and id <> a.id;
   if found then
     select concat(j.first_name,' ',j.last_name,' (',coalesce(t.name,'sin equipo'),')') into local_name

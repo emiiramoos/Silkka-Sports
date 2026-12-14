@@ -53,3 +53,9 @@ Antes de cada partido, el árbitro escanea el QR de la credencial de cada jugado
 5. **Lector compatible con iPhone.** Usa `BarcodeDetector` donde exista y, si no, una librería gratuita de lectura de QR.
 6. **Llegadas tarde.** Se permite registrar jugadores durante el partido según la regla que configure la liga.
 7. **Suspensiones.** El escaneo bloquea a los suspendidos. Sin señal se usa el estado al momento de descargar, y al sincronizar se marcan los conflictos.
+
+### ADR-0016 · Identidad por CURP e inscripción por equipo (fase 1, 2026-12-14)
+
+T-31 amplía ADR-0004. Para reconocer a la misma persona en varias organizaciones, `athletes` guarda una huella HMAC-SHA256 del CURP normalizado, su máscara y la fecha de asignación. La pimienta vive en el esquema privado. La comparación de huellas ocurre en la base de datos y el personal consulta la máscara de sus jugadores.
+
+A partir de los 18 años, el jugador puede solicitar su inscripción con correo confirmado, documentos vigentes aceptados, consentimiento para el uso del CURP y foto. La aprobación corresponde a quien tiene `sports.manage` en la organización. La aprobación reutiliza el atleta y crea una inscripción con credencial y membresía del equipo. Continúan aplicando el cupo del plan y el límite de una inscripción activa por liga. Para menores se conserva el alta por el organizador y el requisito de consentimiento del tutor para asignar CURP.

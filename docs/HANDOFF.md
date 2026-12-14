@@ -1,6 +1,16 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-13 · **Por:** Claude · **Revisión pendiente:** propietario (D-09 marcador premium)
+**Última actualización:** 2026-12-14 · **Por:** Codex · **Revisión pendiente:** Claude (CURP y T-31), propietario (marcador premium)
+
+## T-31 · CURP e inscripción por equipo (2026-12-14, Codex; revisión de Claude pendiente)
+
+Las migraciones 2700 y 2800 añaden identidad por CURP y solicitudes por equipo. El editor conserva la captura manual. En `/inscripcion`, una persona con cuenta confirmada puede solicitar un lugar, adjuntar su foto y consultar el resultado con el mismo link. Jugadores permite crear y revocar links, revisar fotos, asignar número y aprobar o rechazar. Cada aprobación ocupa un lugar del plan y conserva la identidad deportiva entre organizaciones.
+
+- La pimienta es global, con `organization_id` nulo en `app.private_settings`. La API recibe el CURP enmascarado. El editor usa `update_player_with_curp` para que la edición y `set_player_curp` se confirmen juntas.
+- La aprobación vuelve a comprobar la identidad y la liga bajo bloqueo. Si la cuenta y el CURP ya pertenecen a dos atletas distintos con historial, se pide intervención de soporte. La excepción del disparador para inscripciones entre organizaciones dura solo el insert autorizado.
+- `my_player_registrations()` conserva la consulta completa. Su variante con token permite recuperar una solicitud propia incluso cuando el link ya agotó el cupo. La foto se puede completar tras un corte de conexión.
+- Pasaron `pnpm typecheck`, `pnpm test` y los builds normal y preview. `pnpm test:db` se detuvo en la preparación del entorno local. Quedan para Claude la aplicación de las migraciones, las pruebas con Auth/PostgREST/Storage, el humo E2E y la revisión visual a 360 px y escritorio.
+- El commit externo `03f1c31` contiene el avance inicial de la fase A. Para revisar toda la tarea, considerar ese commit junto con el diff y los archivos nuevos del árbol de trabajo.
 
 ## D-09 · Revisión de Claude y pendientes cerrados (2026-12-13)
 

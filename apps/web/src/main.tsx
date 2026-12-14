@@ -39,6 +39,7 @@ const MyCredential = lazy(() => import("./pages/Credentials.tsx").then((m) => ({
 const OrganizerMatches = lazy(() => import("./pages/Matches.tsx").then((m) => ({ default: m.OrganizerMatches })));
 const Tournament = lazy(() => import("./pages/Tournament.tsx").then((m) => ({ default: m.Tournament })));
 const OrganizerSanctions = lazy(() => import("./pages/Sanctions.tsx").then((m) => ({ default: m.OrganizerSanctions })));
+const TeamRegistration = lazy(() => import("./pages/TeamRegistration.tsx"));
 const OrganizerPlayers = lazy(() => import("./pages/Players.tsx").then((m) => ({ default: m.OrganizerPlayers })));
 const CheckinReview = lazy(() => import("./pages/CheckinReview.tsx").then((m) => ({ default: m.CheckinReview })));
 const RefereeHome = lazy(() => import("./pages/Referee.tsx").then((m) => ({ default: m.RefereeHome })));
@@ -63,6 +64,7 @@ const router = createRouter(createRoutesFromElements(
     {/* Quien se registró eligiendo un plan acepta de una vez los términos de organizador. */}
     <Route path="inicio" element={<RequireAuth organizer={!preview && Boolean(rememberedPlan())}><AccountHome /></RequireAuth>} />
     <Route path="cuenta" element={<RequireAuth>{preview ? <PreviewAccount /> : <MyAccount />}</RequireAuth>} />
+    <Route path="inscripcion" element={preview ? <PreviewUnavailable /> : <TeamRegistration />} />
     <Route path="invitacion" element={preview ? <PreviewUnavailable /> : <Invitation />} />
     <Route path="recuperar" element={preview ? <PreviewUnavailable /> : <RecoverPassword />} />
     <Route path="restablecer" element={preview ? <PreviewUnavailable /> : <ResetPassword />} />

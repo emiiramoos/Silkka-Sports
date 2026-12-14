@@ -80,6 +80,14 @@ export function OrgDashboard() {
     && (manageTeam || !orgRoles.length);
   const canReadFinance = owner || orgAccess?.organizationAdmin.includes("finance.view") === true;
 
+  const managesPlayers = permissions.includes("sports.manage");
+  const applications = useAsync(async () => {
+    if (!managesPlayers || import.meta.env.VITE_PREVIEW === "1") return 0;
+    const result = await supabase.from("player_registrations").select("id", { count: "exact", head: true })
+      .eq("organization_id", orgId).eq("status", "pending");
+    if (result.error) throw new Error(result.error.message);
+    return result.count ?? 0;
+  }, [orgId, managesPlayers]);
   const reviewRegistrations = permissions.includes("results.manage");
   const viewCredentials = permissions.includes("sports.manage") || permissions.includes("finance.view");
   const checkins = useAsync(async () => {
@@ -189,6 +197,7 @@ export function OrgDashboard() {
           <UpcomingCard data={overview.data ?? null} to={`/panel/${orgId}/partidos`} />
           <PlayersCard data={overview.data ?? null} total={d.players} to={canBuild ? `/panel/${orgId}/jugadores` : undefined} />
           <TasksCard tasks={[
+            ...(managesPlayers && !applications.loading && applications.data ? [{ label: "Solicitudes de inscripción", count: applications.data, to: `/panel/${orgId}/jugadores` }] : []),
             ...(permissions.includes("results.manage") ? [{ label: "Aprobar actas", count: d.pending, to: `/panel/${orgId}/partidos` }] : []),
             ...(reviewRegistrations ? [{ label: "Revisar registros", count: checkins.data ?? 0, to: `/panel/${orgId}/registros-por-revisar` }] : []),
             ...(viewCredentials && overview.data?.credentials != null ? [{ label: "Activar credenciales", count: Math.max(0, d.players - overview.data.credentials), to: `/panel/${orgId}/credenciales` }] : []),

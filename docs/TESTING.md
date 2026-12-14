@@ -10,6 +10,12 @@
 
 ## Resultados reales registrados
 
+**2026-12-14, CURP y T-31 (Codex)**
+
+- Pasaron `pnpm typecheck`, `pnpm test` y el build de Vite en modo normal y preview.
+- Se agregaron `curp-identity.test.ts` y `team-registration.test.ts` para la API local. Al correr `pnpm test:db`, la preparación falló en `npx supabase status -o env`. Docker denegó el acceso al socket y las 25 suites terminaron sin ejecutar casos.
+- Quedan pendientes el reset local con ambas migraciones, la suite de BD, E2E y la revisión en móvil y escritorio por Claude.
+
 **2026-12-13**, D-09 marcador premium compacto (GPT-6.2-Astra hizo el diseño; Claude revisó)
 
 - `pnpm typecheck` correcto. `pnpm test`: 98 de shared y 7 de web. Sin cambios de esquema.

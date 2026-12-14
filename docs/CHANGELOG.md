@@ -1,5 +1,10 @@
 # Changelog
 
+## Sin publicar · Identidad por CURP e inscripción por equipo
+
+- El organizador puede registrar el CURP desde el editor de jugador y consultar su versión enmascarada.
+- Las personas mayores de edad pueden abrir el link de su equipo, confirmar su cuenta y enviar CURP y foto. El organizador revisa la solicitud en Jugadores. Al aprobarla se habilita Mi credencial y se conserva el historial entre ligas.
+
 ## Sin publicar · Marcador premium compacto
 
 - **Toda la app con la referencia nueva y nuestro verde**: filas de partido compactas con escudos en círculo, hora arriba y sede abajo; tira de días en píldoras; tarjeta EN VIVO con degradado verde; partidos agrupados por torneo.

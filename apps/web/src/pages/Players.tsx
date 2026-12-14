@@ -3,9 +3,10 @@ import type { FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { Alert, Badge, Button, Card, EmptyState, Field, Skeleton } from "@silkka/ui";
 import {
-  IMPORT_FIELD_LABELS, IMPORT_MAX_ROWS, SpreadsheetError, normalizeText, parseJersey, parsePlayerRows, readSpreadsheet, reviewConflicts,
+  IMPORT_FIELD_LABELS, IMPORT_MAX_ROWS, SpreadsheetError, maskCurp, normalizeCurp, parseCurp, normalizeText, parseJersey, parsePlayerRows, readSpreadsheet, reviewConflicts,
 } from "@silkka/shared";
 import type { ImportField, ImportResult, PlayerPosition } from "@silkka/shared";
+import { RegistrationPanel } from "../components/RegistrationPanel.tsx";
 import { TeamLabel } from "../components/Scoreboard.tsx";
 import { removePlayerPhoto } from "../lib/player-photos.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
@@ -20,7 +21,7 @@ interface RosterPlayer {
   jersey_number: number | null; position: string | null;
   status?: "active" | "archived"; birthdate?: string | null; photo_path?: string | null;
   /** Misma persona en varias ligas: cada inscripción es un jugador con la misma identidad deportiva. */
-  athlete_id?: string;
+  athlete_id?: string; curp_masked?: string | null;
 }
 const isActive = (player: RosterPlayer) => player.status !== "archived";
 
@@ -34,14 +35,22 @@ async function loadRoster(orgId: string): Promise<{ teams: Team[]; players: Rost
   }
   const teams = must(await supabase.from("teams").select("id, name, logo_path, league_id, league:leagues!teams_organization_id_league_id_fkey(name)")
     .eq("organization_id", orgId).eq("status", "active").order("name"));
+  const masks = new Map<string, string>();
   const players: RosterPlayer[] = [];
   for (let start = 0; ; start += 1000) {
-    const page = must(await supabase.from("players")
-      .select("id, team_id, first_name, last_name, sport_name, jersey_number, position, status, birthdate, photo_path, athlete_id")
-      .eq("organization_id", orgId).order("id").range(start, start + 999));
+    const [pageResult, statusResult] = await Promise.all([
+      supabase.from("players")
+        .select("id, team_id, first_name, last_name, sport_name, jersey_number, position, status, birthdate, photo_path, athlete_id")
+        .eq("organization_id", orgId).order("id").range(start, start + 999),
+      supabase.rpc("player_curp_status", { p_org: orgId }).order("player_id").range(start, start + 999),
+    ]);
+    const page = must(pageResult);
+    const statuses = must(statusResult);
+    for (const row of statuses) masks.set(row.player_id, row.curp_masked);
     players.push(...page);
     if (page.length < 1000) break;
   }
+  for (const player of players) player.curp_masked = masks.get(player.id);
   return { teams: teams.map((team) => ({ id: team.id, name: team.name, logo_path: team.logo_path, league: team.league?.name ?? "", leagueId: team.league_id })), players };
 }
 
@@ -91,6 +100,10 @@ function downloadTemplate(teams: Team[]) {
 
 export function OrganizerPlayers() {
   const { orgId = "" } = useParams();
+  return <PlayersForOrg key={orgId} orgId={orgId} />;
+}
+
+function PlayersForOrg({ orgId }: { orgId: string }) {
   const state = useAsync(() => loadRoster(orgId), [orgId]);
   const [added, setAdded] = useState<RosterPlayer[]>([]);
   const [edited, setEdited] = useState<Record<string, RosterPlayer | null>>({});
@@ -126,10 +139,14 @@ export function OrganizerPlayers() {
       {preview && <Alert tone="warning">Vista previa: puedes probar la importación con tu archivo, pero nada se guarda.</Alert>}
       {state.error ? <Alert tone="danger">{state.error}</Alert>
         : !state.data ? <Skeleton lines={6} />
-        : teams.length === 0 ? <EmptyState title="Primero crea equipos">Arma tu liga y registra los equipos; después podrás importar a sus jugadores.</EmptyState>
+        : teams.length === 0 ? <>
+          <EmptyState title="Primero crea equipos">Arma tu liga y registra los equipos; después podrás importar a sus jugadores.</EmptyState>
+          {!preview && <RegistrationPanel key={orgId} org={orgId} teams={teams} refreshRoster={state.reload} />}
+        </>
         : <>
           <PlayerImport orgId={orgId} teams={teams} existing={players} onSaved={saved} />
           <AddPlayer orgId={orgId} teams={teams} existing={players} onSaved={saved} />
+          {!preview && <RegistrationPanel key={orgId} org={orgId} teams={teams} refreshRoster={state.reload} />}
           <RosterList teams={teams} players={everyone} onChanged={changed} />
         </>}
     </div>
@@ -397,11 +414,12 @@ function AddPlayer({ orgId, teams, existing, onSaved }: {
   );
 }
 
-type Action = { kind: "save"; data: Record<string, unknown> } | { kind: "archive" } | { kind: "reactivate" } | { kind: "delete" };
+type Action = { kind: "save"; curp?: string; data: Record<string, unknown> } | { kind: "archive" } | { kind: "reactivate" } | { kind: "delete" };
 
 async function runAction(player: RosterPlayer, action: Action): Promise<void> {
   if (preview) return;
-  const call = async () => action.kind === "save" ? supabase.rpc("update_player", { p_player: player.id, p_data: action.data as never })
+  const call = async () => action.kind === "save" && action.curp ? supabase.rpc("update_player_with_curp", { p_player: player.id, p_data: action.data as never, p_curp: action.curp })
+    : action.kind === "save" ? supabase.rpc("update_player", { p_player: player.id, p_data: action.data as never })
     : action.kind === "delete" ? supabase.rpc("delete_player", { p_player: player.id })
     : supabase.rpc("set_player_active", { p_player: player.id, p_active: action.kind === "reactivate" });
   let { error } = await call();
@@ -516,6 +534,9 @@ function PlayerEditor({ player, teams, roster, teamName, onDone, onCancel }: {
   const [confirm, setConfirm] = useState<"archive" | "delete" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; history?: boolean } | null>(null);
+  const [curp, setCurp] = useState("");
+  const [changingCurp, setChangingCurp] = useState(false);
+  const parsed = curp ? parseCurp(curp) : null;
   const transferring = form.team_id !== (player.team_id ?? "");
   const id = (field: string) => `edit-${player.id}-${field}`;
 
@@ -545,11 +566,15 @@ function PlayerEditor({ player, teams, roster, teamName, onDone, onCancel }: {
       : clash ? `El ${jersey} ya lo usa ${fullName(clash)} en ${teamName(form.team_id)}.`
       : null;
     if (problem) { setError({ text: problem }); return; }
+    if (parsed && !parsed.ok) { setError({ text: parsed.reason }); return; }
+    if (parsed?.ok && form.birthdate && parsed.birthdate !== form.birthdate) {
+      setError({ text: "La fecha de nacimiento no coincide con el CURP." }); return;
+    }
     const next: RosterPlayer = {
-      ...player, first_name: first, last_name: last, sport_name: form.sport_name.trim() || null, jersey_number: jersey ?? null,
+      ...player, curp_masked: parsed?.ok ? maskCurp(curp) : player.curp_masked, first_name: first, last_name: last, sport_name: form.sport_name.trim() || null, jersey_number: jersey ?? null,
       position: form.position || null, birthdate: form.birthdate || null, team_id: form.team_id,
     };
-    void run({ kind: "save", data: {
+    void run({ kind: "save", curp, data: {
       first_name: next.first_name, last_name: next.last_name, sport_name: next.sport_name, jersey_number: next.jersey_number,
       position: next.position, birthdate: next.birthdate, team_id: next.team_id,
     } }, next, transferring ? `${fullName(next)} ahora juega en ${teamName(next.team_id)}.` : `Guardamos los cambios de ${fullName(next)}.`);
@@ -572,6 +597,19 @@ function PlayerEditor({ player, teams, roster, teamName, onDone, onCancel }: {
           <input id={id("birth")} type="date" className="sk-input" max={new Date().toISOString().slice(0, 10)} value={form.birthdate}
             onChange={(e) => setForm({ ...form, birthdate: e.target.value })} />
         </Field>
+        <div className="sk-stack">
+          {player.curp_masked && <div className="sk-row"><span>CURP · {player.curp_masked}</span>
+            <Button type="button" variant="ghost" onClick={() => { setChangingCurp(!changingCurp); setCurp(""); }}>
+              {changingCurp ? "Conservar CURP" : "Cambiar CURP"}
+            </Button></div>}
+          {(!player.curp_masked || changingCurp) && <Field label="CURP (opcional)" htmlFor={id("curp")}>
+            <input id={id("curp")} className="sk-input" autoComplete="off" spellCheck={false} value={curp} aria-invalid={parsed?.ok === false}
+              onChange={(e) => setCurp(normalizeCurp(e.target.value))} aria-describedby={id("curp-help")} />
+            <span id={id("curp-help")} aria-live="polite" className="sk-help">{parsed?.ok ? "CURP válido." : parsed?.reason}</span>
+          </Field>}
+          {parsed?.ok && !form.birthdate && <Button type="button" variant="ghost"
+            onClick={() => setForm({ ...form, birthdate: parsed.birthdate })}>Usar fecha del CURP ({parsed.birthdate})</Button>}
+        </div>
         <Field label="Equipo" htmlFor={id("team")} help="Cambia el equipo para transferirlo.">
           <select id={id("team")} className="sk-select" value={form.team_id} onChange={(e) => setForm({ ...form, team_id: e.target.value })}>
             {!form.team_id && <option value="">Elige…</option>}

@@ -1,5 +1,6 @@
 const tokenPattern = /^[0-9a-f]{64}$/;
 const invitationKey = "silkka.invitation";
+const registrationKey = "silkka.registration";
 const planKey = "silkka.signup-plan";
 
 export function invitationToken(value: string) {
@@ -20,6 +21,7 @@ export function invitationPath(token: string) {
 
 // Permite continuar en otra pestaña del mismo navegador al confirmar el correo.
 export function rememberInvitation(token: string) {
+  clearRegistration();
   localStorage.setItem(invitationKey, `${Date.now()}:${token}`);
 }
 
@@ -44,4 +46,26 @@ export function rememberedPlan() {
 
 export function clearPlan() {
   localStorage.removeItem(planKey);
+}
+
+export function registrationPath(token: string) {
+  return `/inscripcion#t=${encodeURIComponent(token)}`;
+}
+
+export function rememberRegistration(token: string) {
+  if (!tokenPattern.test(token)) return;
+  clearInvitation();
+  clearPlan();
+  localStorage.setItem(registrationKey, `${Date.now()}:${token}`);
+}
+
+export function rememberedRegistration() {
+  const [at, token = ""] = (localStorage.getItem(registrationKey) ?? "").split(":");
+  if (Date.now() - Number(at) < 30 * 86400000 && tokenPattern.test(token)) return token;
+  clearRegistration();
+  return "";
+}
+
+export function clearRegistration() {
+  localStorage.removeItem(registrationKey);
 }

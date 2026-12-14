@@ -1,10 +1,23 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
+export type RegistrationStatus = "pending" | "approved" | "rejected" | "cancelled"
+type RegistrationTeam = { organization_id: string; organization_name: string; league_name: string; team_name: string; logo_path: string | null }
+type RegistrationFields = { first_name: string; last_name: string; sport_name: string | null; birthdate: string;
+  position: string | null; jersey_number: number | null; phone: string | null; curp_masked: string; photo_path: string | null }
+type RegistrationLink = { id: string; organization_id: string; team_id: string; max_uses: number; expires_at: string;
+  revoked_at: string | null; created_by: string | null; created_at: string }
+type Registration = RegistrationFields & { id: string; organization_id: string; team_id: string; link_id: string; user_id: string;
+  curp_consent_at: string; status: RegistrationStatus; reject_reason: string | null; reviewed_by: string | null;
+  reviewed_at: string | null; player_id: string | null; created_at: string; updated_at: string }
+type ReadOnlyTable<Row> = { Row: Row; ComputedFields: never; Insert: never; Update: never; Relationships: [] }
+
 export type Database = {
   
   "public": {
           Tables: {
+            team_registration_links: ReadOnlyTable<RegistrationLink>
+            player_registrations: ReadOnlyTable<Registration>
             "announcements": {
                   Row: {
                     "body": string,"created_at": string,"created_by": string | null,"id": string,"league_id": string | null,"organization_id": string,"published_at": string | null,"title": string
@@ -1625,6 +1638,20 @@ isOneToOne: false
                 }
           }
           Functions: {
+            create_team_registration_link: { Args: { p_team: string; p_days?: number; p_max_uses?: number }; Returns: string }
+            revoke_team_registration_link: { Args: { p_link: string }; Returns: undefined }
+            list_team_registration_links: { Args: { p_org: string }; Returns: (Pick<RegistrationLink,"id"|"team_id"|"max_uses"|"expires_at"|"revoked_at"> & { team_name: string; uses: number })[] }
+            preview_team_registration: { Args: { p_token: string }; Returns: (RegistrationTeam & { remaining: number; expires_at: string; registration_status: RegistrationStatus | null })[] }
+            submit_player_registration: { Args: { p_token: string; p_data: Json }; Returns: string }
+            set_registration_photo: { Args: { p_registration: string; p_path: string }; Returns: undefined }
+            cancel_player_registration: { Args: { p_registration: string }; Returns: undefined }
+            my_player_registrations: { Args: { p_token?: string }; Returns: (RegistrationTeam & Pick<Registration,"id"|"status"|"reject_reason"|"player_id"|"photo_path">)[] }
+            list_player_registrations: { Args: { p_org: string; p_status?: RegistrationStatus }; Returns: (RegistrationFields & { id: string; team_id: string; team_name: string; league_name: string; age: number; existing_curp: boolean; duplicate_name: boolean })[] }
+            approve_player_registration: { Args: { p_registration: string; p_jersey?: number }; Returns: string }
+            reject_player_registration: { Args: { p_registration: string; p_reason: string }; Returns: string | null }
+            set_player_curp: { Args: { p_player: string; p_curp: string }; Returns: string }
+            update_player_with_curp: { Args: { p_player: string; p_curp: string; p_data: Json }; Returns: string }
+            player_curp_status: { Args: { p_org: string }; Returns: { player_id: string; curp_masked: string }[] }
             "accept_current_legal":
 { Args: { "p_document_ids"?: (string)[],"p_organizer"?: boolean }; Returns: undefined
                            },

@@ -1,7 +1,8 @@
 import { supabase } from "./supabase.ts";
 
 export const PHOTO_BUCKET = "player-photos";
-const STORAGE_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[A-Za-z0-9_-]{8,64}\.(webp|jpg)$/;
+const uuid = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+const STORAGE_PATH = new RegExp(`^(?:reg/)?${uuid}/${uuid}/[A-Za-z0-9_-]{8,64}\\.(webp|jpg)$`);
 const SIZE = 320;
 
 export const isStoragePhoto = (path: string | null | undefined): path is string => !!path && STORAGE_PATH.test(path);

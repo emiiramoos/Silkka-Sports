@@ -85,3 +85,14 @@
 .player-extra { border-top: 1px solid var(--sk-border); padding-top: var(--sk-space-2); }
 .player-extra summary { cursor: pointer; font-weight: 600; padding-block: var(--sk-space-1); }
 .player-extra .add-player { margin-top: var(--sk-space-2); }
+
+.registration-page { max-width: 48rem; overflow-wrap: anywhere; }
+.registration-page .add-player { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.registration-photo { min-width: 0; border: 1px solid var(--sk-border); border-radius: var(--sk-radius-md); padding: var(--sk-space-3); }
+.registration-page .sk-row, .registration-review .sk-row { flex-wrap: wrap; }
+.registration-review, .registration-link-row { border-top: 1px solid var(--sk-border); padding-top: var(--sk-space-3); overflow-wrap: anywhere; }
+.registration-link-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--sk-space-2); }
+.registration-review { display: grid; grid-template-columns: minmax(0,1fr); gap: var(--sk-space-3); }
+.registration-review img, .registration-photo img { border-radius: var(--sk-radius-md); object-fit: cover; max-width: 100%; }
+.registration-review h3, .registration-review p, .registration-page h2 { margin: 0; }
+@media (min-width: 600px) { .registration-review { grid-template-columns: 9rem minmax(0,1fr); } }

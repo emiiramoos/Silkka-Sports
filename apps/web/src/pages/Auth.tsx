@@ -3,7 +3,7 @@ import { Mail } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Alert, Button, Card, Field } from "@silkka/ui";
 import { friendlyError, supabase } from "../lib/supabase.ts";
-import { clearInvitation, clearPlan, rememberPlan } from "../lib/account-flow.ts";
+import { clearInvitation, clearPlan, clearRegistration, rememberPlan, rememberedRegistration, registrationPath } from "../lib/account-flow.ts";
 import { legalPages, rememberSignupConsent } from "./Legal.tsx";
 
 const passwordHelp = "Mínimo 10 caracteres, con letras y números.";
@@ -41,6 +41,7 @@ export function AuthForm({ initialMode, prefill = "", plan = "", invited = false
       clearPlan();
       if (plan) rememberPlan(plan);
     }
+    if (plan || playerIntent || invited) clearRegistration();
     if (mode === "registro") rememberSignupConsent(email, Boolean(plan || organizer));
     setBusy(true);
     setError(null);
@@ -55,7 +56,9 @@ export function AuthForm({ initialMode, prefill = "", plan = "", invited = false
       return setError(friendlyError(result.error));
     }
     if (!result.data.session) return setConfirming(true);
-    if (!invited) nav(playerIntent ? "/inicio?destino=player-plus" : "/inicio", { replace: true });
+    const registration = rememberedRegistration();
+    if (!invited && registration) nav(registrationPath(registration), { replace: true });
+    else if (!invited) nav(playerIntent ? "/inicio?destino=player-plus" : "/inicio", { replace: true });
   }
 
   async function resend() {
