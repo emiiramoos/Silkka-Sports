@@ -635,6 +635,8 @@ for (const width of [360, 1366]) {
       await confirmation.getByRole("heading", { name: "Mis partidos" }).waitFor();
       await withinViewport(confirmation);
       await confirmation.getByRole("link", { name: /^(Mi )?[Cc]uenta$/ }).click();
+      // D-12: los documentos aceptados están en Ajustes → Privacidad y datos.
+      await confirmation.getByText("Documentos que aceptaste").click();
       await confirmation.getByText(/Aviso de privacidad integral · Versión 1/).waitFor();
       await withinViewport(confirmation);
     } finally {
@@ -664,7 +666,7 @@ for (const width of [360, 1366]) {
       await page.waitForURL(/\/arbitro$/);
       await withinViewport(page);
       // D-12: lo legal vive en Mi cuenta → Privacidad y datos, ya no en el pie de la app.
-      await page.getByRole("navigation", { name: "Aplicación", exact: true }).getByRole("link", { name: "Cuenta", exact: true }).click();
+      await page.getByRole("link", { name: /^(Mi )?[Cc]uenta$/ }).click();
       await page.getByRole("link", { name: "Aviso de privacidad", exact: true }).click();
       await page.getByRole("heading", { name: "Aviso de privacidad integral" }).waitFor();
       await withinViewport(page);
@@ -928,6 +930,8 @@ await step("Fotos de jugadores: el organizador sube la foto y el árbitro la ve 
   try {
     await login(organizer, "owner.academia-cumbres@demo.silkka.test", /\/panel\//);
     await organizer.getByRole("link", { name: "Credenciales", exact: true }).click();
+    // D-12: los equipos están plegados; la búsqueda abre el del jugador.
+    await organizer.getByLabel("Buscar jugador").fill(demoPlayer);
     const fixture = fileURLToPath(new URL("../../apps/web/public/brand/hero-cancha-960.webp", import.meta.url));
     await organizer.getByLabel(`Agregar foto de ${demoPlayer}`).setInputFiles(fixture);
     await organizer.getByText(`Foto guardada para ${demoPlayer}.`).waitFor();
@@ -998,6 +1002,7 @@ await step("Importar jugadores: detecta número, nombre, apellidos y apodo desde
 
     await organizer.getByRole("link", { name: "← Todas las plantillas" }).click();
     await organizer.getByRole("button", { name: "Importar Excel" }).click();
+    await organizer.locator("#import-team").selectOption(value);
     await organizer.getByLabel("Subir lista de jugadores (Excel o CSV)").setInputFiles(csv);
     await organizer.getByLabel("Apellidos, fila 6").fill("Ficticio");
     await organizer.getByText("3 ya registrados (se omiten)").waitFor();

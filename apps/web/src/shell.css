@@ -262,6 +262,8 @@
     --app-bottom-space: calc(5rem + env(safe-area-inset-bottom));
     scroll-padding-bottom: var(--app-bottom-space);
   }
+  /* D-12: sin pie legal dentro de la app, el contenido deja libre el espacio de la barra inferior. */
+  :root[data-shell="app"] .app-main:has(~ .app-bottom), :root[data-shell="app"] .app-bottom ~ .app-main { padding-bottom: var(--app-bottom-space); }
   .app-bottom {
     position: fixed;
     z-index: var(--sk-z-floating);
