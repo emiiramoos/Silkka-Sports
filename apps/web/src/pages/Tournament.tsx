@@ -251,7 +251,7 @@ function Bracket({ seeds, matches, names, timezone, canManage, competitionId, re
             const winner = playoffWinner({ homeTeamId: match.home_team_id, awayTeamId: match.away_team_id, homeScore: match.status === "approved" || match.status === "forfeit" ? match.home_score : null, awayScore: match.away_score, shootoutHome: match.shootout_home, shootoutAway: match.shootout_away });
             const pens = match.shootout_home != null ? ` (${match.shootout_home}-${match.shootout_away} pen.)` : "";
             return <li key={p.slot} className="bracket__match">
-              <ScoreRow home={names.get(match.home_team_id) ?? { name: "Por definir" }} away={names.get(match.away_team_id) ?? { name: "Por definir" }}
+              <ScoreRow variant="line" home={names.get(match.home_team_id) ?? { name: "Por definir" }} away={names.get(match.away_team_id) ?? { name: "Por definir" }}
                 status={match.status} homeScore={match.home_score} awayScore={match.away_score} extra={pens}
                 winner={winner === match.home_team_id ? "home" : winner === match.away_team_id ? "away" : undefined}
                 side={!winner && <>{match.scheduled_at ? fmtDate(match.scheduled_at, timezone) : "Sin fecha"}{!match.referee_id && " · sin árbitro"}</>} />

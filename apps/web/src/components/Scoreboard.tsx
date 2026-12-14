@@ -54,22 +54,35 @@ export function Scoreboard({ home, away, homeScore, awayScore, competition, venu
   </div>;
 }
 
-/** El orden del texto coincide con el marcador leído en voz alta. */
-export function ScoreRow({ home, away, homeScore, awayScore, side, meta, extra, winner, status }: Teams & {
-  side?: ReactNode; meta?: ReactNode; extra?: string; winner?: "home" | "away"; status: BoardStatus;
+/**
+ * Partido como tarjeta (D-12): escudo y nombre a cada lado, marcador al centro.
+ * El texto de `.score-row__teams` se lee "Local 2 – 1 Visitante" (o "Local vs Visitante").
+ * `variant="line"` conserva la fila angosta para las llaves de liguilla.
+ */
+export function ScoreRow({ home, away, homeScore, awayScore, side, meta, extra, winner, status, variant = "card" }: Teams & {
+  side?: ReactNode; meta?: ReactNode; extra?: string; winner?: "home" | "away"; status: BoardStatus; variant?: "card" | "line";
 }) {
   const scored = homeScore != null && awayScore != null;
-  return <div className={`score-row score-row--${status}`}>
+  const score = <strong className={scored ? "score-row__score" : "score-row__vs"}>{scored ? `${homeScore} – ${awayScore}${extra ?? ""}` : "vs"}</strong>;
+  if (variant === "line") return <div className={`score-row score-row--line score-row--${status}`}>
     <Crest team={home} size="sm" />
     <div className="score-row__body">
       {side && <div className="score-row__meta">{side}</div>}
       <div className="score-row__teams">
-        <span className={winner === "home" ? "is-winner" : undefined}>{home.name}</span>{" "}
-        <strong className={scored ? "score-row__score" : "score-row__vs"}>{scored ? `${homeScore} – ${awayScore}${extra ?? ""}` : "vs"}</strong>{" "}
+        <span className={winner === "home" ? "is-winner" : undefined}>{home.name}</span>{" "}{score}{" "}
         <span className={winner === "away" ? "is-winner" : undefined}>{away.name}</span>
       </div>
       {meta && <div className="score-row__meta">{meta}</div>}
     </div>
     <Crest team={away} size="sm" />
+  </div>;
+  return <div className={`score-row score-row--${status}`}>
+    {side && <div className="score-row__meta score-row__when">{side}</div>}
+    <div className="score-row__teams">
+      <span className={`score-row__team${winner === "home" ? " is-winner" : ""}`}><Crest team={home} /><span className="score-row__name">{home.name}</span></span>{" "}
+      {score}{" "}
+      <span className={`score-row__team${winner === "away" ? " is-winner" : ""}`}><Crest team={away} /><span className="score-row__name">{away.name}</span></span>
+    </div>
+    {meta && <div className="score-row__meta">{meta}</div>}
   </div>;
 }

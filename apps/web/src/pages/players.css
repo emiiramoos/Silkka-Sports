@@ -96,3 +96,37 @@
 .registration-review img, .registration-photo img { border-radius: var(--sk-radius-md); object-fit: cover; max-width: 100%; }
 .registration-review h3, .registration-review p, .registration-page h2 { margin: 0; }
 @media (min-width: 600px) { .registration-review { grid-template-columns: 9rem minmax(0,1fr); } }
+
+/* ===== D-12 · Jugadores: herramientas tras botones, un equipo = una tarjeta = su página ===== */
+.players-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px; }
+.players-head h1 { margin: 0; }
+.players-head p { margin: 2px 0 0; }
+.players-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.players-tool { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+  font: 600 .88rem/1 var(--sk-font-sans); color: var(--sk-text); background: var(--sk-surface); border: 1px solid rgb(255 255 255 / .12); }
+.players-tool svg { color: var(--sk-accent); }
+.players-tool[aria-pressed="true"] { background: var(--sk-accent); color: #0b0f0c; border-color: transparent; }
+.players-tool[aria-pressed="true"] svg { color: inherit; }
+.players-section-title { margin: 8px 0 0; font-size: 1.2rem; }
+.team-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+.team-card { display: flex; align-items: center; gap: 14px; padding: 16px; min-height: 88px; }
+.team-card .crest { --crest-size: 54px; }
+.team-card__text { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.team-card__text strong { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+.team-card__text small { color: var(--sk-text-muted); font-size: .82rem; }
+.team-card > svg { flex: none; color: var(--sk-text-muted); }
+.team-archived { padding: 12px 16px; border-radius: 20px; border: 1px solid var(--sk-border); background: var(--sk-surface); }
+.team-page__head { display: flex; align-items: center; gap: 16px; }
+.team-page__head h1 { margin: 0; font-size: clamp(1.6rem, 6vw, 2.2rem); }
+.team-page__head p { margin: 2px 0 0; }
+.team-page__head .crest { --crest-size: 72px; }
+/* Cada jugador en su propio renglón-tarjeta. */
+.roster-cards { display: grid; gap: 10px; }
+.roster-cards > li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 14px;
+  border-radius: 18px; border: 1px solid rgb(255 255 255 / .09); background: var(--sk-surface); box-shadow: 0 10px 24px -20px rgb(0 0 0 / .9); }
+.roster-cards > li.is-editing { border-color: rgb(139 251 27 / .4); }
+.roster-cards .roster-number { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--sk-surface-2);
+  font: 400 1.25rem/1 var(--sk-font-score); color: var(--sk-accent); }
+.roster-name { display: grid; gap: 2px; min-width: 0; }
+.roster-name strong { font-weight: 600; overflow-wrap: anywhere; }
+.roster-cards .roster-full { grid-column: 1 / -1; }

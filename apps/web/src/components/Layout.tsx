@@ -75,11 +75,11 @@ export function Layout() {
         : isPlatformAdmin && !organizing
           ? [{ to: "/admin", label: "Superadmin", Icon: Shield, active: pathname.startsWith("/admin"), fab: true },
              { to: storePath, label: "Tienda", Icon: ShoppingBag, active: pathname === "/tienda" }]
-          : [{ to: panelPath, label: organizing ? "Ligas" : "Organizaciones", Icon: Trophy, active: pathname.startsWith("/panel") && !/\/partidos$/.test(pathname) && hash !== "#equipo-de-trabajo" },
+          : [{ to: panelPath, label: organizing ? "Ligas" : "Organizaciones", Icon: Trophy, active: pathname.startsWith("/panel") && !/\/(?:partidos|equipo-de-trabajo)$/.test(pathname) },
              ...(orgId && sideOrgLinks.some((link) => link.key === "partidos")
                ? [{ to: `${panelPath}/partidos`, label: "Actas", Icon: ClipboardCheck, active: /\/partidos$/.test(pathname), fab: true, badge: pendingActas }] : []),
              ...(orgId && (preview || memberships.find((item) => item.organizationId === orgId)?.roles.some((role) => role === "owner" || role === "league_admin"))
-               ? [{ to: `${panelPath}#equipo-de-trabajo`, label: "Equipo", Icon: Users, active: pathname === panelPath && hash === "#equipo-de-trabajo" }] : []),
+               ? [{ to: `${panelPath}/equipo-de-trabajo`, label: "Equipo", Icon: Users, active: pathname === `${panelPath}/equipo-de-trabajo` }] : []),
              ...(orgId && sideOrgLinks.some((link) => link.key === "partidos") ? [] : [{ to: storePath, label: "Tienda", Icon: ShoppingBag, active: pathname === "/tienda" }])]),
     { to: "/cuenta", label: "Cuenta", Icon: UserRound, active: pathname === "/cuenta" },
   ];
@@ -242,15 +242,7 @@ export function Layout() {
     </nav>}
     {inApp && <AppSidebar links={links} orgLinks={sideOrgLinks} organizationName={organizationName} onSignOut={() => void signOut()} />}
     <main id="main" className="app-main" tabIndex={-1}><Suspense fallback={<div className="sk-container section sk-muted">Cargando…</div>}><Outlet /></Suspense></main>
-    {inApp ? <footer className="app-footer"><div className="sk-container sk-row app-footer__app">
-      <PageLink to="/">Sitio público</PageLink>
-      <nav aria-label="Documentos legales" className="sk-row">
-        <PageLink to="/legal/privacidad">Aviso de privacidad</PageLink>
-        <PageLink to="/legal/terminos">Términos para organizadores</PageLink>
-        <PageLink to="/legal/terminos-usuarios">Términos de uso</PageLink>
-      </nav>
-      <span>© Silkka Sports</span>
-    </div></footer> : <footer className={home ? "app-footer closing h-closing" : "app-footer"}>
+    {inApp ? null : <footer className={home ? "app-footer closing h-closing" : "app-footer"}>
       <div className={home ? "sk-container wrap h-closing__wrap" : "sk-container"}>
         {home && <HomeClose />}
         <div className="app-footer__dir">

@@ -565,3 +565,34 @@
 .crest--image::after { content: none; }
 .crest img { width: 100%; height: 100%; padding: 4px; object-fit: contain; }
 .team-label { display: inline-flex; align-items: center; gap: .5rem; min-width: 0; vertical-align: middle; }
+
+/* ===== D-12 · Panel con cada cosa en su lugar ===== */
+.org-bento-grid { gap: 14px; }
+@media (min-width: 760px) { .org-bento-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.org-bento-grid > .bento:has(.team-tiles) { grid-column: 1 / -1; }
+.bento { padding: 16px 18px; border-radius: 24px; gap: 12px; }
+.bento--fixtures { align-content: start; }
+.bento--fixtures .fixture-list { margin-top: 4px; }
+/* Foto de cancha detrás del resumen para que el panel no se vea plano. */
+.bento--overview {
+  min-height: 190px;
+  background:
+    linear-gradient(100deg, rgb(10 14 11 / .96) 0%, rgb(10 14 11 / .82) 52%, rgb(10 14 11 / .35) 100%),
+    url("/brand/hero-cancha-960.webp") center / cover no-repeat, var(--sk-card-bg);
+}
+.bento--overview .trophy-art { opacity: .5; }
+/* Celular: los accesos son una tira deslizable, no diez cuadros. */
+.org-actions { display: flex; min-width: 0; max-width: 100%; contain: paint; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 2px 6px; margin-inline: -2px; scrollbar-width: none; }
+.org-actions::-webkit-scrollbar { display: none; }
+:root[data-shell="app"] .app-main .org-actions a {
+  flex: none; flex-direction: row; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px 6px 6px; border-radius: 999px;
+  scroll-snap-align: start; font-size: .85rem; white-space: nowrap;
+}
+.org-actions .org-actions__icon { width: 32px; height: 32px; border-radius: 50%; }
+/* Subpáginas del panel (Equipo de trabajo, Equipos). */
+.org-subpage__head h1 { margin: 0; }
+.org-subpage__head p { margin: 4px 0 0; }
+.org-subpage .stage-back { justify-self: start; }
+/* Torneos del plan en una línea. */
+.slot-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.slot-line p { margin: 0; }

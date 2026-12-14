@@ -18,8 +18,9 @@ async function allRows<T>(page: (start: number, end: number) => PromiseLike<{ da
   }
 }
 
-export function RegistrationPanel({ org, teams, refreshRoster }: {
-  org: string; teams: { id: string; name: string; league: string }[]; refreshRoster: () => void;
+/** D-12: los links viven en la pestaña «Inscripción en línea»; las solicitudes solo aparecen si hay alguna. */
+export function RegistrationPanel({ org, teams, refreshRoster, showLinks = true }: {
+  org: string; teams: { id: string; name: string; league: string }[]; refreshRoster: () => void; showLinks?: boolean;
 }) {
   const state = useAsync(async () => {
     const [links, requests] = await Promise.all([
@@ -72,8 +73,9 @@ export function RegistrationPanel({ org, teams, refreshRoster }: {
     if (photo) void removePhoto(photo);
   }
 
+  const requests = state.data?.requests.length ?? 0;
   return <>
-    <Card title="Links de inscripción"><div className="sk-stack">
+    {showLinks && <Card title="Links de inscripción"><div className="sk-stack">
       {teams.length > 0 && <form className="add-player" onSubmit={create}>
         <Field label="Equipo del link" htmlFor="reg-link-team"><select className="sk-select" id="reg-link-team" name="team" required>
           {teams.map(t => <option key={t.id} value={t.id}>{t.name} · {t.league}</option>)}</select></Field>
@@ -96,8 +98,8 @@ export function RegistrationPanel({ org, teams, refreshRoster }: {
         </div>)}
       {notice && <p role="status">{notice}</p>}
       {error && <Alert tone="danger">{error}</Alert>}
-    </div></Card>
-    <Card title={state.data ? `Solicitudes por aprobar (${state.data.requests.length})` : "Solicitudes por aprobar"}>
+    </div></Card>}
+    {(state.error || requests > 0 || cleanup.length > 0) && <Card title={`Solicitudes por aprobar (${requests})`}>
       <div className="sk-stack">
         {state.error ? <><Alert tone="danger">{state.error}</Alert><Button onClick={state.reload}>Reintentar</Button></>
           : !state.data ? <Skeleton lines={2} /> : state.data.requests.length === 0 ? <p className="sk-muted">No hay solicitudes pendientes.</p>
@@ -106,7 +108,7 @@ export function RegistrationPanel({ org, teams, refreshRoster }: {
           <Button variant="ghost" onClick={() => void removePhoto(path)}>Reintentar borrado</Button></div>)}
         <div><Button variant="ghost" disabled={state.loading} onClick={state.reload}>Actualizar solicitudes</Button></div>
       </div>
-    </Card>
+    </Card>}
   </>;
 }
 

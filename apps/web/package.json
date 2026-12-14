@@ -22,7 +22,7 @@
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
-    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "@fontsource/anton": "^5.3.1",
     "@fontsource/chakra-petch": "^5.3.0",
     "@silkka/shared": "workspace:*",
     "@silkka/types": "workspace:*",

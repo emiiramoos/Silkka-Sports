@@ -59,9 +59,11 @@
   --sk-danger-bg: color-mix(in srgb, var(--sk-danger) 9%, var(--sk-surface));
   --sk-info-bg: color-mix(in srgb, var(--sk-info) 9%, var(--sk-surface));
 
-  --sk-font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  /* D-12: letra limpia tipo sistema (Geist) y condensada urbana (Anton) solo para cifras grandes. */
+  --sk-font-sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sk-font-score: "Anton", "Geist Variable", system-ui, sans-serif;
   --sk-font-display: var(--sk-font-sans);
-  --sk-font-data: "Geist Variable", var(--sk-font-sans);
+  --sk-font-data: var(--sk-font-sans);
   --sk-font-brand: "Chakra Petch", var(--sk-font-sans);
   /* Medidas originales del wordmark. Las pantallas ajustan --brand-h. */
   --sk-brand-height: 22px;

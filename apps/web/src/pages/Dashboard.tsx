@@ -4,7 +4,7 @@ import { ArrowRight, BadgeCheck, Building2, CalendarCheck, ClipboardCheck, FileC
 import { ROLE_LABELS, formatMXN, isWritable, type SubscriptionStatus } from "@silkka/shared";
 import { Alert, Badge, Button, Card, EmptyState, GradientMeter, Skeleton, meterStatusFor } from "@silkka/ui";
 import { CompetitionSlots, loadCompetitionSlots } from "../components/CompetitionSlots.tsx";
-import { CredentialPreview, LeagueOverviewCard, PlayersCard, QUICK_ICONS, QuickActions, StatPills, TasksCard, TeamsCard, UpcomingCard, useOrgOverview } from "../components/OrgOverview.tsx";
+import { LeagueOverviewCard, ResultsCard, StatPills, TasksCard, TeamsCard, UpcomingCard, useOrgOverview } from "../components/OrgOverview.tsx";
 import { OrganizationTeams } from "../components/OrganizationTeams.tsx";
 import { WorkTeam } from "../components/WorkTeam.tsx";
 import { friendlyError, supabase } from "../lib/supabase.ts";
@@ -40,7 +40,7 @@ export function DashboardIndex() {
   );
 }
 
-export function OrgDashboard() {
+export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "teams" }) {
   const { orgId = "" } = useParams();
   const { memberships, session } = useSession();
   const membership = memberships.find((m) => m.organizationId === orgId);
@@ -150,6 +150,21 @@ export function OrgDashboard() {
   const canBuild = orgAccess.editTeams && (owner || orgAccess.organizationAdmin.includes("sports.manage"));
   const showTeams = import.meta.env.VITE_PREVIEW !== "1" && (owner || orgRoles.includes("league_admin") || orgRoles.includes("coordinator"));
 
+  const teamPage = `/panel/${orgId}/equipo-de-trabajo`;
+  const teamsPage = `/panel/${orgId}/equipos`;
+  if (view !== "panel") return <div className="sk-container section sk-stack org-dash org-subpage">
+    <Link className="stage-back" to={`/panel/${orgId}`}>← Volver al panel</Link>
+    <header className="org-subpage__head">
+      <h1>{view === "team" ? "Equipo de trabajo" : "Equipos"}</h1>
+      <p className="sk-muted">{view === "team" ? `Quién ayuda a organizar ${d.org.name} y qué puede hacer cada quien.` : `Los ${d.teams} equipos de ${d.org.name}.`}</p>
+    </header>
+    {view === "team" && (manageTeam || administrator) && <WorkTeam key={orgId} orgId={orgId}
+      owner={owner} maxAdmins={plan?.max_admins} scoped={scopedTeam} writable={orgAccess.writable}
+      administrator={administrator} canManage={manageTeam}
+      permissions={permissions.filter((key) => key !== "finance.view" || canReadFinance)} heading={false} />}
+    {view === "teams" && <OrganizationTeams key={orgId} orgId={orgId} editable={orgAccess.editTeams} />}
+  </div>;
+
   return (
     <div className="sk-container section sk-stack org-dash">
       <header className="org-welcome">
@@ -185,31 +200,22 @@ export function OrgDashboard() {
           <span className="org-actions__icon"><ClipboardCheck size={19} aria-hidden /></span>
           <span>Registros por revisar{checkins.data != null && !checkins.loading && <span className="org-actions__count"><span className="sk-visually-hidden"> (</span>{checkins.data}<span className="sk-visually-hidden">)</span></span>}</span>
         </Link>}
-        {(manageTeam || administrator) && <Link to="#equipo-de-trabajo"><span className="org-actions__icon"><BadgeCheck size={19} aria-hidden /></span><span>Equipo de trabajo</span></Link>}
+        {(manageTeam || administrator) && <Link to={teamPage}><span className="org-actions__icon"><BadgeCheck size={19} aria-hidden /></span><span>Equipo de trabajo</span></Link>}
         <Link to="#ligas-organizacion"><span className="org-actions__icon"><Trophy size={19} aria-hidden /></span><span>Ver ligas</span></Link>
         {canBuild && <Link className="org-actions--primary" to={`/panel/${orgId}/armar-liga`}><span className="org-actions__icon"><Hammer size={19} aria-hidden /></span><span>Armar liga</span></Link>}
       </nav>
 
-      <div className="org-dash__layout">
-        <div className="org-bento-grid">
-          <LeagueOverviewCard competition={current} data={overview.data ?? null} league={d.leagues.find((l) => l.id === current?.league)?.name} />
-          <TeamsCard data={overview.data ?? null} total={d.teams} to={showTeams ? "#equipos-organizacion" : "#ligas-organizacion"} />
-          <UpcomingCard data={overview.data ?? null} to={`/panel/${orgId}/partidos`} />
-          <PlayersCard data={overview.data ?? null} total={d.players} to={canBuild ? `/panel/${orgId}/jugadores` : undefined} />
-          <TasksCard tasks={[
-            ...(managesPlayers && !applications.loading && applications.data ? [{ label: "Solicitudes de inscripción", count: applications.data, to: `/panel/${orgId}/jugadores` }] : []),
-            ...(permissions.includes("results.manage") ? [{ label: "Aprobar actas", count: d.pending, to: `/panel/${orgId}/partidos` }] : []),
-            ...(reviewRegistrations ? [{ label: "Revisar registros", count: checkins.data ?? 0, to: `/panel/${orgId}/registros-por-revisar` }] : []),
-            ...(viewCredentials && overview.data?.credentials != null ? [{ label: "Activar credenciales", count: Math.max(0, d.players - overview.data.credentials), to: `/panel/${orgId}/credenciales` }] : []),
-          ]} />
-          <QuickActions actions={[
-            ...(canBuild ? [{ to: `/panel/${orgId}/jugadores`, label: "Agregar jugador", icon: QUICK_ICONS.player }] : []),
-            ...(canBuild && d.leagues[0] ? [{ to: `/panel/${orgId}/ligas/${d.leagues[0].id}`, label: "Registrar equipo", icon: QUICK_ICONS.team }] : []),
-            ...(permissions.includes("results.manage") ? [{ to: `/panel/${orgId}/partidos`, label: "Revisar actas", icon: QUICK_ICONS.match }] : []),
-            ...(viewCredentials ? [{ to: `/panel/${orgId}/credenciales`, label: "Emitir credencial", icon: QUICK_ICONS.credential }] : []),
-          ]} />
-        </div>
-        {viewCredentials && <CredentialPreview data={overview.data ?? null} orgName={d.org.name} to={`/panel/${orgId}/credenciales`} />}
+      <div className="org-bento-grid">
+        <LeagueOverviewCard competition={current} data={overview.data ?? null} league={d.leagues.find((l) => l.id === current?.league)?.name} />
+        <TasksCard tasks={[
+          ...(managesPlayers && !applications.loading && applications.data ? [{ label: "Solicitudes de inscripción", count: applications.data, to: `/panel/${orgId}/jugadores` }] : []),
+          ...(permissions.includes("results.manage") ? [{ label: "Aprobar actas", count: d.pending, to: `/panel/${orgId}/partidos` }] : []),
+          ...(reviewRegistrations ? [{ label: "Revisar registros", count: checkins.data ?? 0, to: `/panel/${orgId}/registros-por-revisar` }] : []),
+          ...(viewCredentials && overview.data?.credentials != null ? [{ label: "Activar credenciales", count: Math.max(0, d.players - overview.data.credentials), to: `/panel/${orgId}/credenciales` }] : []),
+        ]} />
+        <UpcomingCard data={overview.data ?? null} to={`/panel/${orgId}/partidos`} />
+        <ResultsCard data={overview.data ?? null} to={`/panel/${orgId}/partidos`} />
+        <TeamsCard data={overview.data ?? null} total={d.teams} to={showTeams ? teamsPage : "#ligas-organizacion"} />
       </div>
 
       {d.slots && <CompetitionSlots orgId={orgId} slots={d.slots} writable={orgAccess.writable}
@@ -249,11 +255,6 @@ export function OrgDashboard() {
           )}
         </Card>
       </div>
-      {(manageTeam || administrator) && <div id="equipo-de-trabajo"><WorkTeam key={orgId} orgId={orgId}
-        owner={owner} maxAdmins={plan?.max_admins} scoped={scopedTeam} writable={orgAccess.writable}
-        administrator={administrator} canManage={manageTeam}
-        permissions={permissions.filter((key) => key !== "finance.view" || canReadFinance)} /></div>}
-      {showTeams && <div id="equipos-organizacion"><OrganizationTeams key={orgId} orgId={orgId} editable={orgAccess.editTeams} /></div>}
     </div>
   );
 }

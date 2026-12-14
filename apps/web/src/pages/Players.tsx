@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
+import { ChevronRight, FileSpreadsheet, Link2, UserPlus } from "lucide-react";
 import { Alert, Badge, Button, Card, EmptyState, Field, Skeleton } from "@silkka/ui";
 import {
   IMPORT_FIELD_LABELS, IMPORT_MAX_ROWS, SpreadsheetError, maskCurp, normalizeCurp, parseCurp, normalizeText, parseJersey, parsePlayerRows, readSpreadsheet, reviewConflicts,
 } from "@silkka/shared";
 import type { ImportField, ImportResult, PlayerPosition } from "@silkka/shared";
 import { RegistrationPanel } from "../components/RegistrationPanel.tsx";
-import { TeamLabel } from "../components/Scoreboard.tsx";
+import { Crest, TeamLabel } from "../components/Scoreboard.tsx";
 import { removePlayerPhoto } from "../lib/player-photos.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
@@ -129,13 +130,33 @@ function PlayersForOrg({ orgId }: { orgId: string }) {
     } else state.reload();
   }
 
+  const [params, setParams] = useSearchParams();
+  const tool = params.get("herramienta");
+  const teamId = params.get("equipo");
+  function setTool(next: string | null) {
+    const copy = new URLSearchParams(params);
+    if (next && next !== tool) copy.set("herramienta", next); else copy.delete("herramienta");
+    setParams(copy, { replace: true });
+  }
+  const tools = [
+    { key: "importar", label: "Importar Excel", Icon: FileSpreadsheet },
+    { key: "agregar", label: "Nuevo jugador", Icon: UserPlus },
+    ...(!preview ? [{ key: "inscripcion", label: "Inscripción en línea", Icon: Link2 }] : []),
+  ];
+
   return (
     <div className="sk-container section sk-stack players-page">
-      <Link to={`/panel/${orgId}`}>← Volver al panel</Link>
-      <div>
-        <h1 style={{ margin: 0 }}>Jugadores</h1>
-        <p className="sk-muted" style={{ margin: 0 }}>Sube tu lista de Excel o CSV, o agrega jugadores uno por uno.</p>
-      </div>
+      <Link className="stage-back" to={teamId ? `/panel/${orgId}/jugadores` : `/panel/${orgId}`}>{teamId ? "← Todas las plantillas" : "← Volver al panel"}</Link>
+      {!teamId && <div className="players-head">
+        <div>
+          <h1>Jugadores</h1>
+          <p className="sk-muted">{players.length.toLocaleString("es-MX")} jugadores en {teams.length} equipos.</p>
+        </div>
+        {teams.length > 0 && <div className="players-tools" role="group" aria-label="Herramientas de jugadores">
+          {tools.map(({ key, label, Icon }) => <button key={key} type="button" className="players-tool" aria-pressed={tool === key}
+            onClick={() => setTool(key)}><Icon size={18} aria-hidden />{label}</button>)}
+        </div>}
+      </div>}
       {preview && <Alert tone="warning">Vista previa: puedes probar la importación con tu archivo, pero nada se guarda.</Alert>}
       {state.error ? <Alert tone="danger">{state.error}</Alert>
         : !state.data ? <Skeleton lines={6} />
@@ -144,10 +165,10 @@ function PlayersForOrg({ orgId }: { orgId: string }) {
           {!preview && <RegistrationPanel key={orgId} org={orgId} teams={teams} refreshRoster={state.reload} />}
         </>
         : <>
-          <PlayerImport orgId={orgId} teams={teams} existing={players} onSaved={saved} />
-          <AddPlayer orgId={orgId} teams={teams} existing={players} onSaved={saved} />
-          {!preview && <RegistrationPanel key={orgId} org={orgId} teams={teams} refreshRoster={state.reload} />}
-          <RosterList teams={teams} players={everyone} onChanged={changed} />
+          {!teamId && tool === "importar" && <PlayerImport orgId={orgId} teams={teams} existing={players} onSaved={saved} />}
+          {!teamId && tool === "agregar" && <AddPlayer orgId={orgId} teams={teams} existing={players} onSaved={saved} />}
+          {!teamId && !preview && <RegistrationPanel key={orgId} org={orgId} teams={teams} refreshRoster={state.reload} showLinks={tool === "inscripcion"} />}
+          <RosterList teams={teams} players={everyone} onChanged={changed} teamId={teamId} />
         </>}
     </div>
   );
@@ -432,8 +453,8 @@ async function runAction(player: RosterPlayer, action: Action): Promise<void> {
 
 const fullName = (player: RosterPlayer) => `${player.first_name} ${player.last_name}`;
 
-function RosterList({ teams, players, onChanged }: {
-  teams: Team[]; players: RosterPlayer[]; onChanged: (id: string, next: RosterPlayer | null, created?: RosterPlayer) => void;
+function RosterList({ teams, players, onChanged, teamId }: {
+  teams: Team[]; players: RosterPlayer[]; onChanged: (id: string, next: RosterPlayer | null, created?: RosterPlayer) => void; teamId: string | null;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -452,45 +473,68 @@ function RosterList({ teams, players, onChanged }: {
     onChanged(player.id, next, created);
   }
 
-  return (
-    <Card title={`Plantillas (${active.length})`}>
-      <div className="sk-stack">
-        {notice && <div className="sk-alert import-ok" role="status">{notice}</div>}
-        {ordered.map((team) => {
-          const roster = active.filter((player) => player.team_id === team.id)
-            .sort((a, b) => (a.jersey_number ?? 999) - (b.jersey_number ?? 999) || a.last_name.localeCompare(b.last_name, "es"));
-          return <details key={team.id} className="roster-team">
-            <summary><strong><TeamLabel team={team} /></strong> <span className="sk-muted">{manyLeagues ? `· ${team.league} ` : ""}· {roster.length} jugador{roster.length === 1 ? "" : "es"}</span></summary>
-            {roster.length ? <ul className="plain-list roster-list">
-              {roster.map((player) => <li key={player.id} className={editing === player.id ? "is-editing" : undefined}>
-                <span className="roster-number">{player.jersey_number ?? "–"}</span>
-                <span>{fullName(player)}{player.sport_name ? <em className="sk-muted"> «{player.sport_name}»</em> : null}
-                  {elsewhere(player).map((other) => <span key={other.id} className="roster-also">También en {teamName(other.team_id)}
-                    {" "}({teams.find((team) => team.id === other.team_id)?.league})</span>)}</span>
-                <span className="roster-side">
-                  {player.position && <span className="sk-muted">{POSITION_LABEL[player.position] ?? player.position}</span>}
-                  <Button variant="ghost" aria-expanded={editing === player.id} aria-label={`Editar a ${fullName(player)}`}
-                    onClick={() => { setNotice(null); setEditing(editing === player.id ? null : player.id); }}>
-                    {editing === player.id ? "Cerrar" : "Editar"}
-                  </Button>
-                </span>
-                {editing === player.id && <div className="roster-full sk-stack">
-                  <PlayerEditor player={player} teams={teams} roster={active} teamName={teamName} onDone={done} onCancel={() => setEditing(null)} />
-                  <OtherLeagues player={player} teams={teams} roster={active} onDone={done} />
-                  <PlayerHistory player={player} />
-                </div>}
-              </li>)}
-            </ul> : <p className="sk-muted">Sin jugadores todavía.</p>}
-          </details>;
-        })}
-        {archived.length > 0 && <details className="roster-team roster-archived">
-          <summary><strong>Dados de baja</strong> <span className="sk-muted">· {archived.length} · conservan su historial y no ocupan lugar en tu plan</span></summary>
-          <ul className="plain-list roster-list">
-            {archived.map((player) => <ArchivedRow key={player.id} player={player} teamName={teamName(player.team_id)} onDone={done} />)}
-          </ul>
-        </details>}
+  const rosterOf = (id: string) => active.filter((player) => player.team_id === id)
+    .sort((a, b) => (a.jersey_number ?? 999) - (b.jersey_number ?? 999) || a.last_name.localeCompare(b.last_name, "es"));
+  const team = teamId ? teams.find((item) => item.id === teamId) : undefined;
+
+  if (team) {
+    const roster = rosterOf(team.id);
+    return <section className="team-page sk-stack" aria-labelledby="team-page-title">
+      <header className="team-page__head">
+        <Crest team={team} size="lg" />
+        <div><h1 id="team-page-title">{team.name}</h1>
+          <p className="sk-muted">{team.league} · {roster.length} jugador{roster.length === 1 ? "" : "es"}</p></div>
+      </header>
+      {notice && <div className="sk-alert import-ok" role="status">{notice}</div>}
+      <div className="roster-team" data-team={team.id}>
+        {roster.length ? <ul className="plain-list roster-list roster-cards">
+          {roster.map((player) => <li key={player.id} className={editing === player.id ? "is-editing" : undefined}>
+            <span className="roster-number">{player.jersey_number ?? "–"}</span>
+            <span className="roster-name"><strong>{fullName(player)}</strong>{player.sport_name ? <em className="sk-muted"> «{player.sport_name}»</em> : null}
+              {player.position && <small className="sk-muted">{POSITION_LABEL[player.position] ?? player.position}</small>}
+              {elsewhere(player).map((other) => <span key={other.id} className="roster-also">También en {teamName(other.team_id)}
+                {" "}({teams.find((item) => item.id === other.team_id)?.league})</span>)}</span>
+            <span className="roster-side">
+              <Button variant="ghost" aria-expanded={editing === player.id} aria-label={`Editar a ${fullName(player)}`}
+                onClick={() => { setNotice(null); setEditing(editing === player.id ? null : player.id); }}>
+                {editing === player.id ? "Cerrar" : "Editar"}
+              </Button>
+            </span>
+            {editing === player.id && <div className="roster-full sk-stack">
+              <PlayerEditor player={player} teams={teams} roster={active} teamName={teamName} onDone={done} onCancel={() => setEditing(null)} />
+              <OtherLeagues player={player} teams={teams} roster={active} onDone={done} />
+              <PlayerHistory player={player} />
+            </div>}
+          </li>)}
+        </ul> : <p className="sk-muted">Sin jugadores todavía.</p>}
       </div>
-    </Card>
+    </section>;
+  }
+
+  return (
+    <section className="sk-stack" aria-labelledby="rosters-title">
+      <h2 id="rosters-title" className="players-section-title">Plantillas <span className="sk-muted">({active.length})</span></h2>
+      {notice && <div className="sk-alert import-ok" role="status">{notice}</div>}
+      <ul className="team-grid">
+        {ordered.map((item) => {
+          const count = rosterOf(item.id).length;
+          return <li key={item.id}>
+            <Link className="team-card fixture" to={`?equipo=${item.id}`}>
+              <Crest team={item} size="lg" />
+              <span className="team-card__text"><strong>{item.name}</strong>
+                <small>{manyLeagues ? `${item.league} · ` : ""}{count} jugador{count === 1 ? "" : "es"}</small></span>
+              <ChevronRight size={18} aria-hidden />
+            </Link>
+          </li>;
+        })}
+      </ul>
+      {archived.length > 0 && <details className="roster-team roster-archived team-archived">
+        <summary><strong>Dados de baja</strong> <span className="sk-muted">· {archived.length} · conservan su historial y no ocupan lugar en tu plan</span></summary>
+        <ul className="plain-list roster-list">
+          {archived.map((player) => <ArchivedRow key={player.id} player={player} teamName={teamName(player.team_id)} onDone={done} />)}
+        </ul>
+      </details>}
+    </section>
   );
 }
 

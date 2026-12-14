@@ -77,7 +77,7 @@ export function orgLinks(orgId: string, o: ReturnType<typeof useOrgAccess>, pend
     (results || permissions.includes("sports.manage")) && { key: "sanciones", to: `${base}/sanciones`, label: "Sanciones", Icon: ShieldAlert },
     results && { key: "registros", to: `${base}/registros-por-revisar`, label: "Registros por revisar",
       count: o.counts.loading ? null : o.counts.data?.checkins ?? null, Icon: ClipboardCheck },
-    (manageTeam || administrator) && { key: "equipo", to: `${base}#equipo-de-trabajo`, label: "Equipo de trabajo", Icon: BadgeCheck },
+    (manageTeam || administrator) && { key: "equipo", to: `${base}/equipo-de-trabajo`, label: "Equipo de trabajo", Icon: BadgeCheck },
     { key: "ligas", to: `${base}#ligas-organizacion`, label: "Ver ligas", Icon: Trophy },
     canBuild && { key: "armar", to: `${base}/armar-liga`, label: "Armar liga", Icon: Hammer, primary: true },
   ];

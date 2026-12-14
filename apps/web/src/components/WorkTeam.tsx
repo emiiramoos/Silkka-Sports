@@ -12,9 +12,9 @@ import { accountDate } from "../pages/Legal.tsx";
 const delegatedRoles: OrgRole[] = ["coordinator", "referee", "coach", "player"];
 const ownerRoles: OrgRole[] = ["finance", ...delegatedRoles];
 
-export function WorkTeam({ orgId, owner, scoped, writable, administrator, canManage, permissions, maxAdmins }: {
+export function WorkTeam({ orgId, owner, scoped, writable, administrator, canManage, permissions, maxAdmins, heading = true }: {
   orgId: string; owner: boolean; scoped: boolean; writable: boolean; administrator: boolean;
-  canManage: boolean; permissions: string[]; maxAdmins?: number | undefined;
+  canManage: boolean; permissions: string[]; maxAdmins?: number | undefined; heading?: boolean;
 }) {
   const { refresh, session } = useSession();
   const [role, setRole] = useState<OrgRole>("coordinator");
@@ -126,8 +126,8 @@ export function WorkTeam({ orgId, owner, scoped, writable, administrator, canMan
   const occupied = administrators.length + adminInvitations.length;
   const available = maxAdmins === undefined ? 0 : Math.max(0, maxAdmins - occupied);
 
-  return <section className="work-team sk-stack" aria-labelledby="work-team">
-    <h2 id="work-team">Equipo de trabajo</h2>
+  return <section className="work-team sk-stack" aria-labelledby={heading ? "work-team" : undefined} aria-label={heading ? undefined : "Equipo de trabajo"}>
+    {heading && <h2 id="work-team">Equipo de trabajo</h2>}
     {teamData.loading && <p role="status">Cargando equipo…</p>}
     {teamData.error && <Alert tone="danger">No pudimos cargar el equipo. <button className="link-btn" onClick={teamData.reload}>Reintentar</button></Alert>}
     {administrator && data && <Card title="Tus permisos">

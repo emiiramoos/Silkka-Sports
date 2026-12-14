@@ -142,7 +142,7 @@ function PlayoffBracket({ d, competition, matches }: { d: LeagueBundle; competit
           if (!m) return <li key={p.slot} className="sk-card bracket__match sk-muted">Por definir</li>;
           const winner = playoffWinner({ homeTeamId: m.home_team_id, awayTeamId: m.away_team_id, homeScore: m.home_score, awayScore: m.away_score, shootoutHome: m.shootout_home, shootoutAway: m.shootout_away });
           return <li key={p.slot} className="sk-card bracket__match">
-            <ScoreRow home={team.get(m.home_team_id) ?? { name: "Local" }} away={team.get(m.away_team_id) ?? { name: "Visitante" }}
+            <ScoreRow variant="line" home={team.get(m.home_team_id) ?? { name: "Local" }} away={team.get(m.away_team_id) ?? { name: "Visitante" }}
               status={m.status} homeScore={m.home_score} awayScore={m.away_score} extra={shootout(m)}
               winner={winner === m.home_team_id ? "home" : winner === m.away_team_id ? "away" : undefined}
               side={m.home_score == null ? fmtDate(m.scheduled_at, d.org.timezone) : undefined} />

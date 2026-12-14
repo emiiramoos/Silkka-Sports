@@ -130,22 +130,41 @@ export function TeamsCard({ data, total, to }: { data: OrgOverviewData | null; t
   </section>;
 }
 
+function fixtureMeta(m: BoardMatch) {
+  return m.venue ? `${m.venue}${m.field_number ? ` · Cancha ${m.field_number}` : ""}` : "Sede por definir";
+}
+
+/** D-12: cada partido en su tarjeta; los próximos y los resultados viven en tarjetas separadas. */
 export function UpcomingCard({ data, to, timezone }: { data: OrgOverviewData | null; to: string; timezone?: string }) {
-  const fixtures = (rows: BoardMatch[]) => <ul className="upcoming">{rows.slice(0, 3).map((m) => <li key={m.id}>
-    <ScoreRow home={m.home ?? { name: "Local" }} away={m.away ?? { name: "Visitante" }} status={m.status}
-      homeScore={m.home_score} awayScore={m.away_score} side={fmtDate(m.scheduled_at, timezone)}
-      meta={m.venue ? `${m.venue}${m.field_number ? ` · C${m.field_number}` : ""}` : "Sede por definir"} />
-  </li>)}</ul>;
-  return <section className="bento bento--wide" aria-labelledby="bento-upcoming">
+  return <section className="bento bento--fixtures" aria-labelledby="bento-upcoming">
     <div className="bento__head">
       <span className="bento__icon"><CalendarDays size={20} aria-hidden /></span>
       <span className="bento__titles"><h2 id="bento-upcoming">Próximos partidos</h2></span>
       <Link className="bento__more" to={to}>Ver calendario<ArrowRight size={14} aria-hidden /></Link>
     </div>
-    {!data ? <Skeleton lines={3} /> : data.board.upcoming.rows.length ? fixtures(data.board.upcoming.rows) : <p className="sk-muted">No hay partidos programados.</p>}
-    {data && data.board.played.rows.length > 0 && <>
-      <h3>Resultados</h3>{fixtures(data.board.played.rows)}
-    </>}
+    {!data ? <Skeleton lines={3} /> : data.board.upcoming.rows.length ? <ul className="fixture-list">{data.board.upcoming.rows.slice(0, 3).map((m) => <li key={m.id} className="fixture">
+      <ScoreRow home={m.home ?? { name: "Local" }} away={m.away ?? { name: "Visitante" }} status={m.status}
+        side={fmtDate(m.scheduled_at, timezone)} meta={fixtureMeta(m)} />
+    </li>)}</ul> : <p className="sk-muted">No hay partidos programados.</p>}
+  </section>;
+}
+
+export function ResultsCard({ data, to, timezone }: { data: OrgOverviewData | null; to: string; timezone?: string }) {
+  return <section className="bento bento--fixtures" aria-labelledby="bento-results">
+    <div className="bento__head">
+      <span className="bento__icon"><Trophy size={20} aria-hidden /></span>
+      <span className="bento__titles"><h2 id="bento-results">Resultados</h2><span>Toca un partido para ver su resumen</span></span>
+      <Link className="bento__more" to={to}>Ver todos<ArrowRight size={14} aria-hidden /></Link>
+    </div>
+    {!data ? <Skeleton lines={3} /> : data.board.played.rows.length ? <ul className="fixture-list">{data.board.played.rows.slice(0, 3).map((m) => <li key={m.id}>
+      <Link className="fixture" to={`/partido/${m.id}/resumen`} state={{ homeLogo: (m.home as TeamRef)?.logo_path, awayLogo: (m.away as TeamRef)?.logo_path }}
+        aria-label={`Ver resumen de ${m.home?.name ?? "Local"} ${m.home_score} – ${m.away_score} ${m.away?.name ?? "Visitante"}`}>
+        <ScoreRow home={m.home ?? { name: "Local" }} away={m.away ?? { name: "Visitante" }} status={m.status}
+          homeScore={m.home_score} awayScore={m.away_score} side={fmtDate(m.scheduled_at, timezone)} meta={fixtureMeta(m)}
+          winner={(m.home_score ?? 0) > (m.away_score ?? 0) ? "home" : (m.away_score ?? 0) > (m.home_score ?? 0) ? "away" : undefined} />
+        <span className="fixture__cta" aria-hidden>Ver resumen →</span>
+      </Link>
+    </li>)}</ul> : <p className="sk-muted">Todavía no hay resultados aprobados.</p>}
   </section>;
 }
 

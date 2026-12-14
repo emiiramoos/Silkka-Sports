@@ -470,9 +470,9 @@ await step("panel y captura arbitral se adaptan a 360, 768 y 1366 px", async () 
       if (width === 360) {
         const bottom = owner.getByRole("navigation", { name: "Aplicación", exact: true });
         await bottom.getByRole("link", { name: "Equipo", exact: true }).click();
-        await owner.waitForURL(/#equipo-de-trabajo$/);
+        await owner.waitForURL(/\/equipo-de-trabajo$/);
         await team.waitFor();
-        await owner.waitForFunction(() => document.querySelector('nav.app-bottom a[href$="#equipo-de-trabajo"]')?.getAttribute("aria-current") === "page", null, { timeout: 3000 })
+        await owner.waitForFunction(() => document.querySelector('nav.app-bottom a[href$="/equipo-de-trabajo"]')?.getAttribute("aria-current") === "page", null, { timeout: 3000 })
           .catch(() => { throw new Error("Equipo no queda activo"); });
         await bottom.getByRole("link", { name: "Cuenta", exact: true }).click();
         await owner.getByRole("heading", { name: "Mi cuenta", exact: true }).waitFor();
@@ -481,7 +481,7 @@ await step("panel y captura arbitral se adaptan a 360, 768 y 1366 px", async () 
         await owner.getByRole("heading", { name: "Inicio", exact: true }).waitFor();
         if (await bottom.getByRole("link", { name: "Inicio", exact: true }).getAttribute("aria-current") !== "page") throw new Error("Inicio no queda activo");
         await bottom.getByRole("link", { name: "Equipo", exact: true }).click();
-      }
+      } else await owner.goto(owner.url().replace(/(\/panel\/[^/?#]+).*/, "$1/equipo-de-trabajo"));
       await team.scrollIntoViewIfNeeded();
       await owner.getByRole("heading", { name: /^Administradores/ }).waitFor();
       if (width !== 768) await shot(owner, `equipo-de-trabajo-${width}`);
@@ -660,6 +660,8 @@ for (const width of [360, 1366]) {
       await page.getByRole("button", { name: "Entrar" }).click();
       await page.waitForURL(/\/arbitro$/);
       await withinViewport(page);
+      // D-12: lo legal vive en Mi cuenta → Privacidad y datos, ya no en el pie de la app.
+      await page.getByRole("navigation", { name: "Aplicación", exact: true }).getByRole("link", { name: "Cuenta", exact: true }).click();
       await page.getByRole("link", { name: "Aviso de privacidad", exact: true }).click();
       await page.getByRole("heading", { name: "Aviso de privacidad integral" }).waitFor();
       await withinViewport(page);
@@ -679,6 +681,9 @@ for (const width of [360, 1366]) {
     owner.on("dialog", (dialog) => void dialog.accept());
     try {
       await login(owner, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
+      // D-12: Equipo de trabajo y Equipos tienen su propia página.
+      const subpage = (page, path) => page.goto(page.url().replace(/(\/panel\/[^/?#]+).*/, `$1/${path}`));
+      await subpage(owner, "equipo-de-trabajo");
       await owner.getByRole("heading", { name: /^Administradores \(/ }).waitFor();
       await owner.getByRole("button", { name: "Invitar administrador", exact: true }).first().click();
       await owner.getByLabel("Correo de la persona invitada").fill(address);
@@ -703,8 +708,10 @@ for (const width of [360, 1366]) {
       await panel.getByRole("button", { name: "Aceptar invitación" }).click();
       await panel.waitForURL(/\/panel\//);
       await panel.getByRole("heading", { name: "Finanzas de la organización" }).waitFor();
+      await subpage(panel, "equipo-de-trabajo");
       await panel.getByRole("heading", { name: "Tus permisos" }).waitFor();
       const editTeam = panel.getByRole("button", { name: "Editar equipo", exact: true });
+      await subpage(panel, "equipos");
       await panel.getByText(/Puedes consultar equipos/).waitFor();
       if (await editTeam.count()) throw new Error("Finanzas tiene acceso asignado a edición de equipos");
       await withinViewport(panel);
@@ -720,7 +727,7 @@ for (const width of [360, 1366]) {
       await member.getByRole("button", { name: "Guardar permisos" }).click();
       await owner.getByText("Permisos actualizados.").waitFor();
       await panel.reload();
-      await panel.getByRole("heading", { name: "Finanzas de la organización" }).waitFor();
+      await panel.getByRole("heading", { name: "Lista de equipos" }).waitFor();
       await editTeam.first().click();
       await panel.getByLabel("Nombre del equipo").waitFor();
       await withinViewport(panel);
@@ -958,6 +965,7 @@ await step("Importar jugadores: detecta número, nombre, apellidos y apodo desde
       + `66;Solo${suffix};;;;Unión Fuentes\r\n`);
     await login(organizer, "owner.academia-cumbres@demo.silkka.test", /\/panel\//);
     await organizer.getByRole("link", { name: "Jugadores", exact: true }).click();
+    await organizer.getByRole("button", { name: "Importar Excel" }).click();
     await organizer.getByRole("heading", { name: "Importar desde Excel o CSV" }).waitFor();
     const value = await organizer.locator("#import-team option").filter({ hasText: "Atlético Centro" }).first().getAttribute("value");
     await organizer.locator("#import-team").selectOption(value);
@@ -979,10 +987,12 @@ await step("Importar jugadores: detecta número, nombre, apellidos y apodo desde
     await shot(organizer, "importar-jugadores-360");
     await organizer.getByRole("button", { name: "Importar 3 jugadores" }).click();
     await organizer.getByText("Listo: se agregaron 3 jugadores.").waitFor();
-    await organizer.locator("summary").filter({ hasText: "Unión Fuentes" }).click();
+    await organizer.locator(".team-card").filter({ hasText: "Unión Fuentes" }).click();
     await organizer.getByText(`Raúl Prueba${suffix} Ficticio`).waitFor();
     await organizer.getByText("«Tanque»").waitFor();
 
+    await organizer.getByRole("link", { name: "← Todas las plantillas" }).click();
+    await organizer.getByRole("button", { name: "Importar Excel" }).click();
     await organizer.getByLabel("Subir lista de jugadores (Excel o CSV)").setInputFiles(csv);
     await organizer.getByLabel("Apellidos, fila 6").fill("Ficticio");
     await organizer.getByText("3 ya registrados (se omiten)").waitFor();
@@ -999,6 +1009,7 @@ await step("Jugadores: editar, transferir, dar de baja, reactivar y borrar", asy
     const name = `Gael Gestión${suffix} Ficticio`;
     await login(organizer, "owner.academia-cumbres@demo.silkka.test", /\/panel\//);
     await organizer.getByRole("link", { name: "Jugadores", exact: true }).click();
+    await organizer.getByRole("button", { name: "Nuevo jugador" }).click();
     await organizer.getByRole("heading", { name: "Agregar un jugador" }).waitFor();
     await organizer.locator("#add-first").fill("Gael");
     await organizer.locator("#add-last").fill(`Gestión${suffix} Ficticio`);
@@ -1008,8 +1019,8 @@ await step("Jugadores: editar, transferir, dar de baja, reactivar y borrar", asy
     await organizer.getByRole("button", { name: "Agregar jugador" }).click();
     await organizer.getByText(`${name} quedó registrado.`).waitFor();
 
-    // Editar y transferir.
-    await organizer.locator("summary").filter({ hasText: "Atlético Centro" }).click();
+    // Editar y transferir (cada equipo abre su propia plantilla).
+    await organizer.locator(".team-card").filter({ hasText: "Atlético Centro" }).click();
     await organizer.getByRole("button", { name: `Editar a ${name}` }).click();
     const editor = organizer.getByRole("form", { name: `Editar a ${name}` });
     await editor.getByLabel("Apodo (opcional)").fill("Relámpago");
@@ -1021,7 +1032,8 @@ await step("Jugadores: editar, transferir, dar de baja, reactivar y borrar", asy
     await shot(organizer, "jugadores-transferir-390");
     await editor.getByRole("button", { name: "Transferir y guardar" }).click();
     await organizer.getByText(`${name} ahora juega en Unión Fuentes.`).waitFor();
-    await organizer.locator("summary").filter({ hasText: "Unión Fuentes" }).click();
+    await organizer.getByRole("link", { name: "← Todas las plantillas" }).click();
+    await organizer.locator(".team-card").filter({ hasText: "Unión Fuentes" }).click();
     const row = organizer.locator(".roster-team:not(.roster-archived) .roster-list li").filter({ hasText: name });
     await row.getByText("«Relámpago»").waitFor();
     await row.getByText("Medio").waitFor();
@@ -1033,12 +1045,14 @@ await step("Jugadores: editar, transferir, dar de baja, reactivar y borrar", asy
     await organizer.getByRole("button", { name: "Sí, dar de baja" }).click();
     await organizer.getByText(`${name} quedó dado de baja.`).waitFor();
     await row.waitFor({ state: "detached", timeout: 5000 }).catch(() => { throw new Error("El jugador dado de baja sigue en la plantilla."); });
+    await organizer.getByRole("link", { name: "← Todas las plantillas" }).click();
     await organizer.locator("summary").filter({ hasText: "Dados de baja" }).click();
     await shot(organizer, "jugadores-baja-390");
     await organizer.getByRole("button", { name: `Reactivar a ${name}` }).click();
     await organizer.getByText(`${name} volvió a Unión Fuentes.`).waitFor();
 
-    // Quien ya tiene historial no se borra: se ofrece la baja (Atlético Centro sigue abierto).
+    // Quien ya tiene historial no se borra: se ofrece la baja.
+    await organizer.locator(".team-card").filter({ hasText: "Atlético Centro" }).click();
     await organizer.getByRole("button", { name: "Editar a Camila Castillo González" }).click();
     await organizer.getByRole("button", { name: "Borrar", exact: true }).click();
     await organizer.getByRole("button", { name: "Sí, borrar" }).click();
@@ -1047,6 +1061,8 @@ await step("Jugadores: editar, transferir, dar de baja, reactivar y borrar", asy
     await organizer.getByRole("button", { name: "Cancelar" }).click();
 
     // Un jugador sin historial sí se borra.
+    await organizer.getByRole("link", { name: "← Todas las plantillas" }).click();
+    await organizer.locator(".team-card").filter({ hasText: "Unión Fuentes" }).click();
     await organizer.getByRole("button", { name: `Editar a ${name}` }).click();
     await organizer.getByRole("button", { name: "Borrar", exact: true }).click();
     await organizer.getByRole("button", { name: "Sí, borrar" }).click();
@@ -1157,7 +1173,7 @@ await step("Jugadores en varias ligas: inscribir en otra liga, historial por tor
     const name = "Camila Castillo González";
     await login(organizer, "owner.academia-cumbres@demo.silkka.test", /\/panel\//);
     await organizer.getByRole("link", { name: "Jugadores", exact: true }).click();
-    await organizer.locator("summary").filter({ hasText: "Atlético Centro" }).click();
+    await organizer.locator(".team-card").filter({ hasText: "Atlético Centro" }).click();
     await organizer.getByRole("button", { name: `Editar a ${name}` }).click();
     await organizer.locator("summary").filter({ hasText: "Inscribir en otra liga" }).click();
     const team = organizer.locator("select[id^='register-']");

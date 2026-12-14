@@ -27,7 +27,7 @@ export function OrganizationTeams({ orgId, editable }: { orgId: string; editable
     teams.reload();
   }
 
-  return <Card title="Equipos">
+  return <Card title="Lista de equipos">
     {!editable && <p className="sk-help">Puedes consultar equipos. La edición requiere permiso de operación deportiva y una suscripción activa.</p>}
     {teams.loading && <p role="status">Cargando equipos…</p>}
     {(error || teams.error) && <Alert tone="danger">{error ?? teams.error}</Alert>}

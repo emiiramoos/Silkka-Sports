@@ -2,9 +2,8 @@ import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, createMemoryRouter, createRoutesFromElements, Route } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import "@fontsource-variable/plus-jakarta-sans";
-import "@fontsource-variable/plus-jakarta-sans/wght-italic.css";
 import "@fontsource-variable/geist";
+import "@fontsource/anton/latin-400.css"; // solo marcadores, rankings y cifras grandes
 import "@fontsource/chakra-petch/latin-400.css"; // solo para "SPORTS" en la marca
 import "@silkka/ui/tokens.css";
 import "@silkka/ui/components.css";
@@ -78,6 +77,8 @@ const router = createRouter(createRoutesFromElements(
     <Route path="onboarding" element={preview ? <PreviewUnavailable /> : <RequireAuth organizer><Onboarding /></RequireAuth>} />
     <Route path="panel" element={<RequireAuth><DashboardIndex /></RequireAuth>} />
     <Route path="panel/:orgId" element={<RequireAuth><OrgDashboard /></RequireAuth>} />
+    <Route path="panel/:orgId/equipo-de-trabajo" element={<RequireAuth><OrgDashboard view="team" /></RequireAuth>} />
+    <Route path="panel/:orgId/equipos" element={preview ? <PreviewUnavailable /> : <RequireAuth><OrgDashboard view="teams" /></RequireAuth>} />
     <Route path="panel/:orgId/armar-liga" element={preview ? <PreviewUnavailable /> : <RequireAuth><LeagueBuilder /></RequireAuth>} />
     <Route path="panel/:orgId/ligas/:leagueId" element={preview ? <PreviewUnavailable /> : <RequireAuth><LeagueEditor /></RequireAuth>} />
     <Route path="panel/:orgId/torneos/:competitionId" element={preview ? <PreviewUnavailable /> : <RequireAuth><Tournament /></RequireAuth>} />

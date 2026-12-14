@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { formatMXN } from "@silkka/shared";
-import { Alert, Button, Card, GradientMeter, meterStatusFor } from "@silkka/ui";
+import { Alert, Button, Card } from "@silkka/ui";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 
 export interface CompetitionSlotsData {
@@ -59,21 +59,18 @@ export function CompetitionSlots({ orgId, slots, canBuy, writable, onChanged }: 
   const full = max != null && used >= max;
   return <Card title="Torneos de tu plan">
     <div className="sk-stack">
-      {max == null ? <p>Tu plan no tiene límite de torneos.</p> : <>
-        <GradientMeter label="Torneos en curso del plan" value={Math.min(used, max)} max={max} status={meterStatusFor(used, max)}
-          text={`${used} de ${max} torneos en curso`} from="0" to={String(max)} />
-        <p>
-          {used} de {max} {max === 1 ? "torneo" : "torneos"} en curso.
-          {extra > 0 && ` Además, ${extra} ${extra === 1 ? "torneo extra" : "torneos extra"} en curso.`}
-          {" "}Cada torneo trae {slots.credentials_per_competition} credenciales incluidas.
-        </p>
-      </>}
-      <p className="sk-help">Las ligas son ilimitadas. Al terminar un torneo se libera su lugar y queda guardado como registro.</p>
+      <div className="slot-line">
+        <p>{max == null ? "Tu plan no tiene límite de torneos." : <>
+          <strong>{used} de {max} {max === 1 ? "torneo" : "torneos"} en curso.</strong>
+          {extra > 0 && ` Más ${extra} ${extra === 1 ? "extra" : "extras"}.`}
+          <span className="sk-muted"> Cada uno trae {slots.credentials_per_competition} credenciales.</span>
+        </>}</p>
+        {full && ready === 0 && canBuy && writable && !bought
+          && <BuyExtraCompetition orgId={orgId} price={slots.extra_price_cents} onBought={() => { setBought(true); onChanged(); }} />}
+      </div>
       {bought && <Alert>Listo: tienes un torneo extra disponible. Se usará en el próximo torneo que crees.</Alert>}
       {!bought && ready > 0 && <Alert>Tienes {ready === 1 ? "un torneo extra disponible" : `${ready} torneos extra disponibles`}: se usa en el próximo torneo que crees.</Alert>}
-      {full && ready === 0 && (canBuy && writable
-        ? <BuyExtraCompetition orgId={orgId} price={slots.extra_price_cents} onBought={() => { setBought(true); onChanged(); }} />
-        : <p className="sk-help">Llegaste al límite. Para abrir otro torneo, termina uno o pide al propietario que compre un torneo extra ({extraPrice(slots.extra_price_cents)}, IVA incluido).</p>)}
+      {full && ready === 0 && !(canBuy && writable) && <p className="sk-help">Llegaste al límite. Para abrir otro torneo, termina uno o pide al propietario que compre un torneo extra ({extraPrice(slots.extra_price_cents)}, IVA incluido).</p>}
     </div>
   </Card>;
 }
