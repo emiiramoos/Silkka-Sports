@@ -34,6 +34,9 @@ describe("Credenciales ficticias de Academia Cumbres", () => {
     expect(own.data).toHaveLength(1);
     const row = own.data?.[0];
     expect(row?.display_name).toBe("Camila Credencial Ficticia");
+    // D-12e: la credencial muestra nombre completo y la ruta de la foto (Storage la protege).
+    expect(row?.full_name).toBe("Camila Credencial Ficticia");
+    expect(row && "photo_path" in row).toBe(true);
     const refUser = await referee.auth.getUser();
     const assignment = await svc.from("referees").select("id").eq("user_id", refUser.data.user?.id).single();
     expect(assignment.error).toBeNull();

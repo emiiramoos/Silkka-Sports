@@ -8,12 +8,13 @@ import { buildBracket, playoffRoundName, playoffWinner } from "@silkka/shared";
 import { competitionView, fmtDate, loadLeague, type LeagueBundle, type PublicCompetition, type PublicMatch, type Scorer } from "../lib/league-data.ts";
 import { supabase } from "../lib/supabase.ts";
 import { MatchdayImages } from "../components/MatchdayImages.tsx";
+import { RankingsPoster } from "../components/RankingsPoster.tsx";
 import { MatchReportView } from "../components/MatchReportView.tsx";
 import { loadPublicMatchReport } from "../lib/match-report.ts";
 import { useAsync } from "../lib/useAsync.ts";
 
-type Tab = "tabla" | "liguilla" | "calendario" | "resultados" | "goleadores" | "jornada" | "equipos";
-const TAB_LABEL: Record<Tab, string> = { tabla: "Tabla", liguilla: "Liguilla", calendario: "Calendario", resultados: "Resultados", goleadores: "Goleadores", jornada: "Imágenes", equipos: "Equipos" };
+type Tab = "tabla" | "rankings" | "liguilla" | "calendario" | "resultados" | "goleadores" | "jornada" | "equipos";
+const TAB_LABEL: Record<Tab, string> = { tabla: "Tabla", rankings: "Rankings", liguilla: "Liguilla", calendario: "Calendario", resultados: "Resultados", goleadores: "Goleadores", jornada: "Imágenes", equipos: "Equipos" };
 
 export function LeaguePortal() {
   const { org = "", league = "" } = useParams();
@@ -27,7 +28,7 @@ export function LeaguePortal() {
   const d = state.data;
   const competition = d.competitions.find((c) => c.id === params.get("torneo")) ?? d.competitions[0] ?? null;
   const view = competitionView(d, competition?.id ?? null);
-  const tabs: Tab[] = ["tabla", ...(competition?.seeds ? ["liguilla" as const] : []), "calendario", "resultados", "goleadores", ...(competition ? ["jornada" as const] : []), "equipos"];
+  const tabs: Tab[] = ["tabla", "rankings", ...(competition?.seeds ? ["liguilla" as const] : []), "calendario", "resultados", "goleadores", ...(competition ? ["jornada" as const] : []), "equipos"];
   const current: Tab = tab && tabs.includes(tab) ? tab : competition?.seeds ? "liguilla" : "tabla";
   const champion = competition?.champion ? d.teams.find((t) => t.id === competition.champion) : null;
   const share = typeof window !== "undefined" ? window.location.href : "";
@@ -73,6 +74,7 @@ export function LeaguePortal() {
 
         <div role="tabpanel">
           {current === "tabla" && <StandingsTable d={d} rows={view.standings} competition={competition} />}
+          {current === "rankings" && <RankingsPoster d={d} competition={competition} standings={view.standings} scorers={view.scorers} />}
           {current === "liguilla" && competition?.seeds && <PlayoffBracket d={d} competition={competition} matches={view.matches} />}
           {current === "calendario" && <Fixtures d={d} matches={view.matches} seeds={competition?.seeds?.length ?? 0} upcoming />}
           {current === "resultados" && <Fixtures d={d} matches={view.matches} seeds={competition?.seeds?.length ?? 0} />}

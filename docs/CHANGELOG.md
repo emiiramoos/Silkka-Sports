@@ -1,5 +1,17 @@
 # Changelog
 
+## Sin publicar · D-12 Cada cosa en su lugar
+
+- **Partidos**: cada partido es su propia tarjeta (más grande, redondeada, con sombra y brillo verde al pasar). Próximos y Resultados van separados; tocar un resultado abre su resumen. En Partidos ya no hay carrusel y las acciones del acta quedan en un botón y "…".
+- **Panel**: sin tarjetas repetidas; Equipo de trabajo y Equipos tienen su propia página; la foto del estadio da fondo al resumen de la liga; tipografía Geist y números en Anton.
+- **Ajustes** al estilo iPhone: perfil, contraseña, privacidad y datos, ayuda y cerrar sesión. El aviso legal ya no aparece abajo en cada pantalla de la app (el sitio público lo conserva).
+- **Jugadores**: cada plantilla es una tarjeta y al tocarla se abre la página del equipo. Importar, agregar e inscripción en línea van detrás de botones.
+- **Credenciales**: equipos plegados con búsqueda y filtros; cada jugador en su tarjeta; la compra aparece al tocar "Comprar más". **Credencial nueva**: negra con verde Silkka, ícono y logo, foto, nombre completo, ID de jugador y QR (en el celular y la imprimible).
+- **Equipo de trabajo**: cada persona en su tarjeta con iniciales, rol y acciones; la invitación se abre con un botón.
+- **Rankings** en el portal de la liga: líder, top 5, podio de goleo, mejor ofensiva, mejor defensa y más asistencias, en formato póster con la marca Silkka para compartir.
+- **Sitio público**: menos espacio vacío entre secciones, "Para cada quien" con 4 perfiles y el cierre solo con "$0" y "30 días".
+- Ícono oficial de Silkka (diamante con S) en la app.
+
 ## Sin publicar · Identidad por CURP e inscripción por equipo
 
 - El organizador puede registrar el CURP desde el editor de jugador y consultar su versión enmascarada.

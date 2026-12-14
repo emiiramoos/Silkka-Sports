@@ -1,6 +1,14 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-14 · **Por:** Claude · **Revisión pendiente:** propietario (T-31, CURP fase 1a y marcador premium)
+**Última actualización:** 2026-12-14 · **Por:** Claude · **Revisión pendiente:** propietario (D-12 aplicada; respuestas de precios para T-35)
+
+## D-12 · Cada cosa en su lugar (2026-12-14, Claude implementa; GPT sin cupo hasta el 15-dic)
+
+El propietario aprobó los 18 puntos de `docs/design/PROPUESTA_D12.md` y pidió más. Lo implementó Claude porque Codex/GPT está en su límite de uso.
+- **Hecho:** tarjetas de partido separadas (Próximos/Resultados, resultado → resumen); panel limpio con páginas `/equipo-de-trabajo` y `/equipos`; Ajustes estilo iOS en `/cuenta` con privacidad y datos (sin pie legal dentro de la app); plantillas en tarjetas con página por equipo (`?equipo=`); Credenciales con equipos plegados, búsqueda, filtros y compra detrás de "Comprar más"; credencial nueva `SilkkaPass` (foto, nombre completo, ID, QR, ícono y logo); Equipo de trabajo en tarjetas; Rankings en el portal (`RankingsPoster`); sitio público puntos 16–18; ícono oficial vectorizado (`public/brand/silkka-icon.svg`).
+- **Migración 2900:** `my_credentials()` devuelve además `full_name` y `photo_path` (la foto sigue protegida por Storage: `app.can_view_player_photo` permite al propio atleta). Sin cambios de RLS.
+- **Decisiones de Claude (el propietario puede cambiarlas):** en celular los accesos del panel quedaron como tira deslizable (son la única entrada a Sanciones y Credenciales); "Para cada quien" muestra Organizador, Árbitro, Jugador y Aficionado.
+- **Pendiente del propietario:** T-35 (creador de torneos y precios por categoría) espera respuestas; T-36 (bot de ayuda, fase gratis) y T-37 (editor de reglas) en backlog.
 
 ## T-31 · CURP e inscripción por equipo (2026-12-14, Codex implementa; Claude revisa y corrige)
 

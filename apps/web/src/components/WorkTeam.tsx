@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { ROLE_LABELS, type OrgRole } from "@silkka/shared";
-import { Alert, Button, Card, Field, GradientMeter, meterStatusFor } from "@silkka/ui";
+import { Alert, Button, Card, Field } from "@silkka/ui";
 import { PermissionPicker } from "./PermissionPicker.tsx";
 import "./work-team.css";
 import { invitationPath } from "../lib/account-flow.ts";
@@ -11,6 +11,23 @@ import { accountDate } from "../pages/Legal.tsx";
 
 const delegatedRoles: OrgRole[] = ["coordinator", "referee", "coach", "player"];
 const ownerRoles: OrgRole[] = ["finance", ...delegatedRoles];
+
+const initials = (name: string) => name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
+
+/** D-12: cada persona en su propia tarjeta (avatar, nombre, rol y acciones). */
+function PersonCard({ name, role, detail, pending, children }: {
+  name: string; role: string; detail: string; pending?: boolean; children?: ReactNode;
+}) {
+  return <li className={pending ? "person-card is-pending" : "person-card"}>
+    <span className="person-card__avatar" aria-hidden="true">{initials(name)}</span>
+    <div className="person-card__who">
+      <strong>{name}</strong>
+      <span className="person-card__role">{role}</span>
+      <span className="person-card__detail">{detail}</span>
+    </div>
+    {children && <div className="person-card__actions">{children}</div>}
+  </li>;
+}
 
 export function WorkTeam({ orgId, owner, scoped, writable, administrator, canManage, permissions, maxAdmins, heading = true }: {
   orgId: string; owner: boolean; scoped: boolean; writable: boolean; administrator: boolean;
@@ -25,6 +42,7 @@ export function WorkTeam({ orgId, owner, scoped, writable, administrator, canMan
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [editing, setEditing] = useState<string>();
+  const [inviting, setInviting] = useState(false);
   const isAdminInvite = role === "league_admin";
   const roles = owner ? ownerRoles : delegatedRoles;
   const teamRole = role === "coach" || role === "player";
@@ -78,6 +96,7 @@ export function WorkTeam({ orgId, owner, scoped, writable, administrator, canMan
     teamData.reload();
     form.reset();
     setRole("coordinator");
+    setInviting(false);
     setTeam("");
   }
 
@@ -138,48 +157,71 @@ export function WorkTeam({ orgId, owner, scoped, writable, administrator, canMan
       </ul> : <p>No tienes funciones de escritura delegadas.</p>}
       {!canManage && <p className="sk-help">El propietario puede habilitarte la gestión de invitaciones y miembros.</p>}
     </Card>}
-    {owner && data && maxAdmins !== undefined && <Card title={`Administradores (${occupied} de ${maxAdmins})`}>
-      {maxAdmins > 0 && <GradientMeter label="Lugares de administradores" value={occupied} max={maxAdmins} status={meterStatusFor(occupied, maxAdmins)}
-        from={`${occupied} ocupados`} to={`${maxAdmins} lugares`} text={`${occupied} de ${maxAdmins} lugares ocupados`} />}
-      <ul className="account-list">
+    {canManage && teamData.data && <section className="work-team__block" aria-labelledby="work-team-members">
+      <div className="work-team__head">
+        <h3 id="work-team-members">Miembros</h3>
+        {writable && !inviting && <Button onClick={() => { setInviting(true); setRole("coordinator"); }}>Invitar a alguien</Button>}
+      </div>
+      <ul className="person-grid">{teamData.data.members.filter((m) => !owner || m.role !== "league_admin").map((m) =>
+        <PersonCard key={m.id} name={m.display_name} role={ROLE_LABELS[m.role]} detail={scope(m.league_id, m.team_id)}>
+          {writable && m.removable && <Button variant="ghost" disabled={busy} onClick={() => void change("remove", m.id)}>Quitar miembro</Button>}
+        </PersonCard>)}</ul>
+    </section>}
+    {owner && data && maxAdmins !== undefined && <section className="work-team__block" aria-labelledby="work-team-admins">
+      <div className="work-team__head">
+        <h3 id="work-team-admins">Administradores ({occupied} de {maxAdmins})</h3>
+      </div>
+      <ul className="person-grid">
         {administrators.map((member) => {
           const admin = data.adminPermissions.find(({ id }) => id === member.id);
-          return <li key={member.id}>
-            <strong>{member.display_name}</strong>
-            <span>{scope(member.league_id, member.team_id)}</span>
-            {(writable || import.meta.env.VITE_PREVIEW === "1") && <div className="sk-row">
+          return <PersonCard key={member.id} name={member.display_name} role="Administrador" detail={scope(member.league_id, member.team_id)}>
+            {(writable || import.meta.env.VITE_PREVIEW === "1") && <>
               {admin && admin.user_id !== session?.user.id && <Button variant="ghost" disabled={busy || !writable}
                 onClick={() => { setEditing(member.id); setSelected(admin.permissions ?? []); setRole("coordinator"); }}>
                 Editar permisos
               </Button>}
               {member.removable && <Button variant="ghost" disabled={busy || !writable}
                 onClick={() => void change("remove", member.id)}>Quitar administrador</Button>}
-            </div>}
-            {writable && editing === member.id && <form className="sk-stack" onSubmit={savePermissions}>
+            </>}
+            {writable && editing === member.id && <form className="sk-stack person-card__form" onSubmit={savePermissions}>
               <PermissionPicker catalog={data.catalog} selected={selected} onChange={setSelected} />
               <Button type="submit" disabled={busy}>Guardar permisos</Button>
               <Button variant="ghost" type="button" disabled={busy} onClick={() => setEditing(undefined)}>Cancelar edición</Button>
             </form>}
-          </li>;
+          </PersonCard>;
         })}
-        {adminInvitations.map((invitation) => <li key={invitation.id}>
-          <strong>{invitation.email}</strong>
-          <span>Invitación pendiente · Caduca el {accountDate(invitation.expires_at)}</span>
+        {adminInvitations.map((invitation) => <PersonCard key={invitation.id} pending name={invitation.email} role="Administrador · invitación pendiente"
+          detail={`Caduca el ${accountDate(invitation.expires_at)}`}>
           {writable && <Button variant="ghost" disabled={busy} onClick={() => void change("revoke", invitation.id, invitation.email)}>Revocar</Button>}
-        </li>)}
-        {Array.from({ length: available }, (_, i) => <li key={i}>
-          <Button variant="ghost" disabled={busy || !writable} onClick={() => {
-            setEditing(undefined);
-            setRole("league_admin");
-            setTeam("");
-            if (!isAdminInvite) setSelected(data.catalog.map(({ key }) => key));
-            document.getElementById("invite-email")?.focus();
-          }}>Invitar administrador</Button>
-        </li>)}
+        </PersonCard>)}
+        {available > 0 && <li className="person-card person-card--slot">
+          <span className="person-card__avatar" aria-hidden="true">+</span>
+          <div className="person-card__who">
+            <strong>{available === 1 ? "1 lugar libre" : `${available} lugares libres`}</strong>
+            <span className="person-card__detail">Un administrador te ayuda con lo que tú le permitas.</span>
+          </div>
+          <div className="person-card__actions">
+            <Button variant="ghost" disabled={busy || !writable} onClick={() => {
+              setEditing(undefined);
+              setRole("league_admin");
+              setTeam("");
+              setInviting(true);
+              if (!isAdminInvite) setSelected(data.catalog.map(({ key }) => key));
+              requestAnimationFrame(() => document.getElementById("invite-email")?.focus());
+            }}>Invitar administrador</Button>
+          </div>
+        </li>}
       </ul>
       {!writable && <p className="sk-help">Tu suscripción está en solo lectura.</p>}
-    </Card>}
-    {writable && canManage && teamData.data && <Card title={isAdminInvite ? "Invitar administrador" : "Invitar a alguien"}>
+    </section>}
+    {canManage && teamData.data && teamData.data.pending.some((i) => !owner || i.role !== "league_admin") && <section className="work-team__block" aria-labelledby="work-team-pending">
+      <div className="work-team__head"><h3 id="work-team-pending">Invitaciones pendientes</h3></div>
+      <ul className="person-grid">{teamData.data.pending.filter((i) => !owner || i.role !== "league_admin").map((i) =>
+        <PersonCard key={i.id} pending name={i.email} role={ROLE_LABELS[i.role]} detail={`${scope(i.league_id, i.team_id)} · Caduca el ${accountDate(i.expires_at)}`}>
+          {writable && <Button variant="ghost" disabled={busy} onClick={() => void change("revoke", i.id, i.email)}>Revocar</Button>}
+        </PersonCard>)}</ul>
+    </section>}
+    {writable && canManage && teamData.data && (inviting || isAdminInvite) && <Card title={isAdminInvite ? "Invitar administrador" : "Invitar a alguien"} className="work-team__invite">
       <form className="sk-stack" onSubmit={invite}>
         <Field label="Correo de la persona invitada" htmlFor="invite-email">
           <input id="invite-email" name="email" type="email" className="sk-input" required maxLength={254} />
@@ -211,6 +253,7 @@ export function WorkTeam({ orgId, owner, scoped, writable, administrator, canMan
           </select>
         </Field>}
         {role === "player" && team && players.error && <Alert tone="danger">No pudimos cargar los perfiles de este equipo.</Alert>}
+        <Button variant="ghost" type="button" disabled={busy} onClick={() => { setInviting(false); setRole("coordinator"); }}>Cerrar</Button>
         <Button size="lg" type="submit" disabled={busy || (isAdminInvite && available === 0) || (role === "player" && !!team && (players.loading || !!players.error))}>Crear enlace de invitación</Button>
       </form>
     </Card>}
@@ -227,24 +270,5 @@ export function WorkTeam({ orgId, owner, scoped, writable, administrator, canMan
     </Card>}
     {error && <Alert tone="danger">{error}</Alert>}
     {message && <p role="status">{message}</p>}
-    {canManage && teamData.data && <div className="account-choices">
-      <Card title="Miembros">
-        <ul className="account-list">{teamData.data.members.filter((m) => !owner || m.role !== "league_admin").map((m) => <li key={m.id}>
-          <strong>{m.display_name}</strong>
-          <span>{ROLE_LABELS[m.role]} · {scope(m.league_id, m.team_id)}</span>
-          {writable && m.removable
-            && <Button variant="ghost" disabled={busy} onClick={() => void change("remove", m.id)}>Quitar miembro</Button>}
-        </li>)}</ul>
-      </Card>
-      <Card title="Invitaciones pendientes">
-        {!teamData.data.pending.some((i) => !owner || i.role !== "league_admin") ? <p>No hay invitaciones pendientes.</p>
-          : <ul className="account-list">{teamData.data.pending.filter((i) => !owner || i.role !== "league_admin").map((i) => <li key={i.id}>
-            <strong>{i.email}</strong>
-            <span>{ROLE_LABELS[i.role]} · {scope(i.league_id, i.team_id)}</span>
-            <span>Caduca el {accountDate(i.expires_at)}</span>
-            {writable && <Button variant="ghost" disabled={busy} onClick={() => void change("revoke", i.id, i.email)}>Revocar</Button>}
-          </li>)}</ul>}
-      </Card>
-    </div>}
   </section>;
 }

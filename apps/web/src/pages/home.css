@@ -112,7 +112,8 @@
 .h-muted { color: var(--text-2); }
 
 /* Secciones: una por pantalla en escritorio; en el celular manda el contenido. */
-.h-sec { position: relative; display: grid; align-content: center; min-height: 100svh; padding-block: clamp(4.5rem, 9vh, 6.5rem); }
+/* D-12 punto 16: secciones a su altura natural, con la mitad del aire de antes. */
+.h-sec { position: relative; display: grid; align-content: center; min-height: auto; padding-block: clamp(2.75rem, 5vh, 3.75rem); }
 .h-sec--paper { background: var(--paper); }
 .h-sec--mist { background: var(--mist); }
 .h-sec--night { background: var(--ink); color: #f2fff6; }
@@ -270,7 +271,7 @@
 .h-faq details p { padding: 0 1.25rem 1.15rem; line-height: 1.55; color: var(--text-2); }
 
 /* 8 · Cierre y pie de página: una sola pantalla (footer.closing). */
-.h-closing { display: grid; min-height: 100svh; padding-block: 5rem 4.5rem; }
+.h-closing { display: grid; min-height: auto; padding-block: 3rem 2.5rem; }
 .h-closing__wrap { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 1.5rem; }
 .h-close { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--split-gap); align-items: start; align-self: center; background: transparent; color: #f2fff6; }
 .h-close__copy { display: grid; gap: 1.25rem; justify-items: start; }
@@ -296,9 +297,8 @@
   .h-hero { min-height: calc(100svh - 65px); }
   .h-hero__inner { padding-block: 2.5rem 1.5rem; gap: 1.5rem; }
   .h-hero__text { gap: 1.1rem; }
-  .h-sec { min-height: calc(var(--hm, 1) * 100svh); padding-block: 4rem 3rem; }
-  #silbatazo, #producto, #roles, #como-funciona { --hm: 2; }
-  .h-closing { min-height: calc(2 * 100svh); }
+  .h-sec { min-height: auto; padding-block: 2.25rem 1.75rem; }
+  .h-closing { min-height: auto; }
   .h-features { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem 1rem; }
   .h-features span:not(.h-icon) { display: none; }
   .h-plans { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 84%; overflow-x: auto; scroll-snap-type: x mandatory;

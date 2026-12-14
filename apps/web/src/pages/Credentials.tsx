@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { Alert, Brand, Button, Card, GradientMeter, meterStatusFor, Skeleton } from "@silkka/ui";
+import { ChevronDown, Search } from "lucide-react";
+import { Alert, Button, Card, Skeleton } from "@silkka/ui";
 import { formatMXN } from "@silkka/shared";
-import { CredentialIdentity, CredentialQr, PlayerPhoto } from "../components/CredentialCard.tsx";
+import { PlayerPhoto, SilkkaPass } from "../components/CredentialCard.tsx";
 import { MyHistory } from "../components/MyHistory.tsx";
 import { credentialDate, isCurrentCredential, readLocal, writeLocal } from "../lib/credentials.ts";
 import { removePlayerPhoto, uploadPlayerPhoto } from "../lib/player-photos.ts";
@@ -103,6 +104,9 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [rotate, setRotate] = useState<string>();
+  const [buying, setBuying] = useState(false);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | "missing" | "current">("all");
   const balance = state.data?.balance;
   const quantity = pack ?? balance?.pack_sizes[0] ?? 0;
   const unit = balance && (balance.purchased_last_year + quantity >= balance.bulk_threshold ? balance.bulk_price_cents : balance.unit_price_cents);
@@ -132,21 +136,29 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
     grouped.set(player.teamId, group);
   }
 
+  const needle = query.trim().toLocaleLowerCase("es-MX");
+  const statusOf = (player: { until?: string | null }) => player.until && isCurrentCredential(player.until) ? "current" : "missing";
+  const included = balance ? Math.max(0, balance.included_total - balance.included_used) : 0;
+  const purchased = balance ? Math.max(0, balance.purchased_total - balance.purchased_used) : 0;
+  function openPurchase() {
+    setBuying(true);
+    requestAnimationFrame(() => document.getElementById("comprar-credenciales")?.scrollIntoView({ block: "center" }));
+  }
+
   return <div className="sk-container section sk-stack credentials">
-    <Link to={`/panel/${orgId}`}>← Panel</Link>
+    <Link className="stage-back" to={`/panel/${orgId}`}>← Volver al panel</Link>
     <h1>Credenciales</h1>
     {state.error && <Alert tone="danger">{state.error}</Alert>}
     {state.loading && !state.data && <Skeleton />}
     <div aria-live="polite">{message && <Alert>{message}</Alert>}</div>
     {error && <div role="alert"><Alert tone="danger">{error}</Alert></div>}
-    {balance && <Card title="Saldo de credenciales">
-      <GradientMeter label="Credenciales incluidas usadas" value={balance.included_used} max={Math.max(1, balance.included_total)} status={meterStatusFor(balance.included_used, balance.included_total)}
-        from={0} to={balance.included_total} text={`${balance.included_used} de ${balance.included_total} incluidas usadas`} />
-      <p>{Math.max(0, balance.purchased_total - balance.purchased_used)} compradas disponibles</p>
-      <p className="sk-help">Tu plan incluye {balance.included_per_competition} credenciales por cada torneo en curso o jugado en los últimos 12 meses
-        ({balance.competitions_counted} {balance.competitions_counted === 1 ? "torneo" : "torneos"} ahora). Las demás se compran en paquetes.</p>
-    </Card>}
-    {balance && state.data?.finance && <section id="comprar-credenciales"><Card title="Comprar paquete" className="sk-stack">
+    {balance && <section className="cred-balance" aria-label="Saldo de credenciales">
+      <div className="cred-balance__stat"><strong>{included}</strong><span>incluidas libres de {balance.included_total}</span></div>
+      <div className="cred-balance__stat"><strong>{purchased}</strong><span>{purchased} compradas disponibles</span></div>
+      {state.data?.finance && <Button variant={buying ? "ghost" : "accent"} aria-expanded={buying} onClick={() => buying ? setBuying(false) : openPurchase()}>{buying ? "Cerrar compra" : "Comprar más"}</Button>}
+      <p className="sk-help">Tu plan incluye {balance.included_per_competition} por torneo en curso o jugado en los últimos 12 meses ({balance.competitions_counted} ahora).</p>
+    </section>}
+    {balance && state.data?.finance && buying && <section id="comprar-credenciales"><Card title="Comprar paquete" className="sk-stack">
       <p>Pago simulado. Total en MXN con IVA.</p>
       <label className="sk-stack">Paquete
         <select className="sk-input" value={quantity} disabled={busy} onChange={(event) => { setPack(Number(event.target.value)); setConfirm(false); }}>
@@ -157,53 +169,57 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
       {confirm ? <div className="sk-row">
         <Button disabled={preview || busy || state.loading} onClick={() => void run(
           () => supabase.rpc("purchase_credentials", { p_org: orgId, p_quantity: quantity }),
-          () => { setConfirm(false); return "Compra simulada confirmada."; },
+          () => { setConfirm(false); setBuying(false); return "Compra simulada confirmada."; },
         )}>Confirmar compra simulada</Button>
         <Button disabled={busy} onClick={() => setConfirm(false)}>Cancelar</Button>
       </div> : <Button disabled={preview || busy || !quantity} onClick={() => setConfirm(true)}>Comprar paquete</Button>}
     </Card></section>}
     {state.data?.manage && <section className="sk-stack" aria-label="Credenciales por equipo">
-      <div className="sk-row">
-        <Button disabled={preview || busy || state.loading || !selected.length || selected.length > 500 || !balance || shortfall > 0} onClick={() => void run(
-          () => supabase.rpc("activate_player_credentials", { p_org: orgId, p_players: selected }),
-          (data) => {
-            select([]);
-            const result = data as { activated: number; skipped: number };
-            return `Activadas: ${result.activated}. Omitidas por vigencia: ${result.skipped}.`;
-          },
-        )}>Activar seleccionadas ({selected.length})</Button>
-        {selected.length > 500 && <span role="status">Selecciona hasta 500 jugadores por operación.</span>}
-        {shortfall > 0 && <span role="status">Te faltan {shortfall} credencial(es). {state.data.finance && <a href="#comprar-credenciales" onClick={(event) => {
-          event.preventDefault();
-          const purchase = document.getElementById("comprar-credenciales");
-          purchase?.scrollIntoView();
-          purchase?.querySelector("select")?.focus({ preventScroll: true });
-        }}>Comprar credenciales</a>}</span>}
+      <div className="cred-filters">
+        <label className="stage-search"><Search size={17} aria-hidden /><span className="sk-visually-hidden">Buscar jugador</span>
+          <input type="search" className="sk-input" placeholder="Buscar jugador o número" aria-label="Buscar jugador" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+        <div className="chip-tabs" role="group" aria-label="Filtrar credenciales">
+          {([["all", "Todos"], ["missing", "Sin credencial"], ["current", "Vigentes"]] as const).map(([key, label]) =>
+            <button key={key} type="button" className="chip-tab" aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>)}
+        </div>
       </div>
       {!grouped.size && <p>No hay jugadores activos.</p>}
-      {[...grouped].sort(([, a], [, b]) => (a[0]?.team ?? "").localeCompare(b[0]?.team ?? "", "es-MX")).map(([id, players]) =>
-        <Card key={id} title={players[0]?.team}>
-          <ul className="plain-list">
+      {[...grouped].sort(([, a], [, b]) => (a[0]?.team ?? "").localeCompare(b[0]?.team ?? "", "es-MX")).map(([id, all]) => {
+        const players = all.filter((player) => (filter === "all" || statusOf(player) === filter)
+          && (!needle || player.name.toLocaleLowerCase("es-MX").includes(needle) || String(player.number ?? "") === needle));
+        if (!players.length && (needle || filter !== "all")) return null;
+        const withCredential = all.filter((player) => statusOf(player) === "current").length;
+        return <details key={id} className="cred-team" open={Boolean(needle) || undefined}>
+          <summary>
+            <span className="cred-team__name">{all[0]?.team}</span>
+            <span className="cred-team__count">{withCredential}/{all.length} con credencial</span>
+            <ChevronDown size={18} aria-hidden />
+          </summary>
+          <ul className="plain-list cred-grid">
             {players.sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity) || a.name.localeCompare(b.name, "es-MX")).map((player) => {
               const current = player.until && isCurrentCredential(player.until) ? player.until : null;
               const soon = current && !isCurrentCredential(player.until, Date.now() + days30);
-              return <li key={player.id} className="credential-row">
-                <PlayerPhotoControl orgId={orgId} playerId={player.id} name={player.name} photo={player.photo ?? null}
-                  disabled={preview || busy} onChanged={(text, failed) => {
-                    if (failed) { setMessage(""); setError(text); } else { setError(""); setMessage(text); state.reload(); }
-                  }} />
+              return <li key={player.id} className={`credential-row cred-card${selected.includes(player.id) ? " is-selected" : ""}`}>
                 <label className="credential-select">
                   <input type="checkbox" checked={selected.includes(player.id)} disabled={preview || busy || (current && !soon) || !!player.renewedUntil}
                     onChange={(event) => {
                       const checked = event.target.checked;
                       select((ids) => checked ? [...ids, player.id] : ids.filter((value) => value !== player.id));
                     }} />
-                  <span>{player.number !== null && `N.º ${player.number} · `}{player.name}<br />
-                    {current ? `${soon ? "Vence pronto" : "Vigente"} · ${credentialDate(current)}` : "Sin credencial vigente"}
-                    {player.renewedUntil && <><br />Renovación programada hasta el {credentialDate(player.renewedUntil)}</>}
+                  <span className="cred-card__who">
+                    <strong>{player.name}</strong>
+                    <small>{player.number !== null ? `N.º ${player.number}` : "Sin número"}</small>
                   </span>
+                  <span className={`cred-status cred-status--${current ? (soon ? "soon" : "ok") : "none"}`}>
+                    {current ? `${soon ? "Vence pronto" : "Vigente"} · ${credentialDate(current)}` : "Sin credencial vigente"}
+                  </span>
+                  {player.renewedUntil && <small className="cred-card__renew">Renovación programada hasta el {credentialDate(player.renewedUntil)}</small>}
                 </label>
-                {current && <div className="sk-row">
+                <PlayerPhotoControl orgId={orgId} playerId={player.id} name={player.name} photo={player.photo ?? null}
+                  disabled={preview || busy} onChanged={(text, failed) => {
+                    if (failed) { setMessage(""); setError(text); } else { setError(""); setMessage(text); state.reload(); }
+                  }} />
+                {current && <div className="cred-card__actions">
                   {rotate === player.id ? <>
                     <Button disabled={preview || busy} onClick={() => void run(
                       () => supabase.rpc("rotate_player_credential", { p_player: player.id }),
@@ -211,12 +227,27 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
                     )}>Confirmar reemisión</Button>
                     <Button variant="ghost" disabled={busy} onClick={() => setRotate(undefined)}>Cancelar</Button>
                   </> : <Button variant="ghost" disabled={preview || busy} onClick={() => setRotate(player.id)}>Reemitir QR</Button>}
-                  <Link className="sk-btn" to={`/panel/${orgId}/credenciales/${player.id}/imprimir`}>Imprimir credencial</Link>
+                  <Link className="sk-btn sk-btn--ghost" to={`/panel/${orgId}/credenciales/${player.id}/imprimir`}>Imprimir credencial</Link>
                 </div>}
               </li>;
             })}
           </ul>
-        </Card>)}
+        </details>;
+      })}
+      {selected.length > 0 && <div className="cred-activate" role="region" aria-label="Activar credenciales">
+        <span>{selected.length} seleccionad{selected.length === 1 ? "o" : "os"}
+          {shortfall > 0 && <> · te faltan {shortfall}. {state.data.finance && <button type="button" className="link-btn" onClick={openPurchase}>Comprar credenciales</button>}</>}
+          {selected.length > 500 && " · máximo 500 por operación"}</span>
+        <Button disabled={preview || busy || state.loading || selected.length > 500 || !balance || shortfall > 0} onClick={() => void run(
+          () => supabase.rpc("activate_player_credentials", { p_org: orgId, p_players: selected }),
+          (data) => {
+            select([]);
+            const result = data as { activated: number; skipped: number };
+            return `Activadas: ${result.activated}. Omitidas por vigencia: ${result.skipped}.`;
+          },
+        )}>Activar seleccionadas ({selected.length})</Button>
+        <Button variant="ghost" onClick={() => select([])}>Quitar selección</Button>
+      </div>}
     </section>}
   </div>;
 }
@@ -247,13 +278,9 @@ function PrintCard({ orgId, playerId }: { orgId: string; playerId: string }) {
     <Link className="credential-print__actions" to={`/panel/${orgId}/credenciales`}>← Credenciales</Link>
     <h1 className="credential-print__actions">Credencial imprimible</h1>
     {state.loading ? <Skeleton /> : state.error ? <Alert tone="danger">{state.error}</Alert> : player && <>
-      <Card className="credential-document">
-        <Brand tone="dark" />
-        <p>{player.organization}</p>
-        <PlayerPhoto key={player.photo} path={player.photo} name={player.name} />
-        <CredentialIdentity {...player} />
-        {isCurrentCredential(player.until) && <CredentialQr key={player.token} token={player.token} />}
-      </Card>
+      <SilkkaPass organization={player.organization} name={player.name} playerId={playerId} team={player.team}
+        number={player.number} until={player.until} photo={player.photo}
+        token={isCurrentCredential(player.until) ? player.token : null} />
       <div className="credential-print__actions credential-print__command"><Button onClick={() => window.print()}>Imprimir o guardar como PDF</Button></div>
     </>}
   </div>;
@@ -298,12 +325,10 @@ function PlayerCredential({ userId }: { userId: string }) {
           {rows.map((row) => <option key={row.player_id} value={row.player_id}>{row.organization_name} · {row.team_name ?? "Sin equipo"}</option>)}
         </select>
       </label>}
-      <Card className="credential-document credential-pass">
-        <p className="credential-pass__org">{player.organization_name}</p>
-        <CredentialIdentity name={player.display_name} team={player.team_name} number={player.jersey_number} until={player.valid_until} />
-        <div className="credential-pass__qr"><CredentialQr key={player.credential_token} token={player.credential_token} /></div>
-        <p className="credential-pass__hint">Sube el brillo de tu pantalla para que el árbitro pueda escanear el QR.</p>
-      </Card>
+      <SilkkaPass organization={player.organization_name} name={player.full_name ?? player.display_name} nickname={player.display_name}
+        playerId={player.player_id} team={player.team_name} number={player.jersey_number} until={player.valid_until}
+        photo={state.data?.cached ? null : player.photo_path} token={player.credential_token} />
+      <p className="credential-pass__hint">Sube el brillo de tu pantalla para que el árbitro pueda escanear el QR.</p>
     </> : <Alert>No tienes una credencial vigente. Consulta con tu organización.</Alert>}
     {!state.data?.cached && <MyHistory />}
   </div>;

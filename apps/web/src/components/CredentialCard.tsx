@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BrandMark } from "@silkka/ui";
 import { useAsync } from "../lib/useAsync.ts";
 import { credentialDate, localPhotoPath } from "../lib/credentials.ts";
 import { isStoragePhoto, signedPhotoUrl } from "../lib/player-photos.ts";
@@ -44,4 +45,38 @@ export function CredentialIdentity({ name, team, number, until }: {
     <p>{team ?? "Sin equipo"}{number !== null && ` · N.º ${number}`}</p>
     <p>{until ? `Vigente hasta el ${credentialDate(until)}` : "Sin credencial vigente"}</p>
   </>;
+}
+
+const passCode = (id: string) => id.replace(/-/g, "").slice(0, 8).toUpperCase();
+
+/** Credencial D-12: negra con verde Silkka, foto, nombre completo, ID de jugador y QR. */
+export function SilkkaPass({ organization, name, nickname, playerId, team, number, until, photo, token, downloaded }: {
+  organization: string; name: string; nickname?: string | null; playerId: string; team: string | null;
+  number: number | null; until: string | null; photo: string | null | undefined; token: string | null; downloaded?: string;
+}) {
+  return <article className="silkka-pass" aria-label={`Credencial de ${name}`}>
+    <header className="silkka-pass__top">
+      <span className="silkka-pass__icon" aria-hidden="true" />
+      <BrandMark className="silkka-pass__brand" />
+      <span className="silkka-pass__org">{organization}</span>
+    </header>
+    <div className="silkka-pass__body">
+      <div className="silkka-pass__photo"><PlayerPhoto key={photo ?? "none"} path={photo ?? null} name={name} downloaded={downloaded} /></div>
+      <div className="silkka-pass__who">
+        <span className="silkka-pass__label">Jugador</span>
+        <h2 className="silkka-pass__name">{name}</h2>
+        {nickname && nickname !== name && <span className="silkka-pass__nick">“{nickname}”</span>}
+        <dl className="silkka-pass__facts">
+          <div><dt>ID de jugador</dt><dd>{passCode(playerId)}</dd></div>
+          {number !== null && <div><dt>N.º</dt><dd className="silkka-pass__number">{number}</dd></div>}
+          <div className="silkka-pass__team"><dt>Equipo</dt><dd>{team ?? "Sin equipo"}</dd></div>
+        </dl>
+      </div>
+    </div>
+    {token && <div className="silkka-pass__qr"><CredentialQr key={token} token={token} /></div>}
+    <footer className={until ? "silkka-pass__foot" : "silkka-pass__foot is-expired"}>
+      <span className="silkka-pass__dot" aria-hidden="true" />
+      {until ? <>Vigente hasta el <strong>{credentialDate(until)}</strong></> : "Sin credencial vigente"}
+    </footer>
+  </article>;
 }

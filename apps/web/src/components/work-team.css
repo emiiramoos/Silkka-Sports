@@ -69,3 +69,30 @@
 .work-team li {
   overflow-wrap: anywhere;
 }
+
+/* ===== D-12 · Equipo de trabajo: cada persona en su propia tarjeta ===== */
+.work-team__block { display: grid; gap: 12px; }
+.work-team__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.work-team__head h3 { margin: 0; font-size: 1.05rem; }
+.person-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.person-card { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px 14px; align-items: center; padding: 16px;
+  border-radius: 20px; background: var(--sk-surface); border: 1px solid rgb(255 255 255 / .09);
+  box-shadow: 0 14px 30px -24px rgb(0 0 0 / .9); transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+.person-card:hover { border-color: rgb(139 251 27 / .35); box-shadow: 0 0 0 1px rgb(139 251 27 / .12), 0 18px 34px -24px rgb(139 251 27 / .35); }
+@media (prefers-reduced-motion: no-preference) { .person-card:hover { transform: translateY(-2px); } }
+.person-card__avatar { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+  background: linear-gradient(140deg, #1f2a1c, #0f1410); color: var(--sk-accent, #8bfb1b); font-weight: 700; letter-spacing: .02em;
+  border: 1px solid rgb(139 251 27 / .3); }
+.person-card__who { display: grid; gap: 2px; min-width: 0; }
+.person-card__who strong { font-weight: 650; overflow-wrap: anywhere; }
+.person-card__role { justify-self: start; padding: 2px 9px; border-radius: 999px; font-size: .74rem; font-weight: 600;
+  background: rgb(139 251 27 / .12); color: var(--sk-accent, #8bfb1b); }
+.person-card__detail { color: var(--sk-text-muted); font-size: .82rem; overflow-wrap: anywhere; }
+.person-card__actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.person-card__form { grid-column: 1 / -1; }
+.person-card.is-pending { border-style: dashed; }
+.person-card.is-pending .person-card__avatar { color: var(--sk-text-muted); border-color: rgb(255 255 255 / .15); }
+.person-card.is-pending .person-card__role { background: rgb(255 255 255 / .07); color: var(--sk-text-muted); }
+.person-card--slot { border-style: dashed; background: transparent; box-shadow: none; }
+.person-card--slot .person-card__avatar { font-size: 1.4rem; font-weight: 400; }
+.work-team__block + .work-team__block { margin-top: 14px; }

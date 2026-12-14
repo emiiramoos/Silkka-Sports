@@ -603,6 +603,9 @@ for (const width of [360, 1366]) {
     const page = await invited.newPage();
     try {
       await login(owner, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
+      // D-12: el equipo de trabajo vive en su página y la invitación se abre con un botón.
+      await owner.goto(owner.url().replace(/(\/panel\/[^/?#]+).*/, "$1/equipo-de-trabajo"));
+      await owner.getByRole("button", { name: "Invitar a alguien" }).click();
       await owner.getByLabel("Correo de la persona invitada").fill(address);
       await owner.getByLabel("Rol", { exact: true }).selectOption("referee");
       await owner.getByRole("button", { name: "Crear enlace de invitación" }).click();
@@ -848,10 +851,12 @@ await step("Credenciales Cumbres: compra, renovación, impresión, QR y revisió
     await login(organizer, "owner.academia-cumbres@demo.silkka.test", /\/panel\//);
     const panel = organizer.url();
     await organizer.getByRole("link", { name: "Credenciales", exact: true }).click();
+    await organizer.getByRole("button", { name: "Comprar más" }).click();
     await organizer.getByRole("button", { name: "Comprar paquete", exact: true }).click();
     await organizer.getByRole("button", { name: "Confirmar compra simulada" }).click();
     await organizer.getByText("Compra simulada confirmada.").waitFor();
     await organizer.getByText("25 compradas disponibles").waitFor();
+    await organizer.getByLabel("Buscar jugador").fill(demoPlayer);
     const row = organizer.getByRole("listitem").filter({ hasText: demoPlayer });
     await row.getByRole("checkbox").check();
     await organizer.getByRole("button", { name: "Activar seleccionadas (1)" }).click();

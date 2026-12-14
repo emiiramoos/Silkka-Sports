@@ -1761,7 +1761,7 @@ isOneToOne: false
                            },
 "my_credentials":
 { Args: Record<PropertyKey, never>; Returns: {
-              "credential_token": string,"display_name": string,"jersey_number": number | null,"organization_name": string,"player_id": string,"team_name": string | null,"valid_until": string | null
+              "credential_token": string,"display_name": string,"full_name": string,"jersey_number": number | null,"organization_name": string,"photo_path": string | null,"player_id": string,"team_name": string | null,"valid_until": string | null
             }[]
                            },
 "my_organization_roles":

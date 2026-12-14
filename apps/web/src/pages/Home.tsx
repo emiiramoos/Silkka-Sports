@@ -2,7 +2,7 @@ import { useActiveSlide } from "../components/useActiveSlide.ts";
 import { memo, useEffect, useRef, useState } from "react";
 import {
   ArrowRight, BadgeCheck, CalendarCheck, CalendarDays, ChartColumnIncreasing, ClipboardCheck, ClipboardList, Coins, Crown, Flag, Globe,
-  Hammer, House, IdCard, Images, Megaphone, MessageCircle, QrCode, ShieldAlert, ShoppingBag, Trophy, UserCog, UserRound, Users, WifiOff, Zap,
+  Hammer, House, IdCard, Images, Megaphone, MessageCircle, QrCode, ShieldAlert, ShoppingBag, Trophy, UserRound, Users, WifiOff, Zap,
 } from "lucide-react";
 import { formatMXN } from "@silkka/shared";
 import type { Tables } from "@silkka/types";
@@ -60,11 +60,8 @@ const FEATURES = [
 ] as const;
 
 const ROLES = [
-  [Crown, "Propietario", "Arma la liga, paga el plan y da permisos.", "/como-funciona#organizador"],
-  [UserCog, "Administrador", "Hasta 3 por plan, cada uno con su perfil.", "/como-funciona#organizador"],
-  [ClipboardCheck, "Coordinador", "Partidos, resultados y registros del día.", "/como-funciona#organizador"],
+  [Crown, "Organizador", "Arma la liga, da permisos y aprueba actas.", "/como-funciona#organizador"],
   [Flag, "Árbitro", "Registra con QR y captura el acta sin señal.", "/como-funciona#arbitro"],
-  [Users, "Entrenador", "Su equipo y el resumen de cada partido.", "/como-funciona#entrenador"],
   [BadgeCheck, "Jugador", "Su credencial en el celular y su historial.", "/como-funciona#jugador"],
   [Megaphone, "Aficionado", "Tabla, calendario y goleo sin crear cuenta.", "/como-funciona#aficionado"],
 ] as const;
@@ -375,8 +372,6 @@ export function HomeClose() {
   const figures: [string, string][] | null = starter ? [
     ["$0", "de implementación"],
     [`${starter.trial_days}`, `días gratis en ${starter.name}`],
-    [`${starter.max_teams}`, `equipos en ${starter.name}`],
-    [`${starter.included_credentials}`, "credenciales incluidas por torneo"],
   ] : null;
   return <div className="h h-close">
     <div className="h-close__copy">
