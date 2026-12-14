@@ -44,6 +44,10 @@ describe("Inscripción por equipo", () => {
     const original = await player(away);
     value(await away.owner.rpc("set_player_curp", { p_player: original.id, p_curp: data.curp }));
     const token = await link(home);
+    // Saber el CURP no basta para reclamar un perfil sin cuenta de otra organización.
+    expect((await submit(user.client, token, data)).error?.hint).toBe("curp_claim_required");
+    // La organización de origen lo invita y la persona liga su cuenta (equivale a aceptar la invitación).
+    value(await db.from("athletes").update({ user_id: user.id }).eq("id", original.athlete_id).select("id"));
     expect(token).toMatch(/^[a-f0-9]{64}$/);
     expect(value(await preview(token))[0]).toMatchObject({ organization_id: home.org, team_name: "Equipo ficticio", remaining: 30 });
     const id = value(await submit(user.client, token, data));

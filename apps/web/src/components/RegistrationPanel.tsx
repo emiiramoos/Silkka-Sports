@@ -63,8 +63,10 @@ export function RegistrationPanel({ org, teams, refreshRoster }: {
     const { error } = await supabase.storage.from(PHOTO_BUCKET).remove([path]);
     setCleanup(current => error ? [...new Set([...current, path])] : current.filter(p => p !== path));
   }
-  function reviewed(approved: boolean, photo?: string | null) {
-    setNotice(approved ? "Solicitud aprobada. El jugador ya está en la plantilla." : "Solicitud rechazada.");
+  function reviewed(approved: boolean, photo?: string | null, credential?: boolean) {
+    setNotice(!approved ? "Solicitud rechazada."
+      : credential ? "Solicitud aprobada. El jugador ya está en la plantilla con su credencial activa."
+      : "Solicitud aprobada. El jugador ya está en la plantilla; activa su credencial en Credenciales.");
     state.reload();
     if (approved) refreshRoster();
     if (photo) void removePhoto(photo);
@@ -108,7 +110,7 @@ export function RegistrationPanel({ org, teams, refreshRoster }: {
   </>;
 }
 
-function Review({ row, onReviewed }: { row: Applicant; onReviewed: (approved: boolean, photo?: string | null) => void }) {
+function Review({ row, onReviewed }: { row: Applicant; onReviewed: (approved: boolean, photo?: string | null, credential?: boolean) => void }) {
   const photo = useAsync(async () => {
     if (!row.photo_path) return null;
     const result = await supabase.storage.from(PHOTO_BUCKET).createSignedUrl(row.photo_path, 600);
@@ -131,7 +133,8 @@ function Review({ row, onReviewed }: { row: Applicant; onReviewed: (approved: bo
       } else {
         const result = await supabase.rpc("approve_player_registration", { p_registration: row.id, ...(jersey ? { p_jersey: Number(jersey) } : {}) });
         if (result.error) throw new Error(friendlyError(result.error) ?? result.error.message);
-        onReviewed(true);
+        const credential = await supabase.from("player_credentials").select("id", { count: "exact", head: true }).eq("player_id", result.data);
+        onReviewed(true, null, (credential.count ?? 0) > 0);
       }
     } catch (e) { setError(e instanceof Error ? e.message : "No pudimos revisar la solicitud."); setBusy(false); }
   }

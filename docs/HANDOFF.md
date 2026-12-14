@@ -1,8 +1,17 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-14 · **Por:** Codex · **Revisión pendiente:** Claude (CURP y T-31), propietario (marcador premium)
+**Última actualización:** 2026-12-14 · **Por:** Claude · **Revisión pendiente:** propietario (T-31, CURP fase 1a y marcador premium)
 
-## T-31 · CURP e inscripción por equipo (2026-12-14, Codex; revisión de Claude pendiente)
+## T-31 · CURP e inscripción por equipo (2026-12-14, Codex implementa; Claude revisa y corrige)
+
+**Revisión de Claude (2026-12-14):**
+- 🔧 La migración 2800 no aplicaba (`position` sin comillas en `returns table`); Codex no tenía Docker para probarla.
+- ⛔→✅ **Hueco de seguridad corregido:** quien supiera el CURP de alguien podía inscribirse con él en otra organización y, al aprobarse, ligar a su cuenta el perfil sin cuenta que otra organización había registrado (ver sus fotos, su QR y su historial). Ahora `app.registration_athlete` responde `curp_claim_required`: ese perfil solo se reclama con la invitación de la organización que lo registró. La prueba de Codex daba ese caso por bueno; se ajustó.
+- 🔧 Al aprobar, `approve_player_registration` activa la credencial (incluida o comprada) para que el QR quede listo, como pidió el propietario; sin saldo, aprueba igual (solo se ignora el hint `credentials_insufficient`) y el panel muestra "Activar credenciales". El aviso del organizador dice si la credencial quedó activa.
+- Decisiones de fase 1 tomadas por Claude (el propietario puede cambiarlas): aprueba el organizador (`sports.manage`); solo mayores de 18 se inscriben solos; foto de cámara o galería.
+- Pendiente conocido: `set_player_curp` y `submit_player_registration` permiten saber si un CURP ya existe en Silkka (necesario para el aviso); sin límite de intentos por ahora.
+- Pendiente (fase 1b, espera al propietario): expulsiones visibles entre ligas (razones, duración y nivel de detalle). Fase 2: validación contra RENAPO (solicitud de gasto en `BUDGET.md`).
+
 
 Las migraciones 2700 y 2800 añaden identidad por CURP y solicitudes por equipo. El editor conserva la captura manual. En `/inscripcion`, una persona con cuenta confirmada puede solicitar un lugar, adjuntar su foto y consultar el resultado con el mismo link. Jugadores permite crear y revocar links, revisar fotos, asignar número y aprobar o rechazar. Cada aprobación ocupa un lugar del plan y conserva la identidad deportiva entre organizaciones.
 

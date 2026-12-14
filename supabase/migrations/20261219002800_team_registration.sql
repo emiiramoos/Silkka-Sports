@@ -130,6 +130,14 @@ begin
   if identity_row.user_id is not null and identity_row.user_id <> p_user then
     raise exception 'Este CURP ya está ligado a otra cuenta. Escríbenos a soporte.' using errcode='22023', hint='curp_other_account';
   end if;
+  -- Un perfil sin cuenta que otra organización registró con este CURP no se reclama con un link:
+  -- saber un CURP no prueba ser esa persona. Esa organización debe invitarla (reclamo con su revisión).
+  if identity_row.id is not null and identity_row.user_id is null and account.id is distinct from identity_row.id
+     and exists(select 1 from public.players p join public.leagues g on g.id=p_league
+       where p.athlete_id=identity_row.id and p.organization_id<>g.organization_id) then
+    raise exception 'Este CURP ya lo registró otra liga de Silkka. Pide a esa liga que te invite para ligar tu cuenta y conservar tu historial; después vuelve a este link.'
+      using errcode='22023', hint='curp_claim_required';
+  end if;
   if exists(select 1 from public.players p join public.teams t on t.id=p.team_id
     where p.athlete_id in (account.id,identity_row.id) and t.league_id=p_league and p.status='active') then
     raise exception 'Ya tienes una inscripción activa en esta liga.' using errcode='22023', hint='player_same_league';
@@ -256,7 +264,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 create function public.list_player_registrations(p_org uuid,p_status text default 'pending')
 returns table(id uuid, team_id uuid, team_name text, league_name text, first_name text, last_name text, sport_name text,
-  birthdate date, age int, position text, jersey_number smallint, phone text, curp_masked text, photo_path text,
+  birthdate date, age int, "position" text, jersey_number smallint, phone text, curp_masked text, photo_path text,
   existing_curp boolean, duplicate_name boolean)
 language sql stable security definer set search_path = '' as $$
   select r.id,t.id,t.name,g.name,r.first_name,r.last_name,r.sport_name,r.birthdate,extract(year from age(r.birthdate))::int,
@@ -316,6 +324,7 @@ declare
   athlete uuid;
   new_player uuid := gen_random_uuid();
   jersey smallint;
+  failure_hint text;
 begin
   select * into r from public.player_registrations where id=p_registration for update;
   perform app.manage_registration(r.organization_id);
@@ -348,6 +357,14 @@ begin
   perform set_config('app.registration_athlete','',true);
   insert into public.memberships(organization_id,user_id,role,team_id,created_by)
     values(r.organization_id,r.user_id,'player',r.team_id,auth.uid()) on conflict do nothing;
+  -- El QR queda listo al aprobar: usa una credencial incluida o comprada si queda alguna.
+  -- Sin saldo la aprobación sigue y el panel muestra "Activar credenciales".
+  begin
+    perform public.activate_player_credentials(r.organization_id,array[new_player]);
+  exception when others then
+    get stacked diagnostics failure_hint = pg_exception_hint;
+    if failure_hint is distinct from 'credentials_insufficient' then raise; end if;
+  end;
   insert into public.audit_log(organization_id,actor_id,action,entity,entity_id,data)
     values(r.organization_id,auth.uid(),'player.registration_approved','players',new_player::text,jsonb_build_object('registration',r.id,'team',r.team_id));
   return new_player;
