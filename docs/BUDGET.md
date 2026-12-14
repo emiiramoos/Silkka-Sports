@@ -115,3 +115,17 @@ Revisión de qué compra es obligatoria. Tipo de cambio $20.00 e IVA 16%; precio
 - **Obligatorio pero sin costo:** cuenta de Stripe (RFC, cuenta bancaria y verificación), alta en el SAT para facturar (con pocos clientes, el portal gratuito del SAT basta y Facturama puede esperar), y verificar el dominio de correo en Resend Free para los correos de acceso.
 - **Recomendable, no obligatorio:** revisión legal del aviso de privacidad (hay datos de menores; presupuestado $6,000) y Higgsfield Plus por un mes (≈ $1,137).
 - **No hace falta comprar:** Cloudflare Workers Paid, Resend Pro, Sentry Team, Facturama ni Turnstile; el plan gratuito alcanza para la beta.
+
+## Solicitud de gasto: validación de CURP contra RENAPO (2026-12-14) — ⏳ pendiente de aprobación
+El propietario pidió el CURP "sí o sí" (2026-12-14). La fase 1 (CURP obligatorio en la inscripción, revisión de formato y dígito verificador, uno por persona en toda la plataforma y guardado solo como huella cifrada) cuesta $0. Esta solicitud es para la fase 2: confirmar con RENAPO que el CURP existe y es de esa persona.
+1. **Proveedor:** a elegir entre Tlaloc y Didit (otras opciones: OrigoID, Moffin, JAAK).
+2. **Servicio:** API de validación de CURP contra RENAPO, una consulta por persona al inscribirse (no por partido).
+3. **Precio oficial** (resultados de búsqueda del 2026-12-14; las páginas de los proveedores no se pudieron abrir desde este entorno, **verificar antes de pagar**):
+   - Tlaloc: ≈ $0.25 MXN por consulta con IVA, prepago por SPEI, sin mensualidad ni mínimo ([tlaloc.sh](https://www.tlaloc.sh/en/services/curp.html)).
+   - Didit: US$0.20 por consulta con resultado; desde el 2026-11-01 el plan gratis da US$10 de crédito al mes (≈ 50 consultas), sin tarjeta ([didit.me/pricing](https://didit.me/pricing), [cambio de precios](https://didit.me/blog/new-pricing-november-2026/)).
+4. **Presupuestado en MXN:** con Tlaloc, 1,000 jugadores nuevos ≈ $250; con colchón ≈ $325. Con Didit, las primeras ≈ 50 al mes gratis y luego ≈ $4.64 con IVA cada una.
+5. **Motivo:** que nadie se inscriba con un CURP inventado o ajeno para brincarse una expulsión.
+6. **Alternativas gratuitas:** la revisión de formato y dígito verificador de la fase 1 (frena CURP inventados al aventón, no los ajenos) y la foto revisada por el árbitro.
+7. **Consecuencias de aplazar:** un CURP válido en formato pero de otra persona pasa la revisión gratuita.
+8. **Cuándo hace falta:** al abrir la inscripción en línea a ligas reales. Para pruebas, el plan gratis de Didit alcanza.
+- **Recomendación de Claude:** empezar con el crédito gratis de Didit en pruebas y, con ligas reales, Tlaloc por precio (≈ 18 veces más barato), previa verificación de su página y términos.
