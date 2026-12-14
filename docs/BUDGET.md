@@ -101,3 +101,17 @@ Ya comprado por el propietario: dominio, Google Workspace y la suscripción de C
 
 - **Plan Starter de Higgsfield:** no aparece en la lista de planes de la herramienta (solo Plus y Ultra).
 - **Recomendación de Claude:** comprar solo Supabase Pro, al pasar a clientes reales, y Higgsfield Plus por un mes para producir el material del sitio. Todo lo demás arranca gratis.
+
+## Lista "sí o sí" (propietario, 2026-12-14)
+Revisión de qué compra es obligatoria. Tipo de cambio $20.00 e IVA 16%; precios de la sección anterior (2026-12-11), sin cambios.
+
+| Momento | Concepto | MXN con IVA | Con colchón 30% |
+|---|---|---:|---:|
+| Hoy (desarrollo y pruebas) | Nada: todo corre gratis | $0 | $0 |
+| Antes del primer cliente real | **Supabase Pro** (respaldos diarios, sin pausa) | ≈ $580 al mes | ≈ $754 al mes |
+| Antes del primer cliente real | Dominio `silkkasports.com`, solo si no está comprado (Cloudflare Registrar ≈ US$10.44 al año, por verificar) | ≈ $245 al año | ≈ $320 al año |
+| Al cobrar | Stripe: sin mensualidad, comisión por cobro | Por transacción | — |
+
+- **Obligatorio pero sin costo:** cuenta de Stripe (RFC, cuenta bancaria y verificación), alta en el SAT para facturar (con pocos clientes, el portal gratuito del SAT basta y Facturama puede esperar), y verificar el dominio de correo en Resend Free para los correos de acceso.
+- **Recomendable, no obligatorio:** revisión legal del aviso de privacidad (hay datos de menores; presupuestado $6,000) y Higgsfield Plus por un mes (≈ $1,137).
+- **No hace falta comprar:** Cloudflare Workers Paid, Resend Pro, Sentry Team, Facturama ni Turnstile; el plan gratuito alcanza para la beta.
