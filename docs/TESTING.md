@@ -10,6 +10,12 @@
 
 ## Resultados reales registrados
 
+**2026-12-14, D-12 Cada cosa en su lugar (Claude)**
+- `npx supabase db reset` con la migración 2900 ✅. `pnpm typecheck` ✅. `pnpm test`: shared 101, web 10 ✅. `pnpm test:db`: **211/211** (25 archivos; `credentials-demo` ahora verifica `full_name` y `photo_path`).
+- E2E completo, 1.ª corrida: **30/40**. 6 fallas eran un bug real: sin el pie legal en la app, la barra inferior tapaba los últimos botones; se agregó `padding-bottom` en `.app-main`. Las otras 4 eran pruebas desactualizadas por el rediseño (Ajustes, equipos plegados, importación en panel nuevo) y se ajustaron.
+- E2E completo, 2.ª corrida: **38/40**. Fallaban las 2 de invitación porque el título y la versión del documento aceptado ahora van en renglones separados; con la prueba ajustada pasan **2/2** (`STEP="Invitación, confirmación"`).
+- Capturas a 390 y 1440 px (Playwright): credenciales, credencial nueva, imprimible, jugadores, equipo de trabajo, partidos, cuenta, inicio público y rankings. Sin errores de JavaScript ni scroll horizontal.
+
 **2026-12-14, CURP y T-31 (Codex)**
 
 - Pasaron `pnpm typecheck`, `pnpm test` y el build de Vite en modo normal y preview.
