@@ -13,3 +13,4 @@ export * from "./spreadsheet.ts";
 export * from "./player-import.ts";
 export * from "./match-time.ts";
 export * from "./match-clock.ts";
+export * from "./curp.ts";
