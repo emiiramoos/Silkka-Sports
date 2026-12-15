@@ -24,7 +24,7 @@ const planRows = [
 ] as const;
 export const plans: Tables<"plans">[] = planRows.map(([id, name, price, competitions, teams, players, features, trial, credentials], index) => ({
   included_credentials: credentials, max_active_competitions: competitions, extra_competition_price_cents: 30000, ...demoRates,
-  credential_bulk_threshold: 1000, credential_pack_sizes: [25, 50, 100, 250], max_category_teams: 20, max_categories_per_order: 100,
+  credential_bulk_threshold: 1000, credential_pack_sizes: [25, 50, 100, 250], max_category_teams: 20, max_categories_per_order: 100, volume_discounts: [{ min_categories: 3, percent: 10 }, { min_categories: 11, percent: 20 }],
   id, name, price_cents: price, max_active_leagues: 1, max_teams: teams, max_players: players,
   max_admins: 3, sort_order: index + 1, trial_days: trial, grace_days: 7,
   features: Object.fromEntries(planFeatures.map((feature, i) => [feature, i < features])),

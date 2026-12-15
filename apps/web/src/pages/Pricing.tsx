@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Minus, Plus } from "lucide-react";
-import { licensePrice, money } from "../lib/license-price.ts";
+import { licensePrice, money, readTiers } from "../lib/license-price.ts";
 import { Alert, Disclosure, Skeleton } from "@silkka/ui";
 import { PageLink } from "../components/PageLink.tsx";
 import { usePlans } from "../lib/usePlans.ts";
@@ -30,6 +30,9 @@ function CategoryCalculator({ price }: { price: ReturnType<typeof licensePrice> 
       {result ? <>{count} {count === 1 ? "categoría" : "categorías"} = <strong>{result.total} MXN</strong></>
         : "Escribe un número entero positivo de categorías."}
     </output>
+    {result && (result.percent > 0
+      ? <p className="license-save" data-tier={result.percent}>Ahorras {result.saved} MXN · {result.percent}% en {result.extra === 1 ? "la categoría extra" : `las ${result.extra} categorías extra`}</p>
+      : result.next && <p className="license-save license-save--hint">Con {result.next.missing} {result.next.missing === 1 ? "categoría más" : "categorías más"}, las extra llevan {result.next.percent}% de descuento</p>)}
   </div>;
 }
 
@@ -52,7 +55,7 @@ export function Offers({ plan, detailed = false }: { plan: ReturnType<typeof use
   const pro = plan?.find((p) => p.id === "silkka_pro");
   if (!plan) return <Skeleton lines={6} />;
   if (!pro) return <Alert>Precios no disponibles por el momento.</Alert>;
-  const price = licensePrice(pro.category_price_cents);
+  const price = licensePrice(pro.category_price_cents, readTiers(pro.volume_discounts));
   return <div className="h-plans">
     <article aria-label="Plan Player Plus" className="h-plan">
       <h3>Player Plus</h3>
@@ -66,6 +69,11 @@ export function Offers({ plan, detailed = false }: { plan: ReturnType<typeof use
       <div className="license-price">
         <p className="h-plan__price"><b>{price.amount}</b> MXN por categoría</p>
         <p>{price.terms}</p>
+        {price.tiers.length > 0 && <ul className="license-tiers" aria-label="Descuento por volumen">
+          {price.tiers.map((t, i) => <li key={t.min_categories}><b>{t.percent}%</b> {price.tiers[i + 1]
+            ? `de ${t.min_categories} a ${price.tiers[i + 1]!.min_categories - 1} categorías`
+            : `desde ${t.min_categories} categorías`}</li>)}
+        </ul>}
       </div>
       {detailed && <CategoryCalculator price={price} />}
       <div className="license-benefits">

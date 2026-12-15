@@ -95,12 +95,17 @@ async function checkBenefits(page) {
   if (sheen !== (reduced ? "none" : "license-sheen")) throw new Error("Destello incorrecto en Silkka Pro");
   const count = pro.getByRole("spinbutton", { name: "¿Cuántas categorías tienes?" });
   const total = pro.locator("output");
+  // D-14e: la primera categoría a precio completo; desde 3 categorías, 10 % en las extra.
+  await count.fill("2");
+  await total.filter({ hasText: /^2 categorías = \$5,000 MXN$/ }).waitFor();
+  await pro.getByText("Con 1 categoría más, las extra llevan 10% de descuento").waitFor();
   await count.fill("4");
-  await total.filter({ hasText: /^4 categorías = \$10,000 MXN$/ }).waitFor();
+  await total.filter({ hasText: /^4 categorías = \$9,250 MXN$/ }).waitFor();
+  await pro.getByText("Ahorras $750 MXN · 10% en las 3 categorías extra").waitFor();
   await pro.getByRole("button", { name: "Agregar una categoría" }).click();
-  await total.filter({ hasText: /^5 categorías = \$12,500 MXN$/ }).waitFor();
+  await total.filter({ hasText: /^5 categorías = \$11,500 MXN$/ }).waitFor();
   await pro.getByRole("button", { name: "Quitar una categoría" }).click();
-  await total.filter({ hasText: /^4 categorías = \$10,000 MXN$/ }).waitFor();
+  await total.filter({ hasText: /^4 categorías = \$9,250 MXN$/ }).waitFor();
   await count.fill("0");
   await total.filter({ hasText: /número entero positivo/ }).waitFor();
   await count.fill("1");

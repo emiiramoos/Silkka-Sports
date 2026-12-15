@@ -228,3 +228,15 @@
   .h *, .h *::after, .h *::before, .result-ribbon * { animation: none !important; transition: none !important; }
   .h .h-btn:active,.h .h-btn:hover svg,.h .h-role:hover > svg { transform: none; }
 }
+
+/* D-14e · Descuento por volumen en Precios. */
+.license-tiers { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; }
+.license-tiers li { padding: 5px 11px; border-radius: 999px; font-size: .8rem; color: #e8f3e6; background: #8bfb1b14; border: 1px solid #8bfb1b40; }
+.license-tiers b { color: #8bfb1b; font-weight: 800; }
+.license-calculator .license-save { margin-top: 8px; padding: 8px 12px; border-radius: 12px; font-weight: 700; color: #0b120a;
+  background: linear-gradient(100deg, #8bfb1b, #c9ff86 45%, #8bfb1b); background-size: 220% 100%; }
+.license-calculator .license-save--hint { color: #d0dbd3; background: #ffffff0f; font-weight: 500; }
+@media (prefers-reduced-motion: no-preference) {
+  .license-calculator .license-save:not(.license-save--hint) { animation: license-glow 2.4s ease-in-out infinite; }
+}
+@keyframes license-glow { 50% { background-position: 100% 0; box-shadow: 0 0 22px #8bfb1b66; } }
