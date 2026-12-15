@@ -717,7 +717,7 @@ for (const width of [360, 1366]) {
       await confirmation.getByRole("link", { name: /^(Mi )?[Cc]uenta$/ }).click();
       // D-12: los documentos aceptados están en Ajustes → Privacidad y datos.
       await confirmation.getByText("Documentos que aceptaste").click();
-      await confirmation.getByRole("listitem").filter({ hasText: "Aviso de privacidad integral" }).getByText(/Versión 2/).waitFor();
+      await confirmation.getByRole("listitem").filter({ hasText: "Aviso de privacidad integral" }).getByText(/Versión 3/).waitFor();
       await withinViewport(confirmation);
     } finally {
       await owner.close();
@@ -852,9 +852,16 @@ await step("un organizador publica una liga F7 ficticia de ocho equipos a 390 px
     await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
     await page.getByRole("heading", { name: "Revisa tu correo para confirmar tu cuenta" }).waitFor();
     await page.goto(await authMailLink(address, "signup"));
-    // D-14d: bienvenida → cuestionario → compra simulada → «Que empiece el juego» → panel.
-    await page.getByRole("heading", { name: "Bienvenido a Silkka Sports" }).waitFor();
+    // D-14e: licencia pagada primero → bienvenida (sin saltar) → cuestionario sin CURP → categorías extra → panel.
+    await page.getByRole("heading", { name: "Activa tu licencia" }).waitFor();
     if (await page.getByRole("heading", { name: "Revisa y acepta los documentos" }).count()) throw new Error("Se pidió otra vez aceptar los documentos");
+    await page.getByText("Correo confirmado").waitFor();
+    await page.getByLabel("Nombre de la organización").fill(`Organización ficticia ${tag}`);
+    await withinViewport(page);
+    await shot(page, "licencia-390");
+    await page.getByRole("button", { name: "Pagar $2,500 MXN (simulado)" }).click();
+    await page.getByRole("heading", { name: "Bienvenido a Silkka Sports" }).waitFor();
+    if (await page.getByRole("button", { name: /Saltar/ }).count()) throw new Error("La bienvenida no debe poder saltarse");
     await withinViewport(page);
     await shot(page, "bienvenida-390");
     for (let i = 0; i < 6; i++) await page.getByRole("button", { name: "Siguiente", exact: true }).click();
@@ -862,8 +869,7 @@ await step("un organizador publica una liga F7 ficticia de ocho equipos a 390 px
     await page.getByRole("button", { name: "Configurar mi liga" }).click();
     await page.getByLabel("Nombre completo").fill("Organizador ficticio E2E");
     await page.getByLabel("Teléfono").fill("5512345678");
-    await page.getByLabel("CURP").fill("XAXX990401HNEZZZ05");
-    await page.getByLabel("Nombre de la organización").fill(`Organización ficticia ${tag}`);
+    if (await page.getByLabel("CURP").count()) throw new Error("Al creador de la liga no se le pide CURP");
     await page.getByRole("button", { name: "Continuar", exact: true }).click();
     await page.getByLabel("Ciudad").fill("Ciudad ficticia");
     await page.getByLabel("Nombre de la liga").fill(name);
@@ -876,13 +882,16 @@ await step("un organizador publica una liga F7 ficticia de ocho equipos a 390 px
     await page.getByText("Sáb", { exact: true }).click();
     await page.getByLabel("Sede o canchas").fill("Sede ficticia");
     await page.getByRole("button", { name: "Continuar", exact: true }).click();
-    await page.getByLabel("Número de categorías").fill("2");
-    await page.getByText("2 categorías = $5,000 MXN").waitFor();
-    await page.getByText(/Un pase de regalo de Coach Pro/).waitFor();
+    await page.getByText("1 categoría ya incluida").waitFor();
+    await page.getByRole("button", { name: "Agregar una categoría" }).click();
+    await page.getByText("$2,500 MXN", { exact: true }).first().waitFor();
+    await page.getByLabel("Categorías en tu torneo").fill("4");
+    await page.getByText("$6,750 MXN", { exact: true }).first().waitFor();
     await withinViewport(page);
     await shot(page, "cuestionario-categorias-390");
-    await page.getByRole("button", { name: "Revisar compra", exact: true }).click();
-    await page.getByRole("button", { name: "Simular compra", exact: true }).click();
+    await page.getByLabel("Categorías en tu torneo").fill("2");
+    await page.getByRole("button", { name: "Revisar", exact: true }).click();
+    await page.getByRole("button", { name: "Pagar $2,500 MXN (simulado)" }).click();
     await page.getByRole("heading", { name: "Que empiece el juego" }).waitFor();
     await page.getByRole("button", { name: "Entrar al panel" }).click();
     await page.waitForURL(/\/panel\/[0-9a-f-]{36}$/);

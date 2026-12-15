@@ -441,3 +441,5 @@
 @keyframes ob-sheen { 0% { transform: translateX(-200%) skewX(-18deg); } 60%, 100% { transform: translateX(420%) skewX(-18deg); } }
 @keyframes ob-halo { 50% { box-shadow: 0 20px 44px #0b120a44, 0 0 0 2px var(--volt), 0 0 60px #8bfb1b88; } }
 @keyframes ob-shine { 50% { background-position: 100% 0; } }
+
+@media (max-width: 640px) { .signup { align-content: start; } }
