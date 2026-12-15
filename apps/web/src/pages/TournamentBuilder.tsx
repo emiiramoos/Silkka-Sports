@@ -103,7 +103,7 @@ function Wizard({ options }: { options: Awaited<ReturnType<typeof loadOptions>> 
     <div className="wizard-progress"><Trophy size={22} aria-hidden />Paso {step} de 3
       {[1, 2, 3].map((i) => <i key={i} data-active={i <= step} />)}</div>
     <h1 ref={heading} tabIndex={-1}>{step === 1 ? "Nuevo torneo" : step === 2 ? "Foto o logo" : name.trim()}</h1>
-    {step === 1 && !leagues.length && <Link to={`/panel/${org}/armar-liga`}>Configurar primera liga con equipos y calendario</Link>}
+    {step === 1 && (!leagues.length || (rates.available_credits > 0 && !seasons.length)) && <Link to={`/panel/${org}/armar-liga`}>Configurar primera liga con equipos y calendario</Link>}
     {step === 1 && <Field label="Nombre del torneo" htmlFor="tournament-name">
       <input className="sk-input" id="tournament-name" required minLength={2} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
     </Field>}

@@ -48,6 +48,7 @@ const sql: string[] = [
 
 const users: { id: string; email: string; name: string }[] = [];
 function user(email: string, name: string, id = uuid()): string {
+  if (users.some((u) => u.id === id || u.email === email)) throw new Error("Usuario ficticio duplicado");
   users.push({ id, email, name });
   return id;
 }
@@ -119,8 +120,8 @@ ORGS.forEach((o, oi) => {
   orgSql.push(`insert into public.memberships (organization_id, user_id, role, team_id) values (${q(orgId)}, ${q(coach)}, 'coach', ${q(teamIds[0])});`);
 
   // Licencia ficticia ya pagada. Los UUID del calendario se mantienen estables.
-  orgSql.push(`insert into public.tournament_categories (organization_id,competition_id,name,price_cents,paid_at)
-    select ${q(orgId)},${q(compId)},'Libre',category_price_cents,now() from public.plans where id=${q(o.plan)};
+  orgSql.push(`insert into public.tournament_categories (organization_id,competition_id,name,price_cents,paid_at,created_by)
+    select ${q(orgId)},${q(compId)},'Libre',category_price_cents,now(),${q(owner)} from public.plans where id=${q(o.plan)};
     insert into public.tournament_category_teams (organization_id,competition_id,category_id,team_id)
     select c.organization_id,c.competition_id,c.id,t.id from public.tournament_categories c
       join public.teams t on t.organization_id=c.organization_id and t.league_id=${q(leagueId)}
@@ -260,6 +261,7 @@ categories.forEach(([slug, name, group], index) => {
   const personal = ["confeccion", "bordados", "sublimados"].includes(slug) || group === "product_line";
   const eligible = [
     ...(group !== "special" ? ["profesional"] : []),
+    ...(["uniformes-deportivos", "uniformes-staff", "productos-linea"].includes(slug) ? ["silkka_pro"] : []),
     "empresarial",
     ...(personal ? ["player_plus"] : []),
   ];
@@ -332,7 +334,7 @@ for (const [slug, category, from, to, positions, title, instructions, rationale,
 // Las cuentas ficticias ya aceptaron los documentos de la demostración.
 sql.push(`insert into public.legal_acceptances (user_id, document_id)
 select u.id, d.id from auth.users u cross join public.legal_documents d
-where u.email like '%@demo.silkka.test' and d.version = 1 and d.published_at <= now()
+where u.email like '%@demo.silkka.test' and d.version = (select max(v.version) from public.legal_documents v where v.kind=d.kind and v.published_at<=now()) and d.published_at <= now()
   and (d.kind <> 'terms_organizer' or exists (
     select 1 from public.memberships m where m.user_id = u.id and m.role = 'owner'
   ));`);

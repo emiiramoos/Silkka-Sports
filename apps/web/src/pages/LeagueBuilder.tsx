@@ -32,12 +32,12 @@ export function BuilderPage({ title, children }: { title: string; children: (dat
 
 export function LeagueBuilder() {
   const { session } = useSession();
-  return <BuilderPage title="Configurar primera liga">{(data) => data.hasLeague
+  return <BuilderPage title="Configurar primera liga">{(data) => data.firstLeague && (data.firstLeague.seasons.length || data.activeTeams)
     ? <Link to={`/panel/${data.org.id}/torneos/nuevo`}>Armar torneo</Link> : <Wizard key={`${session?.user.id}:${data.org.id}`} data={data}
     storageKey={`silkka:league-builder:v1:${session?.user.id}:${data.org.id}`} />}</BuilderPage>;
 }
 
-function readDraft(key: string, timezone: string): Draft {
+function readDraft(key: string, timezone: string, first: BuilderData["firstLeague"]): Draft {
   try {
     const raw = localStorage.getItem(key);
     if (raw) {
@@ -47,11 +47,17 @@ function readDraft(key: string, timezone: string): Draft {
       }
     }
   } catch { /* El asistente puede continuar si el almacenamiento está deshabilitado. */ }
-  return newDraft(timezone);
+  const draft = newDraft(timezone);
+  if (first) {
+    const { id, name, modality, gender } = first;
+    Object.assign(draft, { id, name, modality, gender, is_public: false });
+    draft.competition.rules.match_duration_minutes = modality === "f7" ? 60 : 105;
+  }
+  return draft;
 }
 
 function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string }) {
-  const [draft, setDraft] = useState(() => readDraft(storageKey, data.org.timezone));
+  const [draft, setDraft] = useState(() => readDraft(storageKey, data.org.timezone, data.firstLeague));
   const [saved, setSaved] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -91,9 +97,9 @@ function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string })
     setChecking(true);
     setPreview(undefined);
     async function prepare() {
-      const existing = await supabase.from("leagues").select("slug").eq("organization_id", data.org.id).eq("id", draft.id).maybeSingle();
+      const existing = await supabase.from("leagues").select("slug,seasons(id)").eq("organization_id", data.org.id).eq("id", draft.id).maybeSingle();
       checkSaved(existing);
-      if (existing.data) {
+      if (existing.data?.seasons.length) {
         if (current) setSaved(existing.data.slug);
       } else {
         const result = await calendar(draft.seed);
@@ -130,6 +136,7 @@ function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string })
         if (names.length < 2 || names.some((name) => name.length < 2) || new Set(names).size !== names.length) {
           throw new Error("Agrega al menos dos equipos y verifica que los nombres sean distintos.");
         }
+        if (data.license && draft.teams.length > data.license.max_category_teams) throw new Error(`La primera categoría admite hasta ${data.license.max_category_teams} equipos.`);
         if (totalTeams > data.maxTeams) throw new Error(`${totalTeams} de ${data.maxTeams} equipos de tu plan. Reduce la lista para continuar.`);
         if (draft.competition.format === "groups" && draft.competition.rules.group_count * 2 > names.length) {
           throw new Error("Cada grupo necesita al menos dos equipos.");
@@ -149,7 +156,7 @@ function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string })
         p_org: data.org.id,
         p_draft: {
           ...payload,
-          license_cents: data.license?.category_price_cents,
+          license_cents: data.license?.available_credits ? 0 : data.license?.category_price_cents,
           settings: { ...payload.settings },
           timezone: draft.timezone === undefined ? undefined : timezone,
           venues: payload.venues.filter((venue) => draft.selected.includes(venue.id))
@@ -251,13 +258,13 @@ function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string })
         {preview && <CalendarPreview calendar={preview} teams={draft.teams} venues={selected} timezone={timezone} />}
       </>}
       {step === 6 && <dl>
-        <dt>Liga</dt><dd>{draft.name} · {draft.modality === "f7" ? "Fútbol 7" : "Fútbol 11"} · {draft.is_public ? "Pública" : "Privada"}</dd>
+        <dt>Liga</dt><dd>{draft.name} · {draft.modality === "rapido" ? "Fútbol rápido" : draft.modality === "f7" ? "Fútbol 7" : "Fútbol 11"} · {draft.is_public ? "Pública" : "Privada"}</dd>
         <dt>Temporada</dt><dd>{draft.season.name} · {draft.season.starts_on} a {draft.season.ends_on}</dd>
         <dt>Competición</dt><dd>{draft.competition.name} · {FORMATS[draft.competition.format].name}</dd>
         <dt>Sedes</dt><dd>{selected.map((venue) => venue.name).join(", ")}</dd>
         <dt>Calendario</dt><dd>{draft.teams.length} equipos · {preview?.matches.length ?? 0} partidos</dd>
       </dl>}
-      {step === 6 && data.license && <Check required label={`Confirmo el pago simulado de ${extraPrice(data.license.category_price_cents)} MXN por la licencia de ${draft.competition.category?.trim() || "Libre"} para inscribir estos equipos durante el torneo.`} />}
+      {step === 6 && data.license && <Check required label={data.license.available_credits ? "Usar una licencia ya pagada para la primera categoría de este torneo." : `Confirmo el pago simulado de ${extraPrice(data.license.category_price_cents)} MXN por la licencia de ${draft.competition.category?.trim() || "Libre"} para inscribir estos equipos durante el torneo.`} />}
       {error && <Alert tone="danger">{error}</Alert>}
       <div className="sk-row">
         {step > 0 && <Button type="button" variant="ghost" disabled={busy} onClick={() => {

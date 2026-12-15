@@ -57,7 +57,8 @@ export function TournamentCategories({ org, competition, league, open, expired, 
   if (!state.data) return <Skeleton lines={2} />;
   const { categories, teams, members, terms } = state.data;
   if (!terms) return null;
-  const price = categories.filter((c) => c.paid_at).length < terms.included_categories ? 0 : terms.category_price_cents;
+  const useCredit = terms.available_credits > 0 && terms.can_buy;
+  const price = useCredit || categories.filter((c) => c.paid_at).length < terms.included_categories ? 0 : terms.category_price_cents;
   const writable = open && terms.writable;
   const disabled = busy || state.loading;
   async function save(action: "draft" | "license" | "teams", id = "") {
@@ -66,7 +67,7 @@ export function TournamentCategories({ org, competition, league, open, expired, 
     setError("");
     try {
       const key = { ...base, p_category: id };
-      const result = action === "draft" ? await supabase.rpc("draft_category", { ...base, p_name: name.trim() })
+      const result = action === "draft" ? await supabase.rpc("open_category", { ...base, p_use_credit: useCredit, p_name: name.trim() })
         : action === "license" ? await supabase.rpc("license_category", { ...key, p_expected_cents: price })
         : await supabase.rpc("enroll_category_teams", { ...key, p_teams: selected });
       if (result.error) {
@@ -82,6 +83,7 @@ export function TournamentCategories({ org, competition, league, open, expired, 
   }
   return <Card title="Categorías" className="tournament-categories">
     <div className="sk-stack">
+      {terms.available_credits > 0 && <strong>Licencias sin asignar · {terms.available_credits}</strong>}
       {categories.map((c) => {
         const suspended = blocked.has(null) || blocked.has(c.id);
         const ids = members.filter((m) => m.category_id === c.id).map((m) => m.player_id);
@@ -98,10 +100,11 @@ export function TournamentCategories({ org, competition, league, open, expired, 
             {writable && !suspended && (!c.paid_at ? <>
               <p>La licencia permite inscribir equipos durante este torneo. Pago único simulado, sin cargo real.</p>
               {price && !terms.can_buy ? <p>Se requieren permisos de Deporte y Finanzas para activar la licencia.</p> :
-                <Button disabled={disabled} onClick={() => void save("license", c.id)}>Simular pago de licencia · {extraPrice(price)} MXN</Button>}
+                <Button disabled={disabled} onClick={() => void save("license", c.id)}>{useCredit ? "Usar licencia ya pagada" : `Simular pago de licencia · ${extraPrice(price)} MXN`}</Button>}
             </> : available.length ? <>
+              <span className="sk-help">{c.ids.size} de {terms.max_category_teams} equipos inscritos</span>
               <fieldset className="category-list" disabled={disabled}><legend>Equipos disponibles</legend>
-                {available.map((t) => <label key={t.id}><input type="checkbox" checked={selected.includes(t.id)}
+                {available.map((t) => <label key={t.id}><input type="checkbox" disabled={!selected.includes(t.id) && selected.length + c.ids.size >= terms.max_category_teams} checked={selected.includes(t.id)}
                   onChange={(e) => setSelected(e.target.checked ? [...selected, t.id] : selected.filter((id) => id !== t.id))} />
                   <Crest team={t} size="sm" />{t.name}</label>)}
               </fieldset>
@@ -116,7 +119,7 @@ export function TournamentCategories({ org, competition, league, open, expired, 
           <Field label="Nombre de la categoría" htmlFor="category-name">
             <input id="category-name" className="sk-input" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <span className="sk-help">Licencia de {extraPrice(price)} MXN al inscribir equipos.</span>
+          <span className="sk-help">{useCredit ? "Al crearla se asignará una licencia ya pagada hasta el fin del torneo." : `Licencia de ${extraPrice(price)} MXN al inscribir equipos.`}</span>
           <div className="sk-row"><Button type="submit" disabled={disabled || name.trim().length < 2}>Crear categoría</Button>
             <Button type="button" variant="ghost" disabled={disabled} onClick={() => setEditing(false)}>Cancelar</Button></div>
         </form> : <div><Button disabled={disabled} onClick={() => setEditing(true)}>Nueva categoría</Button></div>}

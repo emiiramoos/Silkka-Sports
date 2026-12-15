@@ -86,7 +86,7 @@ export async function loadBuilder(orgId: string) {
     supabase.from("teams").select("id", { count: "exact", head: true }).eq("organization_id", orgId).eq("status", "active"),
     supabase.from("venues").select("*").eq("organization_id", orgId).order("name"),
     supabase.from("venue_availability").select("*").eq("organization_id", orgId).order("weekday").order("starts_at"),
-    supabase.from("leagues").select("id").eq("organization_id", orgId).eq("status", "active").limit(1),
+    supabase.from("leagues").select("id,name,gender,modality,seasons(id)").eq("organization_id", orgId).eq("status", "active").limit(1),
     supabase.rpc("tournament_terms", { p_org: orgId }), supabase.rpc("tournament_months"),
   ]);
   if (active.error) throw new Error(active.error.message);
@@ -97,7 +97,7 @@ export async function loadBuilder(orgId: string) {
   const windowList = must(windows);
   return {
     org: must(org), months: must(months),
-    hasLeague: must(leagues).length > 0,
+    firstLeague: must(leagues)[0],
     license: must(terms).find((term) => term.requires_license),
     maxTeams: must(limit),
     activeTeams: active.count ?? 0,

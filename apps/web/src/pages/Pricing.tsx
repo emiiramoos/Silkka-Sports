@@ -69,7 +69,7 @@ export function Offers({ plan, detailed = false }: { plan: ReturnType<typeof use
       </div>
       {detailed && <CategoryCalculator price={price} />}
       <div className="license-benefits">
-        <div><h4>Sin costo</h4>
+        <div><h4>Al activar tu panel</h4>
           <ul><li>Crear y personalizar tu liga</li><li>Armar torneos</li><li>Consultar la bandeja de torneos</li></ul>
         </div>
         <div><h4>Con la licencia de cada categoría</h4>
@@ -88,8 +88,8 @@ export function Offers({ plan, detailed = false }: { plan: ReturnType<typeof use
 
 const licenseQuestions = [
   ["¿Qué es una categoría?", "Es un grupo de equipos que compiten entre sí dentro del torneo. Infantil y Juvenil, por ejemplo, son dos categorías."],
-  ["¿Cuándo se paga?", "Antes de inscribir al primer equipo de cada categoría. El pago cubre esa categoría hasta el fin del torneo. Por ahora, los pagos son simulados y no generan cargos reales."],
-  ["¿Puedo armar el torneo antes de pagar?", "Sí. Puedes personalizar tu liga, armar el torneo y guardar las categorías en la bandeja sin costo."],
+  ["¿Cuándo se paga?", "Compra al menos una categoría para entrar al panel. Puedes comprar más al abrir otras categorías. El pago cubre esa categoría hasta el fin del torneo. Por ahora, los pagos son simulados y no generan cargos reales."],
+  ["¿Puedo armar el torneo antes de pagar?", "Primero configura tu liga y compra una licencia. Al crear la categoría se asigna esa licencia hasta el final del torneo."],
 ] as const;
 
 export function Prices() {
@@ -97,7 +97,7 @@ export function Prices() {
   return <div className="h h-sec h-sec--night price-page">
     <div className="wrap h-wrap sk-stack">
       <header className="h-head"><h1>Precios de Silkka Sports</h1>
-        <p className="h-lead">Arma tu torneo sin costo y calcula cuánto pagarás por las categorías que van a competir.</p></header>
+        <p className="h-lead">Calcula el costo de tu torneo. Para entrar al panel necesitas al menos una licencia de categoría.</p></header>
       {plans.error ? <Alert tone="danger">{plans.error}</Alert> : <Offers plan={plans.data} detailed />}
       <section className="license-faq" aria-labelledby="license-questions">
         <div><h2 id="license-questions">Preguntas sobre licencias</h2>

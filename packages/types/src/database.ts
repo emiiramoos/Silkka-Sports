@@ -16,6 +16,8 @@ export type Database = {
   
   "public": {
           Tables: {
+            category_licenses: ReadOnlyTable<{ id: string; organization_id: string; purchased_by: string | null; purchased_at: string;
+              price_cents: number; competition_id: string | null; category_id: string | null; code: string; redeemed_at: string | null; voided_at: string | null }>
             tournament_reviews: ReadOnlyTable<{ organization_id: string; competition_id: string; reviewed_at: string; reviewed_by: string; note: string }>
             tournament_acts: ReadOnlyTable<{ id: string; organization_id: string; competition_id: string; category_id: string | null;
               created_at: string; created_by: string; reasons: string[]; explanation: string; evidence: string; approved_at: string | null; approved_by: string | null }>
@@ -371,13 +373,16 @@ isOneToOne: false
                   ]
                 },"leagues": {
                   Row: {
+                    city: string | null; country: string | null; play_days: string[]; grounds: string | null; social_links: string | null;
                     "created_at": string,"description": string | null,"gender": Database["public"]['Enums']["gender_branch"],"id": string,"is_public": boolean,"modality": Database["public"]['Enums']["modality"],"name": string,"organization_id": string,"settings": NonNullable<Json>,"slug": string,"status": Database["public"]['Enums']["record_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
+                    city?: string | null; country?: string | null; play_days?: string[]; grounds?: string | null; social_links?: string | null;
                     "created_at"?: string,"description"?: string | null,"gender"?: Database["public"]['Enums']["gender_branch"],"id"?: string,"is_public"?: boolean,"modality"?: Database["public"]['Enums']["modality"],"name": string,"organization_id": string,"settings"?: NonNullable<Json>,"slug": string,"status"?: Database["public"]['Enums']["record_status"],"updated_at"?: string
                   }
                   Update: {
+                    city?: string | null; country?: string | null; play_days?: string[]; grounds?: string | null; social_links?: string | null;
                     "created_at"?: string,"description"?: string | null,"gender"?: Database["public"]['Enums']["gender_branch"],"id"?: string,"is_public"?: boolean,"modality"?: Database["public"]['Enums']["modality"],"name"?: string,"organization_id"?: string,"settings"?: NonNullable<Json>,"slug"?: string,"status"?: Database["public"]['Enums']["record_status"],"updated_at"?: string
                   }
                   Relationships: [
@@ -735,14 +740,14 @@ isOneToOne: false
                   ]
                 },"plans": {
                   Row: {
-                    "billing_interval": string,"created_at": string,"category_price_cents": number,"included_categories": number,"credential_bulk_price_cents": number,"credential_bulk_threshold": number,"credential_pack_sizes": (number)[],"credential_price_cents": number,"currency": string,"description": string | null,"features": NonNullable<Json>,"grace_days": number,"id": string,"included_credentials": number,"is_active": boolean,"extra_competition_price_cents": number,"is_public": boolean,"max_active_competitions": number | null,"max_active_leagues": number | null,"max_admins": number,"max_players": number,"max_teams": number,"name": string,"price_cents": number,"sort_order": number,"trial_days": number,"updated_at": string
+                    "max_categories_per_order": number,"max_category_teams": number,"billing_interval": string,"created_at": string,"category_price_cents": number,"included_categories": number,"credential_bulk_price_cents": number,"credential_bulk_threshold": number,"credential_pack_sizes": (number)[],"credential_price_cents": number,"currency": string,"description": string | null,"features": NonNullable<Json>,"grace_days": number,"id": string,"included_credentials": number,"is_active": boolean,"extra_competition_price_cents": number,"is_public": boolean,"max_active_competitions": number | null,"max_active_leagues": number | null,"max_admins": number,"max_players": number,"max_teams": number,"name": string,"price_cents": number,"sort_order": number,"trial_days": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "billing_interval"?: string,"created_at"?: string,"category_price_cents"?: number,"included_categories"?: number,"credential_bulk_price_cents"?: number,"credential_bulk_threshold"?: number,"credential_pack_sizes"?: (number)[],"credential_price_cents"?: number,"currency"?: string,"description"?: string | null,"features"?: NonNullable<Json>,"grace_days"?: number,"id": string,"included_credentials"?: number,"is_active"?: boolean,"extra_competition_price_cents"?: number,"is_public"?: boolean,"max_active_competitions"?: number | null,"max_active_leagues"?: number | null,"max_admins"?: number,"max_players": number,"max_teams": number,"name": string,"price_cents": number,"sort_order"?: number,"trial_days"?: number,"updated_at"?: string
+                    "max_categories_per_order"?: number,"max_category_teams"?: number,"billing_interval"?: string,"created_at"?: string,"category_price_cents"?: number,"included_categories"?: number,"credential_bulk_price_cents"?: number,"credential_bulk_threshold"?: number,"credential_pack_sizes"?: (number)[],"credential_price_cents"?: number,"currency"?: string,"description"?: string | null,"features"?: NonNullable<Json>,"grace_days"?: number,"id": string,"included_credentials"?: number,"is_active"?: boolean,"extra_competition_price_cents"?: number,"is_public"?: boolean,"max_active_competitions"?: number | null,"max_active_leagues"?: number | null,"max_admins"?: number,"max_players": number,"max_teams": number,"name": string,"price_cents": number,"sort_order"?: number,"trial_days"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "billing_interval"?: string,"created_at"?: string,"category_price_cents"?: number,"included_categories"?: number,"credential_bulk_price_cents"?: number,"credential_bulk_threshold"?: number,"credential_pack_sizes"?: (number)[],"credential_price_cents"?: number,"currency"?: string,"description"?: string | null,"features"?: NonNullable<Json>,"grace_days"?: number,"id"?: string,"included_credentials"?: number,"is_active"?: boolean,"extra_competition_price_cents"?: number,"is_public"?: boolean,"max_active_competitions"?: number | null,"max_active_leagues"?: number | null,"max_admins"?: number,"max_players"?: number,"max_teams"?: number,"name"?: string,"price_cents"?: number,"sort_order"?: number,"trial_days"?: number,"updated_at"?: string
+                    "max_categories_per_order"?: number,"max_category_teams"?: number,"billing_interval"?: string,"created_at"?: string,"category_price_cents"?: number,"included_categories"?: number,"credential_bulk_price_cents"?: number,"credential_bulk_threshold"?: number,"credential_pack_sizes"?: (number)[],"credential_price_cents"?: number,"currency"?: string,"description"?: string | null,"features"?: NonNullable<Json>,"grace_days"?: number,"id"?: string,"included_credentials"?: number,"is_active"?: boolean,"extra_competition_price_cents"?: number,"is_public"?: boolean,"max_active_competitions"?: number | null,"max_active_leagues"?: number | null,"max_admins"?: number,"max_players"?: number,"max_teams"?: number,"name"?: string,"price_cents"?: number,"sort_order"?: number,"trial_days"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -1647,6 +1652,13 @@ isOneToOne: false
                 }
           }
           Functions: {
+panel_access: { Args: { p_org: string }; Returns: string },
+signup_progress: { Args: { p_org?: string }; Returns: Json },
+save_signup: { Args: { p_step: number; p_data: Json; p_org?: string }; Returns: string },
+buy_first_categories: { Args: { p_org: string; p_quantity: number; p_total_cents: number }; Returns: string },
+open_category: { Args: { p_org: string; p_competition: string; p_name: string; p_use_credit: boolean }; Returns: string },
+redeem_coach_pass: { Args: { p_code: string; p_email: string }; Returns: string },
+has_coach_pass: { Args: never; Returns: boolean },
             create_team_registration_link: { Args: { p_team: string; p_days?: number; p_max_uses?: number }; Returns: string }
             revoke_team_registration_link: { Args: { p_link: string }; Returns: undefined }
             list_team_registration_links: { Args: { p_org: string }; Returns: (Pick<RegistrationLink,"id"|"team_id"|"max_uses"|"expires_at"|"revoked_at"> & { team_name: string; uses: number })[] }
@@ -1727,14 +1739,14 @@ file_tournament_act: { Args: { p_org: string; p_competition: string; p_category?
   p_explanation: string; p_evidence: string }; Returns: string }
 approve_tournament_act: { Args: { p_org: string; p_act: string }; Returns: string }
 create_tournament: { Args: { p_org: string; p_starts_on: string; p_ends_on: string; p_name: string; p_league?: string; p_season?: string;
-  p_league_name?: string; p_modality?: "f7" | "f11" }; Returns: string },
+  p_league_name?: string; p_modality?: "f7" | "f11" | "rapido" }; Returns: string },
 draft_category: { Args: { p_org: string; p_competition: string; p_name: string }; Returns: string }
 license_category: { Args: { p_org: string; p_competition: string; p_category: string; p_expected_cents: number }; Returns: string }
 enroll_category_teams: { Args: { p_org: string; p_competition: string; p_category: string; p_teams: string[] }; Returns: number }
 create_tournament_category: { Args: { p_org: string; p_competition: string; p_name: string; p_players: string[];
   p_expected_cents: number }; Returns: string },
 tournament_terms: { Args: { p_org: string }; Returns: { category_price_cents: number; included_categories: number;
-  credential_price_cents: number; writable: boolean; can_buy: boolean; requires_license: boolean }[] },
+  credential_price_cents: number; writable: boolean; can_buy: boolean; requires_license: boolean; available_credits: number; max_category_teams: number }[] },
 "competition_slots":
 { Args: { "p_org": string }; Returns: {
               "credentials_per_competition": number,"extra_active": number,"extra_price_cents": number,"extras_available": number,"max_active": number | null,"regular_active": number
@@ -1975,7 +1987,7 @@ tournament_terms: { Args: { p_org: string }; Returns: { category_price_cents: nu
                            }
           }
           Enums: {
-            "competition_format": "round_robin"|"double_round_robin"|"groups"|"knockout","finance_kind": "income"|"expense","finance_status": "pending"|"paid"|"void","gender_branch": "varonil"|"femenil"|"mixto","match_event_type": "goal"|"own_goal"|"penalty_goal"|"assist"|"yellow_card"|"red_card"|"substitution"|"incident","match_status": "scheduled"|"in_progress"|"submitted"|"approved"|"suspended"|"cancelled"|"forfeit","modality": "f7"|"f11","org_role": "owner"|"league_admin"|"coordinator"|"referee"|"coach"|"player"|"finance","org_status": "active"|"suspended"|"archived","record_status": "active"|"archived","subscription_status": "trialing"|"active"|"past_due"|"grace"|"suspended"|"canceled"|"incomplete","team_status": "active"|"withdrawn","ticket_status": "open"|"in_progress"|"resolved"|"closed"
+            "competition_format": "round_robin"|"double_round_robin"|"groups"|"knockout","finance_kind": "income"|"expense","finance_status": "pending"|"paid"|"void","gender_branch": "varonil"|"femenil"|"mixto","match_event_type": "goal"|"own_goal"|"penalty_goal"|"assist"|"yellow_card"|"red_card"|"substitution"|"incident","match_status": "scheduled"|"in_progress"|"submitted"|"approved"|"suspended"|"cancelled"|"forfeit","modality": "f7"|"f11"|"rapido","org_role": "owner"|"league_admin"|"coordinator"|"referee"|"coach"|"player"|"finance","org_status": "active"|"suspended"|"archived","record_status": "active"|"archived","subscription_status": "trialing"|"active"|"past_due"|"grace"|"suspended"|"canceled"|"incomplete","team_status": "active"|"withdrawn","ticket_status": "open"|"in_progress"|"resolved"|"closed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2091,7 +2103,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "competition_format": ["round_robin", "double_round_robin", "groups", "knockout"],"finance_kind": ["income", "expense"],"finance_status": ["pending", "paid", "void"],"gender_branch": ["varonil", "femenil", "mixto"],"match_event_type": ["goal", "own_goal", "penalty_goal", "assist", "yellow_card", "red_card", "substitution", "incident"],"match_status": ["scheduled", "in_progress", "submitted", "approved", "suspended", "cancelled", "forfeit"],"modality": ["f7", "f11"],"org_role": ["owner", "league_admin", "coordinator", "referee", "coach", "player", "finance"],"org_status": ["active", "suspended", "archived"],"record_status": ["active", "archived"],"subscription_status": ["trialing", "active", "past_due", "grace", "suspended", "canceled", "incomplete"],"team_status": ["active", "withdrawn"],"ticket_status": ["open", "in_progress", "resolved", "closed"]
+            "competition_format": ["round_robin", "double_round_robin", "groups", "knockout"],"finance_kind": ["income", "expense"],"finance_status": ["pending", "paid", "void"],"gender_branch": ["varonil", "femenil", "mixto"],"match_event_type": ["goal", "own_goal", "penalty_goal", "assist", "yellow_card", "red_card", "substitution", "incident"],"match_status": ["scheduled", "in_progress", "submitted", "approved", "suspended", "cancelled", "forfeit"],"modality": ["f7", "f11", "rapido"],"org_role": ["owner", "league_admin", "coordinator", "referee", "coach", "player", "finance"],"org_status": ["active", "suspended", "archived"],"record_status": ["active", "archived"],"subscription_status": ["trialing", "active", "past_due", "grace", "suspended", "canceled", "incomplete"],"team_status": ["active", "withdrawn"],"ticket_status": ["open", "in_progress", "resolved", "closed"]
           }
         }
 } as const

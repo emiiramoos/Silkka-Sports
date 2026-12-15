@@ -52,7 +52,7 @@ export function LeaguePortal() {
           <h1 className="sk-display portal-hero__title">{d.league.name}</h1>
           <div className="sk-row">
             <Badge>{d.org.name}</Badge>
-            <Badge>{d.league.modality === "f7" ? "Fútbol 7" : "Fútbol 11"}</Badge>
+            <Badge>{d.league.modality === "rapido" ? "Fútbol rápido" : d.league.modality === "f7" ? "Fútbol 7" : "Fútbol 11"}</Badge>
             <Badge>{d.league.gender[0]?.toUpperCase() + d.league.gender.slice(1)}</Badge>
             <Badge>{d.teams.length} equipos</Badge>
             <button className="sk-btn sk-btn--ghost portal-share" onClick={() => void share()}>Compartir</button>

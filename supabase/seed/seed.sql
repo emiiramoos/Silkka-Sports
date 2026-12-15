@@ -441,8 +441,8 @@ insert into public.players (id, organization_id, team_id, first_name, last_name,
 insert into public.players (id, organization_id, team_id, first_name, last_name, birthdate, email, sport_name, jersey_number, position, guardian_name) values ('1d21ba73-6064-439c-bbf7-b2c594451261', '13a2ccde-ae88-49e6-ba08-d7d0524204a9', '4c2857bc-c9ac-42de-8e88-1a15e97cc278', 'Bruno', 'Mendoza Pérez', '1993-09-23', 'jugador01917@demo.silkka.test', null, 18, 'DEL', null);
 insert into public.memberships (organization_id, user_id, role) values ('13a2ccde-ae88-49e6-ba08-d7d0524204a9', '7502923a-285e-4993-ba86-f3af97fba782', 'owner'), ('13a2ccde-ae88-49e6-ba08-d7d0524204a9', 'be27cfe3-e72b-4d70-9f1b-07e117929b00', 'coordinator'), ('13a2ccde-ae88-49e6-ba08-d7d0524204a9', '04eed9b5-6947-48ff-b225-154c9ed0b6ab', 'referee');
 insert into public.memberships (organization_id, user_id, role, team_id) values ('13a2ccde-ae88-49e6-ba08-d7d0524204a9', 'e5d72140-2b4e-40a6-be9c-5cdc9efae5c0', 'coach', '8b7e4ea7-8949-42b5-86bd-ec90405c2e7d');
-insert into public.tournament_categories (organization_id,competition_id,name,price_cents,paid_at)
-    select '13a2ccde-ae88-49e6-ba08-d7d0524204a9','63949a1d-0338-47e3-b7cc-9b61ec4be496','Libre',category_price_cents,now() from public.plans where id='silkka_pro';
+insert into public.tournament_categories (organization_id,competition_id,name,price_cents,paid_at,created_by)
+    select '13a2ccde-ae88-49e6-ba08-d7d0524204a9','63949a1d-0338-47e3-b7cc-9b61ec4be496','Libre',category_price_cents,now(),'7502923a-285e-4993-ba86-f3af97fba782' from public.plans where id='silkka_pro';
     insert into public.tournament_category_teams (organization_id,competition_id,category_id,team_id)
     select c.organization_id,c.competition_id,c.id,t.id from public.tournament_categories c
       join public.teams t on t.organization_id=c.organization_id and t.league_id='c83c4ec3-4c50-481b-b855-f17144aa871c'
@@ -1392,8 +1392,8 @@ insert into public.players (id, organization_id, team_id, first_name, last_name,
 insert into public.players (id, organization_id, team_id, first_name, last_name, birthdate, email, sport_name, jersey_number, position, guardian_name) values ('c0910749-8d02-474f-a00e-632570a02e46', 'ad8724a2-a3d5-4f50-b740-9e24ffd08c6d', 'a2868508-6ab5-4e12-8c10-566de392ce22', 'Ana', 'Jiménez Navarro', '1999-06-28', 'jugador11917@demo.silkka.test', null, 18, 'POR', null);
 insert into public.memberships (organization_id, user_id, role) values ('ad8724a2-a3d5-4f50-b740-9e24ffd08c6d', '4e5bc5b8-8336-4f21-9788-f7284ef1a898', 'owner'), ('ad8724a2-a3d5-4f50-b740-9e24ffd08c6d', '937d986a-135b-481d-b46f-0dc44b49b4ac', 'coordinator'), ('ad8724a2-a3d5-4f50-b740-9e24ffd08c6d', '23fe3e6e-aca1-4f0c-8c33-907575df8962', 'referee');
 insert into public.memberships (organization_id, user_id, role, team_id) values ('ad8724a2-a3d5-4f50-b740-9e24ffd08c6d', '68101dd1-7ade-427b-b837-f1d5620abc8a', 'coach', '1025f6e8-70be-4691-a98d-ce07d6400785');
-insert into public.tournament_categories (organization_id,competition_id,name,price_cents,paid_at)
-    select 'ad8724a2-a3d5-4f50-b740-9e24ffd08c6d','20a8c89a-a3e0-4324-b4c5-e82aa30e728c','Libre',category_price_cents,now() from public.plans where id='silkka_pro';
+insert into public.tournament_categories (organization_id,competition_id,name,price_cents,paid_at,created_by)
+    select 'ad8724a2-a3d5-4f50-b740-9e24ffd08c6d','20a8c89a-a3e0-4324-b4c5-e82aa30e728c','Libre',category_price_cents,now(),'4e5bc5b8-8336-4f21-9788-f7284ef1a898' from public.plans where id='silkka_pro';
     insert into public.tournament_category_teams (organization_id,competition_id,category_id,team_id)
     select c.organization_id,c.competition_id,c.id,t.id from public.tournament_categories c
       join public.teams t on t.organization_id=c.organization_id and t.league_id='e6865225-c70e-402b-bca7-7915a7dc0ff1'
@@ -2371,8 +2371,8 @@ insert into public.players (id, organization_id, team_id, first_name, last_name,
 insert into public.players (id, organization_id, team_id, first_name, last_name, birthdate, email, sport_name, jersey_number, position, guardian_name) values ('27259290-0f5e-4121-a6de-7b9d0a69ea80', '3cdca66b-4826-476d-8385-695c1af3b30e', '7c96ec17-a9c0-4595-8915-530dfece9004', 'Camila', 'García Gómez', '1989-04-15', 'jugador21917@demo.silkka.test', null, 18, 'MED', null);
 insert into public.memberships (organization_id, user_id, role) values ('3cdca66b-4826-476d-8385-695c1af3b30e', '76c7b3a8-a88c-4aed-8305-19c059a4ce1f', 'owner'), ('3cdca66b-4826-476d-8385-695c1af3b30e', 'e2d4212b-b563-4c9a-985c-ff1bd62b9efb', 'coordinator'), ('3cdca66b-4826-476d-8385-695c1af3b30e', '210fe28a-08bb-4f7a-a98c-e896336d7f27', 'referee');
 insert into public.memberships (organization_id, user_id, role, team_id) values ('3cdca66b-4826-476d-8385-695c1af3b30e', 'fa37fb3a-4853-4f80-8c2c-3f949988c70d', 'coach', 'eb13c6df-d115-43c2-9c80-7c0168e68518');
-insert into public.tournament_categories (organization_id,competition_id,name,price_cents,paid_at)
-    select '3cdca66b-4826-476d-8385-695c1af3b30e','47f685c4-e84c-4e1b-b55c-036e57cbd177','Libre',category_price_cents,now() from public.plans where id='silkka_pro';
+insert into public.tournament_categories (organization_id,competition_id,name,price_cents,paid_at,created_by)
+    select '3cdca66b-4826-476d-8385-695c1af3b30e','47f685c4-e84c-4e1b-b55c-036e57cbd177','Libre',category_price_cents,now(),'76c7b3a8-a88c-4aed-8305-19c059a4ce1f' from public.plans where id='silkka_pro';
     insert into public.tournament_category_teams (organization_id,competition_id,category_id,team_id)
     select c.organization_id,c.competition_id,c.id,t.id from public.tournament_categories c
       join public.teams t on t.organization_id=c.organization_id and t.league_id='f8eb2980-5513-47a1-9ddc-a69a541c1814'
@@ -2917,9 +2917,11 @@ insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, 
 insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, summary, is_active, sort_order) values ('empresarial', 'empresarial', 'organization', 'Elite', 15, 'Producción, productos de línea y proyectos especiales.', true, 2);
 insert into public.benefit_categories (id, slug, name, description, tier_group, requires_quote, min_quantity, wholesale_terms, conditions, exclusions, sort_order) values ('befcbe70-0254-427c-b8fe-76370e45158a', 'uniformes-deportivos', 'Uniformes deportivos', 'Uniformes deportivos bajo pedido.', 'production', false, 5, null, 'Sujeto al mínimo de pedido y a disponibilidad.', 'El envío se cotiza por separado.', 1);
 insert into public.benefit_program_categories (program_id, category_id) select 'profesional', id from public.benefit_categories where slug = 'uniformes-deportivos';
+insert into public.benefit_program_categories (program_id, category_id) select 'silkka_pro', id from public.benefit_categories where slug = 'uniformes-deportivos';
 insert into public.benefit_program_categories (program_id, category_id) select 'empresarial', id from public.benefit_categories where slug = 'uniformes-deportivos';
 insert into public.benefit_categories (id, slug, name, description, tier_group, requires_quote, min_quantity, wholesale_terms, conditions, exclusions, sort_order) values ('ac2c03b7-9864-4726-93d5-a4a9366237cb', 'uniformes-staff', 'Uniformes de entrenadores y staff', 'Uniformes de entrenadores y staff bajo pedido.', 'production', false, 5, null, 'Sujeto al mínimo de pedido y a disponibilidad.', 'El envío se cotiza por separado.', 2);
 insert into public.benefit_program_categories (program_id, category_id) select 'profesional', id from public.benefit_categories where slug = 'uniformes-staff';
+insert into public.benefit_program_categories (program_id, category_id) select 'silkka_pro', id from public.benefit_categories where slug = 'uniformes-staff';
 insert into public.benefit_program_categories (program_id, category_id) select 'empresarial', id from public.benefit_categories where slug = 'uniformes-staff';
 insert into public.benefit_categories (id, slug, name, description, tier_group, requires_quote, min_quantity, wholesale_terms, conditions, exclusions, sort_order) values ('80338685-9dbe-4e45-bd67-55e1de808e70', 'confeccion', 'Confección y personalización', 'Confección y personalización bajo pedido.', 'production', false, 5, null, 'Sujeto al mínimo de pedido y a disponibilidad.', 'El envío se cotiza por separado.', 3);
 insert into public.benefit_program_categories (program_id, category_id) select 'profesional', id from public.benefit_categories where slug = 'confeccion';
@@ -2935,6 +2937,7 @@ insert into public.benefit_program_categories (program_id, category_id) select '
 insert into public.benefit_program_categories (program_id, category_id) select 'player_plus', id from public.benefit_categories where slug = 'sublimados';
 insert into public.benefit_categories (id, slug, name, description, tier_group, requires_quote, min_quantity, wholesale_terms, conditions, exclusions, sort_order) values ('4ed5d5e2-d514-46a2-b87b-6ceba9a1d21f', 'productos-linea', 'Productos de línea Silkka', 'Botes, termos, tazas, plumas, libretas, gorras, mochilas, bolsas, maletas, accesorios y promocionales.', 'product_line', false, 1, null, 'Sujeto al mínimo de pedido y a disponibilidad.', 'El envío se cotiza por separado.', 6);
 insert into public.benefit_program_categories (program_id, category_id) select 'profesional', id from public.benefit_categories where slug = 'productos-linea';
+insert into public.benefit_program_categories (program_id, category_id) select 'silkka_pro', id from public.benefit_categories where slug = 'productos-linea';
 insert into public.benefit_program_categories (program_id, category_id) select 'empresarial', id from public.benefit_categories where slug = 'productos-linea';
 insert into public.benefit_program_categories (program_id, category_id) select 'player_plus', id from public.benefit_categories where slug = 'productos-linea';
 insert into public.benefit_categories (id, slug, name, description, tier_group, requires_quote, min_quantity, wholesale_terms, conditions, exclusions, sort_order) values ('57c864c2-3026-412e-88c8-e63af68a8d4c', 'proyectos-especiales', 'Proyectos especiales', 'Proyectos especiales bajo pedido.', 'special', true, 20, 'El mayoreo se confirma en la cotización.', 'La disponibilidad y los tiempos se confirman antes de producir.', 'El envío se cotiza por separado.', 7);
@@ -3020,7 +3023,7 @@ insert into public.wellness_content (slug, category, day_from, day_to, positions
     '[7]', 'Ajusta a tu situación con un profesional. Suspende la actividad y consulta ante dolor o malestar.');
 insert into public.legal_acceptances (user_id, document_id)
 select u.id, d.id from auth.users u cross join public.legal_documents d
-where u.email like '%@demo.silkka.test' and d.version = 1 and d.published_at <= now()
+where u.email like '%@demo.silkka.test' and d.version = (select max(v.version) from public.legal_documents v where v.kind=d.kind and v.published_at<=now()) and d.published_at <= now()
   and (d.kind <> 'terms_organizer' or exists (
     select 1 from public.memberships m where m.user_id = u.id and m.role = 'owner'
   ));

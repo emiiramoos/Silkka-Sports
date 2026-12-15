@@ -37,7 +37,7 @@ export function LeagueFields({ value, onChange }: { value: League; onChange: (va
         const play = settings.play_minutes === (value.modality === "f7" ? 60 : 90) ? (modality === "f7" ? 60 : 90) : settings.play_minutes;
         onChange({ ...value, modality, settings: { ...settings, play_minutes: play } });
       }}>
-        <option value="f7">Fútbol 7</option><option value="f11">Fútbol 11</option>
+        <option value="f7">Fútbol 7</option><option value="f11">Fútbol 11</option><option value="rapido">Fútbol rápido</option>
       </Select>
       <Select label="Rama" value={value.gender} onChange={(e) => onChange({ ...value, gender: e.target.value as League["gender"] })}>
         <option value="mixto">Mixta</option><option value="varonil">Varonil</option><option value="femenil">Femenil</option>
