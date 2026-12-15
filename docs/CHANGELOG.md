@@ -1,5 +1,13 @@
 # Changelog
 
+## Sin publicar · D-13 Panel, rankings y torneos
+
+- El panel reúne los torneos por liga y da acceso directo a crear uno nuevo. Las tarjetas muestran el ícono de Silkka como marca de agua.
+- El ranking destaca puntos, goles, partidos y asistencias del líder. El podio de goleo y los tres primeros equipos lucen oro, plata y bronce. El brillo respeta la preferencia de movimiento reducido.
+- El portal muestra iniciales. Dentro del panel, quienes tienen permiso pueden ver la foto del jugador.
+- El asistente permite crear un torneo en tres pasos y después formar categorías con los inscritos. La imagen del torneo es opcional y privada. Los importes se muestran en MXN y los pagos son simulados.
+- Se corrigió el cálculo del líder de asistencias para incluir a quienes no anotaron goles y se amplió la consulta de datos en organizaciones con historiales extensos.
+
 ## Sin publicar · D-12 Cada cosa en su lugar
 
 - **Partidos**: cada partido es su propia tarjeta (más grande, redondeada, con sombra y brillo verde al pasar). Próximos y Resultados van separados; tocar un resultado abre su resumen. En Partidos ya no hay carrusel y las acciones del acta quedan en un botón y "…".

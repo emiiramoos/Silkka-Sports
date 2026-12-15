@@ -10,6 +10,11 @@
 
 ## Resultados reales registrados
 
+**2026-12-15, D-13 Panel, rankings y torneos (Codex)**
+- Pasaron `pnpm typecheck`, `pnpm test` (101 shared y 13 web), `pnpm --filter web exec vite build` y `pnpm --filter web exec vite build --mode preview`. El build normal advierte por tamaño del JS principal. Pasaron la revisión de sintaxis del E2E y `git diff --check`.
+- `pnpm test:db` se detuvo al ejecutar `npx supabase status -o env` por falta de acceso a Docker. Ninguna de las 26 suites llegó a ejecutar casos. Migración 3000 pendiente de aplicar y verificar en local.
+- `pnpm test:e2e` se detuvo al arrancar Chromium (`sandbox_host_linux.cc:41`, `Operation not permitted`). Sin capturas ni validación de anchos o contraste. Se agregaron dos recorridos de Rankings a 360 y 1440 px y un alta de torneo y categoría con datos ficticios. Se conservan los escenarios previos.
+
 **2026-12-14, D-12 Cada cosa en su lugar (Claude)**
 - `npx supabase db reset` con la migración 2900 ✅. `pnpm typecheck` ✅. `pnpm test`: shared 101, web 10 ✅. `pnpm test:db`: **211/211** (25 archivos; `credentials-demo` ahora verifica `full_name` y `photo_path`).
 - E2E completo, 1.ª corrida: **30/40**. 6 fallas eran un bug real: sin el pie legal en la app, la barra inferior tapaba los últimos botones; se agregó `padding-bottom` en `.app-main`. Las otras 4 eran pruebas desactualizadas por el rediseño (Ajustes, equipos plegados, importación en panel nuevo) y se ajustaron.

@@ -1,6 +1,16 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-14 · **Por:** Claude · **Revisión pendiente:** propietario (D-12 aplicada; respuestas de precios para T-35)
+**Última actualización:** 2026-12-15 · **Por:** Codex · **Revisión pendiente:** Claude y propietario
+
+## D-13 · Panel, rankings y creador de torneos (2026-12-15)
+
+- Panel claro de estilo Lumin con superficies de vidrio, verde Silkka, Plus Jakarta Sans OFL y marca de agua oficial descentrada. Se conservan Anton para cifras y la marca existente. El póster público y el del torneo comparten podio, top 5, estadísticas y recortes CSS del WebP del propietario. Hay dos pasadas de brillo, desactivadas con movimiento reducido.
+- Las fotos siguen en Storage privado con `PlayerPhoto` y URL firmada. El portal solo muestra iniciales. Para publicar fotos en el futuro propongo consentimiento separado, explícito y revocable, con autorización del tutor para menores y retirada de la imagen al revocar. No se implementó.
+- **T-35.** En el panel, «Nuevo torneo» pide nombre, portada privada opcional y liga/temporada. Se puede crear una liga privada mixta y una temporada desde hoy de 120 días. «Mis torneos» reúne los torneos por liga. Después del alta se seleccionan expedientes activos de la liga para crear categorías. Un expediente pertenece a una categoría por torneo. La programación y la tabla siguen a nivel torneo. Se conservan el armador, los datos históricos y el cierre.
+- **Migración nueva 3000.** `create_tournament`, `tournament_terms`, `create_tournament_category`, tablas de categorías e integrantes con RLS, bucket privado `tournament-covers` y tipos manuales. Revisar con especial atención permisos de Deporte y Finanzas, privacidad y facturación. Los precios provienen de `plans` en centavos. Solo la demo desconectada usa una configuración ficticia.
+- **Supuestos de simulación en MXN.** Alta sin costo dentro del cupo. Un torneo por defecto en planes nuevos. Se mantuvieron los cupos actuales 1/3/10, el extra de $300 de T-28 y las credenciales incluidas de T-29. Cada categoría cuesta $2,500 una vez al crearla en ese torneo, desde la primera. Credencial adicional a $50 también por volumen. Se conservan las mensualidades. Sin Stripe ni cargos reales.
+- **Por confirmar con el propietario.** ¿La tarifa de categoría es única o se renueva por temporada? ¿Se incluye la primera categoría? ¿Continúan las mensualidades? Confirmar también si «un torneo incluido» debe reducir los cupos superiores existentes.
+- **Para Claude.** [Repaso y pendientes](reviews/REVIEW-D13.md). Pasaron tipos, 114 unitarias y builds normal y preview. Faltan reset local, BD, E2E, capturas y revisión AA en móvil y escritorio. Docker y Chromium quedaron bloqueados por el entorno. Se ampliaron los E2E sin reemplazar los nombres requeridos. Git denegó crear la referencia `codex/d13-lumin` porque `.git` es de solo lectura. Codex no ejecutó commit ni push. Durante el trabajo apareció el commit externo `fb89d2b` en `claude/awesome-franklin-ejyjl0`. Revisar el cambio completo desde `430ac75`, incluidos los archivos de documentación del árbol de trabajo.
 
 ## D-12 · Cada cosa en su lugar (2026-12-14, Claude implementa; GPT sin cupo hasta el 15-dic)
 
