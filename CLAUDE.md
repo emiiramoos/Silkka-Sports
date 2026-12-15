@@ -7,7 +7,7 @@ Coordinación técnica, arquitectura, backend, base de datos, autenticación, pe
 
 ## Delegación a ChatGPT (pedido del propietario, 2026-12-10)
 - Para el diseño y su implementación, de preferencia **GPT hace el trabajo** y Claude solo le da las indicaciones, revisa y verifica.
-- Modelo: **GPT-6.2-Astra con razonamiento alto**: `codex exec -m gpt-6.2-astra -c model_reasoning_effort=high --sandbox workspace-write "<indicaciones>"` desde la raíz del repo.
+- Modelo: **GPT-6.3-Astra con razonamiento alto** (pedido del propietario, 2026-12-15): `codex exec -m gpt-6.3-astra -c model_reasoning_effort=high --sandbox workspace-write "<indicaciones>"` desde la raíz del repo.
 - Claude sigue a cargo de: escribir las indicaciones completas (archivos, restricciones de E2E, reglas de AGENTS.md), revisar el diff, correr typecheck/test/E2E, commit, push, publicar y reportar al propietario qué hizo GPT y qué se corrigió.
 
 ## Reglas no negociables
