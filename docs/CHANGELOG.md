@@ -1,5 +1,11 @@
 # Changelog
 
+## Sin publicar · D-14b Partidos, panel y precios
+
+- Las tarjetas de partido tienen fondo verde oscuro, iniciales en estrella y marcador grande. El verde brillante identifica al ganador y al enlace «Ver resumen». Los resultados muestran los penales cuando hay desempate.
+- El panel comparte tipografía y controles redondeados con el menú lateral. Se corrigieron el texto blanco sobre blanco en partidos, el borde de Organizaciones y las medallas que tapaban las iniciales en Rankings.
+- En Precios puedes calcular el total por categoría y consultar qué incluye la licencia. Silkka Pro cuesta $2,500 MXN por categoría en un solo pago que cubre todo el torneo. Las credenciales digitales cuestan $50 MXN cada una por separado. Los pagos siguen siendo simulados.
+
 ## Sin publicar · D-14 Silkka Pro, torneos y rankings
 
 - El panel y la app usan vidrio blanco con tarjetas sólidas, la marca de agua oficial e iniciales en estrella. El menú sigue oscuro y los marcadores conservan el verde de estadio.

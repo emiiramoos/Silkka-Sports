@@ -102,7 +102,6 @@
 }
 .referee .sk-score { text-align: center; }
 .referee .sk-score .crest { --crest-size: 56px; }
-.referee .sk-score .crest::after { font-size: .95rem; }
 .referee .sk-score .team-label { display: grid; justify-items: center; gap: 4px; }
 .referee__score .sk-score .sk-score__value { font: 400 clamp(2.1rem, 9vw, 4rem)/1.15 var(--sk-font-score); letter-spacing: .015em; }
 

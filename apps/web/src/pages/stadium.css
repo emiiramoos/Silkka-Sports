@@ -121,7 +121,7 @@
 .rolling-price { display: block; position: relative; }
 .rolling-price::before { content: attr(data-count); white-space: pre; position: absolute; bottom: 100%; left: 0; }
 .h-role,.h-plan,.h-acta,.h-team { position: relative; isolation: isolate; overflow: clip; }
-.h-plan.is-featured::after,.h-acta::after { content: ""; position: absolute; pointer-events: none; inset: -15% auto -15% 0; width: 35%;
+.h-plan.is-featured::after,.h-acta::after { content: ""; z-index: -1; position: absolute; pointer-events: none; inset: -15% auto -15% 0; width: 35%;
   background: linear-gradient(90deg,transparent,#ffffff23,transparent); transform: translateX(-160%) skewX(-18deg); }
 .h-role::after { content: ""; position: absolute; inset: 0; pointer-events: none; border: 1px solid var(--volt); border-radius: inherit;
   background: linear-gradient(95deg,#8bfb1b19,transparent); opacity: 0; }
@@ -138,6 +138,8 @@
   .h-how .h-phones { width: 100%; }
 }
 @media (max-width: 480px) {
+  .goal-score { font-size: 2.4rem; padding-inline: 8px; }
+  .goal-score .avatar-star { --crest-size: 44px; margin-inline: .12em; }
   .h-hero h1 { font-size: clamp(2.5rem,11vw,3.1rem); }
   .h-acta .stadium-board__team strong { font-size: .81rem; }
   .h-acta .stadium-board .crest { --crest-size: 46px; }
@@ -168,7 +170,7 @@
   .in-view :is(.h-features,.h-roles) > :nth-child(n+4) { animation-delay: 210ms; }
   .result-ribbon > div { animation: stadium-ticker 38s linear infinite; }
   .h-plan.is-featured::after,.h-acta::after { animation: stadium-sheen 5s linear infinite; }
-  .price-page .h-plan.is-featured::after { z-index: -1; animation: license-sheen 2.1s ease-in-out 2; }
+  .price-page .h-plan.is-featured::after { animation: license-sheen 2.1s ease-in-out 2; }
   .license-stepper button { transition: transform 120ms var(--ease); }
   .license-stepper button:enabled:active { transform: scale(.93); }
   .sound-waves path { animation: stadium-wave 3.2s ease-out infinite; }

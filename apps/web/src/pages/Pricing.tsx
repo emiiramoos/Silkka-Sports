@@ -86,6 +86,12 @@ export function Offers({ plan, detailed = false }: { plan: ReturnType<typeof use
   </div>;
 }
 
+const licenseQuestions = [
+  ["¿Qué es una categoría?", "Es un grupo de equipos que compiten entre sí dentro del torneo. Infantil y Juvenil, por ejemplo, son dos categorías."],
+  ["¿Cuándo se paga?", "Antes de inscribir al primer equipo de cada categoría. El pago cubre esa categoría hasta el fin del torneo. Por ahora, los pagos son simulados y no generan cargos reales."],
+  ["¿Puedo armar el torneo antes de pagar?", "Sí. Puedes personalizar tu liga, armar el torneo y guardar las categorías en la bandeja sin costo."],
+] as const;
+
 export function Prices() {
   const plans = usePlans();
   return <div className="h h-sec h-sec--night price-page">
@@ -98,9 +104,9 @@ export function Prices() {
           <PageLink className="h-link" to="/contacto">Hablar con Silkka</PageLink>
         </div>
         <div>
-          <Disclosure openLabel="¿Qué es una categoría?"><p>Es un grupo de equipos que compiten entre sí dentro del torneo. Infantil y Juvenil, por ejemplo, son dos categorías.</p></Disclosure>
-          <Disclosure openLabel="¿Cuándo se paga?"><p>Antes de inscribir al primer equipo de cada categoría. El pago cubre esa categoría hasta el fin del torneo. Por ahora, los pagos son simulados y no generan cargos reales.</p></Disclosure>
-          <Disclosure openLabel="¿Puedo armar el torneo antes de pagar?"><p>Sí. Puedes personalizar tu liga, armar el torneo y guardar las categorías en la bandeja sin costo.</p></Disclosure>
+          {licenseQuestions.map(([question, answer]) => (
+            <Disclosure key={question} openLabel={question} closeLabel={question}><p>{answer}</p></Disclosure>
+          ))}
         </div>
       </section>
     </div>

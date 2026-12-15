@@ -45,6 +45,23 @@ async function login(page, email, destination) {
 
 const browser = await chromium.launch();
 
+// D-14b. Detectar si una superficie blanca vuelve a cubrir el degradado y deja el texto claro.
+async function checkMatchGlass(card) {
+  await card.waitFor();
+  const issue = await card.evaluate((node) => {
+    const style = getComputedStyle(node);
+    if (!style.backgroundImage.includes("linear-gradient") || !style.backgroundImage.includes("radial-gradient")) return "Falta el vidrio verde";
+    if (getComputedStyle(node, "::before").maskImage === "none") return "Falta la marca de agua";
+    for (const label of node.querySelectorAll(".score-row__name,.score-row__meta,.score-row__score,.fixture__cta,.sk-btn--ghost,.sk-score__value,.stadium-board__score")) {
+      if (!label.getClientRects().length) continue;
+      const { color, backgroundColor } = getComputedStyle(label);
+      if (color === backgroundColor || backgroundColor === "rgb(255, 255, 255)") return "Fondo incorrecto en " + label.className;
+    }
+    return null;
+  });
+  if (issue) throw new Error(issue);
+}
+
 async function checkPlans(page) {
   const plans = page.locator(".h-plans article");
   await plans.nth(2).waitFor();
@@ -69,6 +86,9 @@ async function checkBenefits(page) {
   await page.goto(`${BASE}/precios`);
   await checkPlans(page);
   const pro = page.getByRole("article", { name: "Plan Silkka Pro" });
+  const sheen = await pro.evaluate((node) => getComputedStyle(node, "::after").animationName);
+  const reduced = await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  if (sheen !== (reduced ? "none" : "license-sheen")) throw new Error("Destello incorrecto en Silkka Pro");
   const count = pro.getByRole("spinbutton", { name: "¿Cuántas categorías tienes?" });
   const total = pro.locator("output");
   await count.fill("4");
@@ -107,10 +127,20 @@ for (const width of [360, 1440]) {
       const poster = page.locator(".rank-poster");
       await poster.locator(".rank-medal").nth(2).waitFor();
       if (await poster.locator(".rank-list li").count() !== 5) throw new Error("Top 5 incompleto");
+      await page.evaluate(() => document.fonts.ready);
+      const overlap = await poster.locator(".rank-portrait").evaluateAll((rows) => rows.some((row) => {
+        const medal = row.querySelector(".rank-medal").getBoundingClientRect();
+        const avatar = row.querySelector(".player-avatar").getBoundingClientRect();
+        return medal.left < avatar.right && medal.right > avatar.left && medal.top < avatar.bottom && medal.bottom > avatar.top;
+      }));
+      if (overlap) throw new Error("La medalla tapa el avatar de goleo");
+      if (await poster.locator(".rank-leader .avatar-star").evaluateAll((stars) =>
+        stars.some((star) => getComputedStyle(star).color === getComputedStyle(star.closest(".rank-leader")).backgroundColor))) {
+        throw new Error("Estrella del líder sin contraste");
+      }
       if (photoRequest || await poster.locator(".player-avatar img, img.player-avatar").count()) throw new Error("Foto privada en el portal");
       const animation = await poster.locator(".rank-medal").first().evaluate((el) => getComputedStyle(el, "::after").animationName);
       if ((animation === "none") !== reduced) throw new Error("El brillo no respeta la preferencia de movimiento");
-      await page.evaluate(() => document.fonts.ready);
       await withinViewport(page);
       if (SHOTS) await poster.screenshot({ path: `${SHOTS}/d13-rankings-${width}.png` });
     } finally { await page.close(); }
@@ -210,6 +240,7 @@ await step("planes en móvil y tablet (360, 390 y 768 px)", async () => {
   try {
     for (const width of [360, 390, 768]) {
       await page.setViewportSize({ width, height: 800 });
+      await page.emulateMedia({ reducedMotion: width === 360 ? "reduce" : "no-preference" });
       await checkBenefits(page);
     }
   } finally {
@@ -502,6 +533,7 @@ await step("panel y captura arbitral se adaptan a 360, 768 y 1366 px", async () 
       await login(owner, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
       await owner.getByRole("heading", { name: "Liga del Valle (DEMO)" }).waitFor();
       await withinViewport(owner);
+      await checkMatchGlass(owner.locator(".bento--fixtures .fixture").first());
       if (width !== 768) await shot(owner, `panel-organizador-${width}`);
       const team = owner.getByRole("heading", { name: "Equipo de trabajo", exact: true });
       if (width === 360) {
@@ -525,9 +557,11 @@ await step("panel y captura arbitral se adaptan a 360, 768 y 1366 px", async () 
       await login(referee, "arbitro.liga-del-valle@demo.silkka.test", /\/arbitro$/);
       await referee.locator("a.card-link").first().waitFor();
       await withinViewport(referee);
+      await checkMatchGlass(referee.locator(".referee-tile").first());
       if (width !== 768) await shot(referee, `lista-arbitral-${width}`);
       await referee.locator("a.card-link").first().click();
       await referee.locator(".sk-score__value").waitFor();
+      await checkMatchGlass(referee.locator(".referee__score"));
       await withinViewport(referee);
       if (width === 360) {
         const visiblePlayers = await referee.locator(".roster__row").evaluateAll((rows) => {
@@ -1419,6 +1453,7 @@ await step("Temporada: tabla, liguilla con penales, final automática y campeón
     await page.goto(`${BASE}/panel/${org}/partidos`);
     await page.getByRole("tab", { name: /Por aprobar/ }).click();
     const tied = page.locator(".match-item").filter({ hasText: `${teams[1].name} 1 – 1 ${teams[2].name}` });
+    await checkMatchGlass(tied);
     if (!(await tied.getByRole("button", { name: "Aprobar acta" }).isDisabled())) throw new Error("Se puede aprobar un empate de liguilla sin penales");
     await tied.getByLabel(`Penales ${teams[1].name}`).fill("3");
     await tied.getByLabel(`Penales ${teams[2].name}`).fill("4");
@@ -1504,6 +1539,7 @@ await step("Resumen de partidos terminados: árbitro, organizador y portal (390 
     if (!(await page.locator(".match-report__event").count())) throw new Error("el resumen no muestra jugadas");
     await page.getByText(/^Árbitro: /).waitFor();
     await withinViewport(page);
+    await checkMatchGlass(page.locator(".match-report .stadium-board"));
     await shot(page, "resumen-partido-arbitro-390");
 
     // Organizador: desde Partidos → Terminados.
@@ -1513,6 +1549,7 @@ await step("Resumen de partidos terminados: árbitro, organizador y portal (390 
     const org = new URL(page.url()).pathname.split("/")[2];
     await page.goto(`${BASE}/panel/${org}/partidos`);
     await page.getByRole("tab", { name: /Terminados/ }).click();
+    await checkMatchGlass(page.locator(".match-item").first());
     await page.getByRole("link", { name: /^Ver resumen de / }).first().click();
     await page.getByRole("heading", { name: "Cómo fue el partido" }).waitFor();
     await page.getByText(/^Registrados · /).first().waitFor();
@@ -1523,6 +1560,7 @@ await step("Resumen de partidos terminados: árbitro, organizador y portal (390 
     try {
       await portal.goto(`${BASE}/l/liga-del-valle/libre-varonil`);
       await portal.getByRole("tab", { name: "Resultados" }).click();
+      await checkMatchGlass(portal.locator(".match-card").first());
       const more = portal.getByRole("button", { name: /^Ver resumen/ }).first();
       await more.click();
       await portal.locator(".match-card .match-report").first().waitFor();

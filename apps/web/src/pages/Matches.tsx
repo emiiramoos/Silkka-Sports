@@ -29,8 +29,6 @@ interface Match {
 export function matchStageLabel(match: Pick<Match, "round" | "playoff_round" | "seeds">) {
   return match.playoff_round ? `Liguilla · ${playoffRoundName(match.playoff_round, match.seeds ?? 2)}` : `Jornada ${match.round}`;
 }
-const shootout = (m: Pick<Match, "shootout_home" | "shootout_away">) =>
-  m.shootout_home != null && m.shootout_away != null ? ` (${m.shootout_home}-${m.shootout_away} pen.)` : "";
 
 const STATUS: Record<Status, string> = {
   scheduled: "Programado", in_progress: "En juego", submitted: "Acta por aprobar", approved: "Finalizado",
@@ -414,7 +412,7 @@ function MatchItem({ match, focused, venues, timezone, canEdit, canAssign, refer
   return <li className={`match-item match-glass match-item--${match.status}`}>
     <ScoreRow status={match.status} home={match.homeTeam ?? { name: match.home }} away={match.awayTeam ?? { name: match.away }}
       homeScore={match.home_score} awayScore={match.away_score} shootoutHome={match.shootout_home} shootoutAway={match.shootout_away}
-      side={<>{fmtDate(match.scheduled_at, timezone)} · {status}{shootout(match)}</>}
+      side={<>{fmtDate(match.scheduled_at, timezone)} · {status}</>}
       meta={<>{venueName ?? "Sede por definir"}{match.field_number ? ` · Cancha ${match.field_number}` : ""} · {matchStageLabel(match)}</>} />
     <div className="match-item__bar">
       <span className="match-item__ref">{refereeName ? `Árbitro: ${refereeName}` : match.changes > 0 ? "Reprogramado" : ""}</span>

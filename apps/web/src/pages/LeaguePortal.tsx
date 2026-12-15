@@ -151,8 +151,6 @@ function StandingsTable({ d, rows, competition }: { d: LeagueBundle; rows: Retur
   );
 }
 
-const shootout = (m: PublicMatch) => m.shootout_home != null && m.shootout_away != null ? ` (${m.shootout_home}-${m.shootout_away} pen.)` : "";
-
 function PlayoffBracket({ d, competition, matches }: { d: LeagueBundle; competition: PublicCompetition; matches: PublicMatch[] }) {
   const seeds = competition.seeds ?? [];
   const team = new Map(d.teams.map((t) => [t.id, t]));
@@ -168,7 +166,7 @@ function PlayoffBracket({ d, competition, matches }: { d: LeagueBundle; competit
           if (!m) return <li key={p.slot} className="sk-card bracket__match sk-muted">Por definir</li>;
           return <li key={p.slot} className="bracket__match match-glass">
             <ScoreRow variant="line" home={team.get(m.home_team_id) ?? { name: "Local" }} away={team.get(m.away_team_id) ?? { name: "Visitante" }}
-              status={m.status} homeScore={m.home_score} awayScore={m.away_score} extra={shootout(m)} shootoutHome={m.shootout_home} shootoutAway={m.shootout_away}
+              status={m.status} homeScore={m.home_score} awayScore={m.away_score} shootoutHome={m.shootout_home} shootoutAway={m.shootout_away}
               side={m.home_score == null ? fmtDate(m.scheduled_at, d.org.timezone) : undefined} />
           </li>;
         })}
@@ -187,7 +185,7 @@ function Fixtures({ d, matches, seeds, upcoming }: { d: LeagueBundle; matches: P
       {shown.map((m) => (
         <article key={m.id} className="match-card match-glass">
           <ScoreRow home={team.get(m.home_team_id) ?? { name: "Local" }} away={team.get(m.away_team_id) ?? { name: "Visitante" }}
-            status={m.status} homeScore={upcoming ? null : m.home_score} awayScore={upcoming ? null : m.away_score} extra={shootout(m)} shootoutHome={m.shootout_home} shootoutAway={m.shootout_away}
+            status={m.status} homeScore={upcoming ? null : m.home_score} awayScore={upcoming ? null : m.away_score} shootoutHome={m.shootout_home} shootoutAway={m.shootout_away}
             side={fmtDate(m.scheduled_at, d.org.timezone)}
             meta={<>{d.venues.get(m.venue_id ?? "") ?? "Sede por definir"}{m.field_number && ` · Cancha ${m.field_number}`} · {m.playoff_round ? `Liguilla · ${playoffRoundName(m.playoff_round, seeds)}` : `Jornada ${m.round}`}{m.stage?.startsWith("group_") && ` · Grupo ${m.stage.slice(6)}`}</>} />
           {!upcoming && <PortalMatchReport d={d} m={m} stage={m.playoff_round ? `Liguilla · ${playoffRoundName(m.playoff_round, seeds)}` : undefined} />}

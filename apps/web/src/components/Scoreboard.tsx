@@ -27,8 +27,8 @@ function winningSide({ homeScore, awayScore, shootoutHome, shootoutAway }: Omit<
   return playoffWinner({ homeTeamId: "home", awayTeamId: "away", homeScore: homeScore ?? null, awayScore: awayScore ?? null, shootoutHome, shootoutAway });
 }
 
-export function Scoreboard({ home, away, homeScore, awayScore, shootoutHome, shootoutAway, competition, venue, subtitle, status, stateLabel, foot, extra, animateGoal }: Teams & {
-  competition: string; venue: string; subtitle: string; status: BoardStatus; stateLabel: string; animateGoal?: boolean; foot: string; extra?: string;
+export function Scoreboard({ home, away, homeScore, awayScore, shootoutHome, shootoutAway, competition, venue, subtitle, status, stateLabel, foot, animateGoal }: Teams & {
+  competition: string; venue: string; subtitle: string; status: BoardStatus; stateLabel: string; animateGoal?: boolean; foot: string;
 }) {
   const scored = homeScore != null && awayScore != null;
   const winner = winningSide({ homeScore, awayScore, shootoutHome, shootoutAway });
@@ -42,7 +42,7 @@ export function Scoreboard({ home, away, homeScore, awayScore, shootoutHome, sho
       <div className="stadium-board__middle">
         <strong className="stadium-board__score">{animateGoal ? <ScoreFlip /> : scored ? homeScore : "–"}<i>:</i>{scored ? awayScore : "–"}</strong>
         <span className="stadium-board__status">{stateLabel}</span>
-        {extra && <small>{extra}</small>}
+        {scored && shootoutHome != null && shootoutAway != null && <small>Penales {shootoutHome}-{shootoutAway}</small>}
       </div>
       <div className="stadium-board__team" data-winner={winner === "away" || undefined}><Crest team={away} size="lg" /><strong>{away.name}</strong><small>Visitante</small></div>
     </div>
@@ -58,14 +58,15 @@ export function Scoreboard({ home, away, homeScore, awayScore, shootoutHome, sho
  * El texto de `.score-row__teams` se lee "Local 2 – 1 Visitante" (o "Local vs Visitante").
  * `variant="line"` conserva la fila angosta para las llaves de liguilla.
  */
-export function ScoreRow({ home, away, homeScore, awayScore, shootoutHome, shootoutAway, side, meta, extra, status, variant = "card" }: Teams & {
-  side?: ReactNode; meta?: ReactNode; extra?: string; status: BoardStatus; variant?: "card" | "line";
+export function ScoreRow({ home, away, homeScore, awayScore, shootoutHome, shootoutAway, side, meta, status, variant = "card" }: Teams & {
+  side?: ReactNode; meta?: ReactNode; status: BoardStatus; variant?: "card" | "line";
 }) {
   const scored = homeScore != null && awayScore != null;
   const winner = variant === "line" && status !== "approved" && status !== "forfeit"
     ? null : winningSide({ homeScore, awayScore, shootoutHome, shootoutAway });
+  const pens = scored && shootoutHome != null && shootoutAway != null ? ` (${shootoutHome}-${shootoutAway} pen.)` : "";
   const score = scored
-    ? <strong className="score-row__score">{homeScore} – {awayScore}{extra && <small>{extra}</small>}</strong>
+    ? <strong className="score-row__score">{homeScore} – {awayScore}{variant === "line" && pens && <small>{pens}</small>}</strong>
     : <strong className="score-row__vs">vs</strong>;
   if (variant === "line") return <div className={`score-row score-row--line score-row--${status}`}>
     <Crest team={home} size="sm" />
@@ -80,7 +81,7 @@ export function ScoreRow({ home, away, homeScore, awayScore, shootoutHome, shoot
     <Crest team={away} size="sm" />
   </div>;
   return <div className={`score-row score-row--${status}`}>
-    {side && <div className="score-row__meta score-row__when">{side}</div>}
+    {(side || pens) && <div className="score-row__meta score-row__when">{side}{pens}</div>}
     <div className="score-row__teams">
       <span className={`score-row__team${winner === "home" ? " is-winner" : ""}`}><Crest team={home} /><span className="score-row__name">{home.name}</span></span>{" "}
       {score}{" "}

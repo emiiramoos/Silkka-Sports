@@ -32,8 +32,7 @@ export function MatchReportView({ report: r, timezone, stage, compact }: { repor
       {!compact && <Scoreboard home={r.home} away={r.away} homeScore={r.home_score} awayScore={r.away_score}
         shootoutHome={r.shootout_home} shootoutAway={r.shootout_away}
         competition={r.competition} venue={`${r.venue ?? "Sede por definir"}${r.field_number != null ? ` · Cancha ${r.field_number}` : ""}`}
-        subtitle={label} status={r.status} stateLabel={STATUS[r.status]} foot={fmtDate(r.scheduled_at, timezone)}
-        extra={r.shootout_home != null && r.shootout_away != null ? `Penales ${r.shootout_home}-${r.shootout_away}` : undefined} />}
+        subtitle={label} status={r.status} stateLabel={STATUS[r.status]} foot={fmtDate(r.scheduled_at, timezone)} />}
       {goals.length > 0 && <div className="report-scorers" aria-label="Goleadores">
         {(["home", "away"] as const).map((team) => <ul className="plain-list" key={team} aria-label={r[team].name}>
           {goals.filter((e) => side(e) === team).map((e) => <li key={e.id}>
