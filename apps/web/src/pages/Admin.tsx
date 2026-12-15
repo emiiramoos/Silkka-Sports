@@ -30,7 +30,7 @@ export function Admin() {
     const [metrics, orgs, plans, audit] = await Promise.all([
       supabase.rpc("platform_metrics"),
       supabase.from("organizations").select("id, name, slug, status, subscriptions(status, plan_id)").order("created_at"),
-      supabase.from("plans").select("*").order("sort_order"),
+      supabase.from("plans").select("*").eq("is_public", true).eq("is_active", true).order("sort_order"),
       supabase.from("audit_log").select("id, action, entity, created_at, actor_is_platform_admin").eq("actor_is_platform_admin", true).order("created_at", { ascending: false }).limit(10),
     ]);
     return { metrics: must(metrics) as unknown as Metrics, orgs: must(orgs), plans: must(plans), audit: must(audit) };
@@ -55,7 +55,7 @@ export function Admin() {
         <Kpi icon={UserRound} label="Jugadores" value={m.players_total.toLocaleString("es-MX")} />
         <Kpi icon={LifeBuoy} label="Tickets abiertos" value={m.open_tickets} />
       </div>
-      <p className="sk-help">MRR a precio de lista de suscripciones activas/en gracia/pago pendiente. Las pruebas gratuitas no suman. Reserva de comisiones (5%) no descontada.</p>
+      <p className="sk-help">MRR a precio de lista de suscripciones activas/en gracia/pago pendiente. Se excluyen los periodos de prueba. Reserva de comisiones (5%) no descontada.</p>
       <AdminContact />
 
       <Card title="Clientes">
@@ -78,7 +78,7 @@ export function Admin() {
             <thead><tr><th>Plan</th><th className="num">Precio</th><th className="num">Torneos a la vez</th><th className="num">Equipos</th><th className="num">Jugadores</th><th className="num">MRR</th></tr></thead>
             <tbody>
               {plans.map((p) => (
-                <tr key={p.id}><th scope="row">{p.name}</th><td className="num">{formatMXN(p.price_cents)}</td><td className="num">{p.max_active_competitions ?? "—"}</td><td className="num">{p.max_teams}</td><td className="num">{p.max_players}</td><td className="num">{formatMXN(m.mrr_by_plan[p.id] ?? 0)}</td></tr>
+                <tr key={p.id}><th scope="row">{p.name}</th><td className="num">{formatMXN(p.category_price_cents)} por categoría</td><td className="num">{p.max_active_competitions ?? "—"}</td><td className="num">{p.max_teams}</td><td className="num">{p.max_players}</td><td className="num">{formatMXN(m.mrr_by_plan[p.id] ?? 0)}</td></tr>
               ))}
             </tbody>
           </table>

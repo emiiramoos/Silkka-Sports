@@ -77,7 +77,7 @@ export function newTeam(name = "", index = 0): Team {
 export async function loadBuilder(orgId: string) {
   const userId = (await supabase.auth.getSession()).data.session?.user.id;
   if (!userId) throw new Error("Inicia sesión para gestionar tu liga.");
-  const [permissions, membership, writable, org, limit, active, venues, windows] = await Promise.all([
+  const [permissions, membership, writable, org, limit, active, venues, windows, leagues, terms] = await Promise.all([
     supabase.rpc("my_permissions", { p_org: orgId }),
     supabase.from("memberships").select("role, permissions").eq("user_id", userId).eq("organization_id", orgId).is("league_id", null).is("team_id", null),
     supabase.rpc("can_edit_teams", { p_org: orgId }),
@@ -86,6 +86,8 @@ export async function loadBuilder(orgId: string) {
     supabase.from("teams").select("id", { count: "exact", head: true }).eq("organization_id", orgId).eq("status", "active"),
     supabase.from("venues").select("*").eq("organization_id", orgId).order("name"),
     supabase.from("venue_availability").select("*").eq("organization_id", orgId).order("weekday").order("starts_at"),
+    supabase.from("leagues").select("id").eq("organization_id", orgId).eq("status", "active").limit(1),
+    supabase.rpc("tournament_terms", { p_org: orgId }),
   ]);
   if (active.error) throw new Error(active.error.message);
   const admin = must(membership).some((item) => item.role === "owner" || (item.role === "league_admin" && item.permissions?.includes("sports.manage")));
@@ -95,6 +97,8 @@ export async function loadBuilder(orgId: string) {
   const windowList = must(windows);
   return {
     org: must(org),
+    hasLeague: must(leagues).length > 0,
+    license: must(terms).find((term) => term.requires_license),
     maxTeams: must(limit),
     activeTeams: active.count ?? 0,
     venues: must(venues).map((venue): Venue => ({ ...venue, availability: windowList.filter((window) => window.venue_id === venue.id) })),

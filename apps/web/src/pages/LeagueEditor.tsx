@@ -7,6 +7,7 @@ import {
 } from "../lib/league-builder.ts";
 import { supabase, type Tables } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { readAll } from "../lib/league-data.ts";
 import { Crest } from "../components/Scoreboard.tsx";
 import { removeTeamLogo, uploadTeamLogo } from "../lib/team-logos.ts";
 import { BuilderPage } from "./LeagueBuilder.tsx";
@@ -302,10 +303,17 @@ function TimeZoneForm({ data, onSaved }: { data: BuilderData; onSaved: () => voi
   </SaveForm>;
 }
 
-function Regenerate({ competition, season, teams, data, modality, onSaved }: {
+function Regenerate({ competition, season, teams: leagueTeams, data, modality, onSaved }: {
   competition: Tables<"competitions">; season: Season; teams: Team[]; data: BuilderData; modality: League["modality"]; onSaved: () => void;
 }) {
-  const state = useAsync(async () => must(await supabase.rpc("league_can_regenerate", { p_competition: competition.id })), [competition.id]);
+  const state = useAsync(async () => {
+    const allowed = must(await supabase.rpc("league_can_regenerate", { p_competition: competition.id }));
+    const enrolled = data.license ? await readAll((a, b) => supabase.from("tournament_category_teams")
+      .select("team_id").eq("organization_id", data.org.id).eq("competition_id", competition.id)
+      .order("category_id").order("team_id").range(a, b)) : null;
+    return { allowed, ids: enrolled && new Set(enrolled.map((t) => t.team_id)) };
+  }, [competition.id, data.org.id, data.license]);
+  const teams = leagueTeams.filter((t) => !state.data?.ids || state.data.ids.has(t.id));
   const [selected, setSelected] = useState(data.venues.filter((venue) => venue.availability.length).map((venue) => venue.id));
   const savedRules = competitionValue(modality, competition).rules;
   const [bracket, setBracket] = useState(savedRules.bracket);
@@ -318,11 +326,12 @@ function Regenerate({ competition, season, teams, data, modality, onSaved }: {
   if (state.error) return <Alert tone="danger">{state.error}</Alert>;
   if (state.loading) return <Skeleton />;
   const savedBracket = competition.format === "knockout" && bracket && <KnockoutPreview bracket={bracket} teams={teams} />;
-  if (!state.data) return <>
+  if (!state.data?.allowed) return <>
     <p>El calendario contiene partidos iniciados, con resultado o con eventos.</p>
     {savedBracket}
   </>;
   return <div className="sk-stack">
+    {data.license && <Link to={`/panel/${data.org.id}/torneos/${competition.id}`}>{teams.length} equipos inscritos · Gestionar categorías</Link>}
     {!calendar && savedBracket}
     <p>Guardar el calendario sustituye los partidos programados de esta competición.</p>
     {data.venues.filter((venue) => venue.availability.length).map((venue) => <Check key={venue.id} label={venue.name}

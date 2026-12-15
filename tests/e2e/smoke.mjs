@@ -45,42 +45,36 @@ async function login(page, email, destination) {
 
 const browser = await chromium.launch();
 
+async function checkPlans(page) {
+  const plans = page.locator(".h-plans article");
+  await plans.nth(2).waitFor();
+  if (await plans.count() !== 3) throw new Error("El catálogo debe tener tres planes");
+  for (const [index, name] of ["Player Plus", "Silkka Pro", "Coach Pro"].entries()) {
+    await plans.nth(index).getByRole("heading", { name, exact: true }).waitFor();
+  }
+  const pro = page.getByRole("article", { name: "Plan Silkka Pro" });
+  await pro.getByText("$2,500", { exact: true }).waitFor();
+  await pro.getByText(/Credenciales a \$50 MXN/).waitFor();
+  if (!await pro.evaluate((el) => el.classList.contains("is-featured"))) throw new Error("Silkka Pro sin destacar");
+  const coach = plans.nth(2);
+  await coach.getByText("Próximamente", { exact: true }).waitFor();
+  if (await coach.locator("a,button").count()) throw new Error("Coach Pro todavía no se vende");
+  if (await page.getByText(/Starter|Elite|gratis/i).count()) throw new Error("Oferta retirada visible");
+  await withinViewport(page);
+}
+
 async function checkBenefits(page) {
-  const card = (name) => page.getByRole("article", { name: `Plan ${name}` });
-  const button = (name) => card(name).getByRole("button", { name: /Saber más|Ver menos/ });
-  async function assertState(name, open) {
-    const control = button(name);
-    if ((await control.getAttribute("aria-expanded")) !== String(open) ||
-        (await control.textContent()).trim() !== (open ? "Ver menos" : "Saber más")) {
-      throw new Error(`Estado de beneficios inesperado en ${name}`);
-    }
-  }
   await page.goto(`${BASE}/precios`);
-  await card("Starter").getByText(/Disponibles desde/).waitFor();
-  if (await card("Starter").getByRole("button", { name: /Saber más/ }).count()) throw new Error("Starter no debe tener desplegable de beneficios");
-  await button("Pro").waitFor();
-  await button("Elite").waitFor();
-  await assertState("Pro", false);
-  await assertState("Elite", false);
-  await button("Pro").focus();
-  await button("Pro").press("Enter");
-  await assertState("Pro", true);
-  await assertState("Elite", false);
-  await button("Elite").press("Space");
-  await assertState("Pro", true);
-  await assertState("Elite", true);
-  await card("Elite").getByText(/^Productos de línea Silkka/).first().waitFor();
-  if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) {
-    throw new Error("Los beneficios abiertos desbordan el ancho de pantalla");
+  await checkPlans(page);
+  const questions = page.locator(".sk-disclosure button");
+  await questions.nth(0).press("Enter");
+  await questions.nth(1).press("Space");
+  for (const index of [0, 1]) {
+    if (await questions.nth(index).getAttribute("aria-expanded") !== "true") throw new Error("No se abrió la respuesta");
+    await questions.nth(index).click();
+    if (await questions.nth(index).getAttribute("aria-expanded") !== "false") throw new Error("No se cerró la respuesta");
   }
-  await button("Pro").click();
-  await assertState("Pro", false);
-  await assertState("Elite", true);
-  await button("Elite").click();
-  await assertState("Elite", false);
-  if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) {
-    throw new Error("La landing desborda el ancho de pantalla");
-  }
+  await withinViewport(page);
 }
 
 // D-13. El póster público nunca solicita fotos, tampoco con movimiento reducido.
@@ -96,7 +90,7 @@ for (const width of [360, 1440]) {
       const poster = page.locator(".rank-poster");
       await poster.locator(".rank-medal").nth(2).waitFor();
       if (await poster.locator(".rank-list li").count() !== 5) throw new Error("Top 5 incompleto");
-      if (photoRequest || await poster.locator(".player-avatar img").count()) throw new Error("Foto privada en el portal");
+      if (photoRequest || await poster.locator(".player-avatar img, img.player-avatar").count()) throw new Error("Foto privada en el portal");
       const animation = await poster.locator(".rank-medal").first().evaluate((el) => getComputedStyle(el, "::after").animationName);
       if ((animation === "none") !== reduced) throw new Error("El brillo no respeta la preferencia de movimiento");
       await page.evaluate(() => document.fonts.ready);
@@ -115,13 +109,16 @@ for (const width of [360, 1440]) {
 
   await step("landing muestra los 3 planes desde la BD", async () => {
     await page.goto(BASE);
-    await page.getByRole("heading", { name: "Starter", exact: true }).waitFor();
-    for (const p of ["Pro", "Elite"]) await page.getByRole("heading", { name: p, exact: true }).waitFor();
-    if (!(await page.getByText("$699", { exact: true }).count())) throw new Error("precio no visible");
+    await checkPlans(page);
+    const poster = page.locator("#rankings .rank-poster");
+    if (await poster.locator(".rank-list li").count() !== 5 || await poster.locator(".rank-medal").count() !== 3 ||
+      await poster.locator("img").count()) throw new Error("Ranking ficticio incompleto o con foto");
+    await page.getByRole("button", { name: "Pausar animaciones" }).click();
+    await page.getByRole("button", { name: "Reanudar animaciones" }).click();
     await shot(page, "01-landing");
   });
 
-  await step("beneficios de dos planes se abren y cierran de forma independiente", () => checkBenefits(page));
+  await step("preguntas de licencias se abren y cierran de forma independiente", () => checkBenefits(page));
 
   await step("directorio y portal público con tabla calculada", async () => {
     await page.goto(`${BASE}/ligas`);
@@ -163,8 +160,8 @@ for (const width of [360, 1440]) {
   await step("organizador ve su panel con límites del plan y finanzas", async () => {
     await login(page, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
     await page.getByRole("heading", { name: "Liga del Valle (DEMO)" }).waitFor();
-    await page.getByText(/de 400 en tu plan/).waitFor();
-    await page.getByText("1 de 1 torneo en curso.", { exact: false }).waitFor();
+    await page.getByText(/de 4,?000 en tu plan/).waitFor();
+    await page.getByText("Tu plan no tiene límite de torneos.", { exact: false }).waitFor();
     await page.getByText("Por cobrar (adeudos)").waitFor();
     await shot(page, "04-panel-organizador");
     await page.goto(BASE);
@@ -191,7 +188,7 @@ for (const width of [360, 1440]) {
   await ctx.close();
 }
 
-await step("beneficios en móvil y tablet (360, 390 y 768 px)", async () => {
+await step("planes en móvil y tablet (360, 390 y 768 px)", async () => {
   const page = await browser.newPage();
   try {
     for (const width of [360, 390, 768]) {
@@ -358,7 +355,7 @@ for (const width of [360, 768, 1366]) {
         await page.getByRole("heading", { level: 1 }).waitFor();
         await withinViewport(page);
         if (width !== 768 && ["/", "/como-funciona", "/precios", "/contacto"].includes(route)) {
-          if (route === "/precios") await page.getByRole("article", { name: "Plan Starter" }).waitFor();
+          if (route === "/precios") await page.getByRole("article", { name: "Plan Silkka Pro" }).waitFor();
           await shot(page, `vitrina-${route.slice(1) || "inicio"}-${width}`);
           if (route === "/" && SHOTS) {
             for (const [index, selector] of ["#silbatazo", "#producto", "#roles", "#como-funciona", "#precios", "#preguntas", ".h-closing"].entries()) {
@@ -424,8 +421,8 @@ for (const width of [360, 1366]) {
       await question.focus();
       await page.keyboard.press("Enter");
       await page.getByText(/descarga la plantilla antes del partido/).waitFor();
-      // Cierre dentro del pie: cifras del plan Starter desde la BD.
-      await page.locator(".h-closing").getByText("días gratis en Starter").waitFor();
+      // Cierre dentro del pie: tarifa de Silkka Pro desde la BD.
+      await page.locator(".h-closing").getByText("por categoría y torneo").waitFor();
       await withinViewport(page);
 
       await page.goto(`${BASE}/como-funciona`);
@@ -435,8 +432,8 @@ for (const width of [360, 1366]) {
       await withinViewport(page);
 
       await page.goto(BASE);
-      await page.getByRole("link", { name: "Elegir Starter" }).click();
-      await page.waitForURL(/\/entrar\?modo=registro&plan=organizador/);
+      await page.getByRole("link", { name: "Elegir Silkka Pro" }).click();
+      await page.waitForURL(/\/entrar\?modo=registro&plan=silkka_pro/);
       if (errors.length) throw new Error(errors.join(" | "));
     } finally {
       await page.close();
@@ -786,7 +783,7 @@ await step("un organizador publica una liga F7 ficticia de ocho equipos a 390 px
   const name = `Liga ficticia F7 ${tag}`;
   const next = () => page.getByRole("button", { name: "Siguiente", exact: true }).click();
   try {
-    await page.goto(`${BASE}/entrar?modo=registro&plan=organizador`);
+    await page.goto(`${BASE}/entrar?modo=registro&plan=silkka_pro`);
     await page.getByLabel("Nombre", { exact: true }).fill("Organizador ficticio E2E");
     await page.getByLabel("Correo electrónico").fill(address);
     await page.getByLabel("Contraseña").fill(PASSWORD);
@@ -798,8 +795,9 @@ await step("un organizador publica una liga F7 ficticia de ocho equipos a 390 px
     await page.getByLabel("Nombre de la organización").waitFor();
     if (await page.getByRole("heading", { name: "Revisa y acepta los documentos" }).count()) throw new Error("Se pidió otra vez aceptar los documentos");
     await page.getByLabel("Nombre de la organización").fill(`Organización ficticia ${tag}`);
-    await page.getByRole("button", { name: "Comenzar prueba gratis" }).click();
-    await page.getByRole("link", { name: "Armar liga", exact: true }).click();
+    await page.getByRole("button", { name: "Crear organización" }).click();
+    await page.getByRole("main").getByRole("link", { name: "Armar torneo", exact: true }).click();
+    await page.getByRole("link", { name: "Configurar primera liga con equipos y calendario" }).click();
 
     await page.getByLabel("Nombre de la liga").fill(name);
     await next();
@@ -835,6 +833,7 @@ await step("un organizador publica una liga F7 ficticia de ocho equipos a 390 px
       await withinViewport(page);
     }
     await next();
+    await page.getByRole("checkbox", { name: /Confirmo el pago simulado de \$2,500 MXN/ }).check();
     await page.getByRole("button", { name: "Publicar liga", exact: true }).click();
     const portal = page.getByRole("link", { name: "Abrir portal público" });
     await portal.waitFor();
@@ -1196,7 +1195,8 @@ await step("Jugadores en varias ligas: inscribir en otra liga, historial por tor
   const api = await apiAs("owner.academia-cumbres@demo.silkka.test");
   const org = ok(await api.from("organizations").select("id").eq("slug", "academia-cumbres").single()).id;
   const existing = ok(await api.from("leagues").select("id").eq("organization_id", org).eq("slug", "veteranos-e2e"));
-  const leagueId = existing[0]?.id ?? ok(await api.from("leagues").insert({ organization_id: org, name: "Veteranos E2E", slug: "veteranos-e2e", is_public: false }).select("id").single()).id;
+  const leagueId = existing[0]?.id;
+  if (!leagueId) throw new Error("Falta la segunda liga histórica de Cumbres");
   const teams = ok(await api.from("teams").select("id").eq("league_id", leagueId));
   if (!teams.length) ok(await api.from("teams").insert({ organization_id: org, league_id: leagueId, name: "Olmo Veteranos E2E" }).select("id"));
 
@@ -1244,49 +1244,63 @@ await step("Jugadores en varias ligas: inscribir en otra liga, historial por tor
   }
 });
 
-await step("Torneos del plan: comprar un torneo extra y terminar un torneo (390 px)", async () => {
+async function licenseFixture(api, org, competition, teams) {
+  const base = { p_org: org, p_competition: competition };
+  const p_category = ok(await api.rpc("draft_category", { ...base, p_name: "Libre ficticia E2E" }));
+  const terms = ok(await api.rpc("tournament_terms", { p_org: org }))[0];
+  ok(await api.rpc("license_category", { ...base, p_category, p_expected_cents: terms.category_price_cents }));
+  ok(await api.rpc("enroll_category_teams", { ...base, p_category, p_teams: teams.map((t) => t.id) }));
+}
+
+await step("D-14 · Bandeja, rankings y cierre de torneo sin comprar cupos (390 px)", async () => {
   let page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
-    // Liga del Valle (Starter): 1 torneo a la vez y ya lo ocupa su torneo regular.
     await login(page, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
-    const slots = page.locator("section.sk-card", { has: page.getByRole("heading", { name: "Torneos de tu plan" }) });
-    await slots.getByText("1 de 1 torneo en curso.", { exact: false }).waitFor();
-    await slots.getByRole("button", { name: "Comprar torneo extra ($300)" }).click();
-    await slots.getByText("$300 MXN, IVA incluido").waitFor();
-    await slots.scrollIntoViewIfNeeded();
-    await shot(page, "torneo-extra-confirmar-390");
-    await slots.getByRole("button", { name: "Confirmar compra" }).click();
-    await slots.getByText("Listo: tienes un torneo extra disponible").waitFor();
-    await shot(page, "torneo-extra-listo-390");
+    await page.getByText("Tu plan no tiene límite de torneos.").waitFor();
+    if (await page.getByRole("button", { name: /Comprar torneo extra/ }).count()) throw new Error("Ofrece un cupo innecesario");
+    await page.getByRole("link", { name: "Torneos", exact: true }).click();
+    await page.getByRole("heading", { name: "Torneos", exact: true }).waitFor();
+    await page.getByText("Licencia pagada").first().waitFor();
+    await page.getByText("20 equipos", { exact: true }).first().waitFor();
+    await withinViewport(page);
+    await shot(page, "bandeja-390");
+    await page.getByRole("link", { name: "← Volver al panel" }).click();
+    await page.getByRole("link", { name: "Rankings", exact: true }).click();
+    await page.waitForURL(/\/rankings$/);
+    await page.locator(".rank-poster .rank-list li").nth(4).waitFor();
+    await withinViewport(page);
+    await shot(page, "rankings-panel-390");
 
-    // Academia Cumbres (Pro, 3 a la vez): un torneo corto con un partido pendiente se termina y libera su lugar.
     const api = await apiAs("owner.academia-cumbres@demo.silkka.test");
     const org = ok(await api.from("organizations").select("id").eq("slug", "academia-cumbres").single()).id;
     const season = ok(await api.from("seasons").select("id, league_id").eq("organization_id", org).order("created_at").limit(1).single());
     const competition = ok(await api.from("competitions").insert({ organization_id: org, season_id: season.id, name: "Copa Invierno E2E" }).select("id").single());
     const teams = ok(await api.from("teams").select("id").eq("league_id", season.league_id).eq("status", "active").limit(2));
+    await licenseFixture(api, org, competition.id, teams);
     ok(await api.from("matches").insert({ organization_id: org, competition_id: competition.id, round: 1, home_team_id: teams[0].id,
       away_team_id: teams[1].id, scheduled_at: new Date(Date.now() + 7 * 86_400_000).toISOString() }).select("id"));
     await page.close();
     page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await login(page, "owner.academia-cumbres@demo.silkka.test", /\/panel\//);
-    await page.getByText("2 de 3 torneos en curso.", { exact: false }).waitFor();
+    await page.getByText("Tu plan no tiene límite de torneos.").waitFor();
     await page.getByRole("link", { name: /Copa Invierno E2E/ }).click();
     await page.getByRole("heading", { name: "Copa Invierno E2E" }).waitFor();
     await page.getByRole("button", { name: "Terminar torneo" }).click();
     await page.getByText("El partido sin jugar se cancela.", { exact: false }).waitFor();
     await shot(page, "terminar-torneo-confirmar-390");
     await page.getByRole("button", { name: "Sí, terminar torneo" }).click();
-    await page.getByText("Este torneo terminó: ya no ocupa lugar en tu plan").waitFor();
+    await page.getByText("Este torneo terminó. La tabla y los resultados quedan guardados.").waitFor();
     await shot(page, "terminar-torneo-listo-390");
     await page.getByRole("link", { name: "← Volver al panel" }).click();
-    await page.getByText("1 de 3 torneos en curso.", { exact: false }).waitFor();
+    await page.getByRole("link", { name: "Torneos", exact: true }).click();
+    await page.locator("summary").filter({ hasText: "Terminados y archivados" }).click();
+    await page.locator("details").getByText("Copa Invierno E2E", { exact: true }).first().waitFor();
   } finally {
     await page.close();
   }
 });
 
-await step("D-13 · Crear torneo y categoría con un expediente ficticio", async () => {
+await step("D-14 · Crear torneo, pagar licencia simulada e inscribir un equipo", async () => {
   const page = await browser.newPage({ viewport: { width: 360, height: 900 } });
   const email = "owner.academia-cumbres@demo.silkka.test";
   const api = await apiAs(email);
@@ -1297,7 +1311,7 @@ await step("D-13 · Crear torneo y categoría con un expediente ficticio", async
   let created;
   try {
     await login(page, email, /\/panel\//);
-    const add = page.getByRole("link", { name: "Nuevo torneo" });
+    const add = page.getByRole("main").getByRole("link", { name: "Armar torneo", exact: true });
     await add.waitFor();
     await withinViewport(page);
     await shot(page, "d13-panel-360");
@@ -1319,13 +1333,23 @@ await step("D-13 · Crear torneo y categoría con un expediente ficticio", async
     await page.getByRole("heading", { name, exact: true }).waitFor();
     await page.getByRole("button", { name: "Nueva categoría" }).click();
     await page.getByLabel("Nombre de la categoría").fill("Libre ficticia");
-    await page.locator(".category-list input").first().check();
+    await page.getByRole("button", { name: "Crear categoría", exact: true }).click();
+    await page.getByText("Licencia pendiente").waitFor();
+    if (await page.locator(".category-list input").count()) throw new Error("Inscripción habilitada antes de la licencia");
     await withinViewport(page);
-    await shot(page, "d13-categoria-360");
-    await page.getByRole("button", { name: /^Crear categoría/ }).click();
-    await page.getByText("Libre ficticia", { exact: true }).waitFor();
+    await shot(page, "licencia-pendiente-360");
+    await page.getByRole("button", { name: "Simular pago de licencia · $2,500 MXN" }).click();
+    await page.getByText("Licencia pagada").waitFor();
+    await page.locator(".category-list input").first().check();
+    await page.getByRole("button", { name: "Inscribir equipos (1)" }).click();
+    await page.getByText("1 equipo", { exact: true }).waitFor();
     await page.reload();
     await page.getByText("Libre ficticia", { exact: true }).waitFor();
+    await page.getByText("1 equipo", { exact: true }).waitFor();
+    await page.goto(`${BASE}/panel/${org}/torneos`);
+    const tile = page.locator(".tournament-tile").filter({ hasText: name });
+    await tile.getByText("Licencia pagada").waitFor();
+    await tile.getByText("1 equipo", { exact: true }).waitFor();
     await withinViewport(page);
   } finally {
     await page.close();
@@ -1338,11 +1362,9 @@ await step("Temporada: tabla, liguilla con penales, final automática y campeón
   const league = ok(await api.from("leagues").select("id, slug, organization_id, organizations(slug)").eq("slug", "libre-varonil").single());
   const org = league.organization_id;
   const teams = ok(await api.from("teams").select("id, name").eq("league_id", league.id).eq("status", "active").order("name").limit(4));
-  // Starter: 1 torneo a la vez. La copa usa el torneo extra (comprado en el paso anterior o aquí).
-  const extra = await api.rpc("purchase_extra_competition", { p_org: org });
-  if (extra.error && extra.error.hint !== "extra_competition_available") throw new Error(extra.error.message);
   const season = ok(await api.from("seasons").insert({ organization_id: org, league_id: league.id, name: "Relámpago E2E", starts_on: "2027-08-01", ends_on: "2027-08-31" }).select("id").single());
   const competition = ok(await api.from("competitions").insert({ organization_id: org, season_id: season.id, name: "Copa Relámpago E2E", rules: { qualifiers: 4 } }).select("id").single());
+  await licenseFixture(api, org, competition.id, teams);
   // Fase regular: todos contra todos; gana siempre el de menor índice (el orden de la tabla es predecible).
   let round = 0;
   for (let i = 0; i < teams.length; i++) for (let j = i + 1; j < teams.length; j++) {

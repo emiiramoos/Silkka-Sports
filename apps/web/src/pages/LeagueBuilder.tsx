@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { extraPrice } from "../components/CompetitionSlots.tsx";
 import { Link, useParams } from "react-router";
 import { Alert, Button, Card, Skeleton } from "@silkka/ui";
 import {
@@ -30,7 +31,8 @@ export function BuilderPage({ title, children }: { title: string; children: (dat
 
 export function LeagueBuilder() {
   const { session } = useSession();
-  return <BuilderPage title="Armar liga">{(data) => <Wizard key={`${session?.user.id}:${data.org.id}`} data={data}
+  return <BuilderPage title="Configurar primera liga">{(data) => data.hasLeague
+    ? <Link to={`/panel/${data.org.id}/torneos/nuevo`}>Armar torneo</Link> : <Wizard key={`${session?.user.id}:${data.org.id}`} data={data}
     storageKey={`silkka:league-builder:v1:${session?.user.id}:${data.org.id}`} />}</BuilderPage>;
 }
 
@@ -146,6 +148,7 @@ function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string })
         p_org: data.org.id,
         p_draft: {
           ...payload,
+          license_cents: data.license?.category_price_cents,
           settings: { ...payload.settings },
           timezone: draft.timezone === undefined ? undefined : timezone,
           venues: payload.venues.filter((venue) => draft.selected.includes(venue.id))
@@ -252,6 +255,7 @@ function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string })
         <dt>Sedes</dt><dd>{selected.map((venue) => venue.name).join(", ")}</dd>
         <dt>Calendario</dt><dd>{draft.teams.length} equipos · {preview?.matches.length ?? 0} partidos</dd>
       </dl>}
+      {step === 6 && data.license && <Check required label={`Confirmo el pago simulado de ${extraPrice(data.license.category_price_cents)} MXN por la licencia de ${draft.competition.category?.trim() || "Libre"} para inscribir estos equipos durante el torneo.`} />}
       {error && <Alert tone="danger">{error}</Alert>}
       <div className="sk-row">
         {step > 0 && <Button type="button" variant="ghost" disabled={busy} onClick={() => {

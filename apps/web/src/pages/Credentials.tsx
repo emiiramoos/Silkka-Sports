@@ -156,7 +156,7 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
       <div className="cred-balance__stat"><strong>{included}</strong><span>incluidas libres de {balance.included_total}</span></div>
       <div className="cred-balance__stat"><strong>{purchased}</strong><span>{purchased} compradas disponibles</span></div>
       {state.data?.finance && <Button variant={buying ? "ghost" : "accent"} aria-expanded={buying} onClick={() => buying ? setBuying(false) : openPurchase()}>{buying ? "Cerrar compra" : "Comprar más"}</Button>}
-      <p className="sk-help">Tu plan incluye {balance.included_per_competition} por torneo en curso o jugado en los últimos 12 meses ({balance.competitions_counted} ahora).</p>
+      {balance.included_per_competition > 0 && <p className="sk-help">Tu plan incluye {balance.included_per_competition} por torneo en curso o jugado en los últimos 12 meses ({balance.competitions_counted} ahora).</p>}
     </section>}
     {balance && state.data?.finance && buying && <section id="comprar-credenciales"><Card title="Comprar paquete" className="sk-stack">
       <p>Pago simulado. Total en MXN con IVA.</p>

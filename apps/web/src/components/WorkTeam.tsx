@@ -1,3 +1,4 @@
+import { Avatar } from "./Avatar.tsx";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ROLE_LABELS, type OrgRole } from "@silkka/shared";
 import { Alert, Button, Card, Field } from "@silkka/ui";
@@ -12,14 +13,13 @@ import { accountDate } from "../pages/Legal.tsx";
 const delegatedRoles: OrgRole[] = ["coordinator", "referee", "coach", "player"];
 const ownerRoles: OrgRole[] = ["finance", ...delegatedRoles];
 
-const initials = (name: string) => name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
 
 /** D-12: cada persona en su propia tarjeta (avatar, nombre, rol y acciones). */
 function PersonCard({ name, role, detail, pending, children }: {
   name: string; role: string; detail: string; pending?: boolean; children?: ReactNode;
 }) {
   return <li className={pending ? "person-card is-pending" : "person-card"}>
-    <span className="person-card__avatar" aria-hidden="true">{initials(name)}</span>
+    <Avatar className="person-card__avatar" name={name} />
     <div className="person-card__who">
       <strong>{name}</strong>
       <span className="person-card__role">{role}</span>

@@ -162,7 +162,7 @@ function PlayersForOrg({ orgId }: { orgId: string }) {
       {state.error ? <Alert tone="danger">{state.error}</Alert>
         : !state.data ? <Skeleton lines={6} />
         : teams.length === 0 ? <>
-          <EmptyState title="Primero crea equipos">Arma tu liga y registra los equipos; después podrás importar a sus jugadores.</EmptyState>
+          <EmptyState title="Primero crea equipos">Arma tu torneo y registra los equipos para importar a sus jugadores.</EmptyState>
           {!preview && <RegistrationPanel key={orgId} org={orgId} teams={teams} refreshRoster={state.reload} />}
         </>
         : <>

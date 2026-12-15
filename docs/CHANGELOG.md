@@ -1,5 +1,12 @@
 # Changelog
 
+## Sin publicar · D-14 Silkka Pro, torneos y rankings
+
+- El panel y la app usan vidrio blanco con tarjetas sólidas, la marca de agua oficial e iniciales en estrella. El menú sigue oscuro y los marcadores conservan el verde de estadio.
+- Armar torneo permite crear la primera liga y abrir torneos ilimitados. La bandeja muestra los equipos y las licencias de cada categoría. Rankings permite cambiar de torneo.
+- Silkka Pro sustituye las ofertas anteriores para nuevas organizaciones. La licencia simulada cuesta $2,500 MXN por categoría y torneo. Las credenciales cuestan $50 MXN. El historial sigue disponible.
+- La portada oscura incorpora un marcador animado, rankings ficticios, escaneo QR y una jugada de gol. Se puede pausar el movimiento. Precios presenta Player Plus, Silkka Pro y el próximo Coach Pro.
+
 ## Sin publicar · D-13 Panel, rankings y torneos
 
 - El panel reúne los torneos por liga y da acceso directo a crear uno nuevo. Las tarjetas muestran el ícono de Silkka como marca de agua.

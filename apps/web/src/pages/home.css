@@ -399,13 +399,5 @@
 .h-checkin small { background: rgb(139 251 27 / .14); color: var(--volt); }
 .h-checkin li.is-out small { background: rgb(255 255 255 / .08); color: #c9d1cd; }
 
-/* La carta destacada de precios respira despacio */
-@media (prefers-reduced-motion: no-preference) {
-  .h-plan.is-featured { animation: h-breathe 5.5s ease-in-out infinite; }
-}
-@keyframes h-breathe {
-  0%, 100% { box-shadow: 0 0 0 1px rgb(139 251 27 / .25), 0 0 40px -12px rgb(139 251 27 / .3), var(--glass-edge); }
-  50% { box-shadow: 0 0 0 1px rgb(139 251 27 / .35), 0 0 60px -8px rgb(139 251 27 / .45), var(--glass-edge); }
-}
 .h-link { color: var(--volt); }
 .h-link:hover { text-decoration-color: var(--volt); }

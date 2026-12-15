@@ -1720,7 +1720,7 @@ enroll_category_teams: { Args: { p_org: string; p_competition: string; p_categor
 create_tournament_category: { Args: { p_org: string; p_competition: string; p_name: string; p_players: string[];
   p_expected_cents: number }; Returns: string },
 tournament_terms: { Args: { p_org: string }; Returns: { category_price_cents: number; included_categories: number;
-  credential_price_cents: number; writable: boolean; can_buy: boolean }[] },
+  credential_price_cents: number; writable: boolean; can_buy: boolean; requires_license: boolean }[] },
 "competition_slots":
 { Args: { "p_org": string }; Returns: {
               "credentials_per_competition": number,"extra_active": number,"extra_price_cents": number,"extras_available": number,"max_active": number | null,"regular_active": number

@@ -1,0 +1,22 @@
+.avatar-star[data-initials] {
+  display: inline-grid; place-items: center; position: relative; flex: none; vertical-align: middle;
+  container-type: inline-size;
+  /* El recorte pertenece al SVG, incluso dentro de credenciales y medallas. */
+  background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important;
+  width: var(--crest-size, 44px); aspect-ratio: 1; color: #203a2d;
+}
+.avatar-star[data-initials] > svg { position: absolute; inset: 0; width: 100%; height: 100%; color: inherit; }
+.avatar-star[data-initials]::after {
+  position: absolute; content: attr(data-initials); color: white;
+  font: 800 28cqi/1 var(--sk-font-sans); letter-spacing: -.055em;
+}
+.avatar-star[data-length="3"]::after { font-size: 22cqi; }
+:is(.fixture, .stadium-board, .rank-poster, .h, .settings-profile, .silkka-pass, .portal-hero) .avatar-star[data-initials] { color: #8bfb1b; }
+:is(.fixture, .stadium-board, .rank-poster, .h, .settings-profile, .silkka-pass, .portal-hero) .avatar-star::after { color: #101810; }
+img.avatar-image { object-fit: cover; border-radius: 50% !important; flex: none; aspect-ratio: 1; }
+img.avatar-image.crest { padding: 3px; object-fit: contain; background: white; }
+.avatar-star.settings-avatar { width: 56px; height: 56px; }
+.avatar-star.person-card__avatar { width: 48px; }
+.avatar-star.credential-photo, img.avatar-image.credential-photo { height: auto; aspect-ratio: 1; }
+.silkka-pass__photo .avatar-star.credential-photo, .silkka-pass__photo img.avatar-image.credential-photo { width: 112px; height: 112px; }
+.person-card .avatar-star.person-card__avatar { color: #203a2d; }

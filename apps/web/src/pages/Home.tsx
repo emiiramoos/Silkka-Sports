@@ -1,52 +1,30 @@
 import { useActiveSlide } from "../components/useActiveSlide.ts";
-import { memo, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   ArrowRight, BadgeCheck, CalendarCheck, CalendarDays, ChartColumnIncreasing, ClipboardCheck, ClipboardList, Coins, Crown, Flag, Globe,
   Hammer, House, IdCard, Images, Megaphone, MessageCircle, QrCode, ShieldAlert, ShoppingBag, Trophy, UserRound, Users, WifiOff, Zap,
 } from "lucide-react";
 import { formatMXN } from "@silkka/shared";
-import type { Tables } from "@silkka/types";
+import { Avatar } from "../components/Avatar.tsx";
+import { ExampleRankings } from "../components/ExampleRankings.tsx";
+import { MotionControl, ResultRibbon, StadiumLights, Whistle, Goal } from "../components/Stadium.tsx";
+import { Scoreboard } from "../components/Scoreboard.tsx";
+import { Offers } from "./Pricing.tsx";
 import { PageLink } from "../components/PageLink.tsx";
 import { usePlans } from "../lib/usePlans.ts";
-import { supabase } from "../lib/supabase.ts";
+
 import "./home.css";
 
-const preview = import.meta.env.VITE_PREVIEW === "1";
+
 const money = (cents: number) => formatMXN(cents).replace(/\.00$/, "");
 
-/* El kit de movimiento de taste-skill vive en public/assets y se carga como archivos sin tocar. */
-function useMotionKit(ready: boolean) {
-  useEffect(() => {
-    if (preview || !ready) return;
-    const root = document.documentElement;
-    root.dataset.motion = root.dataset.motion ?? "";
-    const css = document.createElement("link");
-    css.rel = "stylesheet";
-    css.href = "/assets/motion/motion.css";
-    css.dataset.homeKit = "";
-    document.head.append(css);
-    import(/* @vite-ignore */ `${location.origin}/assets/motion/motion.js`).catch(() => {
-      document.querySelector(".hero[data-enter]")?.classList.add("is-entered");
-    });
-    return () => { css.remove(); };
-  }, [ready]);
-}
-
-/* El momento del kit: las cifras ruedan una vez como odómetro. */
-const ProofFigures = memo(function ProofFigures({ figures }: { figures: [string, string][] }) {
-  const ref = useRef<HTMLDListElement>(null);
-  useEffect(() => {
-    const element = ref.current;
-    if (preview || !element) return;
-    (window as unknown as { __momentsManual?: boolean }).__momentsManual = true;
-    import(/* @vite-ignore */ `${location.origin}/assets/moments/moments.js`)
-      .then((kit: { mount: (el: Element) => unknown }) => kit.mount(element))
-      .catch(() => undefined);
-  }, []);
-  return <dl ref={ref} className="h-figures" data-moment="counter-rolls">
-    {figures.map(([value, label]) => <div key={label}><dt>{label}</dt><dd className="t-stat">{value}</dd></div>)}
+function ProofFigures({ figures }: { figures: [number, string][] }) {
+  return <dl className="h-figures">
+    {figures.map(([value, label]) => <div key={label}><dt>{label}</dt>
+      <dd className="t-stat">{value > 0 ? <span className="rolling-price"
+        data-count={[0, .25, .5, .75].map((ratio) => money(Math.round(value * ratio))).join("\n")}>{money(value)}</span> : money(value)}</dd></div>)}
   </dl>;
-});
+}
 
 const FEATURES = [
   [QrCode, "Credencial con QR y foto", "El árbitro escanea y ve la cara, el equipo y si está suspendido."],
@@ -60,25 +38,25 @@ const FEATURES = [
 ] as const;
 
 const ROLES = [
-  [Crown, "Organizador", "Arma la liga, da permisos y aprueba actas.", "/como-funciona#organizador"],
+  [Crown, "Organizador", "Arma el torneo, da permisos y aprueba actas.", "/como-funciona#organizador"],
   [Flag, "Árbitro", "Registra con QR y captura el acta sin señal.", "/como-funciona#arbitro"],
   [BadgeCheck, "Jugador", "Su credencial en el celular y su historial.", "/como-funciona#jugador"],
   [Megaphone, "Aficionado", "Tabla, calendario y goleo sin crear cuenta.", "/como-funciona#aficionado"],
 ] as const;
 
 const STEPS = [
-  ["Crea tu liga", "Elige tu plan y arma liga, torneo, canchas y calendario en 7 pasos."],
-  ["Registra equipos y jugadores", "Pega la lista o importa tu Excel. Cada jugador recibe su credencial con QR."],
+  ["Arma tu torneo", "Crea tu liga una sola vez. Dale nombre al torneo y elige la temporada."],
+  ["Activa tus categorías", "Confirma la licencia de cada categoría, inscribe a los equipos y prepara el calendario."],
   ["Juega y captura", "El árbitro registra a los jugadores con QR y captura el acta, aunque no haya señal."],
   ["Publica resultados", "Al aprobar el acta, la tabla, el goleo y la liguilla se actualizan en el portal."],
 ] as const;
 
 const FAQ = [
   ["¿Tengo que pagar implementación?", "No. Creas tu cuenta, eliges tu plan y armas tu liga tú mismo desde el celular."],
-  ["¿Qué pasa al terminar los días gratis?", "Starter incluye días de prueba. Al terminar eliges si sigues con tu plan; tus datos se quedan donde están."],
-  ["¿Puedo llevar varias ligas y torneos?", "Las ligas son ilimitadas. Cada plan marca cuántos torneos corren al mismo tiempo; al terminar uno se libera su lugar."],
+  ["¿Cuándo pago la licencia?", "Antes de inscribir equipos. Cada licencia cubre una categoría hasta que termina ese torneo."],
+  ["¿Cuántos torneos puedo organizar?", "Puedes armar todos los torneos que quieras dentro de tu liga, sin mensualidad."],
   ["¿Qué pasa si no hay señal en la cancha?", "El árbitro descarga la plantilla antes del partido. Registra y captura sin internet y el acta se envía al volver la señal."],
-  ["¿Los jugadores pagan algo?", "No. Jugadores, árbitros, entrenadores y afición usan Silkka gratis. Player Plus es opcional, solo para mayores de 18."],
+  ["¿Los jugadores pagan algo?", "La licencia la paga la organización. Player Plus es una membresía opcional para mayores de 18 años."],
   ["¿Silkka cobra las cuotas de mi liga?", "No. Silkka no maneja el dinero de tu liga: registras lo que cobras y lo que debes para llevar tus cuentas."],
 ] as const;
 
@@ -115,7 +93,7 @@ function AppFrame() {
         <small>Liga Clausura</small>
         {SIDE.map(([Icon, item, count], index) =>
           <span key={item} aria-current={index === 0 ? "page" : undefined}><Icon size={14} aria-hidden />{item}{count ? <i>{count}</i> : null}</span>)}
-        <span className="h-app__cta"><Hammer size={14} aria-hidden />Armar liga</span>
+        <span className="h-app__cta"><Hammer size={14} aria-hidden />Armar torneo</span>
       </nav>
       <div className="h-app__main">
         <div className="h-app__hero">
@@ -132,12 +110,12 @@ function AppFrame() {
         <div id="h-tabpanel" role="tabpanel" aria-labelledby={`h-tab-${tab}`} className="h-app__panel">
           {tab === "tabla" && <table><caption className="sk-visually-hidden">Tabla de ejemplo</caption>
             <thead><tr><th scope="col">#</th><th scope="col">Equipo</th><th scope="col">PJ</th><th scope="col">G</th><th scope="col">Pts</th></tr></thead>
-            <tbody>{TABLE.map(([team, played, won, points], index) => <tr key={team}><td>{index + 1}</td><th scope="row">{team}</th><td>{played}</td><td>{won}</td><td><b>{points}</b></td></tr>)}</tbody>
+            <tbody>{TABLE.map(([team, played, won, points], index) => <tr key={team}><td>{index + 1}</td><th scope="row"><Avatar name={team} /> {team}</th><td>{played}</td><td>{won}</td><td><b>{points}</b></td></tr>)}</tbody>
           </table>}
           {tab === "calendario" && <ul className="h-app__list">{FIXTURES.map(([home, away, time, field]) =>
-            <li key={home}><span>{home} <em>vs.</em> {away}</span><small>{time} · {field}</small></li>)}</ul>}
+            <li key={home}><span><Avatar name={home} /> {home} <em>vs.</em> {away} <Avatar name={away} /></span><small>{time} · {field}</small></li>)}</ul>}
           {tab === "goleo" && <ul className="h-app__list">{SCORERS.map(([name, team, goals]) =>
-            <li key={name}><span>{name} <em>{team}</em></span><b>{goals}</b></li>)}</ul>}
+            <li key={name}><span><Avatar name={name} /> {name} <em>{team}</em></span><b>{goals}</b></li>)}</ul>}
         </div>
       </div>
     </div>
@@ -169,7 +147,7 @@ function Phones() {
     </div>
     <div className="h-phone h-phone--lead">
       <div className="h-phone__top"><b>Registro con QR</b><small>14 de 18</small></div>
-      <div className="h-scan"><QrCode aria-hidden /><span>Escanea la credencial</span></div>
+      <div className="h-scan"><span className="scan-window"><Qr /></span><span>Escanea la credencial</span></div>
       <ul className="h-checkin">
         {[["Iván Robles", "ok"], ["Saúl Méndez", "ok"], ["Leo Gámez", "ok"], ["Diego Ochoa", "out"]].map(([name, state]) =>
           <li key={name} className={state === "out" ? "is-out" : undefined}><span>{name}</span><small>{state === "out" ? "Suspendido" : "Registrado"}</small></li>)}
@@ -179,8 +157,8 @@ function Phones() {
     <div className="h-phone">
       <div className="h-phone__top"><b>Mis partidos</b></div>
       <ul className="h-tiles">{FIXTURES.map(([home, away, time]) => <li key={home}>
-        <span><i>{home.split(" ").map((word) => word[0]).join("")}</i>{home}</span>
-        <span><i>{away.split(" ").map((word) => word[0]).join("")}</i>{away}</span>
+        <span><Avatar name={home} />{home}</span>
+        <span><Avatar name={away} />{away}</span>
         <b>{time.split(" ")[1]}</b>
       </li>)}</ul>
       <PhoneBar center="Partidos" />
@@ -191,8 +169,9 @@ function Phones() {
 function ActaReview() {
   return <div className="h-acta" data-ui role="group" aria-label="Acta de ejemplo: Deportivo Norte 2, Club Brisa 1, aprobada">
     <div className="h-acta__top"><b>Acta del partido</b><span><BadgeCheck size={16} aria-hidden /> Aprobada</span></div>
-    <small className="h-acta__meta">Torneo Clausura · Jornada 6 · Cancha 1</small>
-    <div className="h-acta__score"><span>Deportivo Norte</span><strong>2 – 1</strong><span>Club Brisa</span></div>
+
+    <Scoreboard home={{ name: "Deportivo Norte" }} away={{ name: "Club Brisa" }} homeScore={2} awayScore={1}
+      competition="Clausura" venue="Cancha 1" subtitle="Jornada 6" status="approved" stateLabel="Finalizado" foot="Finalizado" animateGoal />
     <ul className="h-acta__events">
       <li><span>23′</span><i className="is-g" />Gol · Iván Robles</li>
       <li><span>40′</span><i className="is-y" />Amarilla · Leo Gámez</li>
@@ -215,62 +194,28 @@ function TeamPanel() {
   return <div className="h-team" data-ui role="group" aria-label="Equipo de trabajo de ejemplo con sus permisos">
     <div className="h-team__top"><b>Equipo de trabajo</b><small>Liga Clausura · Ejemplo</small></div>
     <ul>{TEAM.map(([initials, name, role, can]) =>
-      <li key={name}><i>{initials}</i><div><span>{name}</span><small>{role}</small></div>
+      <li key={name}><Avatar name={name} short={initials} /><div><span>{name}</span><small>{role}</small></div>
         <p>{can.map((item) => <em key={item}>{item}</em>)}</p></li>)}</ul>
   </div>;
 }
 
-function usePlayerPlusPrice() {
-  const [price, setPrice] = useState<number | null>(null);
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      const cents = preview ? (await import("../preview/data.ts")).playerPlus.membership_price_cents
-        : (await supabase.from("benefit_programs").select("membership_price_cents").eq("id", "player_plus").maybeSingle()).data?.membership_price_cents;
-      if (alive && cents) setPrice(cents);
-    })().catch(() => undefined);
-    return () => { alive = false; };
-  }, []);
-  return price;
-}
-
-function PlanCard({ plan, featured }: { plan: Tables<"plans">; featured: boolean }) {
-  const items = [
-    `Hasta ${plan.max_teams} equipos`,
-    `${plan.max_active_competitions ?? "Sin límite de"} ${plan.max_active_competitions === 1 ? "torneo" : "torneos"} al mismo tiempo`,
-    `${plan.included_credentials} credenciales por torneo`,
-    plan.trial_days > 0 ? `${plan.trial_days} días gratis` : "Ligas ilimitadas",
-  ];
-  return <article className={`h-plan${featured ? " is-featured" : ""}`}>
-    {featured && <span className="h-plan__flag">Más popular</span>}
-    <h3>{plan.name}</h3>
-    <p className="h-plan__price"><b>{money(plan.price_cents)}</b><span>/mes</span></p>
-    <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul>
-    <PageLink className={`h-btn ${featured ? "h-btn--volt" : "h-btn--line"} btn`} to={`/entrar?modo=registro&plan=${plan.id}`}>Elegir {plan.name}</PageLink>
-  </article>;
-}
-
 export function Home() {
   const plans = usePlans();
-  const plusPrice = usePlayerPlusPrice();
-  useMotionKit(true);
-  const list = plans.data ?? [];
-  const starter = list[0];
-
   return <>
     <section className="h hero h-hero" data-enter aria-labelledby="h-title">
       <img className="hero__bg h-hero__bg" src="/brand/hero-cancha.webp" srcSet="/brand/hero-cancha-960.webp 960w, /brand/hero-cancha.webp 1672w"
         sizes="(orientation: portrait) 1672px, 100vw" alt="Cancha de fútbol vista desde arriba" fetchPriority="high" />
+      <StadiumLights />
       <div className="wrap h-wrap h-hero__inner">
         <div className="hero-text h-hero__text">
         <h1 id="h-title">Administra tu liga de fútbol <em>como un profesional</em></h1>
-        <p className="h-lead">Calendario, credenciales con QR, actas del árbitro y tabla en un solo lugar.
-          {starter ? ` ${starter.name} incluye ${starter.trial_days} días gratis, desde ${money(starter.price_cents)} al mes.` : ""}</p>
+        <p className="h-lead">Una liga, torneos ilimitados y una licencia por categoría. Lleva el calendario, las credenciales y las actas desde tu celular.</p>
         <div className="h-actions">
-          <PageLink className="h-btn h-btn--volt btn" to="/entrar?modo=registro&plan=organizador">Crear mi liga gratis <ArrowRight size={18} aria-hidden /></PageLink>
+          <PageLink className="h-btn h-btn--volt btn" to="/entrar?modo=registro&plan=silkka_pro">Arma tu torneo <ArrowRight size={18} aria-hidden /></PageLink>
           <PageLink className="h-btn h-btn--line btn" to="/como-funciona">Ver cómo funciona</PageLink>
         </div>
         </div>
+        <MotionControl />
         <ul className="h-roles-strip" aria-label="Qué hace cada quien">
           <li className="is-on"><Trophy aria-hidden /><span><b>Organiza</b>tu liga</span></li>
           <li><Flag aria-hidden /><span><b>Arbitra</b>tus partidos</span></li>
@@ -279,9 +224,11 @@ export function Home() {
       </div>
     </section>
 
+    <ResultRibbon />
     <section id="silbatazo" className="h h-sec h-sec--paper h-whistle" aria-labelledby="h-whistle-title">
       <div className="wrap h-wrap h-split">
         <div className="h-whistle__copy">
+          <Whistle />
           <h2 id="h-whistle-title">El acta arbitral, del silbatazo al resultado oficial</h2>
           <p className="h-lead">El acta sale de la cancha y llega a tu tabla sin capturar nada dos veces.</p>
           <ol className="h-flow">
@@ -305,6 +252,10 @@ export function Home() {
           </li>)}</ul>
         </div>
       </div>
+    </section>
+
+    <section id="rankings" className="h h-sec h-sec--night h-rankings" aria-label="Rankings de ejemplo">
+      <div className="wrap h-wrap"><ExampleRankings /></div>
     </section>
 
     <section id="roles" className="h h-sec h-sec--paper" aria-labelledby="h-roles-title">
@@ -334,20 +285,11 @@ export function Home() {
 
     <section id="precios" className="h h-sec h-sec--paper h-pricing" aria-labelledby="h-pricing-title">
       <div className="wrap h-wrap">
-        <header className="h-head"><h2 id="h-pricing-title">Planes para organizadores</h2>
-          <p className="h-lead">Precios con IVA incluido. Las ligas son ilimitadas en todos los planes.</p></header>
-        {plans.loading ? <p className="h-muted">Cargando planes…</p> : plans.error ? <p className="h-muted">Los precios no están disponibles por el momento.</p> :
-          <div className="h-plans">
-            {list.map((plan, index) => <PlanCard key={plan.id} plan={plan} featured={index === 1} />)}
-            <article className="h-plan h-plan--plus">
-              <h3>Player Plus</h3>
-              <p className="h-plan__price">{plusPrice ? <><b>{money(plusPrice)}</b><span>/mes</span></> : <b>Para jugadores</b>}</p>
-              <ul><li>Para jugadores mayores de 18</li><li>Plan semanal alrededor de tus partidos</li><li>Métricas de tu temporada</li><li>Descuento personal en la tienda</li></ul>
-              <PageLink className="h-btn h-btn--line btn" to="/player-plus">Conocer Player Plus</PageLink>
-            </article>
-          </div>}
+        <header className="h-head"><h2 id="h-pricing-title">Planes de Silkka Sports</h2>
+          <p className="h-lead">Arma el torneo sin costo. Activa la licencia de cada categoría cuando vayas a inscribir equipos. Pagos simulados.</p></header>
+        {plans.error ? <p className="h-muted">Los precios no están disponibles por el momento.</p> : <Offers plan={plans.data} />}
         <div className="h-store">
-          <div><b>Silkka Store</b><span>Uniformes, bordados y sublimados con el descuento de tu plan Pro o Elite.</span></div>
+          <div><b>Silkka Store</b><span>Cotiza uniformes, bordados y sublimados para tu equipo.</span></div>
           <PageLink className="h-btn h-btn--volt btn" to="/tienda">Solicitar cotización <ArrowRight size={18} aria-hidden /></PageLink>
         </div>
       </div>
@@ -368,17 +310,18 @@ export function Home() {
 
 /* El cierre vive dentro del pie de página (footer.closing) que dibuja Layout en la portada. */
 export function HomeClose() {
-  const starter = usePlans().data?.[0];
-  const figures: [string, string][] | null = starter ? [
-    ["$0", "de implementación"],
-    [`${starter.trial_days}`, `días gratis en ${starter.name}`],
+  const pro = usePlans().data?.[0];
+  const figures: [number, string][] | null = pro ? [
+    [pro.price_cents, "de implementación"],
+    [pro.category_price_cents, "por categoría y torneo"],
   ] : null;
   return <div className="h h-close">
     <div className="h-close__copy">
       <h2 id="h-close-title">¿Listo para la próxima jornada?</h2>
-      <p className="h-lead">Crea tu cuenta, arma tu liga y manda la primera invitación hoy.</p>
-      <PageLink className="h-btn h-btn--volt btn" to="/entrar?modo=registro&plan=organizador">Crear mi liga gratis <ArrowRight size={18} aria-hidden /></PageLink>
+      <p className="h-lead">Prepara tu torneo y elige las categorías que vas a abrir.</p>
+      <PageLink className="h-btn h-btn--volt btn" to="/entrar?modo=registro&plan=silkka_pro">Arma tu torneo <ArrowRight size={18} aria-hidden /></PageLink>
     </div>
     {figures && <ProofFigures figures={figures} />}
+    <Goal />
   </div>;
 }

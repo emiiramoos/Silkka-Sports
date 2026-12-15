@@ -7,9 +7,9 @@ import { RoleCoverflow } from "./Cinematic.tsx";
 const ROLES = [
   {
     id: "organizador", title: "Organizador", icon: Trophy, visual: "approval",
-    benefits: ["Reúne tus ligas en una organización.", "Consulta actas, cupos, ingresos y adeudos."],
+    benefits: ["Organiza los torneos de tu liga.", "Consulta actas, licencias, ingresos y adeudos."],
     steps: [
-      "Inicia sesión, elige tu organización y revisa tus ligas, los torneos en curso y el uso de los cupos del plan.",
+      "Inicia sesión, elige tu organización y revisa los torneos en curso y las licencias de cada categoría.",
       "En Equipo de trabajo, asigna el rol y el alcance de cada invitación. Comparte el enlace con la persona correspondiente.",
       "Consulta el estado de los resultados y las finanzas. Comparte el portal de las ligas públicas con la afición.",
     ],
@@ -54,7 +54,7 @@ const ROLES = [
 
 const STEPS = [
   ["Crea tu cuenta", "Confirma tu correo y elige cómo participar."],
-  ["Arma tu liga", "Crea tu organización y elige el plan que se ajuste a tus cupos."],
+  ["Arma tu torneo", "Personaliza tu liga y activa cada categoría cuando vayas a inscribir equipos."],
   ["Invita a tu equipo", "Comparte invitaciones con los roles que necesita tu operación."],
   ["Juega y publica", "Captura el acta, revisa el resultado y compártelo en el portal."],
 ] as const;

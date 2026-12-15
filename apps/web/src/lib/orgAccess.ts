@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { BadgeCheck, CalendarCheck, ClipboardCheck, Hammer, IdCard, ShieldAlert, Trophy, Users } from "lucide-react";
+import { Award, BadgeCheck, CalendarCheck, ClipboardCheck, Hammer, IdCard, ShieldAlert, Trophy, Users } from "lucide-react";
 import { supabase } from "./supabase.ts";
 import { useSession } from "./session.tsx";
 import { must, useAsync } from "./useAsync.ts";
@@ -67,6 +67,7 @@ export function orgLinks(orgId: string, o: ReturnType<typeof useOrgAccess>, pend
   const manageTeam = permissions.includes("members.manage");
   const results = permissions.includes("results.manage");
   const canBuild = data.editTeams && (owner || data.organizationAdmin.includes("sports.manage"));
+  const tournaments = preview || owner || data.organizationAdmin.includes("sports.manage");
   const viewCredentials = permissions.includes("sports.manage") || permissions.includes("finance.view");
   const pending = pendingOverride ?? o.counts.data?.pending ?? 0;
   const base = `/panel/${orgId}`;
@@ -78,8 +79,9 @@ export function orgLinks(orgId: string, o: ReturnType<typeof useOrgAccess>, pend
     results && { key: "registros", to: `${base}/registros-por-revisar`, label: "Registros por revisar",
       count: o.counts.loading ? null : o.counts.data?.checkins ?? null, Icon: ClipboardCheck },
     (manageTeam || administrator) && { key: "equipo", to: `${base}/equipo-de-trabajo`, label: "Equipo de trabajo", Icon: BadgeCheck },
-    { key: "ligas", to: `${base}#ligas-organizacion`, label: "Mis torneos", Icon: Trophy },
-    canBuild && { key: "armar", to: `${base}/armar-liga`, label: "Armar liga", Icon: Hammer, primary: true },
+    tournaments && { key: "ligas", to: `${base}/torneos`, label: "Torneos", Icon: Trophy },
+    tournaments && { key: "rankings", to: `${base}/rankings`, label: "Rankings", Icon: Award },
+    canBuild && { key: "armar", to: `${base}/torneos/nuevo`, label: "Armar torneo", Icon: Hammer, primary: true },
   ];
   return links.filter((link): link is OrgLink => Boolean(link));
 }

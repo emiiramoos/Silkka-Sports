@@ -1,6 +1,6 @@
 # Silkka Sports: qué es, qué hace y para quién
 
-**Documento base para diseño** · Actualizado: 2026-12-10
+**Documento base para diseño** · Actualizado: 2026-12-15
 
 Marcas de estado:
 - ✅ ya funciona en el sitio de pruebas
@@ -15,14 +15,14 @@ Silkka Sports es una **plataforma en internet para administrar ligas y torneos d
 
 - **Problema que resuelve:** hoy las ligas se llevan en libretas, Excel y grupos de WhatsApp. Los resultados se pierden, las tablas se hacen a mano, nadie sabe quién está suspendido, los jugadores "cachirules" se cuelan y el dinero no cuadra.
 - **Qué ofrece:** todo en un solo lugar:
-  - armar la liga y el calendario automático;
+  - armar torneos y generar el calendario;
   - credencial con QR y foto para cada jugador;
   - el árbitro captura el partido en su celular, aunque no haya señal;
   - tabla, goleo, liguilla y campeón calculados solos;
   - sanciones automáticas;
   - portal público para la afición;
   - control de dinero.
-- **Modelo de negocio:** el organizador paga una **suscripción mensual** (Starter, Pro o Elite), más extras: credenciales adicionales y torneos adicionales. Jugadores, árbitros, entrenadores y aficionados **usan Silkka gratis**. El jugador puede pagar **Player Plus** si quiere más.
+- **Silkka Pro** permite personalizar una liga y armar torneos ilimitados. El organizador paga por categoría antes de inscribir equipos. Player Plus es una membresía personal opcional.
 - **Silkka no maneja el dinero de las ligas:** solo lleva el registro de lo que la liga cobra por su cuenta.
 - **Deporte:** solo fútbol en el lanzamiento: soccer, fútbol 7 y rápido. Más adelante podrían venir americano, tocho, voleibol y básquetbol.
 - **Funciona en:** cualquier navegador de celular o computadora. Se puede "instalar" como app (PWA) y la parte del árbitro funciona sin internet.
@@ -33,7 +33,7 @@ Silkka Sports es una **plataforma en internet para administrar ligas y torneos d
 
 | Rol | Quién es | Qué hace en Silkka |
 |---|---|---|
-| **Propietario (dueño de la organización)** | Quien contrata el plan: persona, empresa, academia o complejo de canchas | Todo: arma ligas, paga el plan, invita a su equipo de trabajo, ve el dinero. Es el único que da permisos |
+| **Propietario (dueño de la organización)** | Quien contrata el plan: persona, empresa, academia o complejo de canchas | Todo: arma torneos, paga licencias, invita a su equipo de trabajo, ve el dinero. Es el único que da permisos |
 | **Administrador** (hasta 3 por plan) | Socios o empleados del dueño | Lo que el dueño le permita, con 4 perfiles: Control total, Operación deportiva, Finanzas o Personalizado |
 | **Coordinador** | Encargado de la operación del día | Maneja equipos, partidos, resultados y registros |
 | **Árbitro** | Silbante invitado por la liga | Ve sus partidos, registra jugadores con QR, captura goles y tarjetas y envía el acta |
@@ -48,16 +48,9 @@ Silkka Sports es una **plataforma en internet para administrar ligas y torneos d
 
 Es lo que ve alguien que todavía no tiene cuenta. Estilo **"noche de estadio"**: fondo oscuro, luces verdes y tarjetas de vidrio.
 
-- **Inicio:**
-  - portada con 3 escenas que cambian con una cortina de franjas: Organiza, Arbitra y Juega;
-  - sección "Del silbatazo al resultado oficial", con un balón que dibuja la cancha al bajar y un marcador de paletas;
-  - "Silkka Sports para tu liga", una órbita 3D de 11 funciones (carrusel en el celular);
-  - "Para cada quien", los roles;
-  - "Cómo funciona", con teléfonos en carrusel;
-  - "La jornada en cifras";
-  - precios, Player Plus, preguntas frecuentes y una llamada final: "¿Listo para la próxima jornada?".
+- **Inicio** muestra la cancha, resultados ficticios, un acta con marcador animado, un panel interactivo y ejemplos de roles. El recorrido explica el registro con QR. El póster muestra el podio de goleo y los cinco mejores equipos ficticios. Una jugada de gol acompaña el cierre. Las animaciones se pueden pausar.
 - **Cómo funciona:** el recorrido por rol, desde la invitación hasta el resultado.
-- **Precios:** los 3 planes con su "Más popular", lo que incluye cada uno, el torneo extra y las credenciales. Los precios salen de la base de datos.
+- **Precios** presenta Player Plus, Silkka Pro destacado y Coach Pro próximamente. Las tarifas provienen de la base de datos.
 - **Tienda (Silkka Store):** uniformes, bordados, sublimados y productos de línea Silkka.
   - Muestra el precio público, el descuento según el plan y el ahorro.
   - Botón **"Solicitar cotización"**.
@@ -77,7 +70,7 @@ Es lo que ve alguien que todavía no tiene cuenta. Estilo **"noche de estadio"**
 - Aceptación del aviso de privacidad y los términos. Se guarda qué versión aceptó cada quien.
 - **Invitaciones por WhatsApp:** el organizador manda un enlace a árbitros, staff, entrenadores o jugadores. Es de un solo uso y caduca en 7 días.
 - **Cada quien llega a su pantalla** según su rol. Si alguien tiene varios roles, elige dónde continuar ("¿Qué quieres hacer en Silkka?").
-- **Alta de organización (onboarding):** elegir plan y crear la organización con su nombre y colores. Starter tiene **30 días gratis**; Pro y Elite se activan al pagar (hoy el pago es simulado).
+- **Alta de organización.** La cuenta se activa en Silkka Pro al crear la organización. Se configura la primera liga al armar el primer torneo.
 
 ---
 
@@ -85,19 +78,24 @@ Es lo que ve alguien que todavía no tiene cuenta. Estilo **"noche de estadio"**
 
 ### 5.1 Inicio del panel ✅
 - Resumen de la organización: ligas, equipos, jugadores y pendientes.
-- **"Torneos de tu plan":** cuántos torneos hay en curso contra el límite del plan, y el botón para comprar un torneo extra.
+- **Torneos** reúne los torneos activos, categorías, licencias y equipos inscritos. Los terminados y archivados quedan en una sección plegable.
 - **Finanzas:** ingresos cobrados, por cobrar, gastos pagados y balance.
-- Ligas con sus torneos y accesos rápidos.
+- **Rankings** muestra el póster de cada torneo, con selector de torneo, líderes, medallas y top 5.
 - **Equipo de trabajo:** invitar administradores, árbitros, coordinadores, entrenadores y jugadores, y darles permisos.
 
-### 5.2 Armar liga en 7 pasos ✅
+### 5.2 Armar torneo
+
+Se eligen nombre, portada privada opcional y temporada. Si aún no hay liga, se configura en el mismo flujo. Se pueden preparar categorías sin costo. Antes de inscribir equipos se confirma el pago simulado de la licencia. Los permisos de Deporte y Finanzas se validan en la base de datos.
+
+Para abrir la primera liga con equipos y calendario también existe un asistente de siete pasos.
+
 1. **Liga:** nombre, modalidad, reglas y zona horaria.
 2. **Temporada.**
 3. **Torneo:** formato, puntos por victoria, empate y derrota, y tiempo de juego.
 4. **Canchas / sedes:** con días y horarios disponibles.
 5. **Equipos:** se pega la lista y se crean todos de golpe.
 6. **Calendario automático:** sin encimar partidos ni canchas.
-7. **Publicar:** la liga aparece en su portal público.
+7. **Publicar.** Con la licencia inicial confirmada se inscriben los equipos y se publica el calendario.
 
 Todo se puede editar después en **Editar liga**: datos y reglas, temporadas, torneos, sedes, equipos y calendario.
 
@@ -110,7 +108,7 @@ Todo se puede editar después en **Editar liga**: datos y reglas, temporadas, to
 - La plantilla muestra "También en…" cuando juega en otras ligas.
 
 ### 5.4 Credenciales con QR ✅
-- Cada plan incluye credenciales por torneo: **Starter 40, Pro 120 y Elite 300**. Las demás se compran en paquetes a **$35 cada una**. El pago hoy es simulado.
+- En Silkka Pro se compran en paquetes a **$50 MXN por credencial**. La activación requiere un equipo inscrito en una categoría con licencia vigente. El pago es simulado.
 - Cada credencial dura **12 meses** y sirve en todos los torneos de la organización.
 - Activar, reemitir el QR (si se lo roban o lo pierde) y **credencial imprimible / PDF**.
 - **Sin credencial vigente, el jugador no puede registrarse al partido.**
@@ -141,7 +139,7 @@ Si el árbitro registró a un jugador **a mano** (sin QR), el organizador lo rev
 - **Tabla de posiciones** calculada sola, con criterios de desempate.
 - Aviso de empates sin resolver en el corte.
 - **Liguilla:** sembrado automático o manual y cuadro de eliminación a partido único con penales. Las rondas avanzan solas hasta la final y se marca al **campeón**.
-- **Terminar torneo:** se cierra, queda como registro y libera su lugar del plan.
+- **Terminar torneo** cierra las inscripciones y conserva resultados, tabla y estadísticas.
 
 ### 5.9 Finanzas 🔧
 - ✅ Resumen con ingresos, adeudos, gastos y balance.
@@ -214,7 +212,7 @@ Cada liga tiene su página propia (`/l/organización/liga`) con **los colores de
   - **Equipos.**
 - **Comunicados** y **patrocinadores** de la liga. 🔧 Se muestran, pero falta la pantalla para que el organizador los capture.
 - **Directorio de ligas** (`/ligas`).
-- **Protección de menores:** sin permiso del tutor salen solo con iniciales y sin foto.
+- **Privacidad.** El portal y el sitio muestran iniciales de los jugadores en una estrella de cuatro puntas. Las fotos siguen privadas.
 
 ---
 
@@ -243,7 +241,7 @@ Ninguno existe todavía. Es útil diseñarlos desde ya.
 | **Inscripción en línea por link del equipo** | El jugador se inscribe solo, con cuenta y foto obligatoria. El organizador aprueba y se genera su QR | Propuesto; esperan 3 respuestas del dueño |
 | **Cobranza a equipos** | **Formato de cuotas** que llena el organizador. Cada concepto (inscripción, arbitraje, multa por tarjeta…) lleva su precio o **"No aplica"**. Se puede editar **una vez cada 7 días**. Estado de cuenta por equipo y comprobantes | Definido por el dueño; por construir |
 | **Gastos de la liga** | Formulario de gastos (canchas, árbitros, transporte, etc.) con **cada cuánto se repiten**, recordatorios y un **total del mes**: plan, fijos, variables y multas | Definido por el dueño; por construir |
-| **Coach Pro** | Planeador de entrenamientos con IA para entrenadores. Cuestionario del grupo (edades, nivel, habilidades), calendario con días de entreno, sesiones por posición de lo particular a lo general, descansos e hidratación, todo con estudios citados. Gratis en Elite (1 acceso) y como servicio aparte para maestros de educación física y equipos externos | Idea; requiere IA de pago y aprobación de gasto |
+| **Coach Pro** | Planeador de entrenamientos con IA para entrenadores. Cuestionario del grupo (edades, nivel, habilidades), calendario con días de entreno, sesiones por posición de lo particular a lo general, descansos e hidratación, todo con estudios citados. Próximamente, sin venta habilitada. | Idea; requiere IA de pago y aprobación de gasto |
 | **Pagos reales** | Cobrar la suscripción con Stripe (primero en modo prueba) | Pendiente |
 | **Facturación (CFDI)** | Facturas de la suscripción | Pendiente; requiere proveedor |
 | **Asignar árbitros por jornada** | Asignar toda una jornada de un jalón | Pendiente |
@@ -257,38 +255,30 @@ Ninguno existe todavía. Es útil diseñarlos desde ya.
 
 ---
 
-## 11. Planes y precios (IVA incluido) ✅
+## 11. Planes y precios
 
-| | **Starter** | **Pro** ("Más popular") | **Elite** |
-|---|---:|---:|---:|
-| Precio mensual | **$699** | **$1,299** | **$2,099** |
-| Prueba gratis | 30 días | — | — |
-| Ligas | Ilimitadas | Ilimitadas | Ilimitadas |
-| Torneos al mismo tiempo | 1 | 3 | 10 |
-| Equipos | 20 | 60 | 200 |
-| Jugadores | 400 | 1,200 | 4,000 |
-| Credenciales incluidas por torneo | 40 | 120 | 300 |
-| Administradores | 3 | 3 | 3 |
-| Descuento en Silkka Store | — | 10% | 15% (+ proyectos especiales) |
+| Oferta | Para quién | Condiciones |
+|---|---|---|
+| Player Plus | Jugadores mayores de edad | Membresía personal de $299 MXN al mes con 5% de descuento personal |
+| **Silkka Pro** | Organizaciones | Una liga activa y torneos ilimitados. **$2,500 MXN por categoría y torneo** desde la primera categoría. Credenciales a $50 MXN cada una |
+| Coach Pro | Entrenadores | Próximamente. Requiere aprobación del servicio de IA |
 
-- **Torneo extra:** $300, pago único.
-- **Credencial adicional:** $35, vigente 12 meses.
-- **Player Plus (jugador):** $299 al mes, con 5% de descuento personal.
-- El dueño está reconsiderando limitar las ligas a 1, 3 y 10 (hoy son ilimitadas).
-- Todos los números viven en la base de datos y se cambian sin programar.
+La cuenta, personalización y creación de torneos no tienen costo. El pago de la licencia se simula antes de inscribir equipos. Se considera un pago único durante ese torneo, pendiente de confirmación del propietario. El calendario, la liguilla y las estadísticas se calculan por torneo.
+
+Silkka Pro no tiene mensualidad, periodo de prueba ni compra de torneos extra. Se respetan las suscripciones y ligas anteriores. Las tarifas de organización viven en `plans` en centavos y la membresía de jugador en `benefit_programs`. No se hacen cargos reales.
 
 ---
 
 ## 12. Lineamientos de diseño actuales
 
 - **Dos ambientes:**
-  - **Sitio público en "noche"**: fondo tinta `#011A1D`, acento verde lima `#8BFB1B` y turquesa `#19D3C5` para degradados;
-  - **App con sesión en "día"**: fondo blanco, detalles verdes y texto tinta.
+  - **Sitio público** en negro y verde Silkka `#8bfb1b`, con fotos y gráficos de estadio.
+  - **App y panel** en blanco con contenedores de vidrio, tarjetas sólidas y texto oscuro. Se conservan el menú gris oscuro y el marcador verde. Las iniciales van en estrella y los escudos o fotos en círculo.
 - **Tipografía:**
   - **Plus Jakarta Sans** para titulares (peso 800) y texto;
   - **Geist** para cifras y precios;
   - **Chakra Petch** solo en la palabra "Sports" del logo.
-- **Logo:** la "S" en rombo con la palabra SILKKA. **Falta el archivo original en SVG.**
+- **Marca de agua** con el ícono oficial de Silkka, grande, tenue y descentrado.
 - **Íconos:** Lucide.
 - **Botones:** píldora verde con texto oscuro (principal) y píldora con contorno (secundario).
 - **Celular primero:**
@@ -311,6 +301,6 @@ Ninguno existe todavía. Es útil diseñarlos desde ya.
 2. **El árbitro captura en la cancha, sin señal,** y el resultado se vuelve oficial cuando el organizador lo aprueba.
 3. **Tabla, goleo, liguilla y campeón se calculan solos.**
 4. **Portal e imágenes listas para redes** con los colores de la liga.
-5. **Todo desde el celular, sin implementación** y con prueba gratis.
+5. **Todo desde el celular**, sin cobro por implementación.
 6. **Seguridad real:** cada liga ve solo lo suyo y los menores van protegidos.
 7. **El jugador lleva su historial a todas las ligas** donde juegue.

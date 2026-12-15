@@ -257,6 +257,7 @@ export function Layout() {
         <p className="app-footer__copy">© Silkka Sports</p>
         </div>
       </div>
+      {home && <div className="stadium-word" aria-hidden="true">SILKKA</div>}
     </footer>}
   </>;
 }
@@ -361,8 +362,8 @@ function AppSidebar({ links, orgLinks: sideOrgLinks, organizationName, onSignOut
         {promo && <div className="app-side__promo">
           <Trophy className="app-side__promo-art" size={64} strokeWidth={1.2} aria-hidden />
           <strong>{organizationName ?? "Tu liga"}</strong>
-          <span>Arma tu próxima liga: equipos, jugadores, partidos y credenciales en un solo lugar.</span>
-          <PageLink className="app-side__promo-go" to={promo.to} aria-current={isOrgActive(promo) ? "page" : undefined}>Armar liga<ArrowRight size={16} aria-hidden /></PageLink>
+          <span>Arma tu torneo y activa las categorías al inscribir equipos.</span>
+          <PageLink className="app-side__promo-go" to={promo.to} aria-current={isOrgActive(promo) ? "page" : undefined}>Armar torneo<ArrowRight size={16} aria-hidden /></PageLink>
         </div>}
       </div>
       <div className="app-side__foot">

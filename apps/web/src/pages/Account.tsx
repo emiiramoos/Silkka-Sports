@@ -1,4 +1,5 @@
-import { ArrowRight, Building2, ChevronRight, Database, FileCheck2, Flag, Globe, KeyRound, LayoutGrid, LifeBuoy, LogOut, MailOpen, ShieldCheck, Trophy, UserRound } from "lucide-react";
+import { Avatar } from "../components/Avatar.tsx";
+import { ArrowRight, Building2, ChevronRight, Flag, MailOpen, Trophy, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { accountDestination, ROLE_LABELS, rolePath } from "@silkka/shared";
@@ -198,7 +199,6 @@ export function MyAccount() {
   }
 
   const name = profile.data?.display_name ?? "";
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "S";
   return <section className="sk-container section settings sk-stack">
     <h1>Mi cuenta</h1>
     {message && <p role="status" className="settings__note">{message}</p>}
@@ -206,7 +206,7 @@ export function MyAccount() {
 
     <details className="settings-group settings-profile">
       <summary className="settings-row">
-        <span className="settings-avatar" aria-hidden>{initials}</span>
+        <Avatar className="settings-avatar" name={name} />
         <span className="settings-row__text"><strong>{name || "Tu nombre"}</strong><small>{session?.user.email}</small></span>
         <ChevronRight className="settings-row__chev" size={18} aria-hidden />
       </summary>
@@ -225,22 +225,22 @@ export function MyAccount() {
     <div className="settings-group">
       <h2 className="settings-group__title">Cuenta</h2>
       <details>
-        <summary className="settings-row"><KeyRound size={19} aria-hidden /><span className="settings-row__text">Contraseña y seguridad</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></summary>
+        <summary className="settings-row"><span className="settings-row__text">Contraseña y seguridad</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></summary>
         <div className="settings-panel sk-stack">
           <PasswordForm onSaved={() => setMessage("Contraseña actualizada.")} />
           <Button variant="ghost" disabled={busy} onClick={() => void signOut()}>Cerrar sesión en todos los dispositivos</Button>
         </div>
       </details>
-      <Link className="settings-row" to="/inicio?espacios=1"><LayoutGrid size={19} aria-hidden /><span className="settings-row__text">Mis espacios</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></Link>
+      <Link className="settings-row" to="/inicio?espacios=1"><span className="settings-row__text">Mis espacios</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></Link>
     </div>
 
     <div className="settings-group">
       <h2 className="settings-group__title">Privacidad y datos</h2>
       {Object.values(legalPages).map(({ path, label }) => <Link key={path} className="settings-row" to={path}>
-        <ShieldCheck size={19} aria-hidden /><span className="settings-row__text">{label}</span><ChevronRight className="settings-row__chev" size={18} aria-hidden />
+        <span className="settings-row__text">{label}</span><ChevronRight className="settings-row__chev" size={18} aria-hidden />
       </Link>)}
       <details>
-        <summary className="settings-row"><FileCheck2 size={19} aria-hidden /><span className="settings-row__text">Documentos que aceptaste</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></summary>
+        <summary className="settings-row"><span className="settings-row__text">Documentos que aceptaste</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></summary>
         <div className="settings-panel">
           {receipts.loading && <p role="status">Cargando documentos…</p>}
           {receipts.error && <Alert tone="danger">No pudimos cargar los documentos aceptados.</Alert>}
@@ -249,18 +249,18 @@ export function MyAccount() {
             <li key={id}><strong>{legal_documents?.title}</strong><small>Versión {legal_documents?.version} · {accountDate(accepted_at)}</small></li>)}</ul>}
         </div>
       </details>
-      <Link className="settings-row" to="/contacto?tema=privacidad"><Database size={19} aria-hidden /><span className="settings-row__text">Pedir mis datos o borrarlos</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></Link>
+      <Link className="settings-row" to="/contacto?tema=privacidad"><span className="settings-row__text">Pedir mis datos o borrarlos</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></Link>
     </div>
 
     <div className="settings-group">
       <h2 className="settings-group__title">Ayuda</h2>
-      <Link className="settings-row" to="/contacto"><LifeBuoy size={19} aria-hidden /><span className="settings-row__text">Ayuda y soporte</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></Link>
-      <Link className="settings-row" to="/"><Globe size={19} aria-hidden /><span className="settings-row__text">Sitio público de Silkka</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></Link>
+      <Link className="settings-row" to="/contacto"><span className="settings-row__text">Ayuda y soporte</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></Link>
+      <Link className="settings-row" to="/"><span className="settings-row__text">Sitio público de Silkka</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></Link>
     </div>
 
     <div className="settings-group">
       <button type="button" className="settings-row settings-row--danger" disabled={busy} onClick={() => void supabase.auth.signOut().then(() => { clearInvitation(); nav("/"); })}>
-        <LogOut size={19} aria-hidden /><span className="settings-row__text">Cerrar sesión</span>
+        <span className="settings-row__text">Cerrar sesión</span>
       </button>
     </div>
     <p className="settings__foot">© Silkka Sports</p>

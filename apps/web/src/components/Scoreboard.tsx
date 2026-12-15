@@ -1,22 +1,14 @@
-import { useState, type ReactNode } from "react";
+import { ScoreFlip } from "./Stadium.tsx";
+import { Avatar } from "./Avatar.tsx";
+import type { ReactNode } from "react";
 import { MapPin, Trophy } from "lucide-react";
 import { teamLogoUrl } from "../lib/team-logos.ts";
 import "./match-stage.css";
 
 export type CrestTeam = { name: string; short_name?: string | null; primary_color?: string | null; logo_path?: string | null };
 
-export function crestInitials(team: CrestTeam) {
-  return (team.short_name || team.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("")).slice(0, 3).toUpperCase();
-}
-
 export function Crest({ team, size = "md" }: { team: CrestTeam; size?: "sm" | "md" | "lg" }) {
-  const [failed, setFailed] = useState<string>();
-  const src = teamLogoUrl(team.logo_path);
-  const showImage = src && src !== failed;
-  return <span className={`crest crest--${size}${showImage ? " crest--image" : ""}`} aria-hidden="true"
-    data-initials={showImage ? undefined : crestInitials(team)}>
-    {showImage && <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(src)} />}
-  </span>;
+  return <Avatar name={team.name} short={team.short_name} src={teamLogoUrl(team.logo_path)} className={`crest crest--${size}`} />;
 }
 
 export function TeamLabel({ team }: { team?: CrestTeam | null }) {
@@ -29,8 +21,8 @@ interface Teams {
   home: CrestTeam; away: CrestTeam; homeScore?: number | null; awayScore?: number | null;
 }
 
-export function Scoreboard({ home, away, homeScore, awayScore, competition, venue, subtitle, status, stateLabel, foot, extra }: Teams & {
-  competition: string; venue: string; subtitle: string; status: BoardStatus; stateLabel: string; foot: string; extra?: string;
+export function Scoreboard({ home, away, homeScore, awayScore, competition, venue, subtitle, status, stateLabel, foot, extra, animateGoal }: Teams & {
+  competition: string; venue: string; subtitle: string; status: BoardStatus; stateLabel: string; animateGoal?: boolean; foot: string; extra?: string;
 }) {
   const scored = homeScore != null && awayScore != null;
   return <div className="stadium-board" data-live={status === "in_progress" || undefined}>
@@ -41,7 +33,7 @@ export function Scoreboard({ home, away, homeScore, awayScore, competition, venu
     <div className="stadium-board__main">
       <div className="stadium-board__team"><Crest team={home} size="lg" /><strong>{home.name}</strong><small>Local</small></div>
       <div className="stadium-board__middle">
-        <strong className="stadium-board__score">{scored ? homeScore : "–"}<i>:</i>{scored ? awayScore : "–"}</strong>
+        <strong className="stadium-board__score">{animateGoal ? <ScoreFlip /> : scored ? homeScore : "–"}<i>:</i>{scored ? awayScore : "–"}</strong>
         <span className="stadium-board__status">{stateLabel}</span>
         {extra && <small>{extra}</small>}
       </div>

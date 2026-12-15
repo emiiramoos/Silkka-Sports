@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
-import { ArrowRight, BadgeCheck, Building2, CalendarCheck, ClipboardCheck, FileCheck2, Hammer, IdCard, Shield, ShieldAlert, Trophy, UserRound, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, BadgeCheck, Building2, CalendarCheck, ClipboardCheck, FileCheck2, Award, IdCard, Shield, ShieldAlert, Trophy, UserRound, Users, type LucideIcon } from "lucide-react";
 import { ROLE_LABELS, formatMXN, isWritable, type SubscriptionStatus } from "@silkka/shared";
 import { Alert, Badge, Button, Card, EmptyState, GradientMeter, Skeleton, meterStatusFor } from "@silkka/ui";
 import { CompetitionSlots, loadCompetitionSlots } from "../components/CompetitionSlots.tsx";
@@ -148,6 +148,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
   const plan = d.sub?.plans as unknown as { name: string; max_admins: number; max_teams: number; max_players: number } | null;
   const status = d.sub?.status as SubscriptionStatus | undefined;
   const canBuild = orgAccess.editTeams && (owner || orgAccess.organizationAdmin.includes("sports.manage"));
+  const tournaments = owner || orgAccess.organizationAdmin.includes("sports.manage") || import.meta.env.VITE_PREVIEW === "1";
   const showTeams = import.meta.env.VITE_PREVIEW !== "1" && (owner || orgRoles.includes("league_admin") || orgRoles.includes("coordinator"));
 
   const teamPage = `/panel/${orgId}/equipo-de-trabajo`;
@@ -175,7 +176,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
         </div>
         <div className="org-hero__badges">{roles.map((role) => <Badge key={role}>{ROLE_LABELS[role]}</Badge>)}
         {status && <Badge tone={isWritable(status) ? (status === "active" ? "success" : "warning") : "danger"}>{plan?.name} · {STATUS_LABEL[status]}</Badge>}</div>
-        {canBuild && <Link className="sk-btn sk-btn--accent" to={`/panel/${orgId}/torneos/nuevo`}>Nuevo torneo <ArrowRight size={17} aria-hidden /></Link>}
+        {canBuild && <Link className="sk-btn sk-btn--accent" to={`/panel/${orgId}/torneos/nuevo`}>Armar torneo <ArrowRight size={17} aria-hidden /></Link>}
       </header>
       <StatPills items={[
         { icon: Trophy, value: d.leagues.length, label: d.leagues.length === 1 ? "Liga" : "Ligas" },
@@ -201,8 +202,8 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
           <span>Registros por revisar{checkins.data != null && !checkins.loading && <span className="org-actions__count"><span className="sk-visually-hidden"> (</span>{checkins.data}<span className="sk-visually-hidden">)</span></span>}</span>
         </Link>}
         {(manageTeam || administrator) && <Link to={teamPage}><span className="org-actions__icon"><BadgeCheck size={19} aria-hidden /></span><span>Equipo de trabajo</span></Link>}
-        <Link to="#ligas-organizacion"><span className="org-actions__icon"><Trophy size={19} aria-hidden /></span><span>Mis torneos</span></Link>
-        {canBuild && <Link className="org-actions--primary" to={`/panel/${orgId}/armar-liga`}><span className="org-actions__icon"><Hammer size={19} aria-hidden /></span><span>Armar liga</span></Link>}
+        {tournaments && <Link to={`/panel/${orgId}/torneos`}><span className="org-actions__icon"><Trophy size={19} aria-hidden /></span><span>Torneos</span></Link>}
+        {tournaments && <Link to={`/panel/${orgId}/rankings`}><span className="org-actions__icon"><Award size={19} aria-hidden /></span><span>Rankings</span></Link>}
       </nav>
 
       <div className="org-bento-grid">
@@ -223,6 +224,10 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
           canBuy={owner || permissions.includes("finance.manage")} onChanged={state.reload} />}
 
         <Card title="Torneos por liga">
+          {tournaments && <div className="sk-row">
+            <Link className="sk-btn sk-btn--ghost" to={`/panel/${orgId}/torneos`}>Ver todos los torneos</Link>
+            <Link className="sk-btn sk-btn--ghost" to={`/panel/${orgId}/rankings`}>Ver rankings</Link>
+          </div>}
           {d.leagues.length === 0 ? <EmptyState title="Crea tu primera liga" /> : (
             <ul className="plain-list">
               {d.leagues.map((l) => (
@@ -282,7 +287,7 @@ function Kpi({ label, value, max, icon: Icon }: { label: string; value: number |
   );
 }
 
-/** Planes sin prueba (Pro y Elite): la organización se activa con el primer pago. */
+/** Contratos anteriores pendientes: la organización se activa con el primer pago. */
 function ActivateSubscription({ orgId, planName, isOwner, onPaid }: { orgId: string; planName: string; isOwner: boolean; onPaid: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

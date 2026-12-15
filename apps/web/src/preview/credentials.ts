@@ -14,7 +14,7 @@ export const myDemoCredentials = [{
   display_name: "Camila Ficticia", full_name: "Camila Ficticia", photo_path: null, jersey_number: 1, credential_token: token, valid_until: until,
 }];
 
-const plan = plans.find((row) => row.id === "organizador")!;
+const plan = plans.find((row) => row.id === "silkka_pro")!;
 
 export const credentialDirectory = {
   manage: true,

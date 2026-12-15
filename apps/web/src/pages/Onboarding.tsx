@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useNavigate } from "react-router";
 import { formatMXN } from "@silkka/shared";
 import { Alert, Button, Card, Field } from "@silkka/ui";
 import { friendlyError, supabase } from "../lib/supabase.ts";
@@ -11,22 +11,24 @@ const slugify = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
 
 /**
- * Onboarding de autoservicio: crear organización con plan en periodo de prueba.
+ * Onboarding de autoservicio: crear organización con licencia por categoría.
  * El cobro real (Stripe Billing) NO está activo: modo simulado hasta aprobación.
  */
 export function Onboarding() {
-  const [params] = useSearchParams();
+
   useEffect(clearPlan, []);
   const [name, setName] = useState("");
-  const [plan, setPlan] = useState(params.get("plan") ?? "organizador");
+
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const nav = useNavigate();
   const { refresh } = useSession();
-  const plans = useAsync(async () => must(await supabase.from("plans").select("id, name, price_cents, trial_days").order("sort_order")), []);
+  const plans = useAsync(async () => must(await supabase.from("plans").select("id, name, category_price_cents").eq("is_public", true).eq("is_active", true).order("sort_order")), []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    const plan = plans.data?.[0]?.id;
+    if (!plan) return;
     setBusy(true);
     setError(null);
     const { data, error } = await supabase.rpc("create_organization", { p_name: name, p_slug: slugify(name), p_plan_id: plan });
@@ -47,14 +49,15 @@ export function Onboarding() {
             <legend className="sk-label">Plan</legend>
             {plans.data?.map((p) => (
               <label key={p.id} className="sk-card plan-option">
-                <input type="radio" name="plan" value={p.id} checked={plan === p.id} onChange={() => setPlan(p.id)} />
-                <span><strong>{p.name}</strong> · {formatMXN(p.price_cents)}/mes · {p.trial_days > 0 ? `${p.trial_days} días de prueba gratis` : "sin periodo de prueba"}</span>
+                <input type="radio" name="plan" value={p.id} checked readOnly />
+                <span><strong>{p.name}</strong> · {formatMXN(p.category_price_cents)} MXN por categoría y torneo</span>
               </label>
             ))}
           </fieldset>
-          <Alert tone="warning">Modo de desarrollo: no se realiza ningún cobro. La facturación con Stripe se activará solo con aprobación del propietario.</Alert>
+          <Alert tone="warning">La cuenta, la liga y los torneos no tienen costo. El pago de cada categoría se simula al inscribir equipos.</Alert>
           {error && <Alert tone="danger">{error}</Alert>}
-          <Button type="submit" size="lg" block disabled={busy || name.trim().length < 2}>{busy ? "Creando…" : (plans.data?.find((p) => p.id === plan)?.trial_days ?? 0) > 0 ? "Comenzar prueba gratis" : "Crear organización"}</Button>
+          {plans.error && <Alert tone="danger">{plans.error}</Alert>}
+          <Button type="submit" size="lg" block disabled={busy || !plans.data?.length || name.trim().length < 2}>{busy ? "Creando…" : "Crear organización"}</Button>
         </form>
       </Card>
     </div>

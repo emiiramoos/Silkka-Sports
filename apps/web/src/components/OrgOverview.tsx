@@ -114,7 +114,7 @@ export function UpcomingCard({ data, to, timezone }: { data: OrgOverviewData | n
       <span className="bento__titles"><h2 id="bento-upcoming">Próximos partidos</h2></span>
       <Link className="bento__more" to={to}>Ver calendario<ArrowRight size={14} aria-hidden /></Link>
     </div>
-    {!data ? <Skeleton lines={3} /> : data.board.upcoming.rows.length ? <ul className="fixture-list">{data.board.upcoming.rows.slice(0, 3).map((m) => <li key={m.id} className="fixture">
+    {!data ? <Skeleton lines={3} /> : data.board.upcoming.rows.length ? <ul className="fixture-list">{data.board.upcoming.rows.slice(0, 3).map((m) => <li key={m.id} className="fixture silkka-watermark">
       <ScoreRow home={m.home ?? { name: "Local" }} away={m.away ?? { name: "Visitante" }} status={m.status}
         side={fmtDate(m.scheduled_at, timezone)} meta={fixtureMeta(m)} />
     </li>)}</ul> : <p className="sk-muted">No hay partidos programados.</p>}
@@ -129,7 +129,7 @@ export function ResultsCard({ data, to, timezone }: { data: OrgOverviewData | nu
       <Link className="bento__more" to={to}>Ver todos<ArrowRight size={14} aria-hidden /></Link>
     </div>
     {!data ? <Skeleton lines={3} /> : data.board.played.rows.length ? <ul className="fixture-list">{data.board.played.rows.slice(0, 3).map((m) => <li key={m.id}>
-      <Link className="fixture" to={`/partido/${m.id}/resumen`} state={{ homeLogo: (m.home as TeamRef)?.logo_path, awayLogo: (m.away as TeamRef)?.logo_path }}
+      <Link className="fixture silkka-watermark" to={`/partido/${m.id}/resumen`} state={{ homeLogo: (m.home as TeamRef)?.logo_path, awayLogo: (m.away as TeamRef)?.logo_path }}
         aria-label={`Ver resumen de ${m.home?.name ?? "Local"} ${m.home_score} – ${m.away_score} ${m.away?.name ?? "Visitante"}`}>
         <ScoreRow home={m.home ?? { name: "Local" }} away={m.away ?? { name: "Visitante" }} status={m.status}
           homeScore={m.home_score} awayScore={m.away_score} side={fmtDate(m.scheduled_at, timezone)} meta={fixtureMeta(m)}

@@ -1,56 +1,128 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
-import { Alert, Button, Card, Field, Skeleton } from "@silkka/ui";
-import { normalizeText } from "@silkka/shared";
+import { Alert, Badge, Button, Card, Field, Skeleton } from "@silkka/ui";
 import { readAll } from "../lib/league-data.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { extraPrice } from "./CompetitionSlots.tsx";
+import { Crest } from "./Scoreboard.tsx";
 
 type Props = { org: string; competition: string; league: string; open: boolean };
 
-async function loadCategories(org: string, competition: string) {
-  const [terms, categories, members] = await Promise.all([
-    supabase.rpc("tournament_terms", { p_org: org }).then(must),
-    readAll((a, b) => supabase.from("tournament_categories").select("id,name,price_cents").eq("organization_id", org)
-      .eq("competition_id", competition).order("created_at").order("id").range(a, b)),
-    readAll((a, b) => supabase.from("tournament_category_players").select("player_id,category_id")
-      .eq("organization_id", org).eq("competition_id", competition).order("player_id").range(a, b)),
+export async function categoryIndex(org: string, competition?: string) {
+  const [categories, entries] = await Promise.all([
+    readAll((a, b) => {
+      const query = supabase.from("tournament_categories").select("id,competition_id,name,price_cents,paid_at").eq("organization_id", org);
+      return (competition ? query.eq("competition_id", competition) : query).order("created_at").order("id").range(a, b);
+    }),
+    readAll((a, b) => {
+      const query = supabase.from("tournament_category_teams").select("category_id,team_id").eq("organization_id", org);
+      return (competition ? query.eq("competition_id", competition) : query).order("category_id").order("team_id").range(a, b);
+    }),
   ]);
-  return { terms: terms[0], categories, members };
+  const teams = new Map<string, Set<string>>();
+  for (const entry of entries) {
+    const ids = teams.get(entry.category_id) ?? new Set<string>();
+    ids.add(entry.team_id);
+    teams.set(entry.category_id, ids);
+  }
+  return categories.map((c) => ({ ...c, ids: teams.get(c.id) ?? new Set<string>() }));
 }
 
-export function TournamentCategories(props: Props) {
-  const { org, competition, open } = props;
+export function LicenseStatus({ paid, count }: { paid: boolean; count: number }) {
+  return <span className="sk-row"><Badge tone={paid ? "success" : "warning"}>{paid ? "Licencia pagada" : "Licencia pendiente"}</Badge>
+    <small>{count} {count === 1 ? "equipo" : "equipos"}</small></span>;
+}
+
+export function TournamentCategories({ org, competition, league, open }: Props) {
   const [editing, setEditing] = useState(false);
+  const [name, setName] = useState("");
   const [expanded, setExpanded] = useState("");
-  const state = useAsync(() => loadCategories(org, competition), [org, competition]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const base = { p_org: org, p_competition: competition };
+  const state = useAsync(async () => {
+    const [terms, categories, teams, members] = await Promise.all([
+      supabase.rpc("tournament_terms", { p_org: org }).then(must),
+      categoryIndex(org, competition),
+      readAll((a, b) => supabase.from("teams").select("id,name,logo_path,status").eq("organization_id", org)
+        .eq("league_id", league).order("name").order("id").range(a, b)),
+      readAll((a, b) => supabase.from("tournament_category_players").select("player_id,category_id")
+        .eq("organization_id", org).eq("competition_id", competition).order("player_id").range(a, b)),
+    ]);
+    return { terms: terms[0], categories, teams, members };
+  }, [org, competition, league]);
   if (state.error) return <Alert tone="danger">{state.error}</Alert>;
   if (!state.data) return <Skeleton lines={2} />;
-  const { categories, members, terms } = state.data;
+  const { categories, teams, members, terms } = state.data;
   if (!terms) return null;
-  const price = categories.length < terms.included_categories ? 0 : terms.category_price_cents;
+  const price = categories.filter((c) => c.paid_at).length < terms.included_categories ? 0 : terms.category_price_cents;
+  const writable = open && terms.writable;
+  const disabled = busy || state.loading;
+  async function save(action: "draft" | "license" | "teams", id = "") {
+    if (disabled) return;
+    setBusy(true);
+    setError("");
+    try {
+      const key = { ...base, p_category: id };
+      const result = action === "draft" ? await supabase.rpc("draft_category", { ...base, p_name: name.trim() })
+        : action === "license" ? await supabase.rpc("license_category", { ...key, p_expected_cents: price })
+        : await supabase.rpc("enroll_category_teams", { ...key, p_teams: selected });
+      if (result.error) {
+        setError(result.error.code === "23505" ? "La categoría o la inscripción ya existe." : friendlyError(result.error) ?? result.error.message);
+        return;
+      }
+      setExpanded(id || String(result.data));
+      setSelected([]);
+      setName("");
+      setEditing(false);
+      state.reload();
+    } finally { setBusy(false); }
+  }
   return <Card title="Categorías" className="tournament-categories">
     <div className="sk-stack">
-      {categories.length > 0 && <ul className="plain-list">{categories.map((c) => {
+      {categories.map((c) => {
         const ids = members.filter((m) => m.category_id === c.id).map((m) => m.player_id);
-        return <li key={c.id}>
-          <button className="category-summary slot-line" aria-expanded={expanded === c.id}
-            onClick={() => setExpanded(expanded === c.id ? "" : c.id)}>
-            <strong>{c.name}</strong><span>{ids.length} {ids.length === 1 ? "inscrito" : "inscritos"} · {extraPrice(c.price_cents)} MXN {expanded === c.id ? "−" : "+"}</span>
+        const available = teams.filter((t) => !c.ids.has(t.id) && t.status === "active");
+        return <div key={c.id} className="category-card sk-stack">
+          <button className="category-summary slot-line" aria-expanded={expanded === c.id} disabled={disabled}
+            onClick={() => { setSelected([]); setExpanded(expanded === c.id ? "" : c.id); setError(""); }}>
+            <strong>{c.name}</strong><LicenseStatus paid={!!c.paid_at} count={c.ids.size} />
           </button>
-          {expanded === c.id && <Members org={org} ids={ids} />}
-        </li>;
-      })}</ul>}
-      {open && terms.writable && <>
-        <div className="sk-row"><Link to={`/panel/${org}/ligas/${props.league}`}>Equipos y calendario</Link>
+          {expanded === c.id && <>
+            {ids.length > 0 && <Members org={org} ids={ids} />}
+            {!!c.paid_at && <><span className="sk-help">Pago simulado · {extraPrice(c.price_cents)} MXN</span>
+              {teams.filter((t) => c.ids.has(t.id)).map((t) => <span className="team-label" key={t.id}><Crest team={t} size="sm" />{t.name}</span>)}</>}
+            {writable && (!c.paid_at ? <>
+              <p>La licencia permite inscribir equipos durante este torneo. Pago único simulado, sin cargo real.</p>
+              {price && !terms.can_buy ? <p>Se requieren permisos de Deporte y Finanzas para activar la licencia.</p> :
+                <Button disabled={disabled} onClick={() => void save("license", c.id)}>Simular pago de licencia · {extraPrice(price)} MXN</Button>}
+            </> : available.length ? <>
+              <fieldset className="category-list" disabled={disabled}><legend>Equipos disponibles</legend>
+                {available.map((t) => <label key={t.id}><input type="checkbox" checked={selected.includes(t.id)}
+                  onChange={(e) => setSelected(e.target.checked ? [...selected, t.id] : selected.filter((id) => id !== t.id))} />
+                  <Crest team={t} size="sm" />{t.name}</label>)}
+              </fieldset>
+              <Button disabled={disabled || !selected.length} onClick={() => void save("teams", c.id)}>Inscribir equipos ({selected.length})</Button>
+            </> : <span className="sk-help">No hay más equipos disponibles. Puedes agregarlos en Editar liga.</span>)}
+          </>}
+        </div>;
+      })}
+      {!categories.length && <span className="sk-muted">Sin categorías.</span>}
+      {writable && <>
+        {editing ? <form className="sk-stack" onSubmit={(e) => { e.preventDefault(); void save("draft"); }}>
+          <Field label="Nombre de la categoría" htmlFor="category-name">
+            <input id="category-name" className="sk-input" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <span className="sk-help">Licencia de {extraPrice(price)} MXN al inscribir equipos.</span>
+          <div className="sk-row"><Button type="submit" disabled={disabled || name.trim().length < 2}>Crear categoría</Button>
+            <Button type="button" variant="ghost" disabled={disabled} onClick={() => setEditing(false)}>Cancelar</Button></div>
+        </form> : <div><Button disabled={disabled} onClick={() => setEditing(true)}>Nueva categoría</Button></div>}
+        <div className="sk-row"><Link to={`/panel/${org}/ligas/${league}`}>Equipos y calendario</Link>
           <Link to={`/panel/${org}/jugadores`}>Inscribir jugadores</Link></div>
-        {price > 0 && !terms.can_buy ? <span className="sk-help">Para confirmar una categoría se necesitan permisos de Deporte y Finanzas.</span>
-          : editing ? <CategoryForm {...props} price={price} assigned={new Set(members.map((m) => m.player_id))}
-            close={(saved) => { setEditing(false); if (saved) state.reload(); }} />
-          : <div><Button disabled={state.loading} onClick={() => setEditing(true)}>Nueva categoría</Button></div>}
       </>}
-      {(!open || !terms.writable) && !categories.length && <span className="sk-muted">Sin categorías.</span>}
+      {error && <Alert tone="danger">{error}</Alert>}
     </div>
   </Card>;
 }
@@ -70,55 +142,4 @@ function Members({ org, ids }: { org: string; ids: string[] }) {
   return <ul className="plain-list category-list">{players.data?.map((p) => <li key={p.id}>
     {p.first_name} {p.last_name} <small className="sk-muted">{p.team?.name}</small>
   </li>)}</ul>;
-}
-
-function CategoryForm({ org, competition, league, price, assigned, close }: Props & {
-  price: number; assigned: Set<string>; close: (saved: boolean) => void;
-}) {
-  const [name, setName] = useState("");
-  const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const players = useAsync(() => readAll((a, b) => supabase.from("players")
-    .select("id,first_name,last_name,team:teams!players_organization_id_team_id_fkey!inner(name,league_id,status)")
-    .eq("organization_id", org).eq("status", "active").eq("team.league_id", league).eq("team.status", "active")
-    .order("last_name").order("id").range(a, b)), [org, league]);
-  const available = (players.data ?? []).filter((p) => !assigned.has(p.id));
-  const filter = normalizeText(query);
-  const rows = available.filter((p) => normalizeText(`${p.first_name} ${p.last_name} ${p.team?.name}`).includes(filter));
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (busy || !selected.length) return;
-    setBusy(true);
-    setError("");
-    const result = await supabase.rpc("create_tournament_category", {
-      p_org: org, p_competition: competition, p_name: name.trim(), p_players: selected, p_expected_cents: price,
-    });
-    setBusy(false);
-    if (result.error) return setError(result.error.code === "23505" ? "Ya existe la categoría o alguien ya fue asignado. Actualiza el torneo." : friendlyError(result.error) ?? "Revisa los datos.");
-    close(true);
-  }
-  return <form className="sk-stack" onSubmit={submit}>
-    {players.loading ? <Skeleton lines={3} /> : players.error ? <Alert tone="danger">{players.error}</Alert>
-      : !available.length ? <p>No hay inscritos disponibles. Agrega jugadores a un equipo de esta liga.</p> : <>
-        <Field label="Nombre de la categoría" htmlFor="category-name">
-          <input id="category-name" className="sk-input" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
-        </Field>
-        <Field label="Buscar por jugador o equipo" htmlFor="category-filter">
-          <input type="search" id="category-filter" className="sk-input" value={query} onChange={(e) => setQuery(e.target.value)} />
-        </Field>
-        <fieldset className="category-list" disabled={busy}><legend>Inscritos seleccionados ({selected.length})</legend>
-          {!rows.length && <span role="status">Sin coincidencias</span>}
-          {rows.map((p) => <label key={p.id}><input type="checkbox" checked={selected.includes(p.id)} onChange={(e) =>
-            setSelected(e.target.checked ? [...selected, p.id] : selected.filter((id) => id !== p.id))} />
-            <span>{p.first_name} {p.last_name} <small className="sk-muted">{p.team?.name}</small></span></label>)}
-        </fieldset>
-        <span className="sk-help">Pago simulado por categoría. No se hará ningún cargo.</span>
-        <Button type="submit" disabled={busy || !selected.length || name.trim().length < 2}>
-          {busy ? "Guardando…" : `Crear categoría · ${extraPrice(price)} MXN`}</Button>
-      </>}
-    {error && <Alert tone="danger">{error}</Alert>}
-    <Button type="button" variant="ghost" disabled={busy} onClick={() => close(false)}>Cancelar</Button>
-  </form>;
 }

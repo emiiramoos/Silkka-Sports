@@ -13,6 +13,23 @@ create policy contracted_plan on public.plans for select to authenticated using 
     and app.can_as_admin(s.organization_id,'sports.manage'))
 );
 
+-- Comunicar la regla explícita al editor, incluso para contratos sin límite de torneos.
+drop function public.tournament_terms(uuid);
+create function public.tournament_terms(p_org uuid)
+returns table (category_price_cents integer, included_categories integer, credential_price_cents integer,
+               writable boolean, can_buy boolean, requires_license boolean)
+language sql stable security definer set search_path = ''
+as $$
+  select p.category_price_cents, p.included_categories, p.credential_price_cents,
+    app.org_is_writable(p_org), app.can(p_org, 'finance.manage') and s.provider = 'simulated'
+      and exists (select 1 from public.platform_settings where key='billing.mode' and value='"simulated"'::jsonb),
+    p.id='silkka_pro'
+  from public.subscriptions s join public.plans p on p.id = s.plan_id
+  where s.organization_id = p_org and app.can_as_admin(p_org, 'sports.manage')
+$$;
+revoke all on function public.tournament_terms(uuid) from public, anon;
+grant execute on function public.tournament_terms(uuid) to authenticated;
+
 -- La cuenta se activa al crearla, sin prueba, vencimiento mensual ni primer cobro.
 create or replace function public.create_organization(p_name text, p_slug text, p_plan_id text)
 returns uuid

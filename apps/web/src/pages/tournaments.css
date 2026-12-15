@@ -25,3 +25,15 @@
 .category-summary[aria-expanded="true"] { border-color: var(--sk-accent); }
 .category-summary span { font-size: .84rem; color: var(--sk-text-muted); }
 ul.category-list { margin-block: 8px; padding: 12px 16px; }
+.tournament-index { overflow-wrap: anywhere; }
+.tournament-index :is(h1,h2) { margin: 0; }
+.tournament-index summary { cursor: pointer; padding-block: 1rem; font-weight: 700; }
+.tournament-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,24rem),1fr)); gap: 16px; align-items: start; }
+.tournament-tile .slot-line, .category-card { padding: 12px; border-radius: 16px; background: var(--sk-surface); margin-bottom: 12px; }
+.category-card { min-width: 0; overflow-wrap: anywhere; }
+.category-card p { margin: 0; }
+.category-card .sk-btn { height: auto; white-space: normal; }
+.category-summary::after { content: "+"; }
+.category-summary[aria-expanded="true"]::after { content: "−"; }
+.category-summary .sk-row { flex: 1 1 auto; }
+.tournament-index .sk-select { display: block; width: 100%; margin-top: .5rem; }

@@ -56,10 +56,7 @@ export function Tournament() {
   return <TournamentView key={competitionId} data={state.data} orgId={orgId} reload={state.reload} />;
 }
 
-function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<typeof load>>; orgId: string; reload: () => void }) {
-  const { competition, league, teams, matches, canManage, org } = data;
-  const [rankings, setRankings] = useState(false);
-  const names = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
+function tournamentStats({ matches, competition, teams, league }: Awaited<ReturnType<typeof load>>) {
   const regular = matches.filter((m) => m.playoff_round == null);
   const playoff = matches.filter((m) => m.playoff_round != null);
   const pending = regular.filter((m) => OPEN.includes(m.status)).length;
@@ -72,6 +69,24 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
     regular.map<MatchResult>((m) => ({ id: m.id, homeTeamId: m.home_team_id, awayTeamId: m.away_team_id, homeScore: m.home_score, awayScore: m.away_score, status: m.status as MatchResult["status"] })),
     cfg,
   );
+  return { regular, playoff, pending, played, rules, table };
+}
+
+export function RankingView({ orgId, competitionId }: { orgId: string; competitionId: string }) {
+  const state = useAsync(() => load(orgId, competitionId), [orgId, competitionId]);
+  if (state.error) return <Alert tone="danger">{state.error}</Alert>;
+  if (!state.data) return <Skeleton lines={6} />;
+  const { org, competition, league, teams, matches } = state.data;
+  return <TournamentRankings org={orgId} organization={org.name} competition={competition.id}
+    title={[league.name, competition.name, competition.season?.name].filter(Boolean).join(" · ")}
+    standings={tournamentStats(state.data).table} teams={teams} matches={matches} />;
+}
+
+function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<typeof load>>; orgId: string; reload: () => void }) {
+  const { competition, league, teams, matches, canManage, org } = data;
+  const [rankings, setRankings] = useState(false);
+  const names = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
+  const { regular, playoff, pending, played, rules, table } = tournamentStats(data);
   const seeds = competition.playoff_seeds;
   const champion = competition.champion_team_id ? names.get(competition.champion_team_id) : null;
   const finished = champion != null || competition.finished_at != null;
@@ -90,7 +105,7 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
         </div>
         <Badge tone={finished ? "success" : seeds ? "warning" : undefined}>{phase}</Badge>
       </div>
-      {finished && !champion && <Alert>Este torneo terminó: ya no ocupa lugar en tu plan y queda guardado como registro.</Alert>}
+      {finished && !champion && <Alert>Este torneo terminó. La tabla y los resultados quedan guardados.</Alert>}
       {champion && <div className="champion-card" role="status">
         <Crest team={champion} size="lg" /><Trophy size={18} aria-hidden />
         <div><span className="sk-muted">Campeón</span><strong>{champion.name}</strong></div>
@@ -139,7 +154,7 @@ function FinishCompetition({ competitionId, unplayed, live, reload }: {
   }
   return <Card title="Terminar torneo">
     <div className="sk-stack">
-      <p style={{ margin: 0 }}>Al terminarlo se libera su lugar en tu plan para abrir otro torneo. Tabla, resultados y estadísticas quedan guardados.</p>
+      <p style={{ margin: 0 }}>Al terminarlo se cierran las inscripciones y las licencias de sus categorías. Tabla, resultados y estadísticas quedan guardados.</p>
       {live > 0 && <p className="sk-help">Hay {live} {live === 1 ? "partido en juego o acta" : "partidos en juego o actas"} por revisar: termínalos antes de cerrarlo.</p>}
       {error && <Alert tone="danger">{error}</Alert>}
       {!confirming ? <div><Button variant="ghost" disabled={live > 0} onClick={() => setConfirming(true)}>Terminar torneo</Button></div> : <>

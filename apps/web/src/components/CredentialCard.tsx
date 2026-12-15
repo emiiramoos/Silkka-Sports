@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Avatar } from "./Avatar.tsx";
+import { useEffect, useState } from "react";
 import { BrandMark } from "@silkka/ui";
 import { useAsync } from "../lib/useAsync.ts";
 import { credentialDate, localPhotoPath } from "../lib/credentials.ts";
@@ -22,8 +23,8 @@ export function CredentialQr({ token }: { token: string }) {
   </svg>;
 }
 
-export function PlayerPhoto({ path, name, downloaded, fallback }: { fallback?: ReactNode; path: string | null; name: string; downloaded?: string }) {
-  const [failed, setFailed] = useState(false);
+export function PlayerPhoto({ path, name, downloaded, className = "credential-photo" }: { className?: string; path: string | null; name: string; downloaded?: string }) {
+
   const [signed, setSigned] = useState<string>();
   useEffect(() => {
     let alive = true;
@@ -32,16 +33,12 @@ export function PlayerPhoto({ path, name, downloaded, fallback }: { fallback?: R
   }, [path, downloaded]);
   // Orden: copia descargada en el teléfono (sin señal) → URL firmada de Storage → ruta local heredada.
   const src = downloaded ?? signed ?? localPhotoPath(path);
-  return src && !failed
-    ? <img className="credential-photo" src={src} alt={`Foto de ${name}`} onError={() => setFailed(true)} />
-    : fallback ?? <span className="credential-photo credential-photo--empty">Sin foto</span>;
+  return <Avatar name={name} src={src} photo className={className} />;
 }
 
-/** Sin ruta privada ni permiso de Storage siempre se ven las iniciales. */
 export function PlayerAvatar({ name, path }: { name: string; path?: string | null }) {
-  const initials = name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
-  return <span className="player-avatar" aria-hidden="true">{path
-    ? <PlayerPhoto key={path} name={name} path={path} fallback={initials} /> : initials}</span>;
+  return path ? <PlayerPhoto key={path} name={name} path={path} className="player-avatar" />
+    : <Avatar name={name} className="player-avatar" />;
 }
 
 export function CredentialIdentity({ name, team, number, until }: {

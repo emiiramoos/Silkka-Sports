@@ -100,6 +100,7 @@ function Wizard({ options }: { options: Awaited<ReturnType<typeof loadOptions>> 
     <div className="wizard-progress"><Trophy size={22} aria-hidden />Paso {step} de 3
       {[1, 2, 3].map((i) => <i key={i} data-active={i <= step} />)}</div>
     <h1 ref={heading} tabIndex={-1}>{step === 1 ? "Nuevo torneo" : step === 2 ? "Foto o logo" : name.trim()}</h1>
+    {step === 1 && !leagues.length && <Link to={`/panel/${org}/armar-liga`}>Configurar primera liga con equipos y calendario</Link>}
     {step === 1 && <Field label="Nombre del torneo" htmlFor="tournament-name">
       <input className="sk-input" id="tournament-name" required minLength={2} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
     </Field>}
@@ -117,7 +118,7 @@ function Wizard({ options }: { options: Awaited<ReturnType<typeof loadOptions>> 
     {step === 3 && !created && <>
       {leagues.length > 0 && <Field label="Liga" htmlFor="tournament-league">
         <select id="tournament-league" className="sk-select" value={league} disabled={busy} onChange={(e) => { setLeague(e.target.value); setSeason(""); }}>
-          {leagues.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}<option value="">Crear liga privada</option>
+          {leagues.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
         </select></Field>}
       {league ? <Field label="Temporada" htmlFor="tournament-season" help={selected?.is_public ? "El torneo aparecerá en el portal público." : undefined}>
         <select className="sk-select" id="tournament-season" value={season} disabled={busy} onChange={(e) => setSeason(e.target.value)}>
@@ -132,10 +133,10 @@ function Wizard({ options }: { options: Awaited<ReturnType<typeof loadOptions>> 
           <option value="f7">Fútbol 7</option><option value="f11">Fútbol 11</option>
         </select></Field>
       </>}
-      <div className="wizard-rates"><strong>{full ? "Usarás tu torneo extra disponible" : "Torneo incluido sin costo"}</strong>
+      <div className="wizard-rates"><strong>{full ? "Usarás tu torneo extra disponible" : "Armar el torneo no tiene costo"}</strong>
         {rates.included_categories > 0 && <span>Categorías incluidas · {rates.included_categories}</span>}
-        <span>Categoría {extraPrice(rates.category_price_cents)} · Credencial adicional {extraPrice(rates.credential_price_cents)} MXN</span>
-        <span>Las categorías se crean después con los inscritos. Pago simulado.</span></div>
+        <span>Categoría {extraPrice(rates.category_price_cents)} · Credencial {extraPrice(rates.credential_price_cents)} MXN</span>
+        <span>Activa cada categoría antes de inscribir equipos. Un pago simulado por torneo.</span></div>
     </>}
     {error && <Alert tone="danger">{error}</Alert>}
     <div className="sk-row">
