@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
-import { confirmedFixture, service } from "./env.ts";
+import { legacyOrganization, confirmedFixture, service } from "./env.ts";
 
 const svc = service();
 type Row = Record<string, unknown>;
@@ -48,7 +48,7 @@ beforeAll(async () => {
   await acceptLegal(host.client, true);
   owner = host.client;
   outsider = other.client;
-  org = must(await owner.rpc("create_organization", {
+  org = must(await legacyOrganization(owner, {
     p_name: "Liga ficticia de torneos", p_slug: `torneos-${randomUUID().slice(0, 12)}`, p_plan_id: "organizador",
   })) as string;
   const league = must(await owner.from("leagues").insert({ organization_id: org, name: "Libre ficticia", slug: "libre-torneos" })

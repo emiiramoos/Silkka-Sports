@@ -6,7 +6,7 @@ import { execSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ORG, PASSWORD, anon, confirmedFixture, email, playClock, service, signIn } from "./env.ts";
+import { legacyOrganization, ORG, PASSWORD, anon, confirmedFixture, email, playClock, service, signIn } from "./env.ts";
 
 const svc = service();
 const orgId: Record<string, string> = {};
@@ -175,15 +175,15 @@ describe("[H4] cupos por reactivación", () => {
     const org = orgId[ORG.valle] as string;
     const { data: pl } = await svc.from("players").select("id").eq("organization_id", org).eq("status", "active").limit(1).single();
     const { count } = await svc.from("players").select("id", { count: "exact", head: true }).eq("organization_id", org).eq("status", "active");
-    const { data: plan } = await svc.from("plans").select("max_players").eq("id", "organizador").single();
+    const { data: plan } = await svc.from("plans").select("max_players").eq("id", "silkka_pro").single();
     await svc.from("players").update({ status: "archived" }).eq("id", pl?.id as string);
     // Deja el cupo exactamente lleno sin el jugador archivado.
-    await svc.from("plans").update({ max_players: (count as number) - 1 }).eq("id", "organizador");
+    await svc.from("plans").update({ max_players: (count as number) - 1 }).eq("id", "silkka_pro");
     try {
       const r = await owner.from("players").update({ status: "active" }).eq("id", pl?.id as string);
       expect(r.error?.message).toMatch(/Límite de jugadores/);
     } finally {
-      await svc.from("plans").update({ max_players: plan?.max_players }).eq("id", "organizador");
+      await svc.from("plans").update({ max_players: plan?.max_players }).eq("id", "silkka_pro");
       await svc.from("players").update({ status: "active" }).eq("id", pl?.id as string);
     }
   });
@@ -254,7 +254,7 @@ describe("[M7–M10] grants, auditoría y respuestas indistinguibles", () => {
   it("una prueba vencida (más allá de la gracia del plan) queda en solo lectura", async () => {
     const { client: c } = await confirmedFixture(`vencido.${Date.now()}@demo.silkka.test`);
     expect((await c.rpc("accept_current_legal", { p_organizer: true })).error).toBeNull();
-    const { data: org } = await c.rpc("create_organization", { p_name: "Prueba Vencida", p_slug: `vencida-${Date.now()}`, p_plan_id: "organizador" });
+    const { data: org } = await legacyOrganization(c, { p_name: "Prueba Vencida", p_slug: `vencida-${Date.now()}`, p_plan_id: "organizador" });
     const past = new Date(Date.now() - 30 * 86_400_000).toISOString();
     await svc.from("subscriptions").update({ trial_ends_at: past }).eq("organization_id", org);
     const r = await c.from("leagues").insert({ organization_id: org, name: "Liga tardía", slug: "liga-tardia" });

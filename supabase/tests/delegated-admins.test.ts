@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../packages/types/src/database.ts";
-import { confirmedFixture, service } from "./env.ts";
+import { legacyOrganization, confirmedFixture, service } from "./env.ts";
 
 type Client = SupabaseClient<Database>;
 const svc = service() as Client;
@@ -25,7 +25,7 @@ async function user(organizer = false) {
 }
 
 async function newOrg(owner: Client) {
-  const org = must(await owner.rpc("create_organization", {
+  const org = must(await legacyOrganization(owner, {
     p_name: "Organización ficticia de delegación", p_slug: `delegacion-${randomUUID()}`, p_plan_id: "organizador",
   }));
   const league = must(await svc.from("leagues").insert({

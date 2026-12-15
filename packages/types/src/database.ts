@@ -16,8 +16,9 @@ export type Database = {
   
   "public": {
           Tables: {
+            tournament_category_teams: ReadOnlyTable<{ organization_id: string; competition_id: string; category_id: string; team_id: string }>
             tournament_categories: ReadOnlyTable<{ id: string; organization_id: string; competition_id: string; name: string;
-              price_cents: number; provider: string; created_by: string | null; created_at: string }>
+              price_cents: number; paid_at: string | null; provider: string; created_by: string | null; created_at: string }>
             tournament_category_players: ReadOnlyTable<{ organization_id: string; competition_id: string; category_id: string; player_id: string }>
             team_registration_links: ReadOnlyTable<RegistrationLink>
             player_registrations: ReadOnlyTable<Registration>
@@ -1713,6 +1714,9 @@ isOneToOne: false
                            },
 create_tournament: { Args: { p_org: string; p_name: string; p_league?: string; p_season?: string;
   p_league_name?: string; p_modality?: "f7" | "f11" }; Returns: string },
+draft_category: { Args: { p_org: string; p_competition: string; p_name: string }; Returns: string }
+license_category: { Args: { p_org: string; p_competition: string; p_category: string; p_expected_cents: number }; Returns: string }
+enroll_category_teams: { Args: { p_org: string; p_competition: string; p_category: string; p_teams: string[] }; Returns: number }
 create_tournament_category: { Args: { p_org: string; p_competition: string; p_name: string; p_players: string[];
   p_expected_cents: number }; Returns: string },
 tournament_terms: { Args: { p_org: string }; Returns: { category_price_cents: number; included_categories: number;

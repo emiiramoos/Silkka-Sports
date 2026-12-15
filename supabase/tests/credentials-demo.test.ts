@@ -8,7 +8,7 @@ describe("Credenciales ficticias de Academia Cumbres", () => {
     const orgs = await svc.from("organizations").select("id, slug").in("slug", Object.values(ORG));
     expect(orgs.error).toBeNull();
     for (const org of orgs.data ?? []) {
-      const leagues = await svc.from("leagues").select("settings").eq("organization_id", org.id).eq("status", "active");
+      const leagues = await svc.from("leagues").select("settings").eq("is_public", true).eq("organization_id", org.id).eq("status", "active");
       expect(leagues.error).toBeNull();
       expect(leagues.data).toHaveLength(1);
       expect(leagues.data?.[0]?.settings.require_checkin).toBe(org.slug === ORG.cumbres);

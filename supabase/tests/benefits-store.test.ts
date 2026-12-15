@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ORG, anon, email, service, signIn } from "./env.ts";
 
@@ -21,10 +21,19 @@ beforeAll(async () => {
   admin = await signIn("superadmin@demo.silkka.test");
   for (const slug of slugs) {
     const { id } = must<{ id: string }>(await svc.from("organizations").select("id").eq("slug", slug).single());
+    // Comprueba los descuentos de contratos previos sin volver a ofrecerlos.
+    const plan = slug === ORG.valle ? "organizador" : slug === ORG.cumbres ? "profesional" : "empresarial";
+    must(await svc.from("subscriptions").update({ plan_id: plan }).eq("organization_id", id).select("id").single());
     organizations.set(slug, { id, owner: await signIn(email("owner", slug)) });
   }
   const rows = must(await publicClient.from("store_products").select("id, category_id, public_price_cents, sku"));
   for (const row of rows) products.set(row.sku, row);
+});
+
+afterAll(async () => {
+  for (const { id } of organizations.values()) {
+    must(await svc.from("subscriptions").update({ plan_id: "silkka_pro" }).eq("organization_id", id).select("id").single());
+  }
 });
 
 function org(slug: Slug) {

@@ -44,7 +44,7 @@ async function sandboxOrg() {
   const host = await fixture();
   await acceptLegal(host.client, true);
   const id = must(await host.client.rpc("create_organization", {
-    p_name: "Liga ficticia desechable", p_slug: `desechable-${randomUUID()}`, p_plan_id: "organizador",
+    p_name: "Liga ficticia desechable", p_slug: `desechable-${randomUUID()}`, p_plan_id: "silkka_pro",
   }));
   const league = must(await svc.from("leagues").insert({
     organization_id: id, name: "Liga ficticia", slug: "liga-ficticia", is_public: false,
@@ -314,7 +314,7 @@ describe("Documentos legales y recibos", () => {
 
   it("pide términos del organizador y deja recibos inmutables incluso ante service_role", async () => {
     const user = await fixture();
-    const args = { p_name: "Organización ficticia 006", p_slug: `ficticia-${randomUUID()}`, p_plan_id: "organizador" };
+    const args = { p_name: "Organización ficticia 006", p_slug: `ficticia-${randomUUID()}`, p_plan_id: "silkka_pro" };
     await acceptLegal(user.client);
     expect((await user.client.rpc("create_organization", args)).error).toMatchObject({ code: "42501" });
     expect(must(await user.client.rpc("my_pending_legal", { p_organizer: true })).map((d) => d.kind)).toEqual(["terms_organizer"]);

@@ -46,7 +46,7 @@ describe("visitante anónimo", () => {
     expect(error).not.toBeNull();
   });
   it("NO puede crear organizaciones ni llamar RPC privadas", async () => {
-    const r1 = await c.rpc("create_organization", { p_name: "X", p_slug: "x-org", p_plan_id: "organizador" });
+    const r1 = await c.rpc("create_organization", { p_name: "X", p_slug: "x-org", p_plan_id: "silkka_pro" });
     expect(r1.error).not.toBeNull();
     const r2 = await c.rpc("platform_metrics");
     expect(r2.error).not.toBeNull();
@@ -72,7 +72,7 @@ describe("propietario de la organización A (Liga del Valle)", () => {
   });
 
   it("no puede insertar equipos ni jugadores en otra organización", async () => {
-    const { data: lg } = await svc.from("leagues").select("id").eq("organization_id", orgId[ORG.cumbres] as string).single();
+    const { data: lg } = await svc.from("leagues").select("id").eq("organization_id", orgId[ORG.cumbres] as string).eq("is_public", true).single();
     const t = await c.from("teams").insert({ organization_id: orgId[ORG.cumbres], league_id: lg?.id, name: "Intruso FC" });
     expect(t.error?.code).toBe("42501");
     const p = await c.from("players").insert({ organization_id: orgId[ORG.cumbres], first_name: "X", last_name: "Y" });
@@ -104,17 +104,9 @@ describe("propietario de la organización A (Liga del Valle)", () => {
     expect(other.count).toBe(0);
   });
 
-  it("plan Starter: ligas ilimitadas, pero un solo torneo en curso", async () => {
-    const svc = service();
-    const league = await c.from("leagues").insert({ organization_id: orgId[ORG.valle], slug: `extra-${Date.now()}`, name: "Liga extra" })
-      .select("id").single();
-    expect(league.error).toBeNull();
-    const season = await c.from("seasons").insert({ organization_id: orgId[ORG.valle], league_id: league.data!.id, name: "Temporada extra" })
-      .select("id").single();
-    expect(season.error).toBeNull();
-    const competition = await c.from("competitions").insert({ organization_id: orgId[ORG.valle], season_id: season.data!.id, name: "Torneo extra" });
-    expect(competition.error).toMatchObject({ hint: "plan_limit_competitions" });
-    expect((await svc.from("leagues").delete().eq("id", league.data!.id)).error).toBeNull();
+  it("Silkka Pro no admite una segunda liga activa", async () => {
+    const league = await c.from("leagues").insert({ organization_id: orgId[ORG.valle], slug: `extra-${Date.now()}`, name: "Liga extra" });
+    expect(league.error).toMatchObject({ hint: "plan_limit_leagues" });
   });
 
   it("no puede llamar métricas de plataforma", async () => {
@@ -235,7 +227,7 @@ describe("suscripción suspendida (impago)", () => {
     const s1 = await admin.rpc("admin_set_subscription_status", { p_org: org, p_status: "suspended", p_reason: "Prueba automatizada de impago" });
     expect(s1.error).toBeNull();
     try {
-      const { data: lg } = await owner.from("leagues").select("id").eq("organization_id", org).single();
+      const { data: lg } = await owner.from("leagues").select("id").eq("organization_id", org).eq("is_public", true).single();
       const w = await owner.from("teams").insert({ organization_id: org, league_id: lg?.id, name: `Bloqueado ${Date.now()}` });
       expect(w.error?.message).toMatch(/no permite cambios/);
       const r = await owner.from("players").select("id", { count: "exact", head: true });
@@ -259,15 +251,15 @@ describe("superadministración", () => {
 });
 
 describe("autoservicio: registro y creación de organización", () => {
-  it("un usuario nuevo crea su organización y queda como propietario en periodo de prueba", async () => {
+  it("un usuario nuevo crea su organización y queda como propietario activo", async () => {
     const mail = `nuevo.${Date.now()}@demo.silkka.test`;
     const { client: c } = await confirmedFixture(mail, "Nuevo organizador ficticio");
     expect((await c.rpc("accept_current_legal", { p_organizer: true })).error).toBeNull();
     const slug = `org-${Date.now()}`;
-    const { data: newOrg, error } = await c.rpc("create_organization", { p_name: "Organización Nueva", p_slug: slug, p_plan_id: "organizador" });
+    const { data: newOrg, error } = await c.rpc("create_organization", { p_name: "Organización Nueva", p_slug: slug, p_plan_id: "silkka_pro" });
     expect(error).toBeNull();
     const sub = await c.from("subscriptions").select("status, plan_id").eq("organization_id", newOrg).single();
-    expect(sub.data).toMatchObject({ status: "trialing", plan_id: "organizador" });
+    expect(sub.data).toMatchObject({ status: "active", plan_id: "silkka_pro" });
     // Y no ve nada de las demás organizaciones.
     const { data: orgs } = await c.from("organizations").select("id");
     expect(orgs).toHaveLength(1);

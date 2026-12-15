@@ -1,7 +1,7 @@
 // Todas las identidades y organizaciones de estas pruebas son ficticias.
 import { randomInt, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { confirmedFixture, service } from "./env.ts";
+import { legacyOrganization, confirmedFixture, service } from "./env.ts";
 
 export function value<T>(result: { data: T; error: { message: string } | null }): NonNullable<T> {
   if (result.error || result.data == null) throw new Error(result.error?.message ?? "Falta el registro ficticio");
@@ -17,7 +17,7 @@ export async function acceptLegal(client: SupabaseClient, organizer = false) {
 export async function organization() {
   const { client: owner } = await confirmedFixture(`staff.${randomUUID()}@demo.silkka.test`);
   await acceptLegal(owner, true);
-  const org = value(await owner.rpc("create_organization", { p_name: "Organización ficticia", p_slug: "org-" + randomUUID(), p_plan_id: "organizador" })) as string;
+  const org = value(await legacyOrganization(owner, { p_name: "Organización ficticia", p_slug: "org-" + randomUUID(), p_plan_id: "organizador" })) as string;
   const db = service();
   const league = value(await db.from("leagues").insert({ organization_id: org, name: "Liga ficticia", slug: "ficticia" }).select("id").single()).id as string;
   const team = value(await db.from("teams").insert({ organization_id: org, league_id: league, name: "Equipo ficticio" }).select("id").single()).id as string;

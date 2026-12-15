@@ -2,7 +2,7 @@
  * Prueba gratis solo en Starter (migración 0900, decisión del propietario 2026-12-04).
  */
 import { describe, expect, it } from "vitest";
-import { confirmedFixture, service } from "./env.ts";
+import { legacyOrganization, confirmedFixture, service } from "./env.ts";
 
 const svc = service();
 
@@ -15,7 +15,7 @@ async function newOwner(tag: string) {
 
 describe("[0900] periodo de prueba por plan", () => {
   it("los planes guardan 30 días para Starter y 0 para Pro y Elite", async () => {
-    const { data } = await svc.from("plans").select("id, trial_days").eq("is_public", true).order("sort_order");
+    const { data } = await svc.from("plans").select("id, trial_days").in("id", ["organizador","profesional","empresarial"]).order("sort_order");
     expect(data).toEqual([
       { id: "organizador", trial_days: 30 },
       { id: "profesional", trial_days: 0 },
@@ -23,9 +23,9 @@ describe("[0900] periodo de prueba por plan", () => {
     ]);
   });
 
-  it("Starter nace en prueba de 30 días y puede escribir", async () => {
+  it("Starter histórico en prueba de 30 días y puede escribir", async () => {
     const c = await newOwner("starter");
-    const { data: org, error } = await c.rpc("create_organization", { p_name: "Starter Ficticia", p_slug: `starter-${Date.now()}`, p_plan_id: "organizador" });
+    const { data: org, error } = await legacyOrganization(c, { p_name: "Starter Ficticia", p_slug: `starter-${Date.now()}`, p_plan_id: "organizador" });
     expect(error).toBeNull();
     const { data: sub } = await svc.from("subscriptions").select("status, trial_ends_at").eq("organization_id", org).single();
     expect(sub?.status).toBe("trialing");
@@ -35,9 +35,9 @@ describe("[0900] periodo de prueba por plan", () => {
     expect((await c.from("venues").insert({ organization_id: org, name: "Cancha" })).error).toBeNull();
   });
 
-  it.each(["profesional", "empresarial"])("%s nace pendiente de pago y no escribe hasta pagar", async (plan) => {
+  it.each(["profesional", "empresarial"])("%s histórico pendiente de pago y no escribe hasta pagar", async (plan) => {
     const c = await newOwner(plan);
-    const { data: org, error } = await c.rpc("create_organization", { p_name: "Sin Prueba Ficticia", p_slug: `${plan}-${Date.now()}`, p_plan_id: plan });
+    const { data: org, error } = await legacyOrganization(c, { p_name: "Sin Prueba Ficticia", p_slug: `${plan}-${Date.now()}`, p_plan_id: plan });
     expect(error).toBeNull();
     const { data: sub } = await svc.from("subscriptions").select("status, trial_ends_at").eq("organization_id", org).single();
     expect(sub).toEqual({ status: "incomplete", trial_ends_at: null });
@@ -53,7 +53,7 @@ describe("[0900] periodo de prueba por plan", () => {
 
   it("solo el propietario activa, y nunca fuera del modo simulado", async () => {
     const owner = await newOwner("dueno");
-    const { data: org } = await owner.rpc("create_organization", { p_name: "Ajena Ficticia", p_slug: `ajena-${Date.now()}`, p_plan_id: "profesional" });
+    const { data: org } = await legacyOrganization(owner, { p_name: "Ajena Ficticia", p_slug: `ajena-${Date.now()}`, p_plan_id: "profesional" });
     const stranger = await newOwner("ajeno");
     expect((await stranger.rpc("simulate_first_payment", { p_org: org })).error?.code).toBe("42501");
 

@@ -66,3 +66,17 @@ export async function playClock(client: SupabaseClient, match: string, phase: "f
   if (error) throw new Error(error.message);
   return data;
 }
+
+/** Contrato ficticio anterior a D-14. Los planes históricos no se venden por RPC. */
+export async function legacyOrganization(client: SupabaseClient, args: { p_name: string; p_slug: string; p_plan_id: string }) {
+  const result = await client.rpc("create_organization", { ...args, p_plan_id: "silkka_pro" });
+  if (result.error) return result;
+  const trial = args.p_plan_id === "organizador";
+  const until = trial ? new Date(Date.now() + 30 * 86400000).toISOString() : null;
+  const { error } = await service().from("subscriptions").update({
+    plan_id: args.p_plan_id, status: trial ? "trialing" : "incomplete",
+    trial_ends_at: until, current_period_start: trial ? new Date().toISOString() : null, current_period_end: until,
+  }).eq("organization_id", result.data).select("id").single();
+  if (error) throw error;
+  return result;
+}

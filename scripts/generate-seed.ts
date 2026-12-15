@@ -56,9 +56,9 @@ const superadmin = user("superadmin@demo.silkka.test", "Superadmin Silkka");
 
 interface OrgSpec { slug: string; name: string; plan: string; city: string; color: string; accent: string; league: { slug: string; name: string; modality: "f7" | "f11"; gender: "varonil" | "femenil" | "mixto"; approval: "required" | "auto" } }
 const ORGS: OrgSpec[] = [
-  { slug: "liga-del-valle", name: "Liga del Valle (DEMO)", plan: "organizador", city: "Ciudad Demo Norte", color: "#0B3D2E", accent: "#C8F31D", league: { slug: "libre-varonil", name: "Libre Varonil F7", modality: "f7", gender: "varonil", approval: "required" } },
-  { slug: "academia-cumbres", name: "Academia Cumbres (DEMO)", plan: "profesional", city: "Ciudad Demo Centro", color: "#1B2A6B", accent: "#F2B705", league: { slug: "femenil-f11", name: "Femenil F11", modality: "f11", gender: "femenil", approval: "auto" } },
-  { slug: "complejo-alameda", name: "Complejo Alameda (DEMO)", plan: "empresarial", city: "Ciudad Demo Sur", color: "#5B0E2D", accent: "#3DDC97", league: { slug: "mixta-sabatina", name: "Mixta Sabatina F7", modality: "f7", gender: "mixto", approval: "required" } },
+  { slug: "liga-del-valle", name: "Liga del Valle (DEMO)", plan: "silkka_pro", city: "Ciudad Demo Norte", color: "#0B3D2E", accent: "#C8F31D", league: { slug: "libre-varonil", name: "Libre Varonil F7", modality: "f7", gender: "varonil", approval: "required" } },
+  { slug: "academia-cumbres", name: "Academia Cumbres (DEMO)", plan: "silkka_pro", city: "Ciudad Demo Centro", color: "#1B2A6B", accent: "#F2B705", league: { slug: "femenil-f11", name: "Femenil F11", modality: "f11", gender: "femenil", approval: "auto" } },
+  { slug: "complejo-alameda", name: "Complejo Alameda (DEMO)", plan: "silkka_pro", city: "Ciudad Demo Sur", color: "#5B0E2D", accent: "#3DDC97", league: { slug: "mixta-sabatina", name: "Mixta Sabatina F7", modality: "f7", gender: "mixto", approval: "required" } },
 ];
 
 const orgSql: string[] = [];
@@ -117,6 +117,19 @@ ORGS.forEach((o, oi) => {
 
   orgSql.push(`insert into public.memberships (organization_id, user_id, role) values (${q(orgId)}, ${q(owner)}, 'owner'), (${q(orgId)}, ${q(coordinator)}, 'coordinator'), (${q(orgId)}, ${q(refUser)}, 'referee');`);
   orgSql.push(`insert into public.memberships (organization_id, user_id, role, team_id) values (${q(orgId)}, ${q(coach)}, 'coach', ${q(teamIds[0])});`);
+
+  // Licencia ficticia ya pagada. Los UUID del calendario se mantienen estables.
+  orgSql.push(`insert into public.tournament_categories (organization_id,competition_id,name,price_cents,paid_at)
+    select ${q(orgId)},${q(compId)},'Libre',category_price_cents,now() from public.plans where id=${q(o.plan)};
+    insert into public.tournament_category_teams (organization_id,competition_id,category_id,team_id)
+    select c.organization_id,c.competition_id,c.id,t.id from public.tournament_categories c
+      join public.teams t on t.organization_id=c.organization_id and t.league_id=${q(leagueId)}
+      where c.competition_id=${q(compId)};`);
+  // Escenario heredado de dos ligas. Al cambiar al plan nuevo ambas se conservan.
+  if (checkinDemo) orgSql.push(`update public.subscriptions set plan_id='profesional' where organization_id=${q(orgId)};
+    insert into public.leagues (organization_id,slug,name,is_public)
+      values (${q(orgId)},'veteranos-e2e','Veteranos E2E',false);
+    update public.subscriptions set plan_id=${q(o.plan)} where organization_id=${q(orgId)};`);
 
   // Calendario: 190 partidos; 5 jornadas jugadas (aprobadas), la 6 capturada.
   const fixtures = assignSlots(roundRobin(teamIds, { seed: 100 + oi }), {

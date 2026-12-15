@@ -4,7 +4,7 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
-import { confirmedFixture, service } from "./env.ts";
+import { legacyOrganization, confirmedFixture, service } from "./env.ts";
 
 const svc = service();
 type Row = Record<string, unknown>;
@@ -29,7 +29,7 @@ const hour = 60 * 60 * 1000;
 async function sandbox(): Promise<Sandbox> {
   const host = await confirmedFixture(`tarjetas.${randomUUID()}@demo.silkka.test`);
   await acceptLegal(host.client, true);
-  const org = must(await host.client.rpc("create_organization", {
+  const org = must(await legacyOrganization(host.client, {
     p_name: "Liga ficticia de tarjetas", p_slug: `tarjetas-${randomUUID().slice(0, 12)}`, p_plan_id: "organizador",
   })) as string;
   const league = must(await svc.from("leagues").insert({ organization_id: org, name: "Liga ficticia", slug: "liga-tarjetas", is_public: false }).select("id").single()).id as string;

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../packages/types/src/database.ts";
-import { anon, confirmedFixture, service } from "./env.ts";
+import { legacyOrganization, anon, confirmedFixture, service } from "./env.ts";
 
 type Client = SupabaseClient<Database>;
 const svc = service() as Client;
@@ -16,7 +16,7 @@ function must<T>({ data, error }: { data: T; error: { message: string } | null }
 }
 
 async function createOrg(owner: Client, unlimited = true) {
-  const id = must(await owner.rpc("create_organization", {
+  const id = must(await legacyOrganization(owner, {
     p_name: "Organización ficticia del armador", p_slug: `armador-${randomUUID()}`, p_plan_id: "organizador",
   }));
   // Estas pruebas publican muchos torneos: plan oculto de pruebas sin límite de torneos en curso.

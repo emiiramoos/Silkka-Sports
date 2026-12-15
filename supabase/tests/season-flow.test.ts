@@ -71,7 +71,7 @@ beforeAll(async () => {
   await acceptLegal(host.client, true);
   owner = host.client;
   org = must(await owner.rpc("create_organization", {
-    p_name: "Liga ficticia de temporada", p_slug: `temporada-${randomUUID().slice(0, 12)}`, p_plan_id: "organizador",
+    p_name: "Liga ficticia de temporada", p_slug: `temporada-${randomUUID().slice(0, 12)}`, p_plan_id: "silkka_pro",
   })) as string;
   // Varios torneos a la vez: plan Elite (10 en curso).
   must(await svc.from("subscriptions").update({ plan_id: "empresarial" }).eq("organization_id", org).select("organization_id"));
