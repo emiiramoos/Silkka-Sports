@@ -38,9 +38,10 @@ export function Tournaments({ rankings = false }: { rankings?: boolean }) {
   if (state.error) return <Alert tone="danger">{state.error}</Alert>;
   if (state.data?.org !== orgId) return <Skeleton lines={5} />;
   const { events, categories } = state.data;
-  const active = events.filter((c) => !c.ended);
+  const active = events.filter((c) => !c.ended && !c.blocked && !c.expired);
+  const frozen = events.filter((c) => !c.ended && (c.blocked || c.expired));
   const ended = events.filter((c) => c.ended);
-  const current = events.find((c) => c.id === params.get("torneo")) ?? active[0] ?? ended[0];
+  const current = events.find((c) => c.id === params.get("torneo")) ?? active[0] ?? frozen[0] ?? ended[0];
   const cards = (rows: typeof active) => rows.map((c) => {
     const groups = categories.filter((g) => g.competition_id === c.id);
     return <Card key={c.id} title={c.name} className="tournament-tile">
@@ -60,13 +61,14 @@ export function Tournaments({ rankings = false }: { rankings?: boolean }) {
       <Link className="sk-btn sk-btn--accent" to={`${base}/torneos/nuevo`}>Armar torneo</Link></header>
     {rankings ? current ? <>
       <label className="sk-label">Torneo<select className="sk-select" value={current.id} onChange={(e) => change({ torneo: e.target.value })}>
-        {[...active, ...ended].map((c) => <option key={c.id} value={c.id}>{c.name} · {c.league} · {c.season}{c.ended && " · Terminado"}</option>)}
+        {[...active, ...frozen, ...ended].map((c) => <option key={c.id} value={c.id}>{c.name} · {c.league} · {c.season}{c.ended ? " · Terminado" : c.blocked || c.expired ? " · Solo lectura" : ""}</option>)}
       </select></label>
       {import.meta.env.VITE_PREVIEW === "1" ? <ExampleRankings title={current.name} /> :
         <RankingView key={current.id} orgId={orgId} competitionId={current.id} />}
     </> : <p>Aún no hay torneos.</p> : <>
       <h2>En curso ({active.length})</h2>
       {active.length ? <div className="tournament-grid">{cards(active)}</div> : <p>No hay torneos en curso.</p>}
+      {!!frozen.length && <><h2>Solo lectura ({frozen.length})</h2><div className="tournament-grid">{cards(frozen)}</div></>}
       {!!ended.length && <details><summary>Terminados y archivados ({ended.length})</summary><div className="tournament-grid">{cards(ended)}</div></details>}
     </>}
   </div>;

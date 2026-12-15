@@ -23,7 +23,9 @@ begin
       perform app.require_tournament_write(old.organization_id,old.id);
       return old;
     end if;
-    if exists (select from public.tournament_letters where organization_id=old.organization_id
+    if new.finished_at is not distinct from old.finished_at then
+      perform app.require_tournament_write(old.organization_id,old.id);
+    elsif exists (select from public.tournament_letters where organization_id=old.organization_id
       and competition_id=old.id and category_id is null) then
       raise exception 'Torneo deshabilitado por Silkka.' using errcode='23514',hint='tournament_readonly';
     end if;
@@ -49,10 +51,10 @@ create trigger category_player_write before insert or update on public.tournamen
 create function app.match_category_disabled(m public.matches) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select from public.tournament_category_teams t
+    left join public.tournament_letters l on l.organization_id=t.organization_id and l.competition_id=t.competition_id and l.category_id=t.category_id
     where t.organization_id=(m).organization_id and t.competition_id=(m).competition_id
       and t.team_id in ((m).home_team_id,(m).away_team_id)
-    group by t.team_id having bool_and(exists (select from public.tournament_letters l
-      where l.organization_id=t.organization_id and l.competition_id=t.competition_id and l.category_id=t.category_id)))
+    group by t.team_id having bool_and(l.id is not null))
 $$;
 revoke all on function app.match_category_disabled(public.matches) from public,anon,authenticated,service_role;
 
@@ -71,10 +73,10 @@ language plpgsql security definer set search_path = '' as $$
 declare m public.matches%rowtype;
 begin
   if tg_table_name='matches' then
-    if tg_op<>'INSERT' then perform app.check_match_term(old); end if;
+    if tg_op<>'INSERT' then perform app.check_match_term(old::public.matches); end if;
     if tg_op='INSERT' or (tg_op='UPDATE' and (old.competition_id,old.home_team_id,old.away_team_id)
         is distinct from (new.competition_id,new.home_team_id,new.away_team_id)) then
-      perform app.check_match_term(new);
+      perform app.check_match_term(new::public.matches);
     end if;
     if tg_op<>'DELETE' then
       if new.scheduled_at is not null and (tg_op='INSERT' or new.scheduled_at is distinct from old.scheduled_at
@@ -156,4 +158,49 @@ as $$
         and c.ends_on >= (now() at time zone o.timezone)::date and not exists (
           select from public.tournament_letters l where l.organization_id=c.organization_id
             and l.competition_id=c.id and l.category_id is null))))
+$$;
+
+-- Cerrar no reescribe los partidos que ya pasaron a solo lectura.
+create or replace function public.finish_competition(p_competition uuid) returns integer
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_comp public.competitions%rowtype;
+  v_cancelled integer := 0;
+  v_expired boolean;
+begin
+  select * into v_comp from public.competitions where id = p_competition;
+  if not found or not app.can(v_comp.organization_id, 'sports.manage') then
+    raise exception 'Torneo no encontrado o sin autorización' using errcode = '42501';
+  end if;
+  if not app.org_is_writable(v_comp.organization_id) then
+    raise exception 'Suscripción en solo lectura' using errcode = 'P0001', hint = 'subscription_not_writable';
+  end if;
+  select * into v_comp from public.competitions where id = p_competition for update;
+  if v_comp.finished_at is not null then
+    return 0;
+  end if;
+  select v_comp.ends_on < (now() at time zone o.timezone)::date into v_expired
+    from public.organizations o where o.id=v_comp.organization_id;
+  if not v_expired then
+    if exists (select from public.matches m where m.competition_id=p_competition
+      and m.status in ('in_progress','submitted') and not app.match_category_disabled(m)) then
+      raise exception 'Hay partidos en juego o actas por revisar en este torneo. Termínalos antes de cerrarlo'
+        using errcode='P0001', hint='competition_pending_matches';
+    end if;
+    perform set_config('silkka.result_rpc', 'on', true);
+    update public.matches m set status='cancelled'
+      where m.competition_id=p_competition and m.status in ('scheduled','suspended')
+        and not app.match_category_disabled(m);
+    get diagnostics v_cancelled = row_count;
+    perform set_config('silkka.result_rpc', 'off', true);
+  end if;
+  perform set_config('silkka.playoff_rpc', 'on', true);
+  update public.competitions set finished_at = now() where id = p_competition;
+  perform set_config('silkka.playoff_rpc', 'off', true);
+  insert into public.audit_log (organization_id, actor_id, action, entity, entity_id, data)
+  values (v_comp.organization_id, auth.uid(), 'competition.finish', 'competitions', p_competition,
+          jsonb_build_object('cancelled_matches', v_cancelled));
+  return v_cancelled;
+end;
 $$;

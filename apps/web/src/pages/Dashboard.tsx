@@ -1,4 +1,5 @@
-import { TournamentNotices } from "../components/TournamentLetters.tsx";
+import { expiredOn } from "../lib/tournament-term.ts";
+import { LetterView, loadLetters } from "../components/TournamentLetters.tsx";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { ArrowRight, BadgeCheck, Building2, CalendarCheck, ClipboardCheck, FileCheck2, Award, IdCard, Shield, ShieldAlert, Trophy, UserRound, Users, type LucideIcon } from "lucide-react";
@@ -102,7 +103,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
   }, [orgId, reviewRegistrations]);
   const state = useAsync(async () => {
     if (import.meta.env.VITE_PREVIEW === "1") return (await import("../preview/data.ts")).dashboard(orgId);
-    const [org, sub, leagues, teams, players, pending, finance, competitions] = await Promise.all([
+    const [org, sub, leagues, teams, players, pending, finance, competitions, letters] = await Promise.all([
       supabase.from("organizations").select("*").eq("id", orgId).single(),
       supabase.from("subscriptions").select("status, trial_ends_at, current_period_end, plans(name, max_admins, max_teams, max_players)").eq("organization_id", orgId).maybeSingle(),
       readAll((a, b) => supabase.from("leagues").select("id, slug, name, status, is_public").eq("organization_id", orgId).order("name").order("id").range(a, b)),
@@ -111,19 +112,22 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
       supabase.from("matches").select("id", { count: "exact", head: true }).eq("organization_id", orgId).eq("status", "submitted"),
       canReadFinance ? readAll((a, b) => supabase.from("finance_entries").select("kind, status, amount_cents")
         .eq("organization_id", orgId).order("id").range(a, b)) : [],
-      readAll((a, b) => supabase.from("competitions").select("id, name, status, champion_team_id, playoff_seeds, finished_at, extra_id, season:seasons!competitions_organization_id_season_id_fkey(name, league_id, starts_on)")
+      readAll((a, b) => supabase.from("competitions").select("id, name, status, ends_on, champion_team_id, playoff_seeds, finished_at, extra_id, season:seasons!competitions_organization_id_season_id_fkey(name, league_id, starts_on)")
         .eq("organization_id", orgId).order("created_at", { ascending: false }).order("id").range(a, b)),
+      loadLetters(orgId),
     ]);
+    const disabled = new Set(letters.filter((l) => !l.category_id).map((l) => l.competition_id));
+    const organization = must(org);
     const slots = await loadCompetitionSlots(orgId);
     const sum = (k: string, s: string) => finance.filter((f) => f.kind === k && f.status === s).reduce((a, f) => a + Number(f.amount_cents), 0);
     return {
       orgId,
-      org: must(org),
+      org: organization, letters,
       sub: sub.data,
       leagues,
       competitions: competitions.map((c) => ({
         id: c.id, name: c.name, season: c.season?.name ?? "", league: c.season?.league_id ?? "", extra: c.extra_id != null,
-        phase: c.status === "archived" ? "Archivado" : c.finished_at || c.champion_team_id ? "Terminado" : c.playoff_seeds ? "Liguilla" : "Fase regular",
+        phase: disabled.has(c.id) ? "Deshabilitado por Silkka" : c.status === "archived" ? "Archivado" : c.finished_at || c.champion_team_id ? "Terminado" : expiredOn(c.ends_on, organization.timezone) ? "Solo lectura" : c.playoff_seeds ? "Liguilla" : "Fase regular",
       })),
       slots,
       teams: teams.count ?? 0,
@@ -187,7 +191,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
           ...(overview.data?.credentials != null && d.players > 0 ? { badge: `${Math.round(overview.data.credentials / d.players * 100)}%` } : {}) }] : []),
         { icon: CalendarCheck, value: overview.data?.matches ?? null, label: "Partidos" },
       ]} />
-      {import.meta.env.VITE_PREVIEW !== "1" && <TournamentNotices key={orgId} org={orgId} />}
+      {"letters" in d && d.letters.map((l) => <LetterView key={l.id} letter={l} />)}
       {status === "incomplete" && <ActivateSubscription orgId={orgId as string} planName={plan?.name ?? ""} isOwner={roles.includes("owner")} onPaid={() => location.reload()} />}
       {status && status !== "incomplete" && !isWritable(status) && <Alert tone="danger">Tu suscripción está {STATUS_LABEL[status].toLowerCase()}. Tus datos están a salvo: puedes consultarlos y exportarlos.</Alert>}
 

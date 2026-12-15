@@ -47,7 +47,9 @@ async function load(orgId: string, competitionId: string) {
     supabase.rpc("my_permissions", { p_org: orgId }).then(must),
     coverUrl(orgId, competitionId), loadLetters(orgId, competitionId),
   ]);
-  return { orgId, cover, letters, competition, org, league, teams, matches: matches as TournamentMatch[], canManage: permissions.includes("sports.manage") };
+  const frozen = letters.length ? await readAll((a, b) => supabase.rpc("readonly_matches", { p_org: orgId })
+    .order("match_id").range(a, b)) : [];
+  return { orgId, cover, letters, readOnly: new Set(frozen.map((m) => m.match_id)), competition, org, league, teams, matches: matches as TournamentMatch[], canManage: permissions.includes("sports.manage") };
 }
 
 export function Tournament() {
@@ -95,9 +97,10 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
   const expired = expiredOn(competition.ends_on, org.timezone);
   const blocked = new Set(data.letters.map((letter) => letter.category_id));
   const editable = canManage && !blocked.has(null) && !expired;
-  const phase = competition.status === "archived" ? "Archivado" : finished ? "Terminado" : seeds ? "Liguilla" : "Fase regular";
-  const unplayed = matches.filter((m) => m.status === "scheduled" || m.status === "suspended").length;
-  const live = matches.filter((m) => m.status === "in_progress" || m.status === "submitted").length;
+  const phase = blocked.has(null) ? "Deshabilitado" : expired ? "Solo lectura" : competition.status === "archived" ? "Archivado" : finished ? "Terminado" : seeds ? "Liguilla" : "Fase regular";
+  const writableMatches = expired ? [] : matches.filter((m) => !data.readOnly.has(m.id));
+  const unplayed = writableMatches.filter((m) => m.status === "scheduled" || m.status === "suspended").length;
+  const live = writableMatches.filter((m) => m.status === "in_progress" || m.status === "submitted").length;
 
   return (
     <div className="sk-container section sk-stack players-page">

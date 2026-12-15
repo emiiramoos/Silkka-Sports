@@ -54,14 +54,16 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
   const orgId = data.org.id;
   const state = useAsync(async () => {
     const league = must(await supabase.from("leagues").select("*").eq("organization_id", orgId).eq("id", leagueId).single());
-    const [seasonRows, teamRows] = await Promise.all([
+    const [seasonRows, teamRows, disabled] = await Promise.all([
       supabase.from("seasons").select("*").eq("organization_id", orgId).eq("league_id", leagueId).order("starts_on", { ascending: false }),
       supabase.from("teams").select("*").eq("organization_id", orgId).eq("league_id", leagueId).order("name"),
+      readAll((a, b) => supabase.from("tournament_letters").select("competition_id").eq("organization_id", orgId)
+        .is("category_id", null).order("id").range(a, b)),
     ]);
     const seasons = must(seasonRows);
     const competitions = seasons.length ? must(await supabase.from("competitions").select("*")
       .eq("organization_id", orgId).in("season_id", seasons.map((season) => season.id)).order("name")) : [];
-    return { league, seasons, competitions, teams: must(teamRows) };
+    return { league, seasons, competitions, blocked: new Set(disabled.map((t) => t.competition_id)), teams: must(teamRows) };
   }, [orgId, leagueId]);
   const [seasonId, setSeason] = useState("");
   const [competitionId, setCompetition] = useState("");
@@ -104,8 +106,10 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
           <option value="">Nueva competición</option>
           {competitions.map((item) => <option key={item.id} value={item.id}>{item.name} · {seasons.find((s) => s.id === item.season_id)?.name}</option>)}
         </Select>
-        <CompetitionForm months={data.months} key={competition?.id ?? "new"} orgId={orgId} record={competition} seasons={seasons} modality={league.modality} leaguePlayMinutes={leagueSettings(league.settings).play_minutes}
-          onSaved={(id) => { setCompetition(id); state.reload(); }} />
+        {competition && (state.data.blocked.has(competition.id) || expiredOn(competition.ends_on, data.org.timezone))
+          ? <Link to={`/panel/${orgId}/torneos/${competition.id}`}>Torneo en solo lectura · Ver historial</Link>
+          : <CompetitionForm months={data.months} key={competition?.id ?? "new"} orgId={orgId} record={competition} seasons={seasons} modality={league.modality} leaguePlayMinutes={leagueSettings(league.settings).play_minutes}
+          onSaved={(id) => { setCompetition(id); state.reload(); }} />}
       </> : <p>Agrega una temporada para crear su primera competición.</p>}
     </EditorSection>
     <EditorSection title="Sedes de la organización">

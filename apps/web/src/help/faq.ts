@@ -72,12 +72,13 @@ function near(a: string, b: string) {
 
 export function searchFaq(query: string) {
   const terms = new Set(words(query.slice(0, 180)));
+  if ([...terms].some((word) => /^(clave|contrasena|secreto|deshabilitacion|token)s?$/.test(word))) return undefined;
   let best: Guide | undefined;
   let high = 0;
   for (const { guide, tokens } of index) {
     let score = 0;
     for (const term of terms) {
-      if (tokens.has(term)) score += 3;
+      if (tokens.has(term)) score += /^(liga|torneo|categoria)s?$/.test(term) ? 2 : 3;
       else if ([...tokens].some((token) => near(term, token))) score++;
     }
     if (score > high) { best = guide; high = score; }

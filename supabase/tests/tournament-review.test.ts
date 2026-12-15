@@ -74,6 +74,29 @@ describe("vigencia, avisos y decisiones de Silkka", () => {
     expect(must(await author.rpc("admin_tournaments").eq("competition_id", old))).toEqual([]);
   });
 
+  it("una licencia pagada conserva sus partidos al terminar el último día local", async () => {
+    // Dos zonas separadas por 26 horas simulan el cambio de día sin alterar el reloj del servidor.
+    const lastDay = new Date().toLocaleDateString("sv-SE", { timeZone: "Etc/GMT+12" });
+    const zone = async (timezone: string) => must(await svc.from("organizations").update({ timezone }).eq("id", a.org).select("id"));
+    await zone("Etc/GMT+12");
+    try {
+      const id = must(await a.client.rpc("create_tournament", { p_org: a.org, p_league: a.season.league_id,
+        p_name: "Final ficticia", p_starts_on: tournamentDates.starts_on, p_ends_on: lastDay }));
+      const key = { p_org: a.org, p_competition: id };
+      const category = must(await a.client.rpc("draft_category", { ...key, p_name: "Libre ficticia" }));
+      must(await a.client.rpc("license_category", { ...key, p_category: category, p_expected_cents: 250000 }));
+      must(await a.client.rpc("enroll_category_teams", { ...key, p_category: category, p_teams: a.teams.slice(0, 2) }));
+      const match = { ...a.match, competition_id: id };
+      const existing = must(await a.client.from("matches").insert(match).select("id").single());
+      await zone("Pacific/Kiritimati");
+      expect((await a.client.from("matches").insert({ ...match, round: 2 })).error?.hint).toBe("tournament_readonly");
+      expect((await a.client.rpc("enroll_category_teams", { ...key, p_category: category, p_teams: [a.teams[2]] })).error?.hint).toBe("tournament_readonly");
+      expect(must(await a.client.rpc("finish_competition", { p_competition: id }))).toBe(0);
+      expect(must(await a.client.from("matches").select("status").eq("id", existing.id).single()).status).toBe("scheduled");
+      expect(must(await a.client.from("tournament_categories").select("paid_at").eq("id", category).single()).paid_at).toBeTruthy();
+    } finally { await zone("America/Mexico_City"); }
+  });
+
   it("repite cada semana hasta que un superadmin deja nota y aísla la revisión", async () => {
     const past = new Date(Date.now() - 16 * 86400000).toISOString();
     must(await svc.from("competitions").update({ created_at: past }).eq("id", b.tournament).select("id").single());

@@ -58,13 +58,15 @@ export function AdminTournaments() {
     <div className="sk-stack">
       {error && <Alert tone="danger">{error}</Alert>}
       {message && <p role="status">{message}</p>}
-      <strong>Alertas semanales ({alerts.length})</strong>
+      <div className="sk-row"><strong>Alertas semanales ({alerts.length})</strong>
+        <Button variant="ghost" disabled={disabled} onClick={state.reload}>Actualizar bandeja</Button>
+      </div>
       {alerts.map((t) => <div className="review-entry sk-stack" key={t.competition_id}>
         <strong>{title(t)}</strong>
         <span>Supera el máximo de {t.max_months} meses · {shortDate(t.starts_on)} al {shortDate(t.ends_on)}</span>
         <span>Aviso {t.reminder} · {shortDate(t.alert_on!)}</span>
         <div className="sk-row">
-          <Button disabled={disabled} onClick={() => { select(t.competition_id); setFiling(true); }}>Levantar acta</Button>
+          <Button disabled={disabled} onClick={() => { select(t.competition_id); setFiling(true); requestAnimationFrame(() => document.getElementById("act-target")?.focus()); }}>Levantar acta</Button>
           <details><summary>Revisar alerta</summary>
             <form className="sk-stack" onSubmit={(e) => {
               e.preventDefault();
@@ -79,7 +81,7 @@ export function AdminTournaments() {
       <details open={filing} onToggle={(e) => setFiling(e.currentTarget.open)}>
         <summary>Nueva acta de deshabilitación</summary>
         <label className="sk-field">Torneo afectado
-          <select className="sk-select" value={selected} onChange={(e) => select(e.target.value)}>
+          <select id="act-target" className="sk-select" value={selected} onChange={(e) => select(e.target.value)}>
             <option value="">Elige organización, liga y torneo</option>
             {tournaments.map((t) => <option key={t.competition_id} value={t.competition_id}>{title(t)}</option>)}
           </select>
@@ -123,6 +125,16 @@ export function AdminTournaments() {
             </details>}
         </section>;
       })}
+      <details><summary>Actas aprobadas ({acts.filter((a) => a.approved_at).length})</summary>
+        {acts.filter((a) => a.approved_at).map((a) => <details key={a.id} className="review-entry">
+          <summary>{letters.find((l) => l.id === a.id)?.target} · {new Date(a.approved_at!).toLocaleDateString("es-MX")}</summary>
+          <p>Folio {a.id}</p>
+          <p>Levantada por {a.created_by} · {new Date(a.created_at).toLocaleString("es-MX")}</p>
+          <p>Aprobada por {a.approved_by} · {new Date(a.approved_at!).toLocaleString("es-MX")}</p>
+          <p>{a.reasons.join(", ")} · {a.explanation}</p>
+          <p>Evidencia interna · {a.evidence}</p>
+        </details>)}
+      </details>
       <details><summary>Cartas emitidas ({letters.length})</summary>
         {letters.map((l) => <LetterView key={l.id} letter={l} />)}
       </details>

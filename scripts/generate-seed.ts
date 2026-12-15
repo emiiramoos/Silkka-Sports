@@ -209,7 +209,7 @@ orgSql.push(`update public.athletes a set user_id = ${q(minor)} from public.play
 orgSql.push(`update public.players set birthdate = current_date - interval '15 years', guardian_name = 'Tutor Ficticio'
   where email = 'jugador010@demo.silkka.test';`);
 
-const approver = user("aprobacion@demo.silkka.test", "Aprobación ficticia", "d1000000-0000-4000-8000-000000000003");
+const approver = user("aprobacion@demo.silkka.test", "Aprobación ficticia", "d1000000-0000-4000-8000-000000000004");
 
 // auth.users + identities (solo local).
 sql.push("\n-- Usuarios de prueba (contraseña local documentada en docs/TESTING.md)");

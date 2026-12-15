@@ -1,5 +1,11 @@
 # Changelog
 
+## Sin publicar · D-14c Vigencia, avisos y ayuda
+
+- Al crear un torneo debes indicar inicio y fin. Si supera ocho meses, puedes guardarlo con esas fechas y Silkka recibe un aviso semanal. La licencia de cada categoría se paga una vez y vence al terminar el último día. Los resultados y el historial siguen disponibles.
+- La deshabilitación de un torneo o categoría requiere un acta interna y la aprobación de una segunda persona de Silkka. El panel muestra la carta con motivos, fecha y contacto para aclaraciones. Puedes imprimirla o guardarla como PDF.
+- El ícono de Silkka abre una ayuda con preguntas sugeridas y enlaces directos. La búsqueda funciona en el dispositivo y reconoce acentos y errores de escritura.
+
 ## Sin publicar · D-14b Partidos, panel y precios
 
 - Las tarjetas de partido tienen fondo verde oscuro, iniciales en estrella y marcador grande. El verde brillante identifica al ganador y al enlace «Ver resumen». Los resultados muestran los penales cuando hay desempate.

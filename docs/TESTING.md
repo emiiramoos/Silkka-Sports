@@ -10,6 +10,11 @@
 
 ## Resultados reales registrados
 
+**2026-12-15, D-14c Vigencia, actas y ayuda (Codex)**
+- Pasaron `pnpm typecheck`, `pnpm test` (101 compartidas y 36 web), Vite normal y preview, y `node --check tests/e2e/smoke.mjs`. El build normal advierte por el tamaño del JS principal.
+- `pnpm test:db` se detuvo en `npx supabase status -o env` por falta de acceso a Docker. Ninguna de las 27 suites ejecutó casos. Pendientes reset con seed y revisión de las migraciones 3200, 3300 y 3400. `tournament-review.test.ts` cubre límites de mes, vencimiento por zona, avisos, doble aprobación, auditoría, inmutabilidad y aislamiento.
+- `pnpm test:e2e` se detuvo en el arranque de Chromium por `Operation not permitted`. Sin capturas de D-14c. Verificar aviso, ayuda, acta, carta y ausencia de desbordes a 360 y 1440 px. En local el segundo superadmin ficticio del seed es `aprobacion@demo.silkka.test`.
+
 **2026-12-15, D-13 Panel, rankings y torneos (Codex)**
 - Pasaron `pnpm typecheck`, `pnpm test` (101 shared y 13 web), `pnpm --filter web exec vite build` y `pnpm --filter web exec vite build --mode preview`. El build normal advierte por tamaño del JS principal. Pasaron la revisión de sintaxis del E2E y `git diff --check`.
 - `pnpm test:db` se detuvo al ejecutar `npx supabase status -o env` por falta de acceso a Docker. Ninguna de las 26 suites llegó a ejecutar casos. Migración 3000 pendiente de aplicar y verificar en local.

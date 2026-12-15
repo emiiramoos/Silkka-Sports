@@ -1,3 +1,8 @@
+/* Dejar el último control al alcance incluso con la barra móvil visible. */
+@media screen {
+  :root[data-shell="app"] .app-main:has(> .help-trigger) { padding-bottom: calc(var(--app-bottom-space, 0px) + 4.75rem); }
+  :root[data-shell="app"]:has(.help-trigger) { scroll-padding-bottom: calc(var(--app-bottom-space, 0px) + 4.75rem); }
+}
 .help-trigger {
   position: fixed; z-index: 24; right: max(1rem, env(safe-area-inset-right)); bottom: calc(1rem + var(--app-bottom-space, 0px));
   width: 50px; height: 50px; display: grid; place-items: center; cursor: pointer; border-radius: 50%;

@@ -3,7 +3,6 @@ import { createPortal, flushSync } from "react-dom";
 import { Button } from "@silkka/ui";
 import { readAll } from "../lib/league-data.ts";
 import { supabase, type Tables } from "../lib/supabase.ts";
-import { useAsync } from "../lib/useAsync.ts";
 import { shortDate } from "../lib/tournament-term.ts";
 import "./tournament-review.css";
 
@@ -15,12 +14,6 @@ export function loadLetters(org: string, competition?: string) {
     return (competition ? q.eq("competition_id", competition) : q)
       .order("effective_on", { ascending: false }).order("id").range(a, b);
   });
-}
-
-export function TournamentNotices({ org }: { org: string }) {
-  const state = useAsync(() => loadLetters(org), [org]);
-  if (state.error) return <p role="alert">No se pudieron cargar los avisos de Silkka.</p>;
-  return state.data?.filter((l) => l.organization_id === org).map((l) => <LetterView key={l.id} letter={l} />);
 }
 
 export function LetterView({ letter }: { letter: Letter }) {
