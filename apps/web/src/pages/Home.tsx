@@ -4,7 +4,7 @@ import {
   ArrowRight, BadgeCheck, CalendarCheck, CalendarDays, ChartColumnIncreasing, ClipboardCheck, ClipboardList, Coins, Crown, Flag, Globe,
   Hammer, House, IdCard, Images, Megaphone, MessageCircle, QrCode, ShieldAlert, ShoppingBag, Trophy, UserRound, Users, WifiOff, Zap,
 } from "lucide-react";
-import { formatMXN } from "@silkka/shared";
+import { money } from "../lib/license-price.ts";
 import { Avatar } from "../components/Avatar.tsx";
 import { ExampleRankings } from "../components/ExampleRankings.tsx";
 import { MotionControl, ResultRibbon, StadiumLights, Whistle, Goal } from "../components/Stadium.tsx";
@@ -14,9 +14,6 @@ import { PageLink } from "../components/PageLink.tsx";
 import { usePlans } from "../lib/usePlans.ts";
 
 import "./home.css";
-
-
-const money = (cents: number) => formatMXN(cents).replace(/\.00$/, "");
 
 function ProofFigures({ figures }: { figures: [number, string][] }) {
   return <dl className="h-figures">
@@ -113,7 +110,7 @@ function AppFrame() {
             <tbody>{TABLE.map(([team, played, won, points], index) => <tr key={team}><td>{index + 1}</td><th scope="row"><Avatar name={team} /> {team}</th><td>{played}</td><td>{won}</td><td><b>{points}</b></td></tr>)}</tbody>
           </table>}
           {tab === "calendario" && <ul className="h-app__list">{FIXTURES.map(([home, away, time, field]) =>
-            <li key={home}><span><Avatar name={home} /> {home} <em>vs.</em> {away} <Avatar name={away} /></span><small>{time} · {field}</small></li>)}</ul>}
+            <li key={home} className="match-glass"><span><Avatar name={home} /> {home} <em>vs.</em> {away} <Avatar name={away} /></span><small>{time} · {field}</small></li>)}</ul>}
           {tab === "goleo" && <ul className="h-app__list">{SCORERS.map(([name, team, goals]) =>
             <li key={name}><span><Avatar name={name} /> {name} <em>{team}</em></span><b>{goals}</b></li>)}</ul>}
         </div>
@@ -156,7 +153,7 @@ function Phones() {
     </div>
     <div className="h-phone">
       <div className="h-phone__top"><b>Mis partidos</b></div>
-      <ul className="h-tiles">{FIXTURES.map(([home, away, time]) => <li key={home}>
+      <ul className="h-tiles">{FIXTURES.map(([home, away, time]) => <li key={home} className="match-glass">
         <span><Avatar name={home} />{home}</span>
         <span><Avatar name={away} />{away}</span>
         <b>{time.split(" ")[1]}</b>

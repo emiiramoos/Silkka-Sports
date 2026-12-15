@@ -98,19 +98,17 @@
 }
 
 .referee .referee__score {
-  background: var(--sk-board-bg); backdrop-filter: var(--sk-glass-filter); box-shadow: var(--stage-rim);
   border-radius: 20px; padding: 12px 16px;
 }
 .referee .sk-score { text-align: center; }
 .referee .sk-score .crest { --crest-size: 56px; }
 .referee .sk-score .crest::after { font-size: .95rem; }
 .referee .sk-score .team-label { display: grid; justify-items: center; gap: 4px; }
-.referee .sk-score__value { font-weight: 350; font-size: clamp(2.4rem, 9vw, 4rem); }
+.referee__score .sk-score .sk-score__value { font: 400 clamp(2.1rem, 9vw, 4rem)/1.15 var(--sk-font-score); letter-spacing: .015em; }
 
 /* Celular: marcador compacto para que la plantilla (10 jugadores a 360 px) quede a la vista. */
 @media (max-width: 480px) {
   .referee .referee__score { padding-block: 8px; }
-  .referee .sk-score__value { font-size: 2.1rem; }
   .referee .capture-locked { display: none; }
   .referee .sk-score .team-label { gap: 2px; font-size: .94rem; line-height: 1.18; }
   .referee .roster__row { padding-block: 0; }

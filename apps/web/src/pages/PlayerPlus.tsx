@@ -227,7 +227,7 @@ function WeeklyPlan({ position }: { position: string | null }) {
         <section className="sk-stack pp-day" key={day.date} aria-labelledby={`pp-${day.date}`}>
           <h3 id={`pp-${day.date}`}><time dateTime={day.date}>{dayLabel.format(new Date(day.date))}</time> · {day.offset === null ? day.label : day.offset === 0 ? "Día de partido" : `${Math.abs(day.offset)} ${Math.abs(day.offset) === 1 ? "día" : "días"} ${day.offset < 0 ? "antes" : "después"} del partido`}</h3>
           {matches.filter((match) => match.date === day.date).map((match) =>
-            <p key={match.id} className="pp-fixture"><Crest team={{ name: match.opponent }} size="sm" />
+            <p key={match.id} className="pp-fixture match-glass"><Crest team={{ name: match.opponent }} size="sm" />
               <span><small>{matchTime.format(new Date(match.scheduled_at))}</small><strong>vs. {match.opponent}</strong>
                 {match.venue && <small>{match.venue}</small>}</span></p>)}
           {Object.entries(day.pieces).map(([category, pieces]) => pieces.map((piece: PlanPiece) => (

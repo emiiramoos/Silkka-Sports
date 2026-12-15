@@ -54,7 +54,9 @@ async function checkPlans(page) {
   }
   const pro = page.getByRole("article", { name: "Plan Silkka Pro" });
   await pro.getByText("$2,500", { exact: true }).waitFor();
-  await pro.getByText(/Credenciales a \$50 MXN/).waitFor();
+  await pro.getByText(/Credenciales digitales a \$50 MXN cada una, por separado/).waitFor();
+  await pro.getByText(/pago único por categoría · la licencia dura lo que dura tu torneo/i).waitFor();
+  await plans.first().getByText("$299", { exact: true }).waitFor();
   if (!await pro.evaluate((el) => el.classList.contains("is-featured"))) throw new Error("Silkka Pro sin destacar");
   const coach = plans.nth(2);
   await coach.getByText("Próximamente", { exact: true }).waitFor();
@@ -66,10 +68,25 @@ async function checkPlans(page) {
 async function checkBenefits(page) {
   await page.goto(`${BASE}/precios`);
   await checkPlans(page);
-  const questions = page.locator(".sk-disclosure button");
+  const pro = page.getByRole("article", { name: "Plan Silkka Pro" });
+  const count = pro.getByRole("spinbutton", { name: "¿Cuántas categorías tienes?" });
+  const total = pro.locator("output");
+  await count.fill("4");
+  await total.filter({ hasText: /^4 categorías = \$10,000 MXN$/ }).waitFor();
+  await pro.getByRole("button", { name: "Agregar una categoría" }).click();
+  await total.filter({ hasText: /^5 categorías = \$12,500 MXN$/ }).waitFor();
+  await pro.getByRole("button", { name: "Quitar una categoría" }).click();
+  await total.filter({ hasText: /^4 categorías = \$10,000 MXN$/ }).waitFor();
+  await count.fill("0");
+  await total.filter({ hasText: /número entero positivo/ }).waitFor();
+  await count.fill("1");
+  await total.filter({ hasText: /^1 categoría = \$2,500 MXN$/ }).waitFor();
+  await pro.getByRole("link", { name: "Arma tu torneo" }).waitFor();
+  const questions = page.locator(".license-faq .sk-disclosure button");
   await questions.nth(0).press("Enter");
   await questions.nth(1).press("Space");
-  for (const index of [0, 1]) {
+  await questions.nth(2).press("Enter");
+  for (const index of [0, 1, 2]) {
     if (await questions.nth(index).getAttribute("aria-expanded") !== "true") throw new Error("No se abrió la respuesta");
     await questions.nth(index).click();
     if (await questions.nth(index).getAttribute("aria-expanded") !== "false") throw new Error("No se cerró la respuesta");
@@ -432,7 +449,7 @@ for (const width of [360, 1366]) {
       await withinViewport(page);
 
       await page.goto(BASE);
-      await page.getByRole("link", { name: "Elegir Silkka Pro" }).click();
+      await page.getByRole("article", { name: "Plan Silkka Pro" }).getByRole("link", { name: "Arma tu torneo" }).click();
       await page.waitForURL(/\/entrar\?modo=registro&plan=silkka_pro/);
       if (errors.length) throw new Error(errors.join(" | "));
     } finally {

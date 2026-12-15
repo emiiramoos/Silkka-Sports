@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ScoreRow } from "../components/Scoreboard.tsx";
 import { PageLink } from "../components/PageLink.tsx";
 import { CalendarDays, CircleCheck, Flag, Gift, Globe, ListChecks, QrCode, Trophy, Users, WifiOff } from "lucide-react";
 import "./landing.css";
@@ -97,11 +98,12 @@ function ExampleCount({ value }: { value: number }) {
 function MatchScreen() {
   return <>
       <div className="lp-demo-line"><CalendarDays size={16} aria-hidden /> Jornada 06 <span>Ejemplo</span></div>
-      <div className="lp-pitch">
-        <span>Resultado oficial</span>
-        <div className="lp-demo-score"><span>Club Cima</span><strong>2 : 1</strong><span>Club Brisa</span></div>
+      <div className="lp-pitch match-glass">
+        <ScoreRow home={{ name: "Club Cima" }} away={{ name: "Club Brisa" }} status="approved" homeScore={2} awayScore={1} side="Resultado oficial" />
       </div>
-      <div className="lp-phone__next"><small>Próximo partido</small><b>Club Alba vs. Club Sur</b><span>Sábado · 17:00</span></div>
+      <div className="lp-phone__next match-glass">
+        <ScoreRow home={{ name: "Club Alba" }} away={{ name: "Club Sur" }} status="scheduled" side="Próximo partido · Sábado · 17:00" />
+      </div>
   </>;
 }
 

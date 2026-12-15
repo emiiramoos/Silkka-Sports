@@ -140,7 +140,10 @@
   --stage-glow: 0 0 8px rgb(139 251 27 / .20);
   --sk-card-bg: var(--sk-glass-sheen), var(--sk-glass-bg);
   --sk-card-lit: linear-gradient(120deg, #1e3527, #152019 70%);
-  --sk-board-bg: var(--sk-glass-sheen), linear-gradient(115deg, rgb(18 49 33 / .94), rgb(28 69 40 / .94) 56%, rgb(14 40 26 / .96));
+  --sk-board-bg:
+    linear-gradient(119deg, #ffffff0e, transparent 26%, #ffffff06 26.2%, transparent 52%),
+    radial-gradient(80% 165% at 83% -26%, color-mix(in srgb, var(--sk-volt-400) 15%, transparent), transparent 76%),
+    linear-gradient(112deg, #060f0b, #103c21 62%, #092414);
 
   --sk-ease: cubic-bezier(.2, .7, .2, 1);
   --sk-dur-fast: 150ms;

@@ -520,7 +520,7 @@ function RosterList({ teams, players, onChanged, teamId }: {
         {ordered.map((item) => {
           const count = rosterOf(item.id).length;
           return <li key={item.id}>
-            <Link className="team-card fixture" to={`?equipo=${item.id}`}>
+            <Link className="team-card card-link" to={`?equipo=${item.id}`}>
               <Crest team={item} size="lg" />
               <span className="team-card__text"><strong>{item.name}</strong>
                 <small>{manyLeagues ? `${item.league} · ` : ""}{count} jugador{count === 1 ? "" : "es"}</small></span>

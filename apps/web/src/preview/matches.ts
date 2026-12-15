@@ -34,7 +34,7 @@ export async function demoOverview() {
   const { credentialDirectory } = await import("./credentials.ts");
   const { matches, venues } = demoMatches();
   const rows = matches.map((m) => ({
-    ...m, home: { name: m.home }, away: { name: m.away }, playoff_round: null,
+    ...m, home: { name: m.home }, away: { name: m.away }, playoff_round: null, shootout_home: null, shootout_away: null,
     venue: venues.find((v) => v.id === m.venue_id)?.name ?? null,
   }));
   const group = (status: string) => {

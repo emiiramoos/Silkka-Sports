@@ -26,6 +26,8 @@
 .rank-tag { display: inline-flex; border-radius: 999px; background: #0b100a; color: #fff; padding: 4px 12px; font: 600 .72rem/1.5 var(--sk-font-sans); }
 .rank-leader h3 { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: clamp(1.25rem, 3cqi, 2rem); letter-spacing: -.04em; }
 .rank-leader .crest { --crest-size: clamp(38px, 5cqi, 54px); background-color: #101510; }
+.rank-poster .rank-leader .avatar-star[data-initials] { color: #091009; }
+.rank-poster .rank-leader .avatar-star[data-initials]::after { color: var(--rk); }
 .rank-leader dl { flex: none; width: 52%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); text-align: center; }
 .rank-leader dl div { display: flex; flex-direction: column-reverse; align-items: center; gap: 5px; border-left: 1px solid #0a110736; }
 .rank-leader dt { font-size: clamp(.65rem, 1.45cqi, .875rem); font-weight: 650; }
@@ -57,10 +59,10 @@
 .rank-podium li:first-child { order: 2; min-height: 100%; box-shadow: inset 0 1px #ffe8aa85, 0 0 25px #ffcc591a; }
 .rank-podium li:nth-child(2) { order: 1; }
 .rank-podium li:nth-child(3) { order: 3; min-height: 76%; }
-.rank-portrait { position: relative; margin: 0 0 10px; }
+.rank-portrait { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-bottom: 6px; min-width: 0; max-width: 100%; }
 .rank-portrait .player-avatar { width: clamp(44px, 6.5cqi, 70px); height: auto; aspect-ratio: 1;
   border: 2px solid var(--metal); background: #202225; color: #fff; font-size: 1rem; }
-.rank-medal { position: absolute; width: 72%; aspect-ratio: 400/542; right: -22%; bottom: -17%; overflow: hidden;
+.rank-medal { position: relative; flex: none; width: clamp(28px, 4.5cqi, 46px); aspect-ratio: 400/542; overflow: hidden;
   background: var(--prizes) var(--crop) 100% / 362% auto no-repeat; filter: drop-shadow(0 2px 3px #0009); }
 .rank-podium strong { font-size: clamp(.76rem, 1.5cqi, .94rem); line-height: 1.2; }
 .rank-podium b, .rank-records b { color: var(--metal, #fff); font: 400 clamp(1.8rem, 4cqi, 2.8rem)/1.2 var(--sk-font-score); }

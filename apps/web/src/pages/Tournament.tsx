@@ -241,7 +241,7 @@ function PlayoffSetup({ table, defaultCount, pending, competitionId, reload }: {
       </ol>
       <div>
         <strong>{playoffRoundName(1, seeds.length)}</strong>
-        <ul className="plain-list">{firstRound.map((m) => <li key={m.slot}>
+        <ul className="plain-list">{firstRound.map((m) => <li key={m.slot} className={m.isBye ? undefined : "bracket__match match-glass"}>
           {m.isBye ? `${name(m.home ?? m.away ?? "")} pasa directo a la siguiente ronda` : `${name(m.home!)} vs ${name(m.away!)}`}
         </li>)}</ul>
       </div>
@@ -286,10 +286,10 @@ function Bracket({ seeds, matches, names, timezone, canManage, competitionId, re
             if (!match) return <li key={p.slot} className="bracket__match sk-muted">Esperando resultados</li>;
             const winner = playoffWinner({ homeTeamId: match.home_team_id, awayTeamId: match.away_team_id, homeScore: match.status === "approved" || match.status === "forfeit" ? match.home_score : null, awayScore: match.away_score, shootoutHome: match.shootout_home, shootoutAway: match.shootout_away });
             const pens = match.shootout_home != null ? ` (${match.shootout_home}-${match.shootout_away} pen.)` : "";
-            return <li key={p.slot} className="bracket__match">
+            return <li key={p.slot} className="bracket__match match-glass">
               <ScoreRow variant="line" home={names.get(match.home_team_id) ?? { name: "Por definir" }} away={names.get(match.away_team_id) ?? { name: "Por definir" }}
                 status={match.status} homeScore={match.home_score} awayScore={match.away_score} extra={pens}
-                winner={winner === match.home_team_id ? "home" : winner === match.away_team_id ? "away" : undefined}
+                shootoutHome={match.shootout_home} shootoutAway={match.shootout_away}
                 side={!winner && <>{match.scheduled_at ? fmtDate(match.scheduled_at, timezone) : "Sin fecha"}{!match.referee_id && " · sin árbitro"}</>} />
             </li>;
           })}

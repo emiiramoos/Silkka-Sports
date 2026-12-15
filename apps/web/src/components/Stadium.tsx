@@ -3,9 +3,9 @@ import { Pause, Play } from "lucide-react";
 import { Avatar } from "./Avatar.tsx";
 
 const fixtures = [
-  ["Deportivo Norte", "2 – 1", "Club Brisa"], ["Real Unión", "0 – 0", "FC Cancún"],
-  ["Atlético Maya", "4 – 2", "Club Cima"], ["Rayo Verde", "3 – 1", "Unión Lomas"],
-  ["Leones del Valle", "1 – 1", "Juventud Sur"], ["Club Robles", "0 – 2", "Real Nopal"],
+  ["Deportivo Norte", 2, 1, "Club Brisa"], ["Real Unión", 0, 0, "FC Cancún"],
+  ["Atlético Maya", 4, 2, "Club Cima"], ["Rayo Verde", 3, 1, "Unión Lomas"],
+  ["Leones del Valle", 1, 1, "Juventud Sur"], ["Club Robles", 0, 2, "Real Nopal"],
 ] as const;
 
 export function StadiumLights() {
@@ -39,7 +39,11 @@ export function Whistle() {
 export function ResultRibbon() {
   return <div className="result-ribbon" role="group" aria-label="Resultados ficticios">
     <div>{[0, 1].map((copy) => <ul key={copy} aria-hidden={copy === 1}>
-      {fixtures.map(([home, score, away]) => <li key={home}><Avatar name={home} />{home}<b>{score}</b>{away}<Avatar name={away} /></li>)}
+      {fixtures.map(([home, a, b, away]) => <li key={home} className="match-glass">
+        <Avatar name={home} /><span data-winner={a > b || undefined}>{home}</span>
+        <b>{a} – {b}</b>
+        <span data-winner={b > a || undefined}>{away}</span><Avatar name={away} />
+      </li>)}
     </ul>)}</div>
   </div>;
 }
@@ -50,7 +54,7 @@ export function ScoreFlip() {
 
 export function Goal() {
   return <div className="goal-scene" aria-hidden="true">
-    <div className="goal-score"><Avatar name="Deportivo Norte" /><ScoreFlip /> : 1 <Avatar name="Club Brisa" /></div>
+    <div className="goal-score match-glass"><Avatar name="Deportivo Norte" /><ScoreFlip /> : 1 <Avatar name="Club Brisa" /></div>
     <svg viewBox="0 0 480 226" fill="none">
       <defs>
         <radialGradient id="goal-light"><stop stopColor="#8bfb1b" stopOpacity=".8" /><stop offset="1" stopColor="#8bfb1b" stopOpacity="0" /></radialGradient>

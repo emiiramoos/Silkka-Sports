@@ -4,7 +4,7 @@ import { PLAY_FORMATS, playFormatLabel, type BracketMatch, type Tiebreaker } fro
 import {
   newTeam, type Calendar, type Competition, type League, type Rules, type Season, type Team, type Venue,
 } from "../lib/league-builder.ts";
-import { Crest } from "../components/Scoreboard.tsx";
+import { Crest, ScoreRow } from "../components/Scoreboard.tsx";
 
 export function Input({ label, ...props }: ComponentProps<"input"> & { label: string }) {
   return <label className="sk-field"><span className="sk-label">{label}</span><input {...props} className="sk-input" /></label>;
@@ -255,7 +255,7 @@ export function BulkTeams({ teams, list, onChange, onListChange, logos, onLogo }
 
 export function CalendarPreview({ calendar, teams, venues, timezone }: { calendar: Calendar; teams: Team[]; venues: Venue[]; timezone: string }) {
   const format = new Intl.DateTimeFormat("es-MX", { timeZone: timezone, dateStyle: "full", timeStyle: "short" });
-  const names = new Map(teams.map((team) => [team.id, team.name]));
+  const names = new Map(teams.map((team) => [team.id, team]));
   const sites = new Map(venues.map((venue) => [venue.id, venue.name]));
   const rounds = [...new Set(calendar.matches.map((match) => match.round))];
   return <div className="sk-stack">
@@ -263,11 +263,10 @@ export function CalendarPreview({ calendar, teams, venues, timezone }: { calenda
     {rounds.map((round) => <details key={round} className="builder-box" open={round === rounds[0]}>
       <summary>Jornada {round}</summary>
       <ul className="plain-list sk-stack">
-        {calendar.matches.filter((match) => match.round === round).map((match) => <li key={`${match.home}-${match.away}`}>
-          <strong>{names.get(match.home)} vs. {names.get(match.away)}</strong>
-          {match.stage.startsWith("group_") && <div>Grupo {match.stage.slice(6)}</div>}
-          <div>{format.format(new Date(match.scheduledAt))}</div>
-          <div>{sites.get(match.venue)} · Cancha {match.fieldNumber}</div>
+        {calendar.matches.filter((match) => match.round === round).map((match) => <li key={`${match.home}-${match.away}`} className="match-glass">
+          <ScoreRow status="scheduled" home={names.get(match.home) ?? { name: "Local" }} away={names.get(match.away) ?? { name: "Visitante" }}
+            side={format.format(new Date(match.scheduledAt))}
+            meta={<>{sites.get(match.venue)} · Cancha {match.fieldNumber}{match.stage.startsWith("group_") && ` · Grupo ${match.stage.slice(6)}`}</>} />
         </li>)}
       </ul>
     </details>)}
@@ -279,7 +278,7 @@ export function KnockoutPreview({ bracket, teams }: { bracket: BracketMatch[]; t
   const names = new Map(teams.map((team) => [team.id, team.name]));
   return <details className="builder-box">
     <summary>Cuadro de eliminatoria</summary>
-    <ul className="plain-list sk-stack">{bracket.map((match) => <li key={`${match.round}-${match.slot}`}>
+    <ul className="plain-list sk-stack">{bracket.map((match) => <li key={`${match.round}-${match.slot}`} className={match.isBye ? undefined : "bracket__match match-glass"}>
       Ronda {match.round}, cruce {match.slot} · {match.isBye
         ? `${names.get(match.home ?? match.away ?? "") ?? "Equipo"} avanza por descanso`
         : `${names.get(match.home ?? "") ?? "Por definir"} vs. ${names.get(match.away ?? "") ?? "Por definir"}`}

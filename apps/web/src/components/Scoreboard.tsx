@@ -1,3 +1,4 @@
+import { playoffWinner } from "@silkka/shared";
 import { ScoreFlip } from "./Stadium.tsx";
 import { Avatar } from "./Avatar.tsx";
 import type { ReactNode } from "react";
@@ -19,25 +20,31 @@ export type BoardStatus = "scheduled" | "in_progress" | "submitted" | "approved"
 
 interface Teams {
   home: CrestTeam; away: CrestTeam; homeScore?: number | null; awayScore?: number | null;
+  shootoutHome?: number | null; shootoutAway?: number | null;
 }
 
-export function Scoreboard({ home, away, homeScore, awayScore, competition, venue, subtitle, status, stateLabel, foot, extra, animateGoal }: Teams & {
+function winningSide({ homeScore, awayScore, shootoutHome, shootoutAway }: Omit<Teams, "home" | "away">) {
+  return playoffWinner({ homeTeamId: "home", awayTeamId: "away", homeScore: homeScore ?? null, awayScore: awayScore ?? null, shootoutHome, shootoutAway });
+}
+
+export function Scoreboard({ home, away, homeScore, awayScore, shootoutHome, shootoutAway, competition, venue, subtitle, status, stateLabel, foot, extra, animateGoal }: Teams & {
   competition: string; venue: string; subtitle: string; status: BoardStatus; stateLabel: string; animateGoal?: boolean; foot: string; extra?: string;
 }) {
   const scored = homeScore != null && awayScore != null;
-  return <div className="stadium-board" data-live={status === "in_progress" || undefined}>
+  const winner = winningSide({ homeScore, awayScore, shootoutHome, shootoutAway });
+  return <div className="stadium-board match-glass" data-live={status === "in_progress" || undefined}>
     <div className="stadium-board__head">
       <span><Trophy size={14} aria-hidden />{competition}</span>
       <span>{subtitle}</span>
     </div>
     <div className="stadium-board__main">
-      <div className="stadium-board__team"><Crest team={home} size="lg" /><strong>{home.name}</strong><small>Local</small></div>
+      <div className="stadium-board__team" data-winner={winner === "home" || undefined}><Crest team={home} size="lg" /><strong>{home.name}</strong><small>Local</small></div>
       <div className="stadium-board__middle">
         <strong className="stadium-board__score">{animateGoal ? <ScoreFlip /> : scored ? homeScore : "–"}<i>:</i>{scored ? awayScore : "–"}</strong>
         <span className="stadium-board__status">{stateLabel}</span>
         {extra && <small>{extra}</small>}
       </div>
-      <div className="stadium-board__team"><Crest team={away} size="lg" /><strong>{away.name}</strong><small>Visitante</small></div>
+      <div className="stadium-board__team" data-winner={winner === "away" || undefined}><Crest team={away} size="lg" /><strong>{away.name}</strong><small>Visitante</small></div>
     </div>
     <div className="stadium-board__foot">
       {foot !== stateLabel && <span>{foot}</span>}
@@ -51,11 +58,15 @@ export function Scoreboard({ home, away, homeScore, awayScore, competition, venu
  * El texto de `.score-row__teams` se lee "Local 2 – 1 Visitante" (o "Local vs Visitante").
  * `variant="line"` conserva la fila angosta para las llaves de liguilla.
  */
-export function ScoreRow({ home, away, homeScore, awayScore, side, meta, extra, winner, status, variant = "card" }: Teams & {
-  side?: ReactNode; meta?: ReactNode; extra?: string; winner?: "home" | "away"; status: BoardStatus; variant?: "card" | "line";
+export function ScoreRow({ home, away, homeScore, awayScore, shootoutHome, shootoutAway, side, meta, extra, status, variant = "card" }: Teams & {
+  side?: ReactNode; meta?: ReactNode; extra?: string; status: BoardStatus; variant?: "card" | "line";
 }) {
   const scored = homeScore != null && awayScore != null;
-  const score = <strong className={scored ? "score-row__score" : "score-row__vs"}>{scored ? `${homeScore} – ${awayScore}${extra ?? ""}` : "vs"}</strong>;
+  const winner = variant === "line" && status !== "approved" && status !== "forfeit"
+    ? null : winningSide({ homeScore, awayScore, shootoutHome, shootoutAway });
+  const score = scored
+    ? <strong className="score-row__score">{homeScore} – {awayScore}{extra && <small>{extra}</small>}</strong>
+    : <strong className="score-row__vs">vs</strong>;
   if (variant === "line") return <div className={`score-row score-row--line score-row--${status}`}>
     <Crest team={home} size="sm" />
     <div className="score-row__body">

@@ -9,8 +9,8 @@ import { fmtDate } from "../lib/league-data.ts";
 import { bulkRefereeTargets, hasScheduledRound, splitSameKickoff } from "../lib/bulk-referee.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
-import { CalendarClock, CalendarDays, ChevronDown, Ellipsis, ChevronsLeft, ChevronsRight, FileText, Search, Trophy, CircleCheck, CirclePause, ClipboardCheck, Radio } from "lucide-react";
-import { Scoreboard, ScoreRow, type CrestTeam } from "../components/Scoreboard.tsx";
+import { CalendarClock, CalendarDays, ChevronDown, Ellipsis, ChevronsLeft, ChevronsRight, Search, Trophy, CircleCheck, CirclePause, ClipboardCheck, Radio } from "lucide-react";
+import { ScoreRow, type CrestTeam } from "../components/Scoreboard.tsx";
 import "./players.css";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
@@ -411,16 +411,16 @@ function MatchItem({ match, focused, venues, timezone, canEdit, canAssign, refer
   }
   const hasActions = canEdit || (canAssign && !preview && ["scheduled", "suspended"].includes(match.status));
   const showActions = hasActions && (expanded ?? focused);
-  return <li className={`match-item fixture match-item--${match.status}`}>
+  return <li className={`match-item match-glass match-item--${match.status}`}>
     <ScoreRow status={match.status} home={match.homeTeam ?? { name: match.home }} away={match.awayTeam ?? { name: match.away }}
-      homeScore={match.home_score} awayScore={match.away_score}
+      homeScore={match.home_score} awayScore={match.away_score} shootoutHome={match.shootout_home} shootoutAway={match.shootout_away}
       side={<>{fmtDate(match.scheduled_at, timezone)} · {status}{shootout(match)}</>}
       meta={<>{venueName ?? "Sede por definir"}{match.field_number ? ` · Cancha ${match.field_number}` : ""} · {matchStageLabel(match)}</>} />
     <div className="match-item__bar">
       <span className="match-item__ref">{refereeName ? `Árbitro: ${refereeName}` : match.changes > 0 ? "Reprogramado" : ""}</span>
       {["submitted", "approved", "forfeit"].includes(match.status) && !preview &&
-        <Link className="stage-round-button" to={`/partido/${match.id}/resumen`}
-          state={{ homeLogo: match.homeTeam?.logo_path, awayLogo: match.awayTeam?.logo_path }} aria-label={`Ver resumen de ${label}`}><FileText size={18} aria-hidden /></Link>}
+        <Link className="stage-round-button match-item__report" to={`/partido/${match.id}/resumen`}
+          state={{ homeLogo: match.homeTeam?.logo_path, awayLogo: match.awayTeam?.logo_path }} aria-label={`Ver resumen de ${label}`}>Ver resumen →</Link>}
       {hasActions && <button className="stage-round-button" type="button" aria-label={`Acciones de ${label}, ${matchStageLabel(match)}`}
         aria-controls={`actions-${match.id}`} aria-expanded={showActions} onClick={() => setExpanded(!showActions)}><Ellipsis size={18} aria-hidden /></button>}
     </div>

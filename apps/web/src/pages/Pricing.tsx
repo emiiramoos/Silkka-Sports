@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { formatMXN } from "@silkka/shared";
+import { Minus, Plus } from "lucide-react";
+import { licensePrice, money } from "../lib/license-price.ts";
 import { Alert, Disclosure, Skeleton } from "@silkka/ui";
 import { PageLink } from "../components/PageLink.tsx";
 import { usePlans } from "../lib/usePlans.ts";
@@ -8,7 +9,29 @@ import "./landing.css";
 import "./home.css";
 import "./stadium.css";
 
-const money = (cents: number) => formatMXN(cents).replace(/\.00$/, "");
+function CategoryCalculator({ price }: { price: ReturnType<typeof licensePrice> }) {
+  const [value, setValue] = useState("1");
+  const result = price.quote(value);
+  const count = result?.count ?? 0;
+  return <div className="license-calculator">
+    <div className="license-calculator__row">
+      <label htmlFor="category-count">¿Cuántas categorías tienes?</label>
+      <div className="license-stepper">
+        <button type="button" aria-label="Quitar una categoría" disabled={count <= 1}
+          onClick={() => setValue(String(count - 1))}><Minus size={18} aria-hidden /></button>
+        <input id="category-count" type="number" min="1" step="1" inputMode="numeric" required
+          aria-describedby="category-examples" aria-invalid={!result} value={value} onChange={(e) => setValue(e.target.value)} />
+        <button type="button" aria-label="Agregar una categoría" disabled={!price.quote(String(count + 1))}
+          onClick={() => setValue(String(count + 1))}><Plus size={18} aria-hidden /></button>
+      </div>
+    </div>
+    <p id="category-examples">Infantil, Juvenil, Junior, Libre y Máster suman 5 categorías.</p>
+    <output htmlFor="category-count" aria-live="polite" aria-atomic="true">
+      {result ? <>{count} {count === 1 ? "categoría" : "categorías"} = <strong>{result.total} MXN</strong></>
+        : "Escribe un número entero positivo de categorías."}
+    </output>
+  </div>;
+}
 
 function usePlayerPlusPrice() {
   const [price, setPrice] = useState<number | null>(null);
@@ -17,32 +40,44 @@ function usePlayerPlusPrice() {
     (async () => {
       const cents = import.meta.env.VITE_PREVIEW === "1" ? (await import("../preview/data.ts")).playerPlus.membership_price_cents
         : (await supabase.from("benefit_programs").select("membership_price_cents").eq("id", "player_plus").maybeSingle()).data?.membership_price_cents;
-      if (alive && cents) setPrice(cents);
+      if (alive && cents != null) setPrice(cents);
     })().catch(() => undefined);
     return () => { alive = false; };
   }, []);
   return price;
 }
 
-export function Offers({ plan }: { plan: ReturnType<typeof usePlans>["data"] }) {
+export function Offers({ plan, detailed = false }: { plan: ReturnType<typeof usePlans>["data"]; detailed?: boolean }) {
   const plus = usePlayerPlusPrice();
   const pro = plan?.find((p) => p.id === "silkka_pro");
   if (!plan) return <Skeleton lines={6} />;
   if (!pro) return <Alert>Precios no disponibles por el momento.</Alert>;
+  const price = licensePrice(pro.category_price_cents);
   return <div className="h-plans">
     <article aria-label="Plan Player Plus" className="h-plan">
       <h3>Player Plus</h3>
-      <p className="h-plan__price">{plus ? <><b>{money(plus)}</b> MXN al mes</> : "Consulta la tarifa en Player Plus"}</p>
+      <p className="h-plan__price">{plus != null ? <><b>{money(plus)}</b> MXN al mes</> : "Consulta la tarifa en Player Plus"}</p>
       <ul><li>Para jugadores mayores de 18 años</li><li>Plan semanal según tus partidos</li><li>Métricas de temporada y descuento personal en la tienda</li></ul>
       <PageLink className="h-btn h-btn--line" to="/player-plus">Conocer Player Plus</PageLink>
     </article>
     <article aria-label="Plan Silkka Pro" className="h-plan is-featured">
       <span className="h-plan__flag">Organizadores</span>
       <h3>Silkka Pro</h3>
-      <p className="h-plan__price"><b>{money(pro.category_price_cents)}</b> MXN por categoría</p>
-      <ul><li>Una liga personalizable y torneos ilimitados</li><li>Un pago por categoría para inscribir equipos durante el torneo</li>
-        <li>Partidos, actas y rankings</li><li>Credenciales a {money(pro.credential_price_cents)} MXN cada una</li></ul>
-      <PageLink className="h-btn h-btn--volt" to={`/entrar?modo=registro&plan=${pro.id}`}>Elegir Silkka Pro</PageLink>
+      <div className="license-price">
+        <p className="h-plan__price"><b>{price.amount}</b> MXN por categoría</p>
+        <p>{price.terms}</p>
+      </div>
+      {detailed && <CategoryCalculator price={price} />}
+      <div className="license-benefits">
+        <div><h4>Sin costo</h4>
+          <ul><li>Crear y personalizar tu liga</li><li>Armar torneos</li><li>Consultar la bandeja de torneos</li></ul>
+        </div>
+        <div><h4>Con la licencia de cada categoría</h4>
+          <ul><li>Inscribir equipos</li><li>Partidos y actas</li><li>Rankings y portal público</li>
+            <li>Credenciales digitales a {money(pro.credential_price_cents)} MXN cada una, por separado</li></ul>
+        </div>
+      </div>
+      <PageLink className="h-btn h-btn--volt" to={`/entrar?modo=registro&plan=${pro.id}`}>Arma tu torneo</PageLink>
     </article>
     <article aria-label="Plan Coach Pro" className="h-plan">
       <h3>Coach Pro</h3><p className="h-plan__price">Próximamente</p>
@@ -56,12 +91,18 @@ export function Prices() {
   return <div className="h h-sec h-sec--night price-page">
     <div className="wrap h-wrap sk-stack">
       <header className="h-head"><h1>Precios de Silkka Sports</h1>
-        <p className="h-lead">Crear tu cuenta, personalizar tu liga y armar torneos no tiene costo. Activa una licencia por cada categoría que reciba equipos.</p></header>
-      {plans.error ? <Alert tone="danger">{plans.error}</Alert> : <Offers plan={plans.data} />}
-      <h2>Preguntas sobre licencias</h2>
-      <Disclosure openLabel="¿Cuánto dura la licencia?"><p>Se paga una vez y cubre esa categoría hasta que termine el torneo. En otro torneo necesitas una nueva licencia.</p></Disclosure>
-      <Disclosure openLabel="¿Cuándo se activa?"><p>Al confirmar el pago antes de inscribir al primer equipo. Los pagos están en modo simulado y no generan cargos reales.</p></Disclosure>
-      <PageLink className="h-link" to="/contacto">Hablar con Silkka</PageLink>
+        <p className="h-lead">Arma tu torneo sin costo y calcula cuánto pagarás por las categorías que van a competir.</p></header>
+      {plans.error ? <Alert tone="danger">{plans.error}</Alert> : <Offers plan={plans.data} detailed />}
+      <section className="license-faq" aria-labelledby="license-questions">
+        <div><h2 id="license-questions">Preguntas sobre licencias</h2>
+          <PageLink className="h-link" to="/contacto">Hablar con Silkka</PageLink>
+        </div>
+        <div>
+          <Disclosure openLabel="¿Qué es una categoría?"><p>Es un grupo de equipos que compiten entre sí dentro del torneo. Infantil y Juvenil, por ejemplo, son dos categorías.</p></Disclosure>
+          <Disclosure openLabel="¿Cuándo se paga?"><p>Antes de inscribir al primer equipo de cada categoría. El pago cubre esa categoría hasta el fin del torneo. Por ahora, los pagos son simulados y no generan cargos reales.</p></Disclosure>
+          <Disclosure openLabel="¿Puedo armar el torneo antes de pagar?"><p>Sí. Puedes personalizar tu liga, armar el torneo y guardar las categorías en la bandeja sin costo.</p></Disclosure>
+        </div>
+      </section>
     </div>
   </div>;
 }

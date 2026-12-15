@@ -64,7 +64,7 @@ export function RefereeHome() {
     if (preview) return (await import("../preview/data.ts")).refereeMatches;
     const refs = must(await supabase.from("referees").select("id, organization_id").eq("user_id", session?.user.id ?? "").eq("status", "active"));
     if (!refs.length) return [];
-    const columns = "id, organization_id, round, playoff_round, scheduled_at, status, home_score, away_score, home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color, logo_path), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color, logo_path)";
+    const columns = "id, organization_id, round, playoff_round, scheduled_at, status, home_score, away_score, shootout_home, shootout_away, home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color, logo_path), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color, logo_path)";
     const mine = refs.map((r) => r.id);
     const [pending, finished] = await Promise.all([
       supabase.from("matches").select(columns).in("referee_id", mine).in("status", ["scheduled", "in_progress"]).order("scheduled_at").limit(20),
@@ -136,7 +136,7 @@ export function dayKey(date: Date, timeZone?: string) {
 const tzOf = (m: object) => ("tz" in m ? (m.tz as string | undefined) : undefined);
 
 type TileMatch = { round: number | null; playoff_round?: unknown; scheduled_at: string | null; status: Tables<"matches">["status"];
-  home_score: number | null; away_score: number | null; home: unknown; away: unknown };
+  home_score: number | null; away_score: number | null; shootout_home?: number | null; shootout_away?: number | null; home: unknown; away: unknown };
 
 function MatchTile({ m, to, label, finished }: { m: TileMatch; to: string; label: string; finished?: boolean }) {
   const home = (m.home as CrestTeam | null) ?? { name: "Local" };
@@ -144,9 +144,10 @@ function MatchTile({ m, to, label, finished }: { m: TileMatch; to: string; label
   const date = m.scheduled_at ? new Date(m.scheduled_at) : null;
   const timeZone = tzOf(m);
   const when = date ? `${date.toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short", timeZone })} · ${date.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone })}` : "Fecha por definir";
-  return <Link to={to} state={finished ? { homeLogo: home.logo_path, awayLogo: away.logo_path } : undefined} className="card-link referee-tile" aria-label={label}>
+  return <Link to={to} state={finished ? { homeLogo: home.logo_path, awayLogo: away.logo_path } : undefined} className="card-link referee-tile match-glass" aria-label={label}>
     <ScoreRow status={m.status} home={home} away={away} homeScore={finished ? m.home_score : null} awayScore={finished ? m.away_score : null}
-      side={when} meta={<>{m.playoff_round ? "Liguilla" : `Jornada ${m.round}`} · {m.status === "forfeit" ? "Finalizado por incomparecencia" : MATCH_STATUS[m.status]}</>} />
+      shootoutHome={m.shootout_home} shootoutAway={m.shootout_away} side={when} meta={<>{m.playoff_round ? "Liguilla" : `Jornada ${m.round}`} · {m.status === "forfeit" ? "Finalizado por incomparecencia" : MATCH_STATUS[m.status]}</>} />
+    {finished && <span className="fixture__cta" aria-hidden>Ver resumen →</span>}
   </Link>;
 }
 
@@ -588,11 +589,11 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
         </span>
       </div>
       {!online && !preview && <Alert tone="warning">Sin conexión · se guarda en tu teléfono</Alert>}
-      <Card className="referee__score">
+      <section className="referee__score match-glass">
         <div className="sk-score">
-          <strong><TeamLabel team={team(match.home_team_id)} /></strong>
+          <strong data-winner={score.home > score.away || undefined}><TeamLabel team={team(match.home_team_id)} /></strong>
           <span className="sk-score__value" aria-live="polite"><span key={bump} className={bump ? "score-pop" : undefined}>{score.home} – {score.away}</span></span>
-          <strong><TeamLabel team={team(match.away_team_id)} /></strong>
+          <strong data-winner={score.away > score.home || undefined}><TeamLabel team={team(match.away_team_id)} /></strong>
         </div>
         {editable && <div className={`match-clock match-clock--${phase}${reading.timeUp ? " is-up" : ""}`}>
           {phase === "not_started" && <>
@@ -649,7 +650,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
             </>}
           </>}
         </div>}
-      </Card>
+      </section>
       {msg && <Alert>{msg}</Alert>}
       {!preview && ["submitted", "approved", "forfeit"].includes(match.status) &&
         <Link className="sk-btn sk-btn--primary" to={`/partido/${matchId}/resumen`} state={{ homeLogo: team(match.home_team_id)?.logo_path, awayLogo: team(match.away_team_id)?.logo_path }}>Ver resumen del partido</Link>}

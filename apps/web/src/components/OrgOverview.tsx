@@ -12,14 +12,14 @@ type TeamRef = CrestTeam | null;
 type Competition = { id: string; name: string; season: string; phase: string };
 
 const nowIso = () => new Date().toISOString();
-const MATCH_COLUMNS = "id, round, playoff_round, status, scheduled_at, field_number, home_score, away_score, venue:venues!matches_organization_id_venue_id_fkey(name), home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color, logo_path), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color, logo_path)";
+const MATCH_COLUMNS = "id, round, playoff_round, status, scheduled_at, field_number, home_score, away_score, shootout_home, shootout_away, venue:venues!matches_organization_id_venue_id_fkey(name), home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color, logo_path), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color, logo_path)";
 export const BOARD = [
   { key: "upcoming", label: "Programados", statuses: ["scheduled"] },
   { key: "played", label: "Terminados", statuses: ["approved", "forfeit"] },
 ] as const satisfies readonly { key: string; label: string; statuses: readonly BoardStatus[] }[];
 type BoardKey = (typeof BOARD)[number]["key"];
 type BoardMatch = { id: string; round: number | null; playoff_round: number | null; status: BoardStatus; scheduled_at: string | null; field_number: number | null;
-  home_score: number | null; away_score: number | null; venue: string | null; home: TeamRef; away: TeamRef };
+  home_score: number | null; away_score: number | null; shootout_home?: number | null; shootout_away?: number | null; venue: string | null; home: TeamRef; away: TeamRef };
 export function useOrgOverview(orgId: string, competition: (Competition & { league?: string }) | undefined, credentials: boolean, ready: boolean) {
   return useAsync(async () => {
     if (!ready) return null;
@@ -114,7 +114,7 @@ export function UpcomingCard({ data, to, timezone }: { data: OrgOverviewData | n
       <span className="bento__titles"><h2 id="bento-upcoming">Próximos partidos</h2></span>
       <Link className="bento__more" to={to}>Ver calendario<ArrowRight size={14} aria-hidden /></Link>
     </div>
-    {!data ? <Skeleton lines={3} /> : data.board.upcoming.rows.length ? <ul className="fixture-list">{data.board.upcoming.rows.slice(0, 3).map((m) => <li key={m.id} className="fixture silkka-watermark">
+    {!data ? <Skeleton lines={3} /> : data.board.upcoming.rows.length ? <ul className="fixture-list">{data.board.upcoming.rows.slice(0, 3).map((m) => <li key={m.id} className="fixture match-glass">
       <ScoreRow home={m.home ?? { name: "Local" }} away={m.away ?? { name: "Visitante" }} status={m.status}
         side={fmtDate(m.scheduled_at, timezone)} meta={fixtureMeta(m)} />
     </li>)}</ul> : <p className="sk-muted">No hay partidos programados.</p>}
@@ -129,11 +129,11 @@ export function ResultsCard({ data, to, timezone }: { data: OrgOverviewData | nu
       <Link className="bento__more" to={to}>Ver todos<ArrowRight size={14} aria-hidden /></Link>
     </div>
     {!data ? <Skeleton lines={3} /> : data.board.played.rows.length ? <ul className="fixture-list">{data.board.played.rows.slice(0, 3).map((m) => <li key={m.id}>
-      <Link className="fixture silkka-watermark" to={`/partido/${m.id}/resumen`} state={{ homeLogo: (m.home as TeamRef)?.logo_path, awayLogo: (m.away as TeamRef)?.logo_path }}
+      <Link className="fixture match-glass" to={`/partido/${m.id}/resumen`} state={{ homeLogo: (m.home as TeamRef)?.logo_path, awayLogo: (m.away as TeamRef)?.logo_path }}
         aria-label={`Ver resumen de ${m.home?.name ?? "Local"} ${m.home_score} – ${m.away_score} ${m.away?.name ?? "Visitante"}`}>
         <ScoreRow home={m.home ?? { name: "Local" }} away={m.away ?? { name: "Visitante" }} status={m.status}
           homeScore={m.home_score} awayScore={m.away_score} side={fmtDate(m.scheduled_at, timezone)} meta={fixtureMeta(m)}
-          winner={(m.home_score ?? 0) > (m.away_score ?? 0) ? "home" : (m.away_score ?? 0) > (m.home_score ?? 0) ? "away" : undefined} />
+          shootoutHome={m.shootout_home} shootoutAway={m.shootout_away} />
         <span className="fixture__cta" aria-hidden>Ver resumen →</span>
       </Link>
     </li>)}</ul> : <p className="sk-muted">Todavía no hay resultados aprobados.</p>}

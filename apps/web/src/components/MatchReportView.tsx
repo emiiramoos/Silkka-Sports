@@ -30,6 +30,7 @@ export function MatchReportView({ report: r, timezone, stage, compact }: { repor
   return (
     <article className="match-report" aria-label={`Resumen: ${r.home.name} contra ${r.away.name}`}>
       {!compact && <Scoreboard home={r.home} away={r.away} homeScore={r.home_score} awayScore={r.away_score}
+        shootoutHome={r.shootout_home} shootoutAway={r.shootout_away}
         competition={r.competition} venue={`${r.venue ?? "Sede por definir"}${r.field_number != null ? ` · Cancha ${r.field_number}` : ""}`}
         subtitle={label} status={r.status} stateLabel={STATUS[r.status]} foot={fmtDate(r.scheduled_at, timezone)}
         extra={r.shootout_home != null && r.shootout_away != null ? `Penales ${r.shootout_home}-${r.shootout_away}` : undefined} />}

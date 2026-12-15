@@ -1,6 +1,7 @@
 /* Navegación y panel de organización. */
 :root[data-shell="app"] {
   --app-side-w: 252px;
+  --panel-label: var(--sk-weight-medium) var(--sk-text-sm)/var(--sk-leading-label) var(--sk-font-sans);
   --sk-space-7: 1.25rem;
   --app-card-shadow: var(--sk-glass-shadow);
 }
@@ -18,7 +19,7 @@
 }
 :root[data-shell="app"] .app-main .sk-card__title, :root[data-shell="app"] .app-main .sk-card h2 { letter-spacing: -.02em; }
 :root[data-shell="app"] .app-main .sk-btn { border-radius: 999px; }
-:root[data-shell="app"] .app-main .tournament-link { border-radius: 14px; background: var(--sk-surface-2); border-color: transparent; }
+:root[data-shell="app"] .app-main .tournament-link { border-radius: var(--sk-radius-pill); background: var(--sk-surface); border-color: var(--sk-border); }
 :root[data-shell="app"] .app-main .tournament-link:hover { border-color: var(--sk-pitch-600); }
 :root[data-shell="app"] .app-footer { background: transparent; border-top: 0; }
 
@@ -180,7 +181,6 @@
   }
   .app-side__promo-go:focus-visible { outline: 3px solid var(--sk-focus); outline-offset: 2px; }
   .app-side__nav a.app-side__cta:not([aria-current]) { background: var(--sk-volt-soft); color: var(--sk-accent-text); box-shadow: inset 0 0 0 1px var(--sk-volt-tint); }
-  .app-side__nav a.is-parent { box-shadow: inset 3px 0 0 var(--sk-accent); font-weight: var(--sk-weight-semibold); }
   .app-side__toggle { cursor: pointer; }
   .app-side__scroll {
     min-height: 0;
@@ -211,7 +211,7 @@
     border-radius: var(--sk-radius-md);
     background: transparent;
     color: var(--sk-text);
-    font: var(--sk-weight-medium) var(--sk-text-sm)/var(--sk-leading-label) var(--sk-font-sans);
+    font: var(--panel-label);
     text-decoration: none;
     cursor: pointer;
   }
@@ -399,7 +399,6 @@
   display: flex; align-items: center; gap: .75rem; min-height: 44px; padding: .35rem .2rem; color: var(--sk-text);
   text-decoration: none; border-bottom: 1px solid var(--sk-border); font-size: .9rem;
 }
-.task-list li:last-child a { border-bottom: 0; }
 .task-list__box { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--sk-control-border); background: var(--sk-surface); }
 .task-list__label { flex: 1; }
 .task-list a > svg { color: var(--sk-text-muted); }
@@ -580,7 +579,7 @@
 .org-actions::-webkit-scrollbar { display: none; }
 :root[data-shell="app"] .app-main .org-actions a {
   flex: none; flex-direction: row; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px 6px 6px; border-radius: 999px;
-  scroll-snap-align: start; font-size: .85rem; white-space: nowrap;
+  scroll-snap-align: start; font: var(--panel-label); white-space: nowrap;
 }
 .org-actions .org-actions__icon { width: 32px; height: 32px; border-radius: 50%; }
 /* Subpáginas del panel (Equipo de trabajo, Equipos). */
@@ -647,7 +646,23 @@
 .org-welcome__title { min-width: 0; }
 .org-welcome h1 { font-size: clamp(1.55rem, 2.35vw, 2.15rem); font-weight: 550; line-height: 1.15; }
 .org-welcome__title .org-hero__eyebrow { font-size: .78rem; font-weight: 500; }
-.org-dash .bento h2, .org-dash .sk-card__title { font-weight: 600; letter-spacing: -.04em; }
+/* Los controles y las filas comparten la tipografía del lateral. */
+:root[data-shell="app"] .app-main :is(.bento h2, .sk-card__title, .stage-competition h2, .tournament-index h2) {
+  font: var(--sk-weight-semibold) var(--sk-text-lg)/var(--sk-leading-label) var(--sk-font-sans);
+  letter-spacing: -.025em;
+}
+:root[data-shell="app"] .app-main :is(.bento__more, .task-list a, .tournament-link, .category-summary, .tab, .chip-tab, .sk-btn:not(.sk-btn--lg)) {
+  font: var(--panel-label); border-radius: var(--sk-radius-pill); min-height: var(--sk-touch-min);
+}
+:root[data-shell="app"] .app-main :is(.tab, .chip-tab, .sk-btn):is([aria-selected="true"], [aria-pressed="true"], .sk-btn--primary, .sk-btn--accent) {
+  font-weight: var(--sk-weight-semibold);
+}
+:root[data-shell="app"] .app-main .category-summary[aria-expanded="true"] {
+  background: var(--sk-accent); color: var(--sk-accent-contrast);
+}
+.category-summary[aria-expanded="true"] span { color: inherit; }
+.org-dash .task-list { gap: 6px; }
+.org-dash .task-list a { padding-inline: var(--sk-space-3); border: 1px solid var(--sk-border); background: var(--sk-surface); }
 .stat-pill { display: grid; align-content: start; justify-items: start; gap: 10px; padding: clamp(12px, 1.3vw, 20px); }
 .stat-pill__text strong { font-size: clamp(1.8rem, 2.5vw, 2.35rem); font-weight: 550; letter-spacing: -.05em; }
 .stat-pill__text span { font-size: .84rem; color: inherit; font-weight: 550; }
@@ -665,10 +680,12 @@
 .bento__week { font-size: clamp(1.3rem, 2.2vw, 2rem); letter-spacing: -.045em; font-weight: 500; }
 .bento--overview .thin-progress__track > span { background: var(--sk-accent); }
 .bento--overview .status-pill { margin: 0; }
-.org-dash .bento__more { background: #fff; }
-.org-dash .fixture { box-shadow: none; background: #f5f6f7; border-color: var(--sk-border); }
-.org-dash .fixture:is(:hover, :focus-visible) { border-color: var(--sk-control-border); }
-.org-dash .fixture__cta, .org-dash .score-row__team.is-winner .score-row__name { color: var(--sk-accent-text); }
+.org-dash .bento__more {
+  background: var(--sk-glass-bg); box-shadow: var(--sk-glass-shadow); padding-inline: var(--sk-space-3);
+}
+@media (hover: hover) and (pointer: fine) {
+  .org-dash :is(.bento__more, .task-list a):hover { background: var(--sk-card-lit); border-color: var(--sk-control-border); }
+}
 .org-dash .task-list__box { border-radius: 50%; }
 .org-dash .task-list a { min-height: 44px; }
 .org-dash .team-tiles li { background: #f5f6f7; padding-block: 14px; }
@@ -702,12 +719,11 @@
   :root[data-shell="app"] :is(.app-main, .app-header, .app-bottom) { --sk-card-bg: white; }
 }
 :root[data-shell="app"] .app-main .tournament-wizard { --mark-strength: .045; }
-.org-dash .bento--fixtures .fixture { transition: transform var(--sk-dur) var(--sk-ease); }
 @media (max-width: 410px) {
   .org-dash .bento__head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
   .org-dash .bento__icon { width: 32px; height: 32px; }
-  .org-dash .bento h2 { font-size: 1rem; }
-  .org-dash .bento__more { font-size: .73rem; }
+  :root[data-shell="app"] .app-main .bento h2 { font-size: 1rem; }
+  :root[data-shell="app"] .app-main .bento__more { font-size: .8125rem; }
 }
 
 :root[data-shell="app"] .app-main::before { color: #263332; opacity: .09; }
@@ -716,30 +732,21 @@
   background: var(--sk-card-bg); border: 1px solid var(--sk-glass-border);
   box-shadow: var(--sk-glass-shadow); -webkit-backdrop-filter: var(--sk-glass-filter); backdrop-filter: var(--sk-glass-filter);
 }
-:root[data-shell="app"] .app-main :is(.fixture,.match-item,.team-card,.credential-row,.person-card,.referee-tile,.roster-row,
+:root[data-shell="app"] .app-main :is(.team-card,.credential-row,.person-card,.roster-row,
   .settings-panel,.sk-card .sk-card,.sk-card form,tbody tr,.sk-input,.sk-select,.sk-textarea,.kpi,.store-product,.store-category) {
   background: var(--sk-surface); backdrop-filter: none;
-}
-:root[data-shell="app"] .app-main .fixture {
-  --sk-text: #f2f5f2; --sk-text-muted: #c5cec7; --sk-border: #ffffff38; --sk-accent-text: #8bfb1b;
-  --mark-strength: .075; color: var(--sk-text); background: var(--sk-board-bg), #102d1c;
-  border-color: #173728; box-shadow: inset 0 1px #ffffff20, 0 8px 16px -12px #0c1a1566;
 }
 :root[data-shell="app"] .app-main :is(.sk-card form,.settings-panel) { padding: 14px; border-radius: 16px; }
 :root[data-shell="app"] .app-main :is(.lp,.lp-page-head,.lp-section) { background: transparent; color: var(--sk-text); }
 :root[data-shell="app"] .app-main :is(.lp h1,.lp h2,.lp h3,.lp-glass,.lp-page-head p) { color: var(--sk-text); }
 :root[data-shell="app"] .app-main :is(.lp em,.lp-volt,.pp-heading svg,.lp-page-head .pp-price,
- .score-row__team.is-winner .score-row__name,.match-clock__extra,.match-clock.is-up .match-clock__main,
+ .match-clock__extra,.match-clock.is-up .match-clock__main,
  .match-clock__alert,.stage-live,.players-tool svg,.roster__btn--goal,.cred-balance__stat strong,.sk-table tr[data-leader] .pos,
  .ref-summary__icon,.person-card--slot .person-card__avatar,.stage-round-button,.sk-link) { color: var(--sk-accent-text); }
 :root[data-shell="app"] .settings-group > * + :is(a,details,button) { border-top: 1px solid var(--sk-border); }
 :root[data-shell="app"] .settings-row--danger { color: var(--sk-danger); }
 :root[data-shell="app"] .settings-row:hover { background: #14231508; }
 :root[data-shell="app"] .app-main :is(dialog,[role="dialog"],[popover]) { background: #fff; color: var(--sk-text); }
-:root[data-shell="app"] .app-main .stadium-board {
-  --sk-text: #f2f5f2; --sk-text-muted: #c5cec7; --sk-border: #ffffff18;
-  --stage-rim: 0 6px 20px -12px #0c1a15aa; color: var(--sk-text);
-}
 :root[data-shell="app"] .app-main .rank-poster { --sk-text: #f2f5f2; --sk-text-muted: #c5cec7; }
 :root[data-shell="app"] :is(.app-header,.app-bottom).sk-glass { background: #ffffffe0; border-color: var(--sk-border); }
 :root[data-shell="app"] .app-main .sk-dialog { color-scheme: light; }

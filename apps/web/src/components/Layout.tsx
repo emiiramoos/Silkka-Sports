@@ -347,7 +347,7 @@ function AppSidebar({ links, orgLinks: sideOrgLinks, organizationName, onSignOut
           <span className="app-side__label">General</span>
           {links.map(([to, label]) => {
             const Icon = SIDE_ICONS[label];
-            if (to === "/panel" && orgActive) return <PageLink key={to} to={to} className="is-parent">
+            if (to === "/panel" && orgActive) return <PageLink key={to} to={to}>
               {Icon && <Icon size={18} aria-hidden />}<span className={labelClass}>{label}</span>
             </PageLink>;
             return <PageNavLink key={to} end={to.startsWith("/inicio?")} to={to}>

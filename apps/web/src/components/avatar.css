@@ -11,8 +11,8 @@
   font: 800 28cqi/1 var(--sk-font-sans); letter-spacing: -.055em;
 }
 .avatar-star[data-length="3"]::after { font-size: 22cqi; }
-:is(.fixture, .stadium-board, .rank-poster, .h, .settings-profile, .silkka-pass, .portal-hero) .avatar-star[data-initials] { color: #8bfb1b; }
-:is(.fixture, .stadium-board, .rank-poster, .h, .settings-profile, .silkka-pass, .portal-hero) .avatar-star::after { color: #101810; }
+:is(.match-glass, .rank-poster, .h, .settings-profile, .silkka-pass, .portal-hero) .avatar-star[data-initials] { color: #8bfb1b; }
+:is(.match-glass, .rank-poster, .h, .settings-profile, .silkka-pass, .portal-hero) .avatar-star::after { color: #101810; }
 img.avatar-image { object-fit: cover; border-radius: 50% !important; flex: none; aspect-ratio: 1; }
 img.avatar-image.crest { padding: 3px; object-fit: contain; background: white; }
 .avatar-star.settings-avatar { width: 56px; height: 56px; }
