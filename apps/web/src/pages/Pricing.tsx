@@ -118,6 +118,8 @@ export function Prices() {
             <thead><tr><th scope="col">Incluye</th>{plans.data.map((p) => <th scope="col" key={p.id}>{p.name}</th>)}</tr></thead>
             <tbody>
               <tr><th scope="row">Torneos al mismo tiempo</th>{plans.data.map((p) => <td key={p.id}>{p.max_active_competitions ?? "Sin límite"}</td>)}</tr>
+              <tr><th scope="row">Categoría (simulación)</th>{plans.data.map((p) => <td key={p.id}>{formatMXN(p.category_price_cents)}</td>)}</tr>
+              <tr><th scope="row">Credencial adicional</th>{plans.data.map((p) => <td key={p.id}>{formatMXN(p.credential_price_cents)}</td>)}</tr>
               <tr><th scope="row">Torneo extra (pago único, IVA incluido)</th>{plans.data.map((p) => <td key={p.id}>{formatMXN(p.extra_competition_price_cents).replace(/\.00$/, "")}</td>)}</tr>
               <tr><th scope="row">Ligas</th>{plans.data.map((p) => <td key={p.id}>{p.max_active_leagues ?? "Ilimitadas"}</td>)}</tr>
               <tr><th scope="row">Credenciales incluidas por torneo</th>{plans.data.map((p) => <td key={p.id}>{p.included_credentials}</td>)}</tr>

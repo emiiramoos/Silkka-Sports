@@ -38,7 +38,7 @@
 .roster-team summary { min-height: 44px; cursor: pointer; padding-block: var(--sk-space-2); }
 .roster-list > li { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: var(--sk-space-2); padding-block: .35rem;
   border-bottom: 1px solid var(--sk-border); }
-.roster-number { font-family: var(--sk-font-data); text-align: right; }
+.roster-archived .player-avatar { width: 38px; height: 38px; }
 .roster-list > li { align-items: center; }
 .roster-side { display: flex; align-items: center; gap: var(--sk-space-2); justify-content: flex-end; }
 .roster-side .sk-btn { min-height: 44px; padding-inline: .75rem; }
@@ -125,8 +125,6 @@
 .roster-cards > li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 14px;
   border-radius: 18px; border: 1px solid rgb(255 255 255 / .09); background: var(--sk-surface); box-shadow: 0 10px 24px -20px rgb(0 0 0 / .9); }
 .roster-cards > li.is-editing { border-color: rgb(139 251 27 / .4); }
-.roster-cards .roster-number { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--sk-surface-2);
-  font: 400 1.25rem/1 var(--sk-font-score); color: var(--sk-accent); }
 .roster-name { display: grid; gap: 2px; min-width: 0; }
 .roster-name strong { font-weight: 600; overflow-wrap: anywhere; }
 .roster-cards .roster-full { grid-column: 1 / -1; }

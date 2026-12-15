@@ -7,6 +7,7 @@ import {
   IMPORT_FIELD_LABELS, IMPORT_MAX_ROWS, SpreadsheetError, maskCurp, normalizeCurp, parseCurp, normalizeText, parseJersey, parsePlayerRows, readSpreadsheet, reviewConflicts,
 } from "@silkka/shared";
 import type { ImportField, ImportResult, PlayerPosition } from "@silkka/shared";
+import { PlayerAvatar } from "../components/CredentialCard.tsx";
 import { RegistrationPanel } from "../components/RegistrationPanel.tsx";
 import { Crest, TeamLabel } from "../components/Scoreboard.tsx";
 import { removePlayerPhoto } from "../lib/player-photos.ts";
@@ -489,7 +490,7 @@ function RosterList({ teams, players, onChanged, teamId }: {
       <div className="roster-team" data-team={team.id}>
         {roster.length ? <ul className="plain-list roster-list roster-cards">
           {roster.map((player) => <li key={player.id} className={editing === player.id ? "is-editing" : undefined}>
-            <span className="roster-number">{player.jersey_number ?? "–"}</span>
+            <PlayerAvatar name={fullName(player)} path={player.photo_path} />
             <span className="roster-name"><strong>{fullName(player)}</strong>{player.sport_name ? <em className="sk-muted"> «{player.sport_name}»</em> : null}
               {player.position && <small className="sk-muted">{POSITION_LABEL[player.position] ?? player.position}</small>}
               {elsewhere(player).map((other) => <span key={other.id} className="roster-also">También en {teamName(other.team_id)}
@@ -555,7 +556,7 @@ function ArchivedRow({ player, teamName, onDone }: {
     }
   }
   return <li>
-    <span className="roster-number">{player.jersey_number ?? "–"}</span>
+    <PlayerAvatar name={fullName(player)} path={player.photo_path} />
     <span>{fullName(player)} <span className="sk-muted">· {teamName}</span></span>
     <span className="roster-side">
       <Button variant="ghost" disabled={busy} aria-label={`Reactivar a ${fullName(player)}`} onClick={() => void reactivate()}>

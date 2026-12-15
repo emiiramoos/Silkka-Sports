@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { BrandMark } from "@silkka/ui";
 import { useAsync } from "../lib/useAsync.ts";
 import { credentialDate, localPhotoPath } from "../lib/credentials.ts";
@@ -22,7 +22,7 @@ export function CredentialQr({ token }: { token: string }) {
   </svg>;
 }
 
-export function PlayerPhoto({ path, name, downloaded }: { path: string | null; name: string; downloaded?: string }) {
+export function PlayerPhoto({ path, name, downloaded, fallback }: { fallback?: ReactNode; path: string | null; name: string; downloaded?: string }) {
   const [failed, setFailed] = useState(false);
   const [signed, setSigned] = useState<string>();
   useEffect(() => {
@@ -34,7 +34,14 @@ export function PlayerPhoto({ path, name, downloaded }: { path: string | null; n
   const src = downloaded ?? signed ?? localPhotoPath(path);
   return src && !failed
     ? <img className="credential-photo" src={src} alt={`Foto de ${name}`} onError={() => setFailed(true)} />
-    : <span className="credential-photo credential-photo--empty">Sin foto</span>;
+    : fallback ?? <span className="credential-photo credential-photo--empty">Sin foto</span>;
+}
+
+/** Sin ruta privada ni permiso de Storage siempre se ven las iniciales. */
+export function PlayerAvatar({ name, path }: { name: string; path?: string | null }) {
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
+  return <span className="player-avatar" aria-hidden="true">{path
+    ? <PlayerPhoto key={path} name={name} path={path} fallback={initials} /> : initials}</span>;
 }
 
 export function CredentialIdentity({ name, team, number, until }: {

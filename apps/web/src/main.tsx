@@ -2,7 +2,7 @@ import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, createMemoryRouter, createRoutesFromElements, Route } from "react-router";
 import { RouterProvider } from "react-router/dom";
-import "@fontsource-variable/geist";
+import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource/anton/latin-400.css"; // solo marcadores, rankings y cifras grandes
 import "@fontsource/chakra-petch/latin-400.css"; // solo para "SPORTS" en la marca
 import "@silkka/ui/tokens.css";
@@ -17,12 +17,14 @@ import { rememberedPlan } from "./lib/account-flow.ts";
 import { LegalGate, LegalPage } from "./pages/Legal.tsx";
 import { About, HowItWorks } from "./pages/Landing.tsx";
 import { Home } from "./pages/Home.tsx";
-import { Directory, LeaguePortal } from "./pages/LeaguePortal.tsx";
+
 import { Prices } from "./pages/Pricing.tsx";
 import { Onboarding } from "./pages/Onboarding.tsx";
 const preview = import.meta.env.VITE_PREVIEW === "1";
 
 // Divididos por ruta: el portal público y la landing cargan lo mínimo.
+const Directory = lazy(() => import("./pages/LeaguePortal.tsx").then((m) => ({ default: m.Directory })));
+const LeaguePortal = lazy(() => import("./pages/LeaguePortal.tsx").then((m) => ({ default: m.LeaguePortal })));
 const Contact = lazy(() => import("./pages/Contact.tsx").then((m) => ({ default: m.Contact })));
 const Admin = preview ? () => null : lazy(() => import("./pages/Admin.tsx").then((m) => ({ default: m.Admin })));
 const PlayerPlus = lazy(() => import("./pages/PlayerPlus.tsx").then((m) => ({ default: m.PlayerPlus })));
@@ -36,6 +38,7 @@ const OrganizerCredentials = lazy(() => import("./pages/Credentials.tsx").then((
 const PrintableCredential = lazy(() => import("./pages/Credentials.tsx").then((m) => ({ default: m.PrintableCredential })));
 const MyCredential = lazy(() => import("./pages/Credentials.tsx").then((m) => ({ default: m.MyCredential })));
 const OrganizerMatches = lazy(() => import("./pages/Matches.tsx").then((m) => ({ default: m.OrganizerMatches })));
+const TournamentBuilder = preview ? () => null : lazy(() => import("./pages/TournamentBuilder.tsx").then((m) => ({ default: m.TournamentBuilder })));
 const Tournament = lazy(() => import("./pages/Tournament.tsx").then((m) => ({ default: m.Tournament })));
 const OrganizerSanctions = lazy(() => import("./pages/Sanctions.tsx").then((m) => ({ default: m.OrganizerSanctions })));
 const TeamRegistration = lazy(() => import("./pages/TeamRegistration.tsx"));
@@ -81,6 +84,7 @@ const router = createRouter(createRoutesFromElements(
     <Route path="panel/:orgId/equipos" element={preview ? <PreviewUnavailable /> : <RequireAuth><OrgDashboard view="teams" /></RequireAuth>} />
     <Route path="panel/:orgId/armar-liga" element={preview ? <PreviewUnavailable /> : <RequireAuth><LeagueBuilder /></RequireAuth>} />
     <Route path="panel/:orgId/ligas/:leagueId" element={preview ? <PreviewUnavailable /> : <RequireAuth><LeagueEditor /></RequireAuth>} />
+    <Route path="panel/:orgId/torneos/nuevo" element={preview ? <PreviewUnavailable /> : <RequireAuth><TournamentBuilder /></RequireAuth>} />
     <Route path="panel/:orgId/torneos/:competitionId" element={preview ? <PreviewUnavailable /> : <RequireAuth><Tournament /></RequireAuth>} />
     <Route path="panel/:orgId/partidos" element={<RequireAuth><OrganizerMatches /></RequireAuth>} />
     <Route path="panel/:orgId/sanciones" element={<RequireAuth><OrganizerSanctions /></RequireAuth>} />

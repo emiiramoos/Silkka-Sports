@@ -115,7 +115,7 @@ export function PlayMinutesSelect({ label, value, onChange, inherit }: {
 export function CompetitionFields({ value, onChange, leaguePlayMinutes }: { value: Competition; onChange: (value: Competition) => void; leaguePlayMinutes?: number }) {
   return <>
     <Input label="Nombre de la competición" required maxLength={120} value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} />
-    <Input label="Categoría" maxLength={80} value={value.category ?? ""} onChange={(e) => onChange({ ...value, category: e.target.value })} />
+    {value.category && <p className="sk-help">Categoría anterior · {value.category}</p>}
     <Select label="Formato" value={value.format} onChange={(e) => onChange({ ...value, format: e.target.value as Competition["format"] })}>
       {Object.entries(FORMATS).map(([key, format]) => <option key={key} value={key}>{format.name}</option>)}
     </Select>

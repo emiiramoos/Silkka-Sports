@@ -78,7 +78,7 @@ export function orgLinks(orgId: string, o: ReturnType<typeof useOrgAccess>, pend
     results && { key: "registros", to: `${base}/registros-por-revisar`, label: "Registros por revisar",
       count: o.counts.loading ? null : o.counts.data?.checkins ?? null, Icon: ClipboardCheck },
     (manageTeam || administrator) && { key: "equipo", to: `${base}/equipo-de-trabajo`, label: "Equipo de trabajo", Icon: BadgeCheck },
-    { key: "ligas", to: `${base}#ligas-organizacion`, label: "Ver ligas", Icon: Trophy },
+    { key: "ligas", to: `${base}#ligas-organizacion`, label: "Mis torneos", Icon: Trophy },
     canBuild && { key: "armar", to: `${base}/armar-liga`, label: "Armar liga", Icon: Hammer, primary: true },
   ];
   return links.filter((link): link is OrgLink => Boolean(link));

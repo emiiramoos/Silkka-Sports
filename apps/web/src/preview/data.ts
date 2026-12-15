@@ -1,3 +1,4 @@
+import demoRates from "./plan-rates.json";
 import type { Session } from "@supabase/supabase-js";
 import type { MembershipInfo } from "../lib/session.tsx";
 import type { Tables } from "../lib/supabase.ts";
@@ -24,7 +25,7 @@ const planRows = [
   ["empresarial", "Elite", 209900, 10, 200, 4000, 11, 0, 300],
 ] as const;
 export const plans: Tables<"plans">[] = planRows.map(([id, name, price, competitions, teams, players, features, trial, credentials], index) => ({
-  included_credentials: credentials, max_active_competitions: competitions, extra_competition_price_cents: 30000, credential_price_cents: 3500, credential_bulk_price_cents: 2900,
+  included_credentials: credentials, max_active_competitions: competitions, extra_competition_price_cents: 30000, ...demoRates,
   credential_bulk_threshold: 1000, credential_pack_sizes: [25, 50, 100, 250],
   id, name, price_cents: price, max_active_leagues: null, max_teams: teams, max_players: players,
   max_admins: 3, sort_order: index + 1, trial_days: trial, grace_days: 7,
@@ -100,7 +101,7 @@ export const competitionSlots = {
 
 export function dashboard(orgId: string) {
   return {
-    orgId, org: { name: organizationName, slug: "horizonte" },
+    orgId, org: { name: organizationName, slug: "horizonte", timezone: "America/Mexico_City" },
     sub: { status: "active" as const, plans: plans[0] },
     leagues: [league], teams: 16, players: 272, pending: 3,
     competitions: [

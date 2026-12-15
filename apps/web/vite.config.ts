@@ -7,7 +7,7 @@ const offlinePreview: Plugin = {
   name: "silkka-offline-preview",
   apply: "build",
   generateBundle() {
-    for (const fileName of ["icon.svg", "brand/hero-cancha.webp", "brand/hero-cancha-960.webp"]) {
+    for (const fileName of ["icon.svg", "brand/silkka-icon.svg", "brand/hero-cancha.webp", "brand/hero-cancha-960.webp"]) {
       this.emitFile({
         type: "asset", fileName,
         source: readFileSync(new URL(`./public/${fileName}`, import.meta.url)),

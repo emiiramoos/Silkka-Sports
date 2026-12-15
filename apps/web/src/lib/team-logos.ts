@@ -9,7 +9,7 @@ export const isStorageLogo = (path: string | null | undefined): path is string =
 /** URL pública del escudo (el bucket es público). Rutas locales "/…" se usan tal cual. */
 export function teamLogoUrl(path: string | null | undefined): string | null {
   if (!path) return null;
-  if (path.startsWith("/")) return path;
+  if (path.startsWith("/") && !path.startsWith("//") && !/[\\\s]/.test(path)) return path;
   if (!isStorageLogo(path)) return null;
   return supabase.storage.from(LOGO_BUCKET).getPublicUrl(path).data.publicUrl;
 }

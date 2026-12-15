@@ -20,7 +20,7 @@ export interface CardContext {
 const W = 1080;
 const H = 1350;
 const PAD = 64;
-const FONT = '"Geist Variable", "Geist", system-ui, sans-serif';
+const FONT = '"Plus Jakarta Sans Variable", system-ui, sans-serif';
 const INK = "#10151c";
 const MUTED = "#5b6573";
 

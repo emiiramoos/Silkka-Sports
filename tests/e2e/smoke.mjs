@@ -83,6 +83,29 @@ async function checkBenefits(page) {
   }
 }
 
+// D-13. El póster público nunca solicita fotos, tampoco con movimiento reducido.
+for (const width of [360, 1440]) {
+  await step(`D-13 · Ranking público por teclado y privacidad a ${width} px`, async () => {
+    const reduced = width === 360;
+    const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: reduced ? "reduce" : "no-preference" });
+    let photoRequest = false;
+    page.on("request", (request) => { if (request.url().includes("/player-photos/")) photoRequest = true; });
+    try {
+      await page.goto(`${BASE}/l/liga-del-valle/libre-varonil`);
+      await page.getByRole("tab", { name: "Tabla", exact: true }).press("ArrowRight");
+      const poster = page.locator(".rank-poster");
+      await poster.locator(".rank-medal").nth(2).waitFor();
+      if (await poster.locator(".rank-list li").count() !== 5) throw new Error("Top 5 incompleto");
+      if (photoRequest || await poster.locator(".player-avatar img").count()) throw new Error("Foto privada en el portal");
+      const animation = await poster.locator(".rank-medal").first().evaluate((el) => getComputedStyle(el, "::after").animationName);
+      if ((animation === "none") !== reduced) throw new Error("El brillo no respeta la preferencia de movimiento");
+      await page.evaluate(() => document.fonts.ready);
+      await withinViewport(page);
+      if (SHOTS) await poster.screenshot({ path: `${SHOTS}/d13-rankings-${width}.png` });
+    } finally { await page.close(); }
+  });
+}
+
 // ---------- Escritorio ----------
 {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 }, deviceScaleFactor: 1 });
@@ -1260,6 +1283,53 @@ await step("Torneos del plan: comprar un torneo extra y terminar un torneo (390 
     await page.getByText("1 de 3 torneos en curso.", { exact: false }).waitFor();
   } finally {
     await page.close();
+  }
+});
+
+await step("D-13 · Crear torneo y categoría con un expediente ficticio", async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 900 } });
+  const email = "owner.academia-cumbres@demo.silkka.test";
+  const api = await apiAs(email);
+  const org = ok(await api.from("organizations").select("id").eq("slug", "academia-cumbres").single()).id;
+  const season = ok(await api.from("seasons").select("id,league_id").eq("organization_id", org)
+    .eq("status", "active").order("created_at").limit(1).single());
+  const name = `Copa ficticia ${randomUUID().slice(0, 6)}`;
+  let created;
+  try {
+    await login(page, email, /\/panel\//);
+    const add = page.getByRole("link", { name: "Nuevo torneo" });
+    await add.waitFor();
+    await withinViewport(page);
+    await shot(page, "d13-panel-360");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await withinViewport(page);
+    await shot(page, "d13-panel-1440");
+    await page.setViewportSize({ width: 360, height: 900 });
+    await add.click();
+    await page.getByLabel("Nombre del torneo").fill(name);
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Omitir" }).click();
+    await page.locator("#tournament-league").selectOption(season.league_id);
+    await page.locator("#tournament-season").selectOption(season.id);
+    await withinViewport(page);
+    await shot(page, "d13-crear-torneo-360");
+    await page.getByRole("button", { name: "Crear torneo" }).click();
+    await page.waitForURL(/\/torneos\/[a-f0-9-]{36}$/);
+    created = new URL(page.url()).pathname.split("/").at(-1);
+    await page.getByRole("heading", { name, exact: true }).waitFor();
+    await page.getByRole("button", { name: "Nueva categoría" }).click();
+    await page.getByLabel("Nombre de la categoría").fill("Libre ficticia");
+    await page.locator(".category-list input").first().check();
+    await withinViewport(page);
+    await shot(page, "d13-categoria-360");
+    await page.getByRole("button", { name: /^Crear categoría/ }).click();
+    await page.getByText("Libre ficticia", { exact: true }).waitFor();
+    await page.reload();
+    await page.getByText("Libre ficticia", { exact: true }).waitFor();
+    await withinViewport(page);
+  } finally {
+    await page.close();
+    if (created) ok(await api.rpc("finish_competition", { p_competition: created }));
   }
 });
 

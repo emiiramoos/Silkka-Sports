@@ -7,10 +7,21 @@ import {
   DEFAULT_STANDINGS_CONFIG, buildBracket, computeStandings, playoffRoundName, playoffWinner, qualifiers,
   type MatchResult, type StandingRow, type StandingsConfig,
 } from "@silkka/shared";
-import { fmtDate } from "../lib/league-data.ts";
+import { fmtDate, readAll } from "../lib/league-data.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { TournamentCategories } from "../components/TournamentCategories.tsx";
+import { TournamentRankings } from "../components/TournamentRankings.tsx";
 import "./players.css";
+import "./tournaments.css";
+
+async function coverUrl(org: string, competition: string) {
+  const folder = `${org}/${competition}`;
+  const bucket = supabase.storage.from("tournament-covers");
+  const files = await bucket.list(folder, { limit: 1 });
+  if (!files.data?.length) return null;
+  return (await bucket.createSignedUrl(`${folder}/cover`, 600)).data?.signedUrl ?? null;
+}
 
 interface TournamentMatch {
   id: string; round: number; status: BoardStatus; scheduled_at: string | null; home_team_id: string; away_team_id: string;
@@ -25,27 +36,29 @@ async function load(orgId: string, competitionId: string) {
     .select("id, name, format, rules, status, playoff_seeds, champion_team_id, finished_at, season:seasons!competitions_organization_id_season_id_fkey(name, league_id)")
     .eq("organization_id", orgId).eq("id", competitionId).single());
   const leagueId = competition.season?.league_id ?? "";
-  const [org, league, teams, matches, permissions] = await Promise.all([
-    supabase.from("organizations").select("timezone").eq("id", orgId).single().then(must),
+  const [org, league, teams, matches, permissions, cover] = await Promise.all([
+    supabase.from("organizations").select("name, timezone").eq("id", orgId).single().then(must),
     supabase.from("leagues").select("name, slug, is_public, settings").eq("id", leagueId).single().then(must),
     supabase.from("teams").select("id, name, status, logo_path").eq("organization_id", orgId).eq("league_id", leagueId).order("name").then(must),
-    supabase.from("matches").select("id, round, status, scheduled_at, home_team_id, away_team_id, home_score, away_score, playoff_round, playoff_slot, shootout_home, shootout_away, referee_id")
-      .eq("organization_id", orgId).eq("competition_id", competitionId).order("round").limit(3000).then(must),
+    readAll((a, b) => supabase.from("matches").select("id, round, status, scheduled_at, home_team_id, away_team_id, home_score, away_score, playoff_round, playoff_slot, shootout_home, shootout_away, referee_id")
+      .eq("organization_id", orgId).eq("competition_id", competitionId).order("round").order("id").range(a, b)),
     supabase.rpc("my_permissions", { p_org: orgId }).then(must),
+    coverUrl(orgId, competitionId),
   ]);
-  return { competition, org, league, teams, matches: matches as TournamentMatch[], canManage: permissions.includes("sports.manage") };
+  return { orgId, cover, competition, org, league, teams, matches: matches as TournamentMatch[], canManage: permissions.includes("sports.manage") };
 }
 
 export function Tournament() {
   const { orgId = "", competitionId = "" } = useParams();
   const state = useAsync(() => load(orgId, competitionId), [orgId, competitionId]);
   if (state.error) return <div className="sk-container section"><Alert tone="danger">{state.error}</Alert></div>;
-  if (!state.data) return <div className="sk-container section"><Skeleton lines={8} /></div>;
+  if (state.data?.orgId !== orgId || state.data.competition.id !== competitionId) return <div className="sk-container section"><Skeleton lines={8} /></div>;
   return <TournamentView key={competitionId} data={state.data} orgId={orgId} reload={state.reload} />;
 }
 
 function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<typeof load>>; orgId: string; reload: () => void }) {
   const { competition, league, teams, matches, canManage, org } = data;
+  const [rankings, setRankings] = useState(false);
   const names = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
   const regular = matches.filter((m) => m.playoff_round == null);
   const playoff = matches.filter((m) => m.playoff_round != null);
@@ -70,7 +83,8 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
     <div className="sk-container section sk-stack players-page">
       <Link to={`/panel/${orgId}`}>← Volver al panel</Link>
       <div className="sk-row" style={{ justifyContent: "space-between" }}>
-        <div>
+        {data.cover && <img className="tournament-cover" width="72" height="72" src={data.cover} alt="" />}
+        <div style={{ flex: "1 1 12rem", minWidth: 0 }}>
           <h1 style={{ margin: 0 }}>{competition.name}</h1>
           <p className="sk-muted" style={{ margin: 0 }}>{league.name} · {competition.season?.name}</p>
         </div>
@@ -83,7 +97,13 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
       </div>}
       <nav className="sk-row">
         <Link className="sk-btn" to={`/panel/${orgId}/partidos`}>Partidos, fechas y árbitros</Link>
+        {canManage && <Button variant="ghost" aria-expanded={rankings} onClick={() => setRankings(!rankings)}>Rankings</Button>}
       </nav>
+      {canManage && rankings && <TournamentRankings org={orgId} organization={org.name} competition={competition.id}
+        title={[league.name, competition.name, competition.season?.name].filter(Boolean).join(" · ")}
+        standings={table} teams={teams} matches={matches} />}
+      {canManage && competition.season && <TournamentCategories org={orgId} competition={competition.id}
+        league={competition.season.league_id} open={!finished && competition.status === "active"} />}
 
       <Card title="Fase regular">
         <p style={{ marginTop: 0 }}>{played} de {regular.length} partidos con resultado oficial{pending > 0 && ` · faltan ${pending}`}.</p>

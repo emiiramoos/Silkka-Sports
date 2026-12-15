@@ -31,7 +31,7 @@ export function demoMatches() {
 /** Las tarjetas del panel leen las mismas muestras que las pantallas de partidos y jugadores. */
 export async function demoOverview() {
   const { demoRoster } = await import("./players.ts");
-  const { credentialDirectory, myDemoCredentials } = await import("./credentials.ts");
+  const { credentialDirectory } = await import("./credentials.ts");
   const { matches, venues } = demoMatches();
   const rows = matches.map((m) => ({
     ...m, home: { name: m.home }, away: { name: m.away }, playoff_round: null,
@@ -41,15 +41,9 @@ export async function demoOverview() {
     const list = rows.filter((m) => m.status === status);
     return { count: list.length, rows: list };
   };
-  const players = demoRoster.players.map((p) => ({
-    ...p, photo_path: null, team: demoRoster.teams.find((t) => t.id === p.team_id)?.name ?? null,
-  }));
-  const credential = myDemoCredentials[0]!;
-  const player = players.find((p) => p.id === credential.player_id)!;
   return {
-    teams: demoRoster.teams, players, matches: matches.length,
+    teams: demoRoster.teams, matches: matches.length,
     board: { upcoming: group("scheduled"), live: group("in_progress"), review: group("submitted"), played: group("approved") },
     progress: null, credentials: credentialDirectory.players.filter((p) => p.until).length,
-    credential: { expires: credential.valid_until, player: { ...player, credential_token: credential.credential_token, team: { name: credential.team_name } } },
   };
 }

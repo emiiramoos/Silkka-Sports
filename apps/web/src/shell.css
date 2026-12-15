@@ -575,14 +575,6 @@
 .bento { padding: 16px 18px; border-radius: 24px; gap: 12px; }
 .bento--fixtures { align-content: start; }
 .bento--fixtures .fixture-list { margin-top: 4px; }
-/* Foto de cancha detrás del resumen para que el panel no se vea plano. */
-.bento--overview {
-  min-height: 190px;
-  background:
-    linear-gradient(100deg, rgb(10 14 11 / .96) 0%, rgb(10 14 11 / .82) 52%, rgb(10 14 11 / .35) 100%),
-    url("/brand/hero-cancha-960.webp") center / cover no-repeat, var(--sk-card-bg);
-}
-.bento--overview .trophy-art { opacity: .5; }
 /* Celular: los accesos son una tira deslizable, no diez cuadros. */
 .org-actions { display: flex; min-width: 0; max-width: 100%; contain: paint; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 2px 6px; margin-inline: -2px; scrollbar-width: none; }
 .org-actions::-webkit-scrollbar { display: none; }
@@ -598,3 +590,102 @@
 /* Torneos del plan en una línea. */
 .slot-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .slot-line p { margin: 0; }
+
+/* D-13 · Papel claro en el centro de gestión, navegación y marcador en tinta oscura. */
+:root[data-shell="app"] body:has(.org-dash:not(.org-subpage), .tournament-builder) { background: #f2f3f5; }
+:root[data-shell="app"] .app-main:has(.org-dash:not(.org-subpage), .tournament-builder) {
+  color-scheme: light;
+  --sk-text: #101214;
+  --sk-text-muted: #51565c;
+  --sk-surface: #fff;
+  --sk-surface-2: #eef0f1;
+  --sk-card-bg: rgb(255 255 255 / .9);
+  --sk-border: #1719211c;
+  --sk-control-border: #71767a;
+  --sk-accent-text: #254f0c;
+  --sk-focus: #326115;
+  --sk-primary: #254f0c;
+  --sk-warning-ink: #303431;
+  --sk-danger: #191b1d;
+  --sk-danger-solid: #222;
+  --sk-danger-bg: #f1f1f1;
+  --sk-glass-shadow: inset 0 1px 0 #fff, 0 5px 24px -14px #131b2821;
+  --app-card-shadow: var(--sk-glass-shadow);
+  --stage-glass: white;
+  color: var(--sk-text);
+}
+.org-dash:not(.org-subpage) { gap: clamp(14px, 1.5vw, 22px); }
+.org-dash :is(.stat-pill, .bento, .sk-card) { border-radius: var(--sk-radius-lg); border-color: #ffffff80; }
+.org-dash:not(.org-subpage) :is(.sk-badge, .sk-alert, .stat-pill__badge) { color: var(--sk-text); background: var(--sk-surface-2); }
+.org-dash:not(.org-subpage) .stat-pill__badge { font-size: .7rem; padding: 3px 8px; }
+.org-dash:not(.org-subpage) .sk-badge--success { background: #ddfbc1; }
+.org-welcome__shield, .stat-pill__icon, .bento__icon {
+  border-radius: 50%; color: var(--sk-text); background: var(--sk-surface-2); border: 1px solid var(--sk-border);
+}
+.org-welcome__shield { background: var(--sk-text); color: white; }
+.org-welcome__title { min-width: 0; }
+.org-welcome h1 { font-size: clamp(1.55rem, 2.35vw, 2.15rem); font-weight: 550; line-height: 1.15; }
+.org-welcome__title .org-hero__eyebrow { font-size: .78rem; font-weight: 500; }
+.org-dash .bento h2, .org-dash .sk-card__title { font-weight: 600; letter-spacing: -.04em; }
+.stat-pill { display: grid; align-content: start; justify-items: start; gap: 10px; padding: clamp(12px, 1.3vw, 20px); }
+.stat-pill__text strong { font-size: clamp(1.8rem, 2.5vw, 2.35rem); font-weight: 550; letter-spacing: -.05em; }
+.stat-pill__text span { font-size: .84rem; color: inherit; font-weight: 550; }
+.stat-pill__hint { font-size: .73rem; margin-top: .3rem; }
+.stat-pill:has(.stat-pill__badge) .stat-pill__text strong { padding: 0; }
+.stat-pill:first-child { background: var(--sk-accent); border-color: transparent; }
+.stat-pill:first-child .stat-pill__icon { color: #fff; background: var(--sk-text); }
+.org-dash .bento { padding: clamp(14px, 1.7vw, 24px); }
+.org-dash .bento--overview {
+  --mark-strength: .12; --mark-width: 90%;
+  background: #101112; color: #fff; min-height: 205px;
+  --sk-text-muted: #d6dbd7; --sk-accent-text: var(--sk-accent); --sk-surface-2: #404440;
+}
+.bento--overview::before { color: var(--sk-accent); }
+.bento__overview-text { max-width: 86%; gap: 12px; }
+.bento__week { font-size: clamp(1.3rem, 2.2vw, 2rem); letter-spacing: -.045em; font-weight: 500; }
+.bento--overview .thin-progress__track > span { background: var(--sk-accent); }
+.bento--overview .status-pill { margin: 0; }
+.org-dash .bento__more { background: #fff; }
+.org-dash .fixture { box-shadow: none; background: #f5f6f7; border-color: var(--sk-border); }
+.org-dash .fixture:is(:hover, :focus-visible) { border-color: var(--sk-control-border); }
+.org-dash .fixture__cta, .org-dash .score-row__team.is-winner .score-row__name { color: var(--sk-accent-text); }
+.org-dash .task-list__box { border-radius: 50%; }
+.org-dash .task-list a { min-height: 44px; }
+.org-dash .team-tiles li { background: #f5f6f7; padding-block: 14px; }
+.org-dash .tournament-link { flex-wrap: wrap; min-height: 48px; }
+.org-dash .tournament-link > span { min-width: 0; }
+.org-dash .org-actions a:focus-visible { outline-offset: -3px; }
+#ligas-organizacion { scroll-margin-top: 6rem; }
+:root[data-shell="app"] .app-main .org-actions a.org-actions--primary { color: #fff; background: #151718; }
+.org-actions--primary .org-actions__icon { color: var(--sk-accent); }
+:root[data-shell="app"] .app-main .tournament-builder { max-width: 38rem; }
+.tournament-builder .wizard-progress svg { color: var(--sk-accent-text); }
+.tournament-builder .wizard-progress i { background: #d7d9dc; }
+.tournament-builder .wizard-progress i[data-active="true"] { background: #121415; }
+@media (width < 680px) {
+  .org-welcome { gap: 10px; }
+  .org-welcome__shield { display: none; }
+  .org-welcome__title { flex-basis: 100%; }
+  .org-hero__badges { flex: 1 1 9rem; }
+  .org-welcome .sk-btn { padding-inline: 12px; }
+  .stat-pills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-pill { gap: 8px; }
+  .stat-pill:last-child:nth-child(odd) { grid-column: 1 / -1; display: flex; align-items: center; }
+  .stat-pill:last-child:nth-child(odd) .stat-pill__text { display: flex; align-items: baseline; gap: 8px; }
+  .org-dash .bento__head { flex-wrap: wrap; gap: 8px; }
+  .org-dash .bento__titles { flex: 1 1 8rem; }
+  .org-dash .bento__more { padding-inline: .55rem; }
+  .team-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 920px) { .stat-pills { grid-template-columns: repeat(5, minmax(0, 1fr)); } .stat-pills:has(:nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-shell="app"] .app-main:has(.org-dash:not(.org-subpage), .tournament-builder) { --sk-card-bg: white; }
+}
+:root[data-shell="app"] .app-main .tournament-wizard { --mark-strength: .045; }
+.org-dash .bento--fixtures .fixture { transition: transform var(--sk-dur) var(--sk-ease); }
+@media (max-width: 410px) {
+  .org-dash .bento__head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .org-dash .bento__icon { width: 32px; height: 32px; }
+  .org-dash .bento h2 { font-size: 1rem; }
+  .org-dash .bento__more { font-size: .73rem; }
+}

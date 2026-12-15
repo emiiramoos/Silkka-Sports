@@ -27,9 +27,9 @@
   --sk-volt-300: var(--sk-volt-400);
   --sk-teal-400: var(--sk-volt-400);
 
-  --sk-bg: #080c0a;
-  --sk-surface: #141a16;
-  --sk-surface-2: #202822;
+  --sk-bg: #0b0c0d;
+  --sk-surface: #181a1b;
+  --sk-surface-2: #25282a;
   --sk-border: rgb(255 255 255 / .095);
   --sk-control-border: #768079;
   --sk-text: #f2f5f2;
@@ -59,9 +59,9 @@
   --sk-danger-bg: color-mix(in srgb, var(--sk-danger) 9%, var(--sk-surface));
   --sk-info-bg: color-mix(in srgb, var(--sk-info) 9%, var(--sk-surface));
 
-  /* D-12: letra limpia tipo sistema (Geist) y condensada urbana (Anton) solo para cifras grandes. */
-  --sk-font-sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --sk-font-score: "Anton", "Geist Variable", system-ui, sans-serif;
+  /* Plus Jakarta Sans variable (OFL) y Anton para marcadores. */
+  --sk-font-sans: "Plus Jakarta Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sk-font-score: "Anton", "Plus Jakarta Sans Variable", system-ui, sans-serif;
   --sk-font-display: var(--sk-font-sans);
   --sk-font-data: var(--sk-font-sans);
   --sk-font-brand: "Chakra Petch", var(--sk-font-sans);
@@ -100,10 +100,10 @@
   --sk-container: 1180px;
   --sk-grid-item-min: 280px;
   --sk-dialog-width: 32rem;
-  --sk-radius-sm: 8px;
-  --sk-radius-md: 12px;
-  --sk-radius-lg: 20px;
-  --sk-radius-xl: 22px;
+  --sk-radius-sm: 10px;
+  --sk-radius-md: 16px;
+  --sk-radius-lg: 24px;
+  --sk-radius-xl: 30px;
   --sk-radius-pill: 999px;
   --sk-hairline: 1px;
   --sk-stroke: 2px;
@@ -138,7 +138,7 @@
   --stage-rim: var(--sk-glass-shadow);
   --stage-faint: #849087;
   --stage-glow: 0 0 8px rgb(139 251 27 / .20);
-  --sk-card-bg: var(--sk-surface);
+  --sk-card-bg: var(--sk-glass-sheen), var(--sk-glass-bg);
   --sk-card-lit: linear-gradient(120deg, #1e3527, #152019 70%);
   --sk-board-bg: var(--sk-glass-sheen), linear-gradient(115deg, rgb(18 49 33 / .94), rgb(28 69 40 / .94) 56%, rgb(14 40 26 / .96));
 

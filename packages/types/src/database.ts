@@ -16,6 +16,9 @@ export type Database = {
   
   "public": {
           Tables: {
+            tournament_categories: ReadOnlyTable<{ id: string; organization_id: string; competition_id: string; name: string;
+              price_cents: number; provider: string; created_by: string | null; created_at: string }>
+            tournament_category_players: ReadOnlyTable<{ organization_id: string; competition_id: string; category_id: string; player_id: string }>
             team_registration_links: ReadOnlyTable<RegistrationLink>
             player_registrations: ReadOnlyTable<Registration>
             "announcements": {
@@ -726,14 +729,14 @@ isOneToOne: false
                   ]
                 },"plans": {
                   Row: {
-                    "billing_interval": string,"created_at": string,"credential_bulk_price_cents": number,"credential_bulk_threshold": number,"credential_pack_sizes": (number)[],"credential_price_cents": number,"currency": string,"description": string | null,"features": NonNullable<Json>,"grace_days": number,"id": string,"included_credentials": number,"is_active": boolean,"extra_competition_price_cents": number,"is_public": boolean,"max_active_competitions": number | null,"max_active_leagues": number | null,"max_admins": number,"max_players": number,"max_teams": number,"name": string,"price_cents": number,"sort_order": number,"trial_days": number,"updated_at": string
+                    "billing_interval": string,"created_at": string,"category_price_cents": number,"included_categories": number,"credential_bulk_price_cents": number,"credential_bulk_threshold": number,"credential_pack_sizes": (number)[],"credential_price_cents": number,"currency": string,"description": string | null,"features": NonNullable<Json>,"grace_days": number,"id": string,"included_credentials": number,"is_active": boolean,"extra_competition_price_cents": number,"is_public": boolean,"max_active_competitions": number | null,"max_active_leagues": number | null,"max_admins": number,"max_players": number,"max_teams": number,"name": string,"price_cents": number,"sort_order": number,"trial_days": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "billing_interval"?: string,"created_at"?: string,"credential_bulk_price_cents"?: number,"credential_bulk_threshold"?: number,"credential_pack_sizes"?: (number)[],"credential_price_cents"?: number,"currency"?: string,"description"?: string | null,"features"?: NonNullable<Json>,"grace_days"?: number,"id": string,"included_credentials"?: number,"is_active"?: boolean,"extra_competition_price_cents"?: number,"is_public"?: boolean,"max_active_competitions"?: number | null,"max_active_leagues"?: number | null,"max_admins"?: number,"max_players": number,"max_teams": number,"name": string,"price_cents": number,"sort_order"?: number,"trial_days"?: number,"updated_at"?: string
+                    "billing_interval"?: string,"created_at"?: string,"category_price_cents"?: number,"included_categories"?: number,"credential_bulk_price_cents"?: number,"credential_bulk_threshold"?: number,"credential_pack_sizes"?: (number)[],"credential_price_cents"?: number,"currency"?: string,"description"?: string | null,"features"?: NonNullable<Json>,"grace_days"?: number,"id": string,"included_credentials"?: number,"is_active"?: boolean,"extra_competition_price_cents"?: number,"is_public"?: boolean,"max_active_competitions"?: number | null,"max_active_leagues"?: number | null,"max_admins"?: number,"max_players": number,"max_teams": number,"name": string,"price_cents": number,"sort_order"?: number,"trial_days"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "billing_interval"?: string,"created_at"?: string,"credential_bulk_price_cents"?: number,"credential_bulk_threshold"?: number,"credential_pack_sizes"?: (number)[],"credential_price_cents"?: number,"currency"?: string,"description"?: string | null,"features"?: NonNullable<Json>,"grace_days"?: number,"id"?: string,"included_credentials"?: number,"is_active"?: boolean,"extra_competition_price_cents"?: number,"is_public"?: boolean,"max_active_competitions"?: number | null,"max_active_leagues"?: number | null,"max_admins"?: number,"max_players"?: number,"max_teams"?: number,"name"?: string,"price_cents"?: number,"sort_order"?: number,"trial_days"?: number,"updated_at"?: string
+                    "billing_interval"?: string,"created_at"?: string,"category_price_cents"?: number,"included_categories"?: number,"credential_bulk_price_cents"?: number,"credential_bulk_threshold"?: number,"credential_pack_sizes"?: (number)[],"credential_price_cents"?: number,"currency"?: string,"description"?: string | null,"features"?: NonNullable<Json>,"grace_days"?: number,"id"?: string,"included_credentials"?: number,"is_active"?: boolean,"extra_competition_price_cents"?: number,"is_public"?: boolean,"max_active_competitions"?: number | null,"max_active_leagues"?: number | null,"max_admins"?: number,"max_players"?: number,"max_teams"?: number,"name"?: string,"price_cents"?: number,"sort_order"?: number,"trial_days"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -1708,6 +1711,12 @@ isOneToOne: false
 "create_quote_request":
 { Args: { "p_category": string,"p_notes"?: string,"p_org": string,"p_product"?: string,"p_quantity": number }; Returns: string
                            },
+create_tournament: { Args: { p_org: string; p_name: string; p_league?: string; p_season?: string;
+  p_league_name?: string; p_modality?: "f7" | "f11" }; Returns: string },
+create_tournament_category: { Args: { p_org: string; p_competition: string; p_name: string; p_players: string[];
+  p_expected_cents: number }; Returns: string },
+tournament_terms: { Args: { p_org: string }; Returns: { category_price_cents: number; included_categories: number;
+  credential_price_cents: number; writable: boolean; can_buy: boolean }[] },
 "competition_slots":
 { Args: { "p_org": string }; Returns: {
               "credentials_per_competition": number,"extra_active": number,"extra_price_cents": number,"extras_available": number,"max_active": number | null,"regular_active": number

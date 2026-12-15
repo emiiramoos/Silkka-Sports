@@ -1,73 +1,103 @@
-/* ===== D-12f · Rankings en póster: negro, verde neón, Anton y la marca Silkka ===== */
+/* Un solo recurso transparente del propietario. Los recortes conservan el relieve y el listón. */
 .rank-poster {
-  --rk-green: #8bfb1b;
-  position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 18px;
-  padding: clamp(18px, 4vw, 32px); border-radius: 28px; color: #f4f7f3; background: #070908;
-  border: 1px solid rgb(139 251 27 / .2); box-shadow: 0 30px 70px -40px rgb(0 0 0 / .95);
+  --prizes: url("../../../../docs/design/referencias/d13-medallas-trofeo.webp");
+  --rk: var(--sk-volt-400);
+  --gap: clamp(9px, 1.5vw, 18px);
+  --mark-strength: .095;
+  --mark-width: 125%;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); container-type: inline-size;
+  padding: clamp(12px, 2.6vw, 32px); border: 1px solid #ffffff24; border-radius: var(--sk-radius-xl);
+  background: radial-gradient(95% 60% at 100% 8%, #253b19, transparent 70%), #090b0b;
+  color: #fafbf9; box-shadow: var(--sk-glass-shadow); overflow-wrap: anywhere;
 }
-.rank-poster::before { content: ""; position: absolute; z-index: -1; inset: -20% -30% auto 35%; height: 70%;
-  background: linear-gradient(118deg, transparent 40%, rgb(139 251 27 / .14) 40% 47%, transparent 47% 53%, rgb(139 251 27 / .07) 53% 56%, transparent 56%); }
-.rank-poster::after { content: ""; position: absolute; z-index: -1; left: -90px; bottom: -70px; width: 340px; height: 300px; opacity: .04; background: #fff;
-  -webkit-mask: url(/brand/silkka-icon.svg) center / contain no-repeat; mask: url(/brand/silkka-icon.svg) center / contain no-repeat; }
-.rank-poster__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.rank-poster__kicker { margin: 0; font-size: .72rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgb(244 247 243 / .55); }
-.rank-poster__title { margin: 2px 0 0; font-family: var(--sk-font-score); font-weight: 400; font-size: clamp(3rem, 11vw, 5.5rem);
-  line-height: .9; letter-spacing: .01em; text-transform: uppercase; color: var(--rk-green); }
-.rank-poster__sub { margin: 6px 0 0; font-weight: 600; color: #fff; }
-.rank-poster__mark { flex: none; width: 46px; height: 41px; background: #fff;
-  -webkit-mask: url(/brand/silkka-icon.svg) center / contain no-repeat; mask: url(/brand/silkka-icon.svg) center / contain no-repeat; }
-.rank-tag { justify-self: start; padding: 3px 10px; border-radius: 999px; font-size: .68rem; font-weight: 700; letter-spacing: .1em;
-  text-transform: uppercase; background: var(--rk-green); color: #070908; }
-.rank-leader { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 16px; padding: 18px;
-  border-radius: 22px; background: linear-gradient(135deg, rgb(139 251 27 / .16), rgb(139 251 27 / .02) 60%); border: 1px solid rgb(139 251 27 / .3); }
-.rank-leader .rank-tag { grid-column: 1 / -1; }
-.rank-leader__team { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.rank-leader__team strong { font-size: clamp(1.3rem, 4vw, 1.9rem); line-height: 1.1; font-weight: 750; overflow-wrap: anywhere; }
-.rank-leader__pts { display: grid; justify-items: end; line-height: .85; }
-.rank-leader__pts b { font-family: var(--sk-font-score); font-weight: 400; font-size: clamp(3.2rem, 10vw, 4.8rem); color: var(--rk-green); }
-.rank-leader__pts span { font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgb(244 247 243 / .6); }
-.rank-leader__line { grid-column: 1 / -1; margin: 0; font-size: .85rem; color: rgb(244 247 243 / .7); font-variant-numeric: tabular-nums; }
-.rank-grid { display: grid; gap: 18px; }
-@media (min-width: 760px) { .rank-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.rank-block { display: grid; align-content: start; gap: 10px; padding: 16px; border-radius: 22px; background: rgb(255 255 255 / .035); border: 1px solid rgb(255 255 255 / .08); }
-.rank-block h3 { margin: 0; font-family: var(--sk-font-score); font-weight: 400; font-size: 1.6rem; text-transform: uppercase; letter-spacing: .02em; }
-.rank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.rank-list li { display: grid; grid-template-columns: 26px auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: rgb(255 255 255 / .03); }
-.rank-list li:first-child { background: rgb(139 251 27 / .1); }
-.rank-pos { font-family: var(--sk-font-score); font-size: 1.25rem; color: rgb(244 247 243 / .55); text-align: center; }
-.rank-list li:first-child .rank-pos { color: var(--rk-green); }
-.rank-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.rank-val { font-family: var(--sk-font-score); font-weight: 400; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
-.rank-podium { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 8px; }
-.rank-podium__item { display: grid; justify-items: center; align-content: end; gap: 2px; padding: 12px 8px 0; border-radius: 18px 18px 6px 6px;
-  text-align: center; background: linear-gradient(180deg, rgb(255 255 255 / .06), rgb(255 255 255 / .02)); min-width: 0; }
-.rank-podium__item--1 { order: 2; min-height: 200px; background: linear-gradient(180deg, rgb(139 251 27 / .28), rgb(139 251 27 / .05)); border: 1px solid rgb(139 251 27 / .35); }
-.rank-podium__item--2 { order: 1; min-height: 165px; }
-.rank-podium__item--3 { order: 3; min-height: 140px; }
-.rank-podium__goals { font-family: var(--sk-font-score); font-size: clamp(2.4rem, 7vw, 3.4rem); line-height: 1; }
-.rank-podium__item--1 .rank-podium__goals { color: var(--rk-green); }
-.rank-podium__name { font-weight: 700; font-size: .88rem; line-height: 1.15; overflow-wrap: anywhere; }
-.rank-podium__team { font-size: .72rem; color: rgb(244 247 243 / .6); overflow-wrap: anywhere; }
-.rank-podium__place { margin-top: 8px; padding: 6px 0; width: 100%; border-top: 1px solid rgb(255 255 255 / .1); font-family: var(--sk-font-score); font-size: 1.1rem; color: rgb(244 247 243 / .7); }
-.rank-records { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
-.rank-records li { display: grid; gap: 8px; padding: 14px; border-radius: 20px; background: rgb(255 255 255 / .035); border: 1px solid rgb(255 255 255 / .08); }
-.rank-records li > b { font-family: var(--sk-font-score); font-weight: 400; font-size: 2.4rem; line-height: 1; color: #fff; }
-.rank-records li > b small { margin-left: 6px; font-family: var(--sk-font-sans); font-size: .75rem; font-weight: 600; color: rgb(244 247 243 / .55); letter-spacing: .04em; }
-.rank-records__who { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: .9rem; min-width: 0; overflow-wrap: anywhere; }
-.rank-poster__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid rgb(255 255 255 / .1);
-  font-size: .72rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: rgb(244 247 243 / .55); }
-.rank-poster__brand.sk-brand { color: var(--rk-green); font-size: .85rem; }
+.rank-poster.silkka-watermark::before { left: -27%; right: auto; top: 18%; transform: rotate(-16deg); }
+.rank-poster :is(p, h2, h3, dl, dd, ol, ul) { margin: 0; padding: 0; list-style: none; }
+.rank-poster__head, .rank-leader, .rank-block h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rank-poster__head p { font-size: .78rem; font-weight: 600; color: #d5d9d6; }
+.rank-poster__head h2 { font: 650 clamp(2rem, 7.5cqi, 4.75rem)/1.12 var(--sk-font-sans); letter-spacing: -.065em; color: var(--rk); }
+.rank-poster__head span { font-size: clamp(.75rem, 1.6cqi, .95rem); }
+.rank-trophy { flex: none; width: clamp(70px, 18cqi, 144px); aspect-ratio: 574/538;
+  background: var(--prizes) 50% 0 / 252.26% auto no-repeat; filter: drop-shadow(0 6px 10px #0008); }
+.rank-leader {
+  --mark-strength: .13; --mark-width: 78%;
+  padding: clamp(14px, 2.6cqi, 28px); border-radius: 22px; gap: 18px;
+  background: var(--rk); color: #0a1107; box-shadow: inset 0 1px 1px #fff9;
+}
+.rank-tag { display: inline-flex; border-radius: 999px; background: #0b100a; color: #fff; padding: 4px 12px; font: 600 .72rem/1.5 var(--sk-font-sans); }
+.rank-leader h3 { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: clamp(1.25rem, 3cqi, 2rem); letter-spacing: -.04em; }
+.rank-leader .crest { --crest-size: clamp(38px, 5cqi, 54px); background-color: #101510; }
+.rank-leader dl { flex: none; width: 52%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); text-align: center; }
+.rank-leader dl div { display: flex; flex-direction: column-reverse; align-items: center; gap: 5px; border-left: 1px solid #0a110736; }
+.rank-leader dt { font-size: clamp(.65rem, 1.45cqi, .875rem); font-weight: 650; }
+.rank-leader dd { font: 400 clamp(2rem, 5cqi, 3.25rem)/1.1 var(--sk-font-score); }
+.rank-grid, .rank-records, .rank-podium { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gap); }
+.rank-block, .rank-records li { background: linear-gradient(145deg, #ffffff0d, transparent), #101314a8;
+  border-radius: 22px; padding: clamp(10px, 1.8cqi, 20px); border: 1px solid #ffffff21; box-shadow: inset 0 1px 0 #ffffff0d; }
+.rank-block { display: grid; grid-template-rows: auto 1fr; gap: 14px; }
+.rank-block h3 { font-size: 1.22rem; font-weight: 600; letter-spacing: -.035em; }
+.rank-poster small { color: #d5d9d6; font: 500 .75rem/1.3 var(--sk-font-sans); letter-spacing: normal; }
+.rank-poster [data-metal="1"] { --metal: #ffda81; --delay: .15s; --crop: 11.45%; }
+.rank-poster [data-metal="2"] { --metal: #dde6f0; --delay: .45s; --crop: 50%; }
+.rank-poster [data-metal="3"] { --metal: #f6aa7e; --delay: .75s; --crop: 88.55%; }
+.rank-list { display: grid; gap: 6px; }
+.rank-list li { position: relative; overflow: hidden; display: grid; align-items: center;
+  grid-template-columns: 22px auto minmax(0, 1fr) auto; gap: 8px; padding: 7px 12px; border-radius: 16px;
+  background: #ffffff08; border: 1px solid transparent; }
+.rank-list li[data-metal], .rank-podium li {
+  border: 1px solid color-mix(in srgb, var(--metal) 35%, transparent);
+  background: linear-gradient(112deg, color-mix(in srgb, var(--metal) 17%, transparent), #ffffff03 70%), #101112bd;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--metal) 20%, transparent);
+}
+.rank-list li > span:first-child, .rank-list b { color: var(--metal, #eff1ef); text-align: center; font-weight: 750; }
+.rank-list b { font-size: 1.15rem; }
+.rank-list strong { font-size: .88rem; font-weight: 600; }
+.rank-podium { align-items: end; gap: clamp(5px, 1cqi, 12px); }
+.rank-podium li { display: grid; align-content: center; justify-items: center; gap: 4px; text-align: center;
+  min-height: 84%; padding: 12px 4px; border-radius: 20px 20px 12px 12px; }
+.rank-podium li:first-child { order: 2; min-height: 100%; box-shadow: inset 0 1px #ffe8aa85, 0 0 25px #ffcc591a; }
+.rank-podium li:nth-child(2) { order: 1; }
+.rank-podium li:nth-child(3) { order: 3; min-height: 76%; }
+.rank-portrait { position: relative; margin: 0 0 10px; }
+.rank-portrait .player-avatar { width: clamp(44px, 6.5cqi, 70px); height: auto; aspect-ratio: 1;
+  border: 2px solid var(--metal); background: #202225; color: #fff; font-size: 1rem; }
+.rank-medal { position: absolute; width: 72%; aspect-ratio: 400/542; right: -22%; bottom: -17%; overflow: hidden;
+  background: var(--prizes) var(--crop) 100% / 362% auto no-repeat; filter: drop-shadow(0 2px 3px #0009); }
+.rank-podium strong { font-size: clamp(.76rem, 1.5cqi, .94rem); line-height: 1.2; }
+.rank-podium b, .rank-records b { color: var(--metal, #fff); font: 400 clamp(1.8rem, 4cqi, 2.8rem)/1.2 var(--sk-font-score); }
+.rank-podium b { margin-top: 6px; }
+.rank-records:empty { display: none; }
+.rank-records li { display: grid; align-content: start; gap: 7px; font-size: .85rem; }
+.rank-records li > span { color: var(--rk); font-weight: 650; }
+.rank-poster footer { display: flex; justify-content: center; padding: 12px 0 6px; }
+.rank-poster__brand.sk-brand { --brand-h: clamp(18px, 7cqi, 32px); color: var(--rk); }
 .rank-poster__brand .sk-brand__sub { color: #fff; }
-.rank-poster { grid-template-columns: minmax(0, 1fr); }
-.rank-poster__foot { flex-wrap: wrap; }
-.rank-poster__brand.sk-brand { text-transform: none; letter-spacing: 0; flex: none; }
-@media (max-width: 600px) {
-  .rank-records { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .rank-records li { padding: 10px; gap: 6px; border-radius: 16px; }
-  .rank-records .rank-tag { font-size: .56rem; padding: 3px 7px; letter-spacing: .04em; white-space: normal; border-radius: 8px; }
-  .rank-records li > b { font-size: 1.9rem; display: grid; }
-  .rank-records li > b small { margin: 2px 0 0; font-size: .64rem; }
-  .rank-records__who { font-size: .76rem; display: grid; gap: 4px; }
-  .rank-poster__foot { font-size: .62rem; }
-  .rank-poster__brand.sk-brand { font-size: .7rem; }
+@container (width < 710px) {
+  .rank-poster__head { align-items: center; }
+  .rank-leader { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .rank-leader dl { width: 100%; grid-template-columns: 1fr 1fr 1fr 1.35fr; }
+  .rank-leader dl div:first-child { border: 0; }
+  .rank-grid { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
+  .rank-podium li { padding-block: 10px; min-height: 0; }
+  .rank-podium li:first-child { padding-block: 18px; }
+  .rank-records { position: relative; gap: 5px; }
+  .rank-records::before { content: ""; pointer-events: none; position: absolute; left: -25%; top: -52%;
+    z-index: -1; width: 118%; aspect-ratio: 1.12; transform: rotate(-14deg); background: #ffffff1a;
+    mask: url("/brand/silkka-icon.svg") center / contain no-repeat; }
+  .rank-records li { font-size: .74rem; padding: 10px 7px; border-radius: 16px; }
+  .rank-records small { display: block; font-size: .68rem; }
+  .rank-records li > span { line-height: 1.25; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rank-medal::after, .rank-list [data-metal]::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(110deg, transparent 32%, #fff8 49%, transparent 65%);
+    animation: prize-shine 1.8s var(--sk-ease) var(--delay) 2 both;
+  }
+  .rank-medal::after { top: 31%; border-radius: 50%; }
+  .rank-list [data-metal]::after { background: linear-gradient(115deg, transparent 38%, #ffffff16 50%, transparent 62%); }
+  @keyframes prize-shine {
+    0% { transform: translateX(-110%); opacity: 0; }
+    22% { opacity: 1; }
+    65%, 100% { transform: translateX(110%); opacity: 0; }
+  }
 }

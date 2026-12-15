@@ -1,7 +1,7 @@
 import { useActiveSlide } from "../components/useActiveSlide.ts";
 import { Crest, ScoreRow, TeamLabel } from "../components/Scoreboard.tsx";
 import { Trophy, FileText } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Alert, Badge, Card, EmptyState, Skeleton } from "@silkka/ui";
 import { buildBracket, playoffRoundName, playoffWinner } from "@silkka/shared";
@@ -21,17 +21,29 @@ export function LeaguePortal() {
   const state = useAsync(() => loadLeague(org, league), [org, league]);
   const strip = useActiveSlide<HTMLElement>('[aria-selected="true"]');
   const [params, setParams] = useSearchParams();
+  const [shareMessage, setShareMessage] = useState("");
   const [tab, setTab] = useState<Tab | null>(null);
 
+  const competition = state.data?.competitions.find((c) => c.id === params.get("torneo")) ?? state.data?.competitions[0] ?? null;
+  const view = useMemo(() => state.data && competitionView(state.data, competition?.id ?? null), [state.data, competition]);
   if (state.loading) return <div className="sk-container section"><Skeleton lines={8} /></div>;
-  if (state.error || !state.data) return <div className="sk-container section"><Alert tone="danger">{state.error ?? "No disponible"}</Alert></div>;
+  if (state.error || !state.data || !view) return <div className="sk-container section"><Alert tone="danger">{state.error ?? "No disponible"}</Alert></div>;
   const d = state.data;
-  const competition = d.competitions.find((c) => c.id === params.get("torneo")) ?? d.competitions[0] ?? null;
-  const view = competitionView(d, competition?.id ?? null);
   const tabs: Tab[] = ["tabla", "rankings", ...(competition?.seeds ? ["liguilla" as const] : []), "calendario", "resultados", "goleadores", ...(competition ? ["jornada" as const] : []), "equipos"];
   const current: Tab = tab && tabs.includes(tab) ? tab : competition?.seeds ? "liguilla" : "tabla";
   const champion = competition?.champion ? d.teams.find((t) => t.id === competition.champion) : null;
-  const share = typeof window !== "undefined" ? window.location.href : "";
+  async function share() {
+    setShareMessage("");
+    try {
+      if (navigator.share) await navigator.share({ title: d.league.name, url: window.location.href });
+      else {
+        await navigator.clipboard.writeText(window.location.href);
+        setShareMessage("Enlace copiado.");
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) setShareMessage("Copia el enlace desde la barra de direcciones.");
+    }
+  }
 
   return (
     <div>
@@ -43,7 +55,8 @@ export function LeaguePortal() {
             <Badge>{d.league.modality === "f7" ? "Fútbol 7" : "Fútbol 11"}</Badge>
             <Badge>{d.league.gender[0]?.toUpperCase() + d.league.gender.slice(1)}</Badge>
             <Badge>{d.teams.length} equipos</Badge>
-            <button className="sk-btn sk-btn--ghost portal-share" onClick={() => navigator.share ? navigator.share({ title: d.league.name, url: share }) : navigator.clipboard.writeText(share)}>Compartir</button>
+            <button className="sk-btn sk-btn--ghost portal-share" onClick={() => void share()}>Compartir</button>
+            {shareMessage && <span role="status">{shareMessage}</span>}
           </div>
         </div>
       </section>
@@ -65,16 +78,27 @@ export function LeaguePortal() {
         ))}
 
         <nav ref={strip} className="tabs" aria-label="Secciones de la liga" role="tablist">
-          {tabs.map((t) => (
-            <button key={t} role="tab" aria-selected={current === t} className={`tab ${current === t ? "tab--active" : ""}`} onClick={() => setTab(t)}>
+          {tabs.map((t, index) => (
+            <button key={t} role="tab" id={`league-tab-${t}`} aria-controls="league-section" tabIndex={current === t ? 0 : -1}
+              onKeyDown={(e) => {
+                const next = e.key === "ArrowRight" ? (index + 1) % tabs.length
+                  : e.key === "ArrowLeft" ? (index + tabs.length - 1) % tabs.length
+                  : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : null;
+                if (next === null) return;
+                e.preventDefault();
+                const target = tabs[next]!;
+                setTab(target);
+                document.getElementById(`league-tab-${target}`)?.focus();
+              }} aria-selected={current === t} className={`tab ${current === t ? "tab--active" : ""}`} onClick={() => setTab(t)}>
               {TAB_LABEL[t]}
             </button>
           ))}
         </nav>
 
-        <div role="tabpanel">
+        <div role="tabpanel" id="league-section" aria-labelledby={`league-tab-${current}`} tabIndex={0}>
           {current === "tabla" && <StandingsTable d={d} rows={view.standings} competition={competition} />}
-          {current === "rankings" && <RankingsPoster d={d} competition={competition} standings={view.standings} scorers={view.scorers} />}
+          {current === "rankings" && <RankingsPoster org={d.org.name ?? ""} teams={d.teams}
+            title={[d.league.name, competition?.name, competition?.season].filter(Boolean).join(" · ")} {...view} />}
           {current === "liguilla" && competition?.seeds && <PlayoffBracket d={d} competition={competition} matches={view.matches} />}
           {current === "calendario" && <Fixtures d={d} matches={view.matches} seeds={competition?.seeds?.length ?? 0} upcoming />}
           {current === "resultados" && <Fixtures d={d} matches={view.matches} seeds={competition?.seeds?.length ?? 0} />}

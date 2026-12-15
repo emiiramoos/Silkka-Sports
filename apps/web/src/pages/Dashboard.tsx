@@ -9,6 +9,7 @@ import { OrganizationTeams } from "../components/OrganizationTeams.tsx";
 import { WorkTeam } from "../components/WorkTeam.tsx";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { useSession } from "../lib/session.tsx";
+import { readAll } from "../lib/league-data.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 
 const STATUS_LABEL: Record<SubscriptionStatus, string> = {
@@ -103,23 +104,23 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
     const [org, sub, leagues, teams, players, pending, finance, competitions] = await Promise.all([
       supabase.from("organizations").select("*").eq("id", orgId).single(),
       supabase.from("subscriptions").select("status, trial_ends_at, current_period_end, plans(name, max_admins, max_teams, max_players)").eq("organization_id", orgId).maybeSingle(),
-      supabase.from("leagues").select("id, slug, name, status, is_public").eq("organization_id", orgId),
+      readAll((a, b) => supabase.from("leagues").select("id, slug, name, status, is_public").eq("organization_id", orgId).order("name").order("id").range(a, b)),
       supabase.from("teams").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
       supabase.from("players").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
       supabase.from("matches").select("id", { count: "exact", head: true }).eq("organization_id", orgId).eq("status", "submitted"),
-      canReadFinance ? supabase.from("finance_entries").select("kind, status, amount_cents").eq("organization_id", orgId) : Promise.resolve({ data: [], error: null }),
-      supabase.from("competitions").select("id, name, status, champion_team_id, playoff_seeds, finished_at, extra_id, season:seasons!competitions_organization_id_season_id_fkey(name, league_id, starts_on)")
-        .eq("organization_id", orgId).order("created_at", { ascending: false }),
+      canReadFinance ? readAll((a, b) => supabase.from("finance_entries").select("kind, status, amount_cents")
+        .eq("organization_id", orgId).order("id").range(a, b)) : [],
+      readAll((a, b) => supabase.from("competitions").select("id, name, status, champion_team_id, playoff_seeds, finished_at, extra_id, season:seasons!competitions_organization_id_season_id_fkey(name, league_id, starts_on)")
+        .eq("organization_id", orgId).order("created_at", { ascending: false }).order("id").range(a, b)),
     ]);
     const slots = await loadCompetitionSlots(orgId);
-    const fin = must(finance) ?? [];
-    const sum = (k: string, s: string) => fin.filter((f) => f.kind === k && f.status === s).reduce((a, f) => a + Number(f.amount_cents), 0);
+    const sum = (k: string, s: string) => finance.filter((f) => f.kind === k && f.status === s).reduce((a, f) => a + Number(f.amount_cents), 0);
     return {
       orgId,
       org: must(org),
       sub: sub.data,
-      leagues: must(leagues),
-      competitions: (competitions.data ?? []).map((c) => ({
+      leagues,
+      competitions: competitions.map((c) => ({
         id: c.id, name: c.name, season: c.season?.name ?? "", league: c.season?.league_id ?? "", extra: c.extra_id != null,
         phase: c.status === "archived" ? "Archivado" : c.finished_at || c.champion_team_id ? "Terminado" : c.playoff_seeds ? "Liguilla" : "Fase regular",
       })),
@@ -144,7 +145,6 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
   </section>;
   if (state.error || !state.data) return <div className="sk-container section"><Alert tone="danger">{state.error}</Alert></div>;
   const d = state.data;
-  const displayName = session?.user.user_metadata?.display_name;
   const plan = d.sub?.plans as unknown as { name: string; max_admins: number; max_teams: number; max_players: number } | null;
   const status = d.sub?.status as SubscriptionStatus | undefined;
   const canBuild = orgAccess.editTeams && (owner || orgAccess.organizationAdmin.includes("sports.manage"));
@@ -170,12 +170,12 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
       <header className="org-welcome">
         <span className="org-welcome__shield" aria-hidden><Shield size={24} /></span>
         <div className="org-welcome__title">
-          <p className="org-hero__eyebrow">Buenos días{typeof displayName === "string" && displayName.trim() ? `, ${displayName.trim()}` : ""} <span>· Bienvenido a</span></p>
+          <p className="org-hero__eyebrow">Panel de organización</p>
           <h1 id="org-hero-title">{d.org.name}</h1>
-          <span className="org-welcome__sub">Panel de la liga</span>
         </div>
         <div className="org-hero__badges">{roles.map((role) => <Badge key={role}>{ROLE_LABELS[role]}</Badge>)}
         {status && <Badge tone={isWritable(status) ? (status === "active" ? "success" : "warning") : "danger"}>{plan?.name} · {STATUS_LABEL[status]}</Badge>}</div>
+        {canBuild && <Link className="sk-btn sk-btn--accent" to={`/panel/${orgId}/torneos/nuevo`}>Nuevo torneo <ArrowRight size={17} aria-hidden /></Link>}
       </header>
       <StatPills items={[
         { icon: Trophy, value: d.leagues.length, label: d.leagues.length === 1 ? "Liga" : "Ligas" },
@@ -201,7 +201,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
           <span>Registros por revisar{checkins.data != null && !checkins.loading && <span className="org-actions__count"><span className="sk-visually-hidden"> (</span>{checkins.data}<span className="sk-visually-hidden">)</span></span>}</span>
         </Link>}
         {(manageTeam || administrator) && <Link to={teamPage}><span className="org-actions__icon"><BadgeCheck size={19} aria-hidden /></span><span>Equipo de trabajo</span></Link>}
-        <Link to="#ligas-organizacion"><span className="org-actions__icon"><Trophy size={19} aria-hidden /></span><span>Ver ligas</span></Link>
+        <Link to="#ligas-organizacion"><span className="org-actions__icon"><Trophy size={19} aria-hidden /></span><span>Mis torneos</span></Link>
         {canBuild && <Link className="org-actions--primary" to={`/panel/${orgId}/armar-liga`}><span className="org-actions__icon"><Hammer size={19} aria-hidden /></span><span>Armar liga</span></Link>}
       </nav>
 
@@ -213,28 +213,16 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
           ...(reviewRegistrations ? [{ label: "Revisar registros", count: checkins.data ?? 0, to: `/panel/${orgId}/registros-por-revisar` }] : []),
           ...(viewCredentials && overview.data?.credentials != null ? [{ label: "Activar credenciales", count: Math.max(0, d.players - overview.data.credentials), to: `/panel/${orgId}/credenciales` }] : []),
         ]} />
-        <UpcomingCard data={overview.data ?? null} to={`/panel/${orgId}/partidos`} />
-        <ResultsCard data={overview.data ?? null} to={`/panel/${orgId}/partidos`} />
+        <UpcomingCard timezone={d.org.timezone} data={overview.data ?? null} to={`/panel/${orgId}/partidos`} />
+        <ResultsCard timezone={d.org.timezone} data={overview.data ?? null} to={`/panel/${orgId}/partidos`} />
         <TeamsCard data={overview.data ?? null} total={d.teams} to={showTeams ? teamsPage : "#ligas-organizacion"} />
       </div>
 
-      {d.slots && <CompetitionSlots orgId={orgId} slots={d.slots} writable={orgAccess.writable}
-        canBuy={owner || permissions.includes("finance.manage")} onChanged={state.reload} />}
+      <div id="ligas-organizacion" className="sk-stack">
+        {d.slots && <CompetitionSlots orgId={orgId} slots={d.slots} writable={orgAccess.writable}
+          canBuy={owner || permissions.includes("finance.manage")} onChanged={state.reload} />}
 
-      {canReadFinance && d.sub && !state.loading && (
-        <Card title="Finanzas de la organización">
-          <div className="kpis">
-            <Kpi label="Ingresos cobrados" value={formatMXN(d.finance.incomePaid)} />
-            <Kpi label="Por cobrar (adeudos)" value={formatMXN(d.finance.incomePending)} />
-            <Kpi label="Gastos pagados" value={formatMXN(d.finance.expensePaid)} />
-            <Kpi label="Balance" value={formatMXN(d.finance.incomePaid - d.finance.expensePaid)} />
-          </div>
-          <p className="sk-help">Registro de pagos realizados externamente. Silkka no custodia fondos.</p>
-        </Card>
-      )}
-
-      <div id="ligas-organizacion">
-        <Card title="Ligas">
+        <Card title="Torneos por liga">
           {d.leagues.length === 0 ? <EmptyState title="Crea tu primera liga" /> : (
             <ul className="plain-list">
               {d.leagues.map((l) => (
@@ -255,6 +243,18 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
           )}
         </Card>
       </div>
+      {canReadFinance && d.sub && !state.loading && (
+        <Card title="Finanzas de la organización">
+          <div className="kpis">
+            <Kpi label="Ingresos cobrados" value={formatMXN(d.finance.incomePaid)} />
+            <Kpi label="Por cobrar (adeudos)" value={formatMXN(d.finance.incomePending)} />
+            <Kpi label="Gastos pagados" value={formatMXN(d.finance.expensePaid)} />
+            <Kpi label="Balance" value={formatMXN(d.finance.incomePaid - d.finance.expensePaid)} />
+          </div>
+          <p className="sk-help">Registro de pagos realizados externamente. Silkka no custodia fondos.</p>
+        </Card>
+      )}
+
     </div>
   );
 }

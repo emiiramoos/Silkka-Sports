@@ -330,3 +330,26 @@ details[open] > .settings-row .settings-row__chev { transform: rotate(90deg); }
 .settings-receipts small { color: var(--sk-text-muted); }
 .settings__foot { text-align: center; font-size: .8rem; color: var(--sk-text-muted); }
 .settings .sk-input { min-height: 44px; }
+
+/* D-13 · El recorte vive en el pseudo-elemento, sin recortar los controles ni el foco. */
+.silkka-watermark, .portal-hero, .app-main :is(.team-card, .choice-tile, .stadium-board, .cred-balance, .ref-summary__item, .settings-group) {
+  position: relative; isolation: isolate; overflow: clip;
+}
+:is(.silkka-watermark, .portal-hero, .app-main .team-card, .app-main .choice-tile, .app-main .stadium-board,
+    .app-main .cred-balance, .app-main .ref-summary__item, .app-main .settings-group)::before,
+:root[data-shell="app"] .app-main::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  width: var(--mark-width, 86%); aspect-ratio: 1.12; right: -16%; top: 50%; transform: translateY(-47%) rotate(-14deg);
+  background: currentColor; opacity: var(--mark-strength, .055);
+  mask: url("/brand/silkka-icon.svg") center / contain no-repeat;
+}
+:root[data-shell="app"] .app-main { isolation: isolate; }
+:root[data-shell="app"] .app-main::before {
+  position: fixed; top: 52%; right: -16vw; width: min(115vw, 125vh); opacity: .045;
+}
+.player-avatar { display: inline-grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%;
+  background: var(--sk-surface-2); color: var(--sk-text); font-weight: 650; font-size: .85rem; overflow: hidden; }
+.player-avatar img.credential-photo { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+@media print { :root[data-shell="app"] .app-main::before { display: none; } }
+.tabs [role="tab"]:focus-visible { outline-offset: -4px; }
+.tabs [role="tab"][aria-selected="true"]:focus-visible { outline-color: var(--sk-ink-950); }

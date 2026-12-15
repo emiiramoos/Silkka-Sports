@@ -6,12 +6,12 @@
 import {
   DEFAULT_STANDINGS_CONFIG,
   computeStandings,
-  topScorers,
   type MatchEvent,
   type MatchResult,
-  type StandingRow,
   type StandingsConfig,
 } from "@silkka/shared";
+import { nameRankings, rankingStats } from "./rankings.ts";
+export type { Scorer } from "./rankings.ts";
 import { supabase, type Tables, type Views } from "./supabase.ts";
 import { maybe, must } from "./useAsync.ts";
 
@@ -38,7 +38,7 @@ export interface PublicMatch {
 
 const PAGE = 1000;
 /** Lee todas las filas paginando (PostgREST limita cada respuesta). */
-async function readAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
+export async function readAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
   const out: T[] = [];
   for (let from = 0; ; from += PAGE) {
     const rows = must(await page(from, from + PAGE - 1)) ?? [];
@@ -56,8 +56,6 @@ export interface PublicCompetition {
   champion: string | null;
 }
 
-export interface Scorer { playerId: string; name: string; team: string; goals: number; assists: number }
-
 export interface LeagueBundle {
   org: Views<"public_organizations">;
   league: Tables<"leagues">;
@@ -74,9 +72,7 @@ export interface LeagueBundle {
 }
 
 /** Tabla de la fase regular (sin liguilla) y goleadores de un torneo. */
-export function competitionView(d: LeagueBundle, competitionId: string | null): {
-  matches: PublicMatch[]; standings: StandingRow[]; scorers: Scorer[];
-} {
+export function competitionView(d: LeagueBundle, competitionId: string | null) {
   const matches = competitionId ? d.matches.filter((m) => m.competition_id === competitionId) : d.matches;
   const regular = matches.filter((m) => m.playoff_round == null);
   const playing = new Set(regular.flatMap((m) => [m.home_team_id, m.away_team_id]));
@@ -87,14 +83,11 @@ export function competitionView(d: LeagueBundle, competitionId: string | null): 
   );
   const ids = new Set(matches.map((m) => m.id));
   const tName = new Map(d.teams.map((t) => [t.id, t.name]));
-  const scorers = topScorers(d.events.filter((e) => ids.has(e.matchId)), 15).map((t) => ({
-    playerId: t.playerId,
-    name: d.players.get(t.playerId)?.display_name ?? "Jugador",
-    team: tName.get(d.players.get(t.playerId)?.team_id ?? "") ?? "",
-    goals: t.goals,
-    assists: t.assists,
-  }));
-  return { matches, standings, scorers };
+  const stats = rankingStats(d.events.filter((e) => ids.has(e.matchId)), new Set(regular.map((m) => m.id)));
+  return { matches, standings, ...nameRankings(stats, (id) => ({
+    name: d.players.get(id)?.display_name ?? "Jugador",
+    team: tName.get(d.players.get(id)?.team_id ?? "") ?? "",
+  })) };
 }
 
 export async function loadLeague(orgSlug: string, leagueSlug: string): Promise<LeagueBundle> {
@@ -147,8 +140,8 @@ export async function loadLeague(orgSlug: string, leagueSlug: string): Promise<L
   // Eventos de goles (públicos) en lotes para no exceder límites de URL.
   const events: MatchEvent[] = [];
   for (let i = 0; i < matchIds.length; i += 100) {
-    const rows = must(
-      await supabase.from("public_match_events").select("id, match_id, type, team_id, player_id, related_player_id").in("match_id", matchIds.slice(i, i + 100)).in("type", ["goal", "penalty_goal", "own_goal"]),
+    const rows = await readAll((from, to) =>
+      supabase.from("public_match_events").select("id, match_id, type, team_id, player_id, related_player_id").in("match_id", matchIds.slice(i, i + 100)).in("type", ["goal", "penalty_goal", "own_goal"]).order("id").range(from, to),
     );
     for (const r of rows) {
       events.push({ clientEventId: r.id as string, matchId: r.match_id as string, type: r.type as MatchEvent["type"], teamId: r.team_id as string, playerId: r.player_id, relatedPlayerId: r.related_player_id });
@@ -160,13 +153,15 @@ export async function loadLeague(orgSlug: string, leagueSlug: string): Promise<L
   const teamList = must(teams);
 
   // Nombres de los goleadores de cada torneo (solo la vista pública).
-  const scorerIds = new Set(competitions.flatMap((c) => {
+  const scorerIds = [...new Set(competitions.flatMap((c) => {
     const ids = new Set(matches.filter((m) => m.competition_id === c.id).map((m) => m.id));
-    return topScorers(events.filter((e) => ids.has(e.matchId)), 15).map((t) => t.playerId);
-  }));
-  const players = scorerIds.size
-    ? must(await supabase.from("public_players").select("id, display_name, team_id").in("id", [...scorerIds]))
-    : [];
+    const { scorers, assists } = rankingStats(events.filter((e) => ids.has(e.matchId)), ids);
+    return [...scorers.map((p) => p.playerId), ...(assists ? [assists.playerId] : [])];
+  }))];
+  const players = [];
+  for (let i = 0; i < scorerIds.length; i += 100) {
+    players.push(...must(await supabase.from("public_players").select("id, display_name, team_id").in("id", scorerIds.slice(i, i + 100))));
+  }
 
   const venueIds = [...new Set(matches.map((m) => m.venue_id).filter(Boolean))] as string[];
   const venues = venueIds.length ? must(await supabase.from("public_venues").select("id, name").in("id", venueIds)) : [];

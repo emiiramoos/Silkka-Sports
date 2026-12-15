@@ -81,7 +81,7 @@ describe("Credenciales: saldo, compra y activación", () => {
   it("Starter incluye 40; la compra respeta paquetes y permisos; la activación es todo o nada", async () => {
     const s = await sandbox(2);
     const balance = (must(await s.owner.rpc("credential_balance", { p_org: s.org })) as Row[])[0]!;
-    expect(balance).toMatchObject({ included_total: 40, included_used: 0, available: 40, unit_price_cents: 3500 });
+    expect(balance).toMatchObject({ included_total: 40, included_used: 0, available: 40, unit_price_cents: 5000 });
     expect(balance.pack_sizes).toEqual([25, 50, 100, 250]);
 
     // Paquete inválido, rol sin finanzas y organización ajena.
@@ -92,7 +92,7 @@ describe("Credenciales: saldo, compra y activación", () => {
 
     const purchase = must(await s.owner.rpc("purchase_credentials", { p_org: s.org, p_quantity: 25 })) as string;
     const row = must(await svc.from("credential_purchases").select("*").eq("id", purchase).single()) as Row;
-    expect(row).toMatchObject({ quantity: 25, unit_price_cents: 3500, total_cents: 87500, provider: "simulated", status: "paid" });
+    expect(row).toMatchObject({ quantity: 25, unit_price_cents: 5000, total_cents: 125000, provider: "simulated", status: "paid" });
 
     // El coordinador (sports.manage) activa; las incluidas se usan primero.
     const all = [...s.players, ...s.awayPlayers];
@@ -143,8 +143,15 @@ describe("Credenciales: saldo, compra y activación", () => {
     expect(bal).toMatchObject({ included_used: 40, purchased_total: 25, purchased_used: 2, available: 23 });
   });
 
-  it("aplica el precio por volumen al llegar al umbral anual", async () => {
+  it("aplica el precio por volumen al llegar al umbral anual si el plan lo distingue", async () => {
     const s = await sandbox(1);
+    // La tarifa normal y la de volumen coinciden en los planes comerciales D-13.
+    const base = must(await svc.from("plans").select("*").eq("id", "organizador").single());
+    expect(base.credential_bulk_price_cents).toBe(5000);
+    const id = "pruebas_volumen_d13";
+    must(await svc.from("plans").upsert({ ...base, id, name: "Volumen ficticio", is_public: false,
+      credential_bulk_price_cents: 2900 }).select("id"));
+    must(await svc.from("subscriptions").update({ plan_id: id }).eq("organization_id", s.org).select("organization_id"));
     for (let i = 0; i < 3; i++) must(await s.owner.rpc("purchase_credentials", { p_org: s.org, p_quantity: 250 }));
     const big = must(await s.owner.rpc("purchase_credentials", { p_org: s.org, p_quantity: 250 })) as string;
     expect(must(await svc.from("credential_purchases").select("unit_price_cents").eq("id", big).single()).unit_price_cents).toBe(2900);

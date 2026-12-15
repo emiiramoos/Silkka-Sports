@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { type OrgRole } from "@silkka/shared";
+import { clearPhotoUrls } from "./player-photos.ts";
 import { supabase } from "./supabase.ts";
 
 export interface MembershipInfo {
@@ -85,6 +86,7 @@ function LiveSessionProvider({ children }: { children: ReactNode }) {
       if (event === "PASSWORD_RECOVERY") setRecovery(true);
       if (!s) setRecovery(false);
       if (event !== "INITIAL_SESSION" && activeUser === s?.user.id) return;
+      clearPhotoUrls();
       activeUser = s?.user.id;
       setLoading(true);
       // Diferido para no bloquear el callback de auth.

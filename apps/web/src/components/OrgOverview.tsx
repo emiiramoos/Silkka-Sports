@@ -1,74 +1,51 @@
 import { Link } from "react-router";
 import {
-  ArrowRight, CalendarDays, CalendarPlus, Check, ClipboardCheck, IdCard, Shield, ShieldPlus, Trophy, UserPlus, UserRound, Users, Zap,
-  type LucideIcon,
+  ArrowRight, CalendarDays, Check, ClipboardCheck, Shield, Trophy, type LucideIcon,
 } from "lucide-react";
-import { Badge, BrandMark, Skeleton } from "@silkka/ui";
-import { CredentialQr, PlayerPhoto } from "./CredentialCard.tsx";
+import { Skeleton } from "@silkka/ui";
 import { Crest, ScoreRow, type CrestTeam, type BoardStatus } from "./Scoreboard.tsx";
-import { fmtDate } from "../lib/league-data.ts";
-import { credentialDate } from "../lib/credentials.ts";
+import { fmtDate, readAll } from "../lib/league-data.ts";
 import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 
-const POSITION_LABEL: Record<string, string> = { POR: "Portero", DEF: "Defensa", MED: "Medio", DEL: "Delantero" };
 type TeamRef = CrestTeam | null;
-type CredentialPlayer = { id: string; first_name: string; last_name: string; jersey_number: number | null; position: string | null; photo_path: string | null; credential_token: string; team: { name: string } | null };
 type Competition = { id: string; name: string; season: string; phase: string };
 
 const nowIso = () => new Date().toISOString();
 const MATCH_COLUMNS = "id, round, playoff_round, status, scheduled_at, field_number, home_score, away_score, venue:venues!matches_organization_id_venue_id_fkey(name), home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color, logo_path), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color, logo_path)";
 export const BOARD = [
   { key: "upcoming", label: "Programados", statuses: ["scheduled"] },
-  { key: "live", label: "En juego", statuses: ["in_progress"] },
-  { key: "review", label: "Por aprobar", statuses: ["submitted"] },
   { key: "played", label: "Terminados", statuses: ["approved", "forfeit"] },
 ] as const satisfies readonly { key: string; label: string; statuses: readonly BoardStatus[] }[];
 type BoardKey = (typeof BOARD)[number]["key"];
 type BoardMatch = { id: string; round: number | null; playoff_round: number | null; status: BoardStatus; scheduled_at: string | null; field_number: number | null;
   home_score: number | null; away_score: number | null; venue: string | null; home: TeamRef; away: TeamRef };
-const fullName = (p: { first_name: string; last_name: string }) => `${p.first_name} ${p.last_name}`.trim();
-/** Identificador visible de la credencial: derivado del id único del jugador. */
-export const playerCode = (id: string) => `ID ${id.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
-
 export function useOrgOverview(orgId: string, competition: (Competition & { league?: string }) | undefined, credentials: boolean, ready: boolean) {
   return useAsync(async () => {
     if (!ready) return null;
     if (import.meta.env.VITE_PREVIEW === "1") return (await import("../preview/matches.ts")).demoOverview();
-    const [teams, upcoming, matches, players, progress, active, latest] = await Promise.all([
+    const [teams, upcoming, matches, rounds, active] = await Promise.all([
       supabase.from("teams").select("id, name, short_name, primary_color, logo_path").eq("organization_id", orgId).eq("status", "active").order("name").limit(4),
       Promise.all(BOARD.map((b) => {
-        const q = supabase.from("matches").select(MATCH_COLUMNS, { count: "exact" }).eq("organization_id", orgId).in("status", b.statuses);
-        return (b.key === "upcoming" ? q.gte("scheduled_at", nowIso()).order("scheduled_at") : q.order("scheduled_at", { ascending: b.key !== "played" })).limit(8);
+        const q = supabase.from("matches").select(MATCH_COLUMNS).eq("organization_id", orgId).in("status", b.statuses);
+        return (b.key === "upcoming" ? q.gte("scheduled_at", nowIso()).order("scheduled_at") : q.order("scheduled_at", { ascending: false })).limit(3);
       })),
       supabase.from("matches").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
-      supabase.from("players").select("id, first_name, last_name, jersey_number, position, photo_path, credential_token, team:teams!players_organization_id_team_id_fkey(name)")
-        .eq("organization_id", orgId).eq("status", "active").order("created_at", { ascending: false }).limit(3),
-      competition ? supabase.from("matches").select("round, status").eq("competition_id", competition.id).is("playoff_round", null) : Promise.resolve(null),
+      competition ? readAll((a, b) => supabase.from("matches").select("round, status").eq("organization_id", orgId)
+        .eq("competition_id", competition.id).is("playoff_round", null).order("id").range(a, b)) : [],
       credentials ? supabase.from("player_credentials").select("id", { count: "exact", head: true }).eq("organization_id", orgId).gt("expires_at", nowIso()) : Promise.resolve(null),
-      credentials ? supabase.from("player_credentials")
-        .select("expires_at, player:players!player_credentials_organization_id_player_id_fkey(id, first_name, last_name, jersey_number, position, photo_path, credential_token, team:teams!players_organization_id_team_id_fkey(name))")
-        .eq("organization_id", orgId).gt("expires_at", nowIso()).order("activated_at", { ascending: false }).limit(1) : Promise.resolve(null),
     ]);
-    const rounds = (progress ? must(progress) : []) as { round: number | null; status: string }[];
     const done = (status: string) => ["approved", "forfeit", "cancelled"].includes(status);
     const total = Math.max(0, ...rounds.map((m) => m.round ?? 0));
     const open = rounds.filter((m) => !done(m.status)).map((m) => m.round ?? 0);
-    const credential = latest ? (must(latest)[0] ?? null) : null;
     return {
       teams: must(teams),
       board: Object.fromEntries(BOARD.map((b, i) => [b.key, {
-        count: upcoming[i]!.count ?? 0,
         rows: must(upcoming[i]!).map((m) => ({ ...m, home: m.home as TeamRef, away: m.away as TeamRef, venue: (m.venue as { name: string } | null)?.name ?? null })),
-      }])) as Record<BoardKey, { count: number; rows: BoardMatch[] }>,
+      }])) as Record<BoardKey, { rows: BoardMatch[] }>,
       matches: matches.count ?? 0,
-      players: must(players).map((p) => ({ ...p, team: (p.team as { name: string } | null)?.name ?? null })),
       progress: rounds.length ? { total, current: open.length ? Math.min(...open) : total, done: rounds.filter((m) => done(m.status)).length, matches: rounds.length } : null,
       credentials: active?.count ?? null,
-      credential: credential && credential.player ? {
-        expires: credential.expires_at as string | null,
-        player: credential.player as unknown as CredentialPlayer,
-      } : credentials && must(players)[0] ? { expires: null, player: must(players)[0] as unknown as CredentialPlayer } : null,
     };
   }, [orgId, competition?.id, credentials, ready]);
 }
@@ -95,15 +72,10 @@ function CardHead({ icon: Icon, title, sub, action, id }: { icon: LucideIcon; ti
   </div>;
 }
 
-function Initials({ name, label }: { name: string; label?: string }) {
-  const text = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-  return <span className="initials-avatar" role="img" aria-label={label ?? `Sin foto de ${name}`}><span aria-hidden>{text}</span></span>;
-}
-
 export function LeagueOverviewCard({ competition, data, league }: { competition?: Competition; data: OrgOverviewData | null; league?: string }) {
   const p = data?.progress;
   const pct = p ? Math.round(p.done / Math.max(1, p.matches) * 100) : 0;
-  return <section className="bento bento--overview" aria-labelledby="bento-overview">
+  return <section className="bento bento--overview silkka-watermark" aria-labelledby="bento-overview">
     <div className="bento__overview-text">
       <h2 id="bento-overview">Resumen de la liga</h2>
       {competition ? <>
@@ -117,7 +89,7 @@ export function LeagueOverviewCard({ competition, data, league }: { competition?
         </>}
       </> : <span className="bento__sub">Aún no hay torneos en curso.</span>}
     </div>
-    <Trophy className="trophy-art" strokeWidth={1.2} aria-hidden />
+
   </section>;
 }
 
@@ -153,7 +125,7 @@ export function ResultsCard({ data, to, timezone }: { data: OrgOverviewData | nu
   return <section className="bento bento--fixtures" aria-labelledby="bento-results">
     <div className="bento__head">
       <span className="bento__icon"><Trophy size={20} aria-hidden /></span>
-      <span className="bento__titles"><h2 id="bento-results">Resultados</h2><span>Toca un partido para ver su resumen</span></span>
+      <span className="bento__titles"><h2 id="bento-results">Resultados</h2></span>
       <Link className="bento__more" to={to}>Ver todos<ArrowRight size={14} aria-hidden /></Link>
     </div>
     {!data ? <Skeleton lines={3} /> : data.board.played.rows.length ? <ul className="fixture-list">{data.board.played.rows.slice(0, 3).map((m) => <li key={m.id}>
@@ -165,21 +137,6 @@ export function ResultsCard({ data, to, timezone }: { data: OrgOverviewData | nu
         <span className="fixture__cta" aria-hidden>Ver resumen →</span>
       </Link>
     </li>)}</ul> : <p className="sk-muted">Todavía no hay resultados aprobados.</p>}
-  </section>;
-}
-
-export function PlayersCard({ data, total, to }: { data: OrgOverviewData | null; total: number; to?: string }) {
-  return <section className="bento" aria-labelledby="bento-players">
-    <div className="bento__head">
-      <span className="bento__icon"><Users size={20} aria-hidden /></span>
-      <span className="bento__titles"><h2 id="bento-players">Jugadores</h2><span>{total.toLocaleString("es-MX")} jugadores registrados</span></span>
-      {to && <Link className="bento__more" to={to}>Ver plantillas<ArrowRight size={14} aria-hidden /></Link>}
-    </div>
-    {!data ? <Skeleton lines={2} /> : data.players.length ? <ul className="player-tiles">{data.players.map((p) => <li key={p.id}>
-      <span className="player-tiles__photo">{p.photo_path ? <PlayerPhoto path={p.photo_path} name={fullName(p)} /> : <Initials name={fullName(p)} />}</span>
-      <strong>{fullName(p)}</strong>
-      <span>{[p.jersey_number != null && `#${p.jersey_number}`, p.position && (POSITION_LABEL[p.position] ?? p.position)].filter(Boolean).join(" · ") || p.team || "Sin equipo"}</span>
-    </li>)}</ul> : <p className="sk-muted">Aún no hay jugadores.</p>}
   </section>;
 }
 
@@ -198,53 +155,4 @@ export function TasksCard({ tasks }: { tasks: { label: string; count: number; to
       </Link>
     </li>)}</ul>
   </section>;
-}
-
-export function QuickActions({ actions }: { actions: { to: string; label: string; icon: LucideIcon }[] }) {
-  if (!actions.length) return null;
-  return <section className="bento" aria-labelledby="bento-quick">
-    <div className="bento__head">
-      <span className="bento__icon"><Zap size={20} aria-hidden /></span>
-      <span className="bento__titles"><h2 id="bento-quick">Acciones rápidas</h2></span>
-    </div>
-    <ul className="quick-actions">{actions.map(({ to, label, icon: Icon }, i) => <li key={label}>
-      <Link to={to} className={i === 0 ? "is-primary" : undefined}><Icon size={24} aria-hidden /><span>{label}</span></Link>
-    </li>)}</ul>
-  </section>;
-}
-
-export const QUICK_ICONS = { player: UserPlus, team: ShieldPlus, match: CalendarPlus, credential: IdCard, trophy: Trophy };
-
-/** Vista de la credencial activada más reciente: cara clara con logo, foto, nombre, ID y QR real. */
-export function CredentialPreview({ data, orgName, to }: { data: OrgOverviewData | null; orgName: string; to: string }) {
-  const c = data?.credential;
-  return <aside className="cred-panel" aria-labelledby="cred-panel-title">
-    <div className="cred-panel__top">
-      <span className="cred-panel__badge"><IdCard size={18} aria-hidden /></span>
-      <h2 id="cred-panel-title">{c && !c.expires ? "Credencial de jugador" : "Última credencial activada"}</h2>
-    </div>
-    {!data ? <Skeleton lines={6} /> : !c ? <p className="sk-muted">Aún no hay credenciales activas.</p> : <>
-      <div className="cred-face">
-        <div className="cred-face__head">
-          <BrandMark className="cred-face__logo" />
-          <span className="cred-face__kind">Credencial de jugador</span>
-        </div>
-        <div className="cred-face__photo">{c.player.photo_path ? <PlayerPhoto path={c.player.photo_path} name={fullName(c.player)} /> : <Initials name={fullName(c.player)} label="Sin foto" />}</div>
-        <strong className="cred-face__name">{fullName(c.player)}</strong>
-        <div className="cred-face__foot">
-          <span className="cred-face__id"><span>ID de jugador</span><strong>{playerCode(c.player.id)}</strong></span>
-          <span className="cred-face__qr" data-inactive={!c.expires || undefined}><CredentialQr token={c.player.credential_token} /></span>
-        </div>
-      </div>
-      <p className="cred-panel__org">{orgName}</p>
-      <dl className="cred-panel__facts">
-        <div><dt><UserRound size={14} aria-hidden />Equipo</dt><dd>{c.player.team?.name ?? "Sin equipo"}</dd></div>
-        <div><dt>Posición</dt><dd>{c.player.position ? POSITION_LABEL[c.player.position] ?? c.player.position : "—"}</dd></div>
-        <div><dt>Número</dt><dd>{c.player.jersey_number != null ? `#${c.player.jersey_number}` : "—"}</dd></div>
-        <div><dt>Estado</dt><dd>{c.expires ? <Badge tone="success">Credencial activa</Badge> : <Badge tone="pending">Sin activar</Badge>}</dd></div>
-        {c.expires && <div><dt><CalendarDays size={14} aria-hidden />Vigente hasta</dt><dd>{credentialDate(c.expires)}</dd></div>}
-      </dl>
-      <Link className="sk-btn sk-btn--secondary cred-panel__go" to={to}>Ir a credenciales</Link>
-    </>}
-  </aside>;
 }

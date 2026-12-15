@@ -60,13 +60,15 @@ function photoError(message: string) {
 }
 
 const urls = new Map<string, Promise<string | undefined>>();
+export function clearPhotoUrls() { urls.clear(); }
+
 /** URL firmada de 10 minutos, reutilizada mientras la pantalla siga abierta. */
 export function signedPhotoUrl(path: string) {
   let url = urls.get(path);
   if (!url) {
     url = supabase.storage.from(PHOTO_BUCKET).createSignedUrl(path, 600).then(({ data }) => data?.signedUrl, () => undefined);
     urls.set(path, url);
-    setTimeout(() => urls.delete(path), 9 * 60 * 1000);
+    setTimeout(() => { if (urls.get(path) === url) urls.delete(path); }, 9 * 60 * 1000);
   }
   return url;
 }
