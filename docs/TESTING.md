@@ -10,6 +10,11 @@
 
 ## Resultados reales registrados
 
+**2026-12-15, D-14e alta v2 (Claude; Codex sin uso)**
+- `pnpm typecheck` ✅, `pnpm test` 101 + 37 ✅, `pnpm test:db` 234/234 ✅ (`onboarding-passes.test.ts` 9/9: correo sin confirmar rechazado, precio incorrecto rechazado, panel cerrado hasta terminar sin CURP, descuentos 10% y 20%, alta sin extras con total 0, códigos y precios por licencia).
+- E2E `smoke.mjs` 45/45 ✅ (corrida completa 43/45; los 2 fallos eran la aserción del aviso «Versión 2», ahora v3; repetidos 2/2 ✅). El paso del organizador recorre licencia → bienvenida sin «Saltar» → cuestionario sin CURP → 4 categorías = $6,750 → 2 categorías = $2,500 → panel.
+- Capturas a 1440 y 390 px de todo el flujo. Sitio de pruebas: calculadora de Precios muestra «Ahorras $750 MXN» con 4 categorías ✅.
+
 **2026-12-15, D-14d verificación de Claude (Codex se quedó sin uso a la mitad)**
 - `pnpm typecheck` ✅, `pnpm test` 101 + 36 ✅, `pnpm test:db` 232/232 ✅ (28 suites, 7 nuevas en `onboarding-passes.test.ts`), E2E `smoke.mjs` 45/45 ✅.
 - El E2E encontró la liga del cuestionario sin opción de publicarse; se corrigió en `LeagueBuilder.tsx`. Se ajustaron las aserciones de la versión 2 del aviso y del enlace «Tengo un código».

@@ -1,5 +1,12 @@
 # Changelog
 
+## Sin publicar · D-14e Licencia primero y descuentos por categoría
+
+- Primero confirmas tu correo y activas tu licencia de $2,500 MXN (panel, liga, primer torneo y una categoría). Luego viene la bienvenida, que ya no se puede saltar.
+- Ya no pedimos CURP a quien crea la liga. La CURP solo se usa para jugadores. Publicamos la versión 3 del aviso de privacidad.
+- Si tu torneo tiene de 3 a 10 categorías, las extra llevan 10% de descuento; con 11 o más, 20%. La calculadora de Precios y el cuestionario muestran cuánto ahorras.
+- La bienvenida tiene animaciones en loop: el gol con el marcador subiendo, el escáner de credenciales y el reloj de inicio.
+
 ## Sin publicar · D-14d Alta guiada y pases de Coach Pro
 
 - Las ligas nuevas pasan por una bienvenida animada y un cuestionario corto: tus datos y CURP, la liga, cómo se juega y cuántas categorías calculas. Para entrar al panel compras al menos una categoría de $2,500 MXN (hasta 20 equipos). El pago sigue siendo simulado.

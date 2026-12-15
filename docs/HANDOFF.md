@@ -10,6 +10,16 @@
 - Más de 8 meses: **el torneo se guarda** y las alertas al equipo de Silkka son **recurrentes** hasta revisarse.
 - **Para entrar al panel hay que comprar al menos 1 categoría** (20 equipos por categoría). Alta guiada con bienvenida, cuestionario, beneficios (10% en uniformes y productos) y un código de regalo de Coach Pro de 12 dígitos por categoría: `docs/pedidos/D-14d.md` (T-40, T-41).
 
+## D-14e · Alta v2: pago primero, sin CURP del creador y descuentos por volumen (2026-12-15)
+- **Quién hizo qué.** Codex llegó a su límite de uso (hasta el 16-dic 00:49), así que Claude hizo D-14e completo sin comprar créditos.
+- **Orden nuevo.** 1) Registro con correo **confirmado** (obligatorio; `start_license` y `save_signup` lo exigen con `email_not_confirmed`). 2) «Activa tu licencia»: pago simulado de $2,500 que incluye panel, liga, primer torneo y 1 categoría (`public.start_license`). 3) Bienvenida animada de 7 escenas, **sin opción de saltar**. 4) Cuestionario: creador (nombre y teléfono, **sin CURP**), liga, cómo se juega, categorías. 5) Compra de categorías extra (`public.finish_signup`). 6) «Que empiece el juego» → panel.
+- **Descuento por volumen** en `plans.volume_discounts` (Silkka Pro: 3–10 categorías → 10%, 11 o más → 20%). El contador arranca en 1 (la pagada). El porcentaje se elige por el total de categorías y se aplica solo a las extra. Ej.: 4 categorías → 3 × $2,250 = $6,750. 12 → 11 × $2,000 = $22,000. La BD rechaza totales que no cuadren.
+- **CURP** solo para jugadores. La migración 3700 borra las CURP de creadores guardadas y publica el aviso de privacidad v3 (pendiente de revisión legal); todos lo vuelven a aceptar.
+- **Motion en código** (sin videos): balón y escudo con halo, escáner QR con láser, red del equipo, árbitro sin señal, gol con marcador que sube en loop y reloj de inicio. Respeta «reducir movimiento».
+- **Sitio de pruebas.** Migración 3700 aplicada, worker publicado y `mailer_autoconfirm=false` (se exige confirmar correo). Ojo: el SMTP por defecto de Supabase solo envía a correos del equipo del proyecto y ~2 por hora; para todos hace falta Resend + dominio (pendiente del propietario).
+- **Higgsfield (siguiente bloque, sin gastar créditos aún):** videos de fondo e imágenes para el sitio y un video de «cómo usar el panel». Pedir visto bueno antes de cada generación.
+- `buy_first_categories` se eliminó; lo reemplazan `start_license` y `finish_signup`.
+
 ## D-14d · Alta guiada, compra de categorías y pases de Coach Pro (2026-12-15)
 - **Quién hizo qué.** Codex (GPT) escribió las migraciones 3500 (`category_passes`) y 3600 (`league_signup`), la bienvenida, el cuestionario y el perfil de liga, pero se quedó sin uso a la mitad. Por pedido del propietario («Termina lo que le falta a gpt») Claude terminó el bloque sin comprar créditos.
 - **Lo que terminó Claude.** Candado del panel (`panel_access`: sin compra → `/onboarding`), «Mis códigos para regalar» y «Tengo un código» en Mi cuenta y en `/codigo`, enlace en Precios, estilos de bienvenida y cuestionario (`onboarding.css`, en portal para cubrir todo), días de juego en orden y rechazo de días desconocidos, 7 pruebas de BD nuevas (`onboarding-passes.test.ts`) y el recorrido E2E nuevo del organizador y del canje.
