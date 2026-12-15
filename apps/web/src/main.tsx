@@ -20,6 +20,7 @@ import { Home } from "./pages/Home.tsx";
 
 import { Prices } from "./pages/Pricing.tsx";
 import { Onboarding } from "./pages/Onboarding.tsx";
+import { RedeemCodePage } from "./components/CoachPasses.tsx";
 const preview = import.meta.env.VITE_PREVIEW === "1";
 
 // Divididos por ruta: el portal público y la landing cargan lo mínimo.
@@ -66,6 +67,7 @@ const router = createRouter(createRoutesFromElements(
     <Route path="entrar" element={<Auth />} />
     {/* Quien se registró eligiendo un plan acepta de una vez los términos de organizador. */}
     <Route path="inicio" element={<RequireAuth organizer={!preview && Boolean(rememberedPlan())}><AccountHome /></RequireAuth>} />
+    <Route path="codigo" element={preview ? <PreviewUnavailable /> : <RequireAuth><RedeemCodePage /></RequireAuth>} />
     <Route path="cuenta" element={<RequireAuth>{preview ? <PreviewAccount /> : <MyAccount />}</RequireAuth>} />
     <Route path="inscripcion" element={preview ? <PreviewUnavailable /> : <TeamRegistration />} />
     <Route path="invitacion" element={preview ? <PreviewUnavailable /> : <Invitation />} />

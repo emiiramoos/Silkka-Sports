@@ -1,4 +1,5 @@
 import { Avatar } from "../components/Avatar.tsx";
+import { MyCoachCodes, RedeemCoachCode } from "../components/CoachPasses.tsx";
 import { ArrowRight, Building2, ChevronRight, Flag, MailOpen, Trophy, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
@@ -232,6 +233,18 @@ export function MyAccount() {
         </div>
       </details>
       <Link className="settings-row" to="/inicio?espacios=1"><span className="settings-row__text">Mis espacios</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></Link>
+    </div>
+
+    <div className="settings-group">
+      <h2 className="settings-group__title">Coach Pro</h2>
+      <details>
+        <summary className="settings-row"><span className="settings-row__text">Mis códigos para regalar</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></summary>
+        <div className="settings-panel"><MyCoachCodes /></div>
+      </details>
+      <details>
+        <summary className="settings-row"><span className="settings-row__text">Tengo un código</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></summary>
+        <div className="settings-panel"><RedeemCoachCode /></div>
+      </details>
     </div>
 
     <div className="settings-group">

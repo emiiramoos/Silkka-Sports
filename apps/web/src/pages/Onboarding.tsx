@@ -10,6 +10,7 @@ import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { LeagueProfile, uploadLeagueLogo, type LeagueInfo } from "../components/LeagueProfile.tsx";
 import { Welcome } from "./Welcome.tsx";
+import "./stadium.css";
 import "./onboarding.css";
 
 type Progress = Partial<LeagueInfo & {

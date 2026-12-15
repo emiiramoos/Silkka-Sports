@@ -157,7 +157,12 @@ begin
     update app.organizer_signup set league_name=btrim(p_data->>'name'),city=btrim(p_data->>'city'),
       country=btrim(p_data->>'country'),step=3,updated_at=now() where organization_id=org;
   elsif p_step=3 then
-    days:=array(select distinct jsonb_array_elements_text(p_data->'days'));
+    -- Orden de la semana, sin duplicados. Un día desconocido deja el arreglo incompleto.
+    days:=array(select w from unnest(array['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']) with ordinality as t(w,n)
+      where w in (select jsonb_array_elements_text(p_data->'days')) order by n);
+    if exists(select from jsonb_array_elements_text(coalesce(p_data->'days','[]'::jsonb)) as x(day) where x.day <> all(days)) then
+      raise exception 'Completa los datos de juego.' using errcode='22023';
+    end if;
     if cardinality(days)=0 or array_position(days,null) is not null or not days <@ array['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']
       or p_data->>'modality' is null or p_data->>'gender' is null
       or length(btrim(coalesce(p_data->>'grounds',''))) not between 1 and 300 or length(p_data->>'social')>500 then

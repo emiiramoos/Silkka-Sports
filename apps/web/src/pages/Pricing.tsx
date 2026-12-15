@@ -81,7 +81,8 @@ export function Offers({ plan, detailed = false }: { plan: ReturnType<typeof use
     </article>
     <article aria-label="Plan Coach Pro" className="h-plan">
       <h3>Coach Pro</h3><p className="h-plan__price">Próximamente</p>
-      <ul><li>Para entrenadores</li><li>Preparación de sesiones de entrenamiento con ayuda de inteligencia artificial</li></ul>
+      <ul><li>Para entrenadores</li><li>Preparación de sesiones de entrenamiento con ayuda de inteligencia artificial</li><li>Cada categoría de Silkka Pro incluye un pase de regalo</li></ul>
+      <PageLink className="h-btn h-btn--line" to="/codigo">Tengo un código</PageLink>
     </article>
   </div>;
 }

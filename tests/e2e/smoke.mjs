@@ -845,10 +845,40 @@ await step("un organizador publica una liga F7 ficticia de ocho equipos a 390 px
     await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
     await page.getByRole("heading", { name: "Revisa tu correo para confirmar tu cuenta" }).waitFor();
     await page.goto(await authMailLink(address, "signup"));
-    await page.getByLabel("Nombre de la organización").waitFor();
+    // D-14d: bienvenida → cuestionario → compra simulada → «Que empiece el juego» → panel.
+    await page.getByRole("heading", { name: "Bienvenido a Silkka Sports" }).waitFor();
     if (await page.getByRole("heading", { name: "Revisa y acepta los documentos" }).count()) throw new Error("Se pidió otra vez aceptar los documentos");
+    await withinViewport(page);
+    await shot(page, "bienvenida-390");
+    for (let i = 0; i < 6; i++) await page.getByRole("button", { name: "Siguiente", exact: true }).click();
+    await page.getByRole("heading", { name: "Empecemos a hablar de fútbol" }).waitFor();
+    await page.getByRole("button", { name: "Configurar mi liga" }).click();
+    await page.getByLabel("Nombre completo").fill("Organizador ficticio E2E");
+    await page.getByLabel("Teléfono").fill("5512345678");
+    await page.getByLabel("CURP").fill("XAXX990401HNEZZZ05");
     await page.getByLabel("Nombre de la organización").fill(`Organización ficticia ${tag}`);
-    await page.getByRole("button", { name: "Crear organización" }).click();
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await page.getByLabel("Ciudad").fill("Ciudad ficticia");
+    await page.getByLabel("Nombre de la liga").fill(name);
+    await page.reload();
+    await page.getByRole("heading", { name: "Tu liga" }).waitFor();
+    await page.getByLabel("Nombre de la liga").fill(name);
+    await page.getByLabel("Ciudad").fill("Ciudad ficticia");
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await page.getByRole("heading", { name: "Cómo se juega en tu liga" }).waitFor();
+    await page.getByText("Sáb", { exact: true }).click();
+    await page.getByLabel("Sede o canchas").fill("Sede ficticia");
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await page.getByLabel("Número de categorías").fill("2");
+    await page.getByText("2 categorías = $5,000 MXN").waitFor();
+    await page.getByText(/Un pase de regalo de Coach Pro/).waitFor();
+    await withinViewport(page);
+    await shot(page, "cuestionario-categorias-390");
+    await page.getByRole("button", { name: "Revisar compra", exact: true }).click();
+    await page.getByRole("button", { name: "Simular compra", exact: true }).click();
+    await page.getByRole("heading", { name: "Que empiece el juego" }).waitFor();
+    await page.getByRole("button", { name: "Entrar al panel" }).click();
+    await page.waitForURL(/\/panel\/[0-9a-f-]{36}$/);
     await page.getByRole("main").getByRole("link", { name: "Armar torneo", exact: true }).click();
     await page.getByRole("link", { name: "Configurar primera liga con equipos y calendario" }).click();
 
@@ -886,7 +916,7 @@ await step("un organizador publica una liga F7 ficticia de ocho equipos a 390 px
       await withinViewport(page);
     }
     await next();
-    await page.getByRole("checkbox", { name: /Confirmo el pago simulado de \$2,500 MXN/ }).check();
+    await page.getByRole("checkbox", { name: /Usar una licencia ya pagada/ }).check();
     await page.getByRole("button", { name: "Publicar liga", exact: true }).click();
     const portal = page.getByRole("link", { name: "Abrir portal público" });
     await portal.waitFor();
@@ -1659,6 +1689,44 @@ await step("Resumen de partidos terminados: árbitro, organizador y portal (390 
     }
   } finally {
     await page.close();
+  }
+});
+
+await step("D-14d: el pase de Coach Pro se regala con un código de 12 números y se canjea una vez", async () => {
+  const owner = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const friend = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    await login(owner, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
+    await owner.goto(`${BASE}/cuenta`);
+    await owner.getByText("Mis códigos para regalar").click();
+    const item = owner.locator(".coach-codes li[data-status='Disponible']").first();
+    const code = (await item.locator("code").innerText()).replace(/\D/g, "");
+    if (!/^\d{12}$/.test(code)) throw new Error(`Código inesperado: ${code}`);
+    await withinViewport(owner);
+    await shot(owner, "mis-codigos-390");
+
+    await login(friend, "player-plus-adulto@demo.silkka.test", /./);
+    await friend.goto(`${BASE}/codigo`);
+    await friend.getByRole("heading", { name: "Tengo un código" }).waitFor();
+    const field = friend.getByLabel("Código de 12 números");
+    await field.fill("000000000000" === code ? "111111111111" : "000000000000");
+    await friend.getByRole("button", { name: "Canjear código" }).click();
+    await friend.getByText("Ese código no existe, ya se usó o fue anulado.").waitFor();
+    await field.fill(code);
+    await friend.getByRole("button", { name: "Canjear código" }).click();
+    await friend.getByText("Tu pase quedó guardado. Te avisamos cuando Coach Pro esté listo.").waitFor();
+    await withinViewport(friend);
+    await shot(friend, "canje-codigo-390");
+    await field.fill(code);
+    await friend.getByRole("button", { name: "Canjear código" }).click();
+    await friend.getByText("Ese código no existe, ya se usó o fue anulado.").waitFor();
+
+    await owner.reload();
+    await owner.getByText("Mis códigos para regalar").click();
+    await owner.locator(".coach-codes li[data-status='Canjeado']").first().waitFor();
+  } finally {
+    await owner.close();
+    await friend.close();
   }
 });
 

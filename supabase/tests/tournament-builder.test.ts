@@ -1,7 +1,7 @@
 /** D-13. Dos organizaciones ficticias desechables, sin cobros ni fotos reales. */
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
-import { anon, confirmedFixture, service, tournamentDates } from "./env.ts";
+import { activatePro, anon, confirmedFixture, service, tournamentDates } from "./env.ts";
 
 const svc = service();
 const term = { p_starts_on: tournamentDates.starts_on, p_ends_on: tournamentDates.ends_on };
@@ -17,6 +17,7 @@ async function fixture() {
   const org = must(await client.rpc("create_organization", {
     p_name: "Organización ficticia D13", p_slug: `d13-${randomUUID().slice(0, 12)}`, p_plan_id: "silkka_pro",
   })) as string;
+  await activatePro(org);
   const tournament = must(await client.rpc("create_tournament", { ...term,
     p_org: org, p_name: "Apertura ficticia", p_league_name: "Liga ficticia",
   })) as string;

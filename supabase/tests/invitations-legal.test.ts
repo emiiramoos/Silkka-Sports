@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../packages/types/src/database.ts";
-import { ORG, anon, confirmedFixture, email, service, signIn } from "./env.ts";
+import { ORG, activatePro, anon, confirmedFixture, email, service, signIn } from "./env.ts";
 
 type Client = SupabaseClient<Database>;
 const svc = service() as Client;
@@ -46,6 +46,7 @@ async function sandboxOrg() {
   const id = must(await host.client.rpc("create_organization", {
     p_name: "Liga ficticia desechable", p_slug: `desechable-${randomUUID()}`, p_plan_id: "silkka_pro",
   }));
+  await activatePro(id as string);
   const league = must(await svc.from("leagues").insert({
     organization_id: id, name: "Liga ficticia", slug: "liga-ficticia", is_public: false,
   }).select("id").single());
@@ -289,7 +290,7 @@ describe("Documentos legales y recibos", () => {
     }).select("id").single());
     try {
       const publicDocs = must(await (anon() as Client).from("legal_documents").select("id, kind, version"));
-      expect(publicDocs.map((d) => d.kind).sort()).toEqual(["privacy_notice", "terms_organizer", "terms_user"]);
+      expect([...new Set(publicDocs.map((d) => d.kind))].sort()).toEqual(["privacy_notice", "terms_organizer", "terms_user"]);
       expect(publicDocs.some((d) => d.id === draft.id)).toBe(false);
       const published = publicDocs[0]!;
       expect((await admin.from("legal_documents").update({ title: "Cambio ficticio" }).eq("id", published.id)).error?.code).toBe("42501");

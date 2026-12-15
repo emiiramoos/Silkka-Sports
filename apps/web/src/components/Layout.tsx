@@ -1,7 +1,7 @@
 import { Help } from "../help/Help.tsx";
 import { useActiveSlide } from "./useActiveSlide.ts";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { PageLink, PageNavLink } from "./PageLink.tsx";
 import { ArrowRight, ChevronDown, PanelLeftClose, PanelLeftOpen, ClipboardCheck, ClipboardList, House, LogOut, Menu, ShoppingBag, Trophy, UserRound, Users, X, Zap, Shield, IdCard, type LucideIcon } from "lucide-react";
 import { accountDestination, ROLE_LABELS, type OrgRole } from "@silkka/shared";
@@ -411,5 +411,30 @@ export function RequireAuth({ children, organizer = false, offline = false }: { 
   const location = useLocation();
   if (loading) return <div className="sk-container"><p className="sk-muted">Cargando…</p></div>;
   if (!session) return <div className="sk-container sk-stack"><p>Necesitas iniciar sesión.</p><PageLink className="sk-btn sk-btn--primary" to="/entrar">Entrar</PageLink></div>;
-  return <LegalGate key={location.pathname} organizer={organizer} offline={offline}>{children}</LegalGate>;
+  const org = location.pathname.match(/^\/panel\/([0-9a-f-]{36})(?:\/|$)/)?.[1];
+  return <LegalGate key={location.pathname} organizer={organizer} offline={offline}>
+    {org && !preview && !offline ? <PanelGate org={org}>{children}</PanelGate> : children}</LegalGate>;
+}
+
+// Solo se recuerda el acceso concedido: tras la compra la siguiente visita vuelve a consultar.
+const panelReady = new Set<string>();
+function PanelGate({ org, children }: { org: string; children: React.ReactNode }) {
+  const [access, setAccess] = useState(panelReady.has(org) ? "ready" : "");
+  useEffect(() => {
+    if (panelReady.has(org)) return;
+    let live = true;
+    supabase.rpc("panel_access", { p_org: org }).then(({ data, error }) => {
+      if (!live) return;
+      const value = error ? "ready" : String(data);
+      if (value === "ready") panelReady.add(org);
+      setAccess(value);
+    });
+    return () => { live = false; };
+  }, [org]);
+  if (!access) return <div className="sk-container section"><p className="sk-muted" role="status">Cargando…</p></div>;
+  if (access === "setup") return <Navigate to={`/onboarding?org=${org}`} replace />;
+  if (access === "pending") return <div className="sk-container section sk-stack"><h1>La liga aún se está configurando</h1>
+    <p>Quien creó la organización debe terminar el alta y comprar al menos una categoría. Después podrás entrar al panel.</p>
+    <PageLink className="sk-btn sk-btn--primary" to="/cuenta">Ir a Mi cuenta</PageLink></div>;
+  return children;
 }

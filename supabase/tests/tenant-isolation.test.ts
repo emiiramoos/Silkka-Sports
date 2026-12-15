@@ -259,7 +259,9 @@ describe("autoservicio: registro y creación de organización", () => {
     const { data: newOrg, error } = await c.rpc("create_organization", { p_name: "Organización Nueva", p_slug: slug, p_plan_id: "silkka_pro" });
     expect(error).toBeNull();
     const sub = await c.from("subscriptions").select("status, plan_id").eq("organization_id", newOrg).single();
-    expect(sub.data).toMatchObject({ status: "active", plan_id: "silkka_pro" });
+    // D-14d: sin la compra de la primera categoría queda pendiente y el panel pide terminar el alta.
+    expect(sub.data).toMatchObject({ status: "incomplete", plan_id: "silkka_pro" });
+    expect((await c.rpc("panel_access", { p_org: newOrg })).data).toBe("setup");
     // Y no ve nada de las demás organizaciones.
     const { data: orgs } = await c.from("organizations").select("id");
     expect(orgs).toHaveLength(1);

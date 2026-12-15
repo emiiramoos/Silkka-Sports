@@ -74,7 +74,7 @@ beforeAll(async () => {
     p_name: "Liga ficticia de temporada", p_slug: `temporada-${randomUUID().slice(0, 12)}`, p_plan_id: "silkka_pro",
   })) as string;
   // Varios torneos a la vez: plan Elite (10 en curso).
-  must(await svc.from("subscriptions").update({ plan_id: "empresarial" }).eq("organization_id", org).select("organization_id"));
+  must(await svc.from("subscriptions").update({ plan_id: "empresarial", status: "active" }).eq("organization_id", org).select("organization_id"));
   league = must(await svc.from("leagues").insert({
     organization_id: org, name: "Liga ficticia", slug: "liga-temporada", is_public: true, settings: { require_checkin: false },
   }).select("id").single()).id as string;

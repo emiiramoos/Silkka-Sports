@@ -1,7 +1,7 @@
 /** D-14c. Cuentas, evidencias, clubes y fechas ficticios, solo en Supabase local. */
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
-import { anon, confirmedFixture, service, signIn, tournamentDates } from "./env.ts";
+import { activatePro, anon, confirmedFixture, service, signIn, tournamentDates } from "./env.ts";
 
 const svc = service();
 function must<T>(result: { data: T; error: { message: string } | null }): NonNullable<T> {
@@ -16,6 +16,7 @@ async function fixture() {
   const org = must(await client.rpc("create_organization", {
     p_name: "Organización ficticia D14c", p_slug: "vigencia-" + randomUUID().slice(0, 10), p_plan_id: "silkka_pro",
   })) as string;
+  await activatePro(org);
   const tournament = must(await client.rpc("create_tournament", { p_org: org, p_league_name: "Liga ficticia",
     p_name: "Torneo ficticio", p_starts_on: "2026-01-01", p_ends_on: "2035-01-01" })) as string;
   const season = must(await client.from("seasons").select("id,league_id").eq("organization_id", org).single());

@@ -86,3 +86,10 @@ export const tournamentDates = {
   starts_on: new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10),
   ends_on: new Date(Date.now() + 120 * 86400000).toISOString().slice(0, 10),
 };
+
+/** D-14d. Equivale a haber comprado la primera categoría sin dejar licencias sin asignar. */
+export async function activatePro(org: string) {
+  const { error } = await service().from("subscriptions").update({ status: "active" }).eq("organization_id", org).select("organization_id").single();
+  if (error) throw error;
+  return org;
+}
