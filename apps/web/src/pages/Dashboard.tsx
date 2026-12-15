@@ -1,3 +1,4 @@
+import { TournamentNotices } from "../components/TournamentLetters.tsx";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { ArrowRight, BadgeCheck, Building2, CalendarCheck, ClipboardCheck, FileCheck2, Award, IdCard, Shield, ShieldAlert, Trophy, UserRound, Users, type LucideIcon } from "lucide-react";
@@ -186,6 +187,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
           ...(overview.data?.credentials != null && d.players > 0 ? { badge: `${Math.round(overview.data.credentials / d.players * 100)}%` } : {}) }] : []),
         { icon: CalendarCheck, value: overview.data?.matches ?? null, label: "Partidos" },
       ]} />
+      {import.meta.env.VITE_PREVIEW !== "1" && <TournamentNotices key={orgId} org={orgId} />}
       {status === "incomplete" && <ActivateSubscription orgId={orgId as string} planName={plan?.name ?? ""} isOwner={roles.includes("owner")} onPaid={() => location.reload()} />}
       {status && status !== "incomplete" && !isWritable(status) && <Alert tone="danger">Tu suscripción está {STATUS_LABEL[status].toLowerCase()}. Tus datos están a salvo: puedes consultarlos y exportarlos.</Alert>}
 

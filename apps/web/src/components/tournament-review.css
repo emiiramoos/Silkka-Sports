@@ -1,0 +1,18 @@
+.tournament-notice, .tournament-review { min-width: 0; overflow-wrap: anywhere; }
+.tournament-notice { border-inline-start: 4px solid var(--sk-accent); padding: 1rem; }
+.tournament-notice summary, .tournament-review summary { cursor: pointer; padding-block: .7rem; }
+.tournament-notice summary span { display: block; margin-top: .4rem; font-size: .9rem; }
+.silkka-letter { max-width: 70ch; line-height: 1.6; }
+.silkka-letter p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.tournament-review :is(fieldset, form, label, details, select) { min-width: 0; max-width: 100%; }
+.tournament-review fieldset { border: 1px solid var(--sk-border); border-radius: 14px; }
+.tournament-review fieldset label { display: flex; gap: .5rem; align-items: center; min-height: 44px; }
+.tournament-review .sk-btn { white-space: normal; height: auto; }
+.tournament-review .review-entry { border-top: 1px solid var(--sk-border); padding-block: .8rem; }
+.tournament-review textarea { min-height: 6rem; resize: vertical; }
+.letter-print { display: none; }
+@media print {
+  body:has(> .letter-print) > :not(.letter-print) { display: none !important; }
+  body:has(> .letter-print) { background: white !important; margin: 0 !important; }
+  body > .letter-print { display: block; padding: 1cm; background: white; color: black; font-size: 12pt; }
+}

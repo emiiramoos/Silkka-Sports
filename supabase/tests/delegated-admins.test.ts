@@ -177,7 +177,7 @@ describe("Administradores delegados", () => {
     const season = must(await owner.from("seasons").insert({
       organization_id: org, league_id: league, name: "Temporada ficticia",
     }).select("id").single()).id;
-    const competition = must(await owner.from("competitions").insert({
+    const competition = must(await owner.from("competitions").insert({ starts_on: "2030-01-01", ends_on: "2030-12-31",
       organization_id: org, season_id: season, name: "Competición ficticia",
     }).select("id").single()).id;
     const away = must(await owner.from("teams").insert({

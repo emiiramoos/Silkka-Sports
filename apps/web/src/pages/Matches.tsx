@@ -5,7 +5,7 @@ import { Link, useParams } from "react-router";
 import { Alert, Badge, Button, EmptyState, Field, Skeleton } from "@silkka/ui";
 import { isoToZonedInput, normalizeText, playoffRoundName, zonedInputToIso } from "@silkka/shared";
 import type { Database } from "@silkka/types";
-import { fmtDate } from "../lib/league-data.ts";
+import { fmtDate, readAll } from "../lib/league-data.ts";
 import { bulkRefereeTargets, hasScheduledRound, splitSameKickoff } from "../lib/bulk-referee.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
@@ -19,6 +19,7 @@ type Status = Database["public"]["Enums"]["match_status"];
 interface Venue { id: string; name: string; fields_count: number }
 interface Referee { id: string; display_name: string }
 interface Match {
+  readOnly?: boolean;
   competition_id: string;
   id: string; round: number; stage: string; status: Status; scheduled_at: string | null; venue_id: string | null; field_number: number | null;
   home_score: number | null; away_score: number | null; result_note: string | null; competition: string; home: string; away: string; changes: number; homeTeam?: CrestTeam; awayTeam?: CrestTeam;
@@ -45,7 +46,7 @@ type Tab = (typeof TABS)[number]["key"];
 
 async function load(orgId: string) {
   if (preview) return (await import("../preview/matches.ts")).demoMatches();
-  const [org, permissions, venues, rows, changes, referees] = await Promise.all([
+  const [org, permissions, venues, rows, changes, locked, referees] = await Promise.all([
     supabase.from("organizations").select("timezone").eq("id", orgId).single().then(must),
     supabase.rpc("my_permissions", { p_org: orgId }).then(must),
     supabase.from("venues").select("id, name, fields_count").eq("organization_id", orgId).order("name").then(must),
@@ -55,15 +56,17 @@ async function load(orgId: string) {
       home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color, logo_path), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color, logo_path)`)
       .eq("organization_id", orgId).order("scheduled_at", { nullsFirst: true }).limit(2000).then(must),
     supabase.from("match_schedule_changes").select("match_id").eq("organization_id", orgId).not("previous_at", "is", null).limit(5000).then(must),
+    readAll((a, b) => supabase.rpc("readonly_matches", { p_org: orgId }).order("match_id").range(a, b)),
     supabase.rpc("org_referees", { p_org: orgId }).then((r) => r.data ?? []),
   ]);
+  const readOnly = new Set(locked.map((m) => m.match_id));
   const count = new Map<string, number>();
   for (const change of changes) count.set(change.match_id, (count.get(change.match_id) ?? 0) + 1);
   return {
     timezone: org.timezone, canEdit: permissions.includes("results.manage"), canAssign: permissions.includes("sports.manage"),
     venues, referees: referees as Referee[],
     matches: rows.map((m) => ({
-      id: m.id, competition_id: m.competition_id, round: m.round, stage: m.stage, status: m.status, scheduled_at: m.scheduled_at, venue_id: m.venue_id, field_number: m.field_number,
+      readOnly: readOnly.has(m.id), id: m.id, competition_id: m.competition_id, round: m.round, stage: m.stage, status: m.status, scheduled_at: m.scheduled_at, venue_id: m.venue_id, field_number: m.field_number,
       home_score: m.home_score, away_score: m.away_score, result_note: m.result_note, competition: m.competition?.name ?? "",
       home: m.home?.name ?? "Local", away: m.away?.name ?? "Visitante", changes: count.get(m.id) ?? 0,
       homeTeam: m.home ?? { name: "Local" }, awayTeam: m.away ?? { name: "Visitante" },
@@ -85,7 +88,7 @@ function OrganizationMatchList({ orgId }: { orgId: string }) {
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(40);
   const [message, setMessage] = useState<{ tone: "ok" | "danger"; text: string } | null>(null);
-  const matches = local ?? state.data?.matches ?? [];
+  const matches: Match[] = local ?? state.data?.matches ?? [];
   const query = normalizeText(search);
   const found = useMemo(() => query ? matches.filter((m) => normalizeText(`${m.home} ${m.away} ${m.competition}`).includes(query)) : matches, [matches, query]);
   // Los contadores siguen a la búsqueda; si no se ha elegido pestaña, se abre la primera con resultados.
@@ -195,7 +198,7 @@ function OrganizationMatchList({ orgId }: { orgId: string }) {
             </button>)}
           </div>
         </div>
-        {state.data.canAssign && !preview && <BulkRefereeAssignment matches={matches} referees={state.data.referees}
+        {state.data.canAssign && !preview && <BulkRefereeAssignment matches={matches.filter((m) => !m.readOnly)} referees={state.data.referees}
           refreshing={state.loading} onComplete={state.reload} />}
         {visible.length === 0 ? <EmptyState title="Sin partidos aquí" /> : <div className="stage-results stage-results--single">
           <div className="stage-groups">
@@ -211,7 +214,7 @@ function OrganizationMatchList({ orgId }: { orgId: string }) {
               </summary>
               <ul className="plain-list match-board-list">{group.map((m) => <MatchItem key={m.id} match={m}
                 focused={Boolean(query) || current === "review"} venues={state.data!.venues} timezone={state.data!.timezone}
-                canEdit={state.data!.canEdit} canAssign={state.data!.canAssign} referees={state.data!.referees} act={act} />)}</ul>
+                canEdit={!m.readOnly && state.data!.canEdit} canAssign={!m.readOnly && state.data!.canAssign} referees={state.data!.referees} act={act} />)}</ul>
             </details>)}
           </div>
         </div>}
@@ -415,6 +418,7 @@ function MatchItem({ match, focused, venues, timezone, canEdit, canAssign, refer
       side={<>{fmtDate(match.scheduled_at, timezone)} · {status}</>}
       meta={<>{venueName ?? "Sede por definir"}{match.field_number ? ` · Cancha ${match.field_number}` : ""} · {matchStageLabel(match)}</>} />
     <div className="match-item__bar">
+      {match.readOnly && <span>Solo lectura</span>}
       <span className="match-item__ref">{refereeName ? `Árbitro: ${refereeName}` : match.changes > 0 ? "Reprogramado" : ""}</span>
       {["submitted", "approved", "forfeit"].includes(match.status) && !preview &&
         <Link className="stage-round-button match-item__report" to={`/partido/${match.id}/resumen`}

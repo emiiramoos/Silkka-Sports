@@ -1,0 +1,43 @@
+.help-trigger {
+  position: fixed; z-index: 24; right: max(1rem, env(safe-area-inset-right)); bottom: calc(1rem + var(--app-bottom-space, 0px));
+  width: 50px; height: 50px; display: grid; place-items: center; cursor: pointer; border-radius: 50%;
+  background: #14291c; border: 2px solid #8bfb1b; box-shadow: 0 4px 16px #132b2333;
+}
+.help-trigger:active { transform: scale(.97); }
+.help-trigger:focus-visible { outline: 3px solid #326115; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .help-trigger img { animation: silkka-compass 10s cubic-bezier(.23,1,.32,1) infinite; }
+  .help-trigger:focus-visible img, .help-trigger:has(+ dialog[open]) img { animation: none; }
+}
+@keyframes silkka-compass {
+  0%, 90%, 100% { transform: rotate(0deg); }
+  92% { transform: rotate(-18deg); }
+  95% { transform: rotate(29deg); }
+  97% { transform: rotate(-7deg); }
+  98.5% { transform: rotate(3deg); }
+}
+.help-dialog {
+  position: fixed; inset: auto max(.75rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) auto;
+  margin: 0; border: 1px solid var(--sk-border); border-radius: 24px; background: white; color: #101214;
+  width: min(25rem, calc(100vw - 1.5rem)); max-height: min(42rem, calc(100dvh - 1.5rem));
+  padding: 1.25rem; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere;
+  box-shadow: 0 12px 50px #0b201e30; font-size: .93rem; line-height: 1.55;
+}
+.help-dialog::backdrop { background: #10191152; }
+.help-dialog :is(header, form, button, a) { display: flex; gap: .5rem; align-items: center; justify-content: space-between; }
+.help-dialog h2 { margin: 0; font-size: 1.2rem; }
+.help-dialog :is(button, a) { min-height: 44px; color: #174819; font: inherit; font-weight: 600; text-align: left; }
+.help-dialog button { background: transparent; border: none; cursor: pointer; padding: 0; }
+.help-dialog button[aria-label] { min-width: 44px; justify-content: center; border-radius: 50%; background: #eef0f1; }
+.help-dialog form button[aria-label] { background: #8bfb1b; color: #102014; }
+.help-dialog input { flex: 1; min-width: 0; font-size: 1rem; }
+.help-dialog ol { padding-inline-start: 1.4rem; }
+.help-dialog li + li { margin-top: .6rem; }
+.help-dialog svg { flex: none; }
+.help-dialog .help-suggestions button { width: 100%; padding-block: .65rem; border-bottom: 1px solid var(--sk-border); }
+.help-dialog [aria-live]:empty { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .help-dialog button:hover { text-decoration: underline; }
+  .help-trigger:hover img { animation: none; }
+}
+@media print { .help-trigger, .help-dialog { display: none; } }

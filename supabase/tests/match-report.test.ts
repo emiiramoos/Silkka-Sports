@@ -4,7 +4,7 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
-import { legacyOrganization, ORG, confirmedFixture, email, service, signIn } from "./env.ts";
+import { legacyOrganization, ORG, confirmedFixture, email, service, signIn, tournamentDates } from "./env.ts";
 
 const svc = service();
 type Row = Record<string, unknown>;
@@ -42,7 +42,7 @@ beforeAll(async () => {
     organization_id: org, name: "Liga ficticia", slug: "liga-resumen", is_public: true, settings: { require_checkin: false },
   }).select("id").single()).id as string;
   const season = must(await svc.from("seasons").insert({ organization_id: org, league_id: league, name: "Temporada ficticia" }).select("id").single()).id as string;
-  const competition = must(await svc.from("competitions").insert({ organization_id: org, season_id: season, name: "Torneo ficticio" }).select("id").single()).id as string;
+  const competition = must(await svc.from("competitions").insert({ ...tournamentDates, organization_id: org, season_id: season, name: "Torneo ficticio" }).select("id").single()).id as string;
   [home, away] = (must(await svc.from("teams").insert([
     { organization_id: org, league_id: league, name: "Club Roble Ficticio" },
     { organization_id: org, league_id: league, name: "Club Lago Ficticio" },

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../packages/types/src/database.ts";
-import { legacyOrganization, anon, confirmedFixture, service } from "./env.ts";
+import { legacyOrganization, anon, confirmedFixture, service, tournamentDates } from "./env.ts";
 
 type Client = SupabaseClient<Database>;
 const svc = service() as Client;
@@ -78,7 +78,7 @@ describe("Armador de ligas", () => {
   }, 30_000);
 
   async function competition() {
-    return must(await owner.from("competitions").insert({
+    return must(await owner.from("competitions").insert({ starts_on: tournamentDates.starts_on, ends_on: "2030-12-31",
       organization_id: org, season_id: season, name: "Competición ficticia",
       rules: { match_duration_minutes: 60, blackout_dates: ["2030-01-19"] },
     }).select("id").single()).id;

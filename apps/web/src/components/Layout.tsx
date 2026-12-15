@@ -1,3 +1,4 @@
+import { Help } from "../help/Help.tsx";
 import { useActiveSlide } from "./useActiveSlide.ts";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
@@ -241,7 +242,7 @@ export function Layout() {
       </PageLink>)}
     </nav>}
     {inApp && <AppSidebar links={links} orgLinks={sideOrgLinks} organizationName={organizationName} onSignOut={() => void signOut()} />}
-    <main id="main" className="app-main" tabIndex={-1}><Suspense fallback={<div className="sk-container section sk-muted">Cargando…</div>}><Outlet /></Suspense></main>
+    <main id="main" className="app-main" tabIndex={-1}><Suspense fallback={<div className="sk-container section sk-muted">Cargando…</div>}><Outlet /></Suspense>{inApp && !printCredential && <Help key={pathname} org={orgId} />}</main>
     {inApp ? null : <footer className={home ? "app-footer closing h-closing" : "app-footer"}>
       <div className={home ? "sk-container wrap h-closing__wrap" : "sk-container"}>
         {home && <HomeClose />}

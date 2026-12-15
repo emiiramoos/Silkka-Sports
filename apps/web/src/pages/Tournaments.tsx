@@ -1,3 +1,5 @@
+import { loadLetters } from "../components/TournamentLetters.tsx";
+import { shortDate, expiredOn } from "../lib/tournament-term.ts";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Alert, Card, Skeleton } from "@silkka/ui";
 import { categoryIndex, LicenseStatus } from "../components/TournamentCategories.tsx";
@@ -11,18 +13,21 @@ import "./tournaments.css";
 async function directory(org: string) {
   if (import.meta.env.VITE_PREVIEW === "1") {
     const demo = (await import("../preview/data.ts")).dashboard(org);
-    return { org, events: demo.competitions.map((c) => ({ ...c, ended: c.phase === "Terminado", league: demo.leagues[0]?.name })),
-      categories: demo.competitions.map((c) => ({ id: c.id, competition_id: c.id, name: "Libre", paid_at: "demo", ids: { size: demo.teams } })) };
+    return { org, events: demo.competitions.map((c) => ({ ...c, dates: "", blocked: false, expired: false, ended: c.phase === "Terminado", league: demo.leagues[0]?.name })),
+      categories: demo.competitions.map((c) => ({ id: c.id, competition_id: c.id, name: "Libre", paid_at: "demo", blocked: false, ids: { size: demo.teams } })) };
   }
-  const [events, categories, terms] = await Promise.all([
+  const [events, categories, terms, letters, organization] = await Promise.all([
     readAll((a, b) => supabase.from("competitions")
-      .select("id,name,status,finished_at,champion_team_id,season:seasons!competitions_organization_id_season_id_fkey(name,league:leagues!seasons_organization_id_league_id_fkey(name))")
+      .select("id,name,starts_on,ends_on,status,finished_at,champion_team_id,season:seasons!competitions_organization_id_season_id_fkey(name,league:leagues!seasons_organization_id_league_id_fkey(name))")
       .eq("organization_id", org).order("created_at", { ascending: false }).order("id").range(a, b)),
     categoryIndex(org), supabase.rpc("tournament_terms", { p_org: org }).then(must),
+    loadLetters(org), supabase.from("organizations").select("timezone").eq("id", org).single().then(must),
   ]);
   if (!terms.length) throw new Error("Necesitas permiso de Deporte para consultar los torneos.");
-  return { org, categories, events: events.map((c) => ({ id: c.id, name: c.name, league: c.season?.league?.name,
-    season: c.season?.name, ended: c.status !== "active" || !!c.finished_at || !!c.champion_team_id })) };
+  const disabled = new Set(letters.map((l) => l.category_id ?? l.competition_id));
+  return { org, categories: categories.map((c) => ({ ...c, blocked: disabled.has(c.id) })), events: events.map((c) => ({ id: c.id, name: c.name, league: c.season?.league?.name,
+    season: c.season?.name, dates: shortDate(c.starts_on) + " al " + shortDate(c.ends_on),
+    expired: expiredOn(c.ends_on, organization.timezone), blocked: disabled.has(c.id), ended: c.status !== "active" || !!c.finished_at || !!c.champion_team_id })) };
 }
 
 export function Tournaments({ rankings = false }: { rankings?: boolean }) {
@@ -40,9 +45,11 @@ export function Tournaments({ rankings = false }: { rankings?: boolean }) {
     const groups = categories.filter((g) => g.competition_id === c.id);
     return <Card key={c.id} title={c.name} className="tournament-tile">
       <p className="sk-muted">{c.league} · {c.season}</p>
+      {c.dates && <p>{c.dates}</p>}
+      {c.blocked ? <p>Torneo deshabilitado por Silkka</p> : c.expired && <p>Solo lectura por vencimiento</p>}
       {!groups.length && <p>Sin categorías</p>}
       {groups.map((g) => <div key={g.id} className="slot-line"><strong>{g.name}</strong>
-        <LicenseStatus paid={!!g.paid_at} count={g.ids.size} /></div>)}
+        <LicenseStatus blocked={c.blocked || g.blocked} expired={c.expired} paid={!!g.paid_at} count={g.ids.size} /></div>)}
       <div className="sk-row"><Link className="sk-btn sk-btn--accent" to={`${base}/torneos/${c.id}`}>Abrir torneo</Link>
         <Link className="sk-btn sk-btn--ghost" to={`${base}/rankings?torneo=${c.id}`}>Rankings</Link></div>
     </Card>;

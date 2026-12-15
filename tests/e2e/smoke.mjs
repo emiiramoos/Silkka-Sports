@@ -22,6 +22,8 @@ const SHOTS = process.env.SHOTS_DIR;
 const PASSWORD = "SilkkaDemo2026";
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
+const fixtureDay = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+const tournamentDates = { starts_on: fixtureDay(-30), ends_on: fixtureDay(120) };
 const results = [];
 async function step(name, fn) {
   // STEP=texto ejecuta solo los pasos cuyo nombre lo contiene (depuración).
@@ -1213,14 +1215,18 @@ await step("Partidos: el organizador suspende y reprograma un partido sin choque
 
     await organizer.getByRole("tab", { name: /Suspendidos/ }).click();
     await card().getByRole("button", { name: "Reprogramar" }).click();
-    await card().getByLabel("Nueva fecha y hora").fill("2027-05-22T10:00");
+    // El seed desplaza la temporada cada semana. Elegir un lunes posterior a la última jornada.
+    const makeup = new Date(fixtureDay(100) + "T12:00:00Z");
+    makeup.setUTCDate(makeup.getUTCDate() + (8 - makeup.getUTCDay()) % 7);
+    await card().getByLabel("Nueva fecha y hora").fill(makeup.toISOString().slice(0, 10) + "T10:00");
     await card().getByLabel("Motivo").fill("Se repone la jornada por lluvia");
     await shot(organizer, "partidos-reprogramar-360");
     await card().getByRole("button", { name: "Guardar nueva fecha" }).click();
     await organizer.getByText(/Leones Mirador vs Atlético Río se reprogramó para/).waitFor();
     await organizer.getByRole("tab", { name: /Programados/ }).click();
     await card().getByText("Reprogramado").waitFor();
-    await card().getByText(/22 de may.*10:00/i).waitFor();
+    const month = makeup.toLocaleDateString("es-MX", { month: "short", timeZone: "UTC" }).slice(0, 3);
+    await card().getByText(new RegExp(makeup.getUTCDate() + " de " + month + ".*10:00", "i")).waitFor();
     await withinViewport(organizer);
     await shot(organizer, "partidos-360");
   } finally {
@@ -1325,7 +1331,7 @@ await step("D-14 · Bandeja, rankings y cierre de torneo sin comprar cupos (390 
     const api = await apiAs("owner.academia-cumbres@demo.silkka.test");
     const org = ok(await api.from("organizations").select("id").eq("slug", "academia-cumbres").single()).id;
     const season = ok(await api.from("seasons").select("id, league_id").eq("organization_id", org).order("created_at").limit(1).single());
-    const competition = ok(await api.from("competitions").insert({ organization_id: org, season_id: season.id, name: "Copa Invierno E2E" }).select("id").single());
+    const competition = ok(await api.from("competitions").insert({ ...tournamentDates, organization_id: org, season_id: season.id, name: "Copa Invierno E2E" }).select("id").single());
     const teams = ok(await api.from("teams").select("id").eq("league_id", season.league_id).eq("status", "active").limit(2));
     await licenseFixture(api, org, competition.id, teams);
     ok(await api.from("matches").insert({ organization_id: org, competition_id: competition.id, round: 1, home_team_id: teams[0].id,
@@ -1372,6 +1378,8 @@ await step("D-14 · Crear torneo, pagar licencia simulada e inscribir un equipo"
     await page.setViewportSize({ width: 360, height: 900 });
     await add.click();
     await page.getByLabel("Nombre del torneo").fill(name);
+    await page.getByLabel("Fecha de inicio del torneo").fill(tournamentDates.starts_on);
+    await page.getByLabel("Fecha de fin del torneo").fill(tournamentDates.ends_on);
     await page.getByRole("button", { name: "Continuar" }).click();
     await page.getByRole("button", { name: "Omitir" }).click();
     await page.locator("#tournament-league").selectOption(season.league_id);
@@ -1408,13 +1416,90 @@ await step("D-14 · Crear torneo, pagar licencia simulada e inscribir un equipo"
   }
 });
 
+await step("D-14c · Ayuda local, vigencia, alerta semanal, dos superadmins y carta imprimible", async () => {
+  const owner = await browser.newPage({ viewport: { width: 360, height: 900 } });
+  const first = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const second = await browser.newPage({ viewport: { width: 360, height: 900 } });
+  const name = "Copa larga ficticia " + randomUUID().slice(0, 8);
+  const proof = "Evidencia reservada ficticia " + randomUUID().slice(0, 8);
+  try {
+    await login(owner, "owner.academia-cumbres@demo.silkka.test", /\/panel\//);
+    const panel = owner.url();
+    const trigger = owner.getByRole("button", { name: "Ayuda de Silkka" });
+    const icon = trigger.locator("img");
+    await trigger.waitFor();
+    if (await icon.evaluate((node) => getComputedStyle(node).animationName) !== "silkka-compass") throw new Error("Falta la brújula");
+    await owner.emulateMedia({ reducedMotion: "reduce" });
+    if (await icon.evaluate((node) => getComputedStyle(node).animationName) !== "none") throw new Error("La brújula sigue girando");
+    await trigger.click();
+    const help = owner.getByRole("dialog", { name: "Ayuda de Silkka" });
+    await help.getByLabel("Buscar en la ayuda").fill("¿cómo armo un torneo?");
+    await help.getByRole("button", { name: "Buscar respuesta" }).click();
+    await help.getByText(/El máximo es de 8 meses/).waitFor();
+    await withinViewport(owner);
+    await shot(owner, "d14c-ayuda-360");
+    await help.getByRole("link", { name: "Armar torneo" }).click();
+    await owner.getByLabel("Nombre del torneo").fill(name);
+    await owner.getByLabel("Fecha de inicio del torneo").fill(tournamentDates.starts_on);
+    const end = owner.getByLabel("Fecha de fin del torneo");
+    if (await end.evaluate((input) => input.checkValidity())) throw new Error("Fin opcional");
+    await end.fill(fixtureDay(300));
+    await owner.getByText(/El torneo supera el máximo de 8 meses/).waitFor();
+    await withinViewport(owner);
+    await shot(owner, "d14c-aviso-360");
+    await owner.getByRole("button", { name: "Continuar" }).click();
+    await owner.getByRole("button", { name: "Omitir" }).click();
+    await owner.getByRole("button", { name: "Crear torneo" }).click();
+    await owner.waitForURL(/\/torneos\/[a-f0-9-]{36}$/);
+    const tournament = owner.url();
+    await owner.getByRole("heading", { name, exact: true }).waitFor();
+    await login(first, "superadmin@demo.silkka.test", /\/admin$/);
+    const notice = first.locator(".review-entry").filter({ hasText: name });
+    await notice.getByText(/Aviso 1/).waitFor();
+    await notice.scrollIntoViewIfNeeded();
+    await withinViewport(first);
+    await shot(first, "d14c-alerta-1440");
+    await notice.getByRole("button", { name: "Levantar acta" }).click();
+    await first.getByLabel("Duración del torneo", { exact: true }).check();
+    await first.getByLabel("Explicación para la liga").fill("El periodo registrado excede la duración permitida.");
+    await first.getByLabel("Evidencia interna").fill(proof);
+    await first.getByRole("button", { name: "Registrar acta" }).click();
+    await first.getByText("Requiere otra persona", { exact: true }).first().waitFor();
+    const own = first.locator(".review-entry").filter({ hasText: proof });
+    await own.waitFor();
+    if (await own.getByText("Aprobar acta").count()) throw new Error("El autor puede aprobar");
+    await login(second, "aprobacion@demo.silkka.test", /\/admin$/);
+    const act = second.locator(".review-entry").filter({ hasText: proof });
+    await act.getByText("Aprobar acta", { exact: true }).click();
+    await withinViewport(second);
+    await shot(second, "d14c-acta-360");
+    await act.getByRole("button", { name: "Confirmar deshabilitación" }).click();
+    await second.getByText(/Deshabilitación confirmada/).waitFor();
+    await owner.goto(panel);
+    const letter = owner.locator(".tournament-notice").filter({ hasText: name });
+    await letter.locator("summary").click();
+    await letter.getByText(/admin\+soporte@silkkasports.com.mx/).waitFor();
+    if ((await owner.locator("body").textContent()).includes(proof)) throw new Error("Se filtró la evidencia");
+    await letter.scrollIntoViewIfNeeded();
+    await withinViewport(owner);
+    await shot(owner, "d14c-carta-360");
+    await owner.evaluate(() => { window.print = () => { document.body.dataset.printed = document.querySelector(".letter-print")?.textContent; }; });
+    await letter.getByRole("button", { name: "Imprimir o guardar PDF" }).click();
+    if (!(await owner.locator("body").getAttribute("data-printed"))?.includes(name)) throw new Error("Carta sin formato de impresión");
+    await owner.goto(tournament);
+    await owner.getByText("Torneo deshabilitado por Silkka", { exact: true }).waitFor();
+    await owner.getByText("Sin categorías.", { exact: true }).waitFor();
+    if (await owner.getByRole("button", { name: "Nueva categoría" }).count()) throw new Error("Se puede editar el torneo deshabilitado");
+  } finally { await Promise.all([owner.close(), first.close(), second.close()]); }
+});
+
 await step("Temporada: tabla, liguilla con penales, final automática y campeón en el portal", async () => {
   const api = await apiAs("owner.liga-del-valle@demo.silkka.test");
   const league = ok(await api.from("leagues").select("id, slug, organization_id, organizations(slug)").eq("slug", "libre-varonil").single());
   const org = league.organization_id;
   const teams = ok(await api.from("teams").select("id, name").eq("league_id", league.id).eq("status", "active").order("name").limit(4));
   const season = ok(await api.from("seasons").insert({ organization_id: org, league_id: league.id, name: "Relámpago E2E", starts_on: "2027-08-01", ends_on: "2027-08-31" }).select("id").single());
-  const competition = ok(await api.from("competitions").insert({ organization_id: org, season_id: season.id, name: "Copa Relámpago E2E", rules: { qualifiers: 4 } }).select("id").single());
+  const competition = ok(await api.from("competitions").insert({ ...tournamentDates, organization_id: org, season_id: season.id, name: "Copa Relámpago E2E", rules: { qualifiers: 4 } }).select("id").single());
   await licenseFixture(api, org, competition.id, teams);
   // Fase regular: todos contra todos; gana siempre el de menor índice (el orden de la tabla es predecible).
   let round = 0;

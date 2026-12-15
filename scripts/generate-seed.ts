@@ -79,7 +79,7 @@ ORGS.forEach((o, oi) => {
   const compId = uuid();
   orgSql.push(`insert into public.leagues (id, organization_id, slug, name, modality, gender, description, settings) values (${q(leagueId)}, ${q(orgId)}, ${q(o.league.slug)}, ${q(o.league.name)}, '${o.league.modality}', '${o.league.gender}', 'Liga ficticia de demostración.', jsonb_set('{"points":{"win":3,"draw":1,"loss":0},"tiebreakers":["points","goal_difference","goals_for","head_to_head"],"yellow_cards_for_suspension":5,"require_checkin":${checkinDemo}}'::jsonb, '{result_approval}', '"${o.league.approval}"'));`);
   orgSql.push(`insert into public.seasons (id, organization_id, league_id, name, starts_on, ends_on) values (${q(seasonId)}, ${q(orgId)}, ${q(leagueId)}, 'Temporada 2027-I', date '2027-01-09' + ${SHIFT_DAYS}, date '2027-06-30' + ${SHIFT_DAYS});`);
-  orgSql.push(`insert into public.competitions (id, organization_id, season_id, name, category, format) values (${q(compId)}, ${q(orgId)}, ${q(seasonId)}, 'Torneo Regular', 'Libre', 'round_robin');`);
+  orgSql.push(`insert into public.competitions (id, organization_id, season_id, name, category, format, starts_on, ends_on) values (${q(compId)}, ${q(orgId)}, ${q(seasonId)}, 'Torneo Regular', 'Libre', 'round_robin', date '2027-01-09' + ${SHIFT_DAYS}, date '2027-06-30' + ${SHIFT_DAYS});`);
 
   const venues = [uuid(), uuid()];
   venues.forEach((v, i) => orgSql.push(`insert into public.venues (id, organization_id, name, address, fields_count) values (${q(v)}, ${q(orgId)}, ${q(`Cancha ${i + 1} — ${o.city}`)}, 'Dirección ficticia', 1);`));
@@ -209,13 +209,15 @@ orgSql.push(`update public.athletes a set user_id = ${q(minor)} from public.play
 orgSql.push(`update public.players set birthdate = current_date - interval '15 years', guardian_name = 'Tutor Ficticio'
   where email = 'jugador010@demo.silkka.test';`);
 
+const approver = user("aprobacion@demo.silkka.test", "Aprobación ficticia", "d1000000-0000-4000-8000-000000000003");
+
 // auth.users + identities (solo local).
 sql.push("\n-- Usuarios de prueba (contraseña local documentada en docs/TESTING.md)");
 for (const u of users) {
   sql.push(`insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change) values ('00000000-0000-0000-0000-000000000000', ${q(u.id)}, 'authenticated', 'authenticated', ${q(u.email)}, extensions.crypt(${q(PASSWORD)}, extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', ${q(JSON.stringify({ display_name: u.name }))}, now(), now(), '', '', '', '');`);
   sql.push(`insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at) values (gen_random_uuid(), ${q(u.id)}, ${q(u.id)}, jsonb_build_object('sub', ${q(u.id)}, 'email', ${q(u.email)}, 'email_verified', true), 'email', now(), now(), now());`);
 }
-sql.push(`insert into public.platform_admins (user_id) values (${q(superadmin)});`);
+sql.push(`insert into public.platform_admins (user_id) values (${q(superadmin)}), (${q(approver)});`);
 sql.push(...orgSql);
 sql.push(`insert into public.platform_expenses (month, category, description, amount_cents, is_cash_out) values ('2027-01-01', 'infraestructura', 'Supabase/Cloudflare (estimado, aún no contratado)', 0, true);`);
 sql.push("\n-- Beneficios y productos de demostración. Sin convenios activos.");

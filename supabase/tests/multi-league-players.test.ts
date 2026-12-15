@@ -6,7 +6,7 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
-import { anon, confirmedFixture, service } from "./env.ts";
+import { anon, confirmedFixture, service, tournamentDates } from "./env.ts";
 
 const svc = service();
 type Row = Record<string, unknown>;
@@ -143,7 +143,7 @@ describe("historial por torneo", () => {
 
   async function competition(league: string, name: string) {
     const season = must(await svc.from("seasons").insert({ organization_id: box.org, league_id: league, name: "Temporada ficticia", starts_on: "2026-01-10" }).select("id").single()).id as string;
-    return must(await svc.from("competitions").insert({ organization_id: box.org, season_id: season, name }).select("id").single()).id as string;
+    return must(await svc.from("competitions").insert({ ...tournamentDates, organization_id: box.org, season_id: season, name }).select("id").single()).id as string;
   }
   async function played(competitionId: string, home: string, away: string, player: string, events: string[], approve = true) {
     const match = must(await svc.from("matches").insert({

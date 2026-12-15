@@ -7,7 +7,7 @@ import { must, useAsync } from "../lib/useAsync.ts";
 import { extraPrice } from "./CompetitionSlots.tsx";
 import { Crest } from "./Scoreboard.tsx";
 
-type Props = { org: string; competition: string; league: string; open: boolean };
+type Props = { org: string; competition: string; league: string; open: boolean; expired: boolean; blocked: Set<string | null> };
 
 export async function categoryIndex(org: string, competition?: string) {
   const [categories, entries] = await Promise.all([
@@ -29,12 +29,12 @@ export async function categoryIndex(org: string, competition?: string) {
   return categories.map((c) => ({ ...c, ids: teams.get(c.id) ?? new Set<string>() }));
 }
 
-export function LicenseStatus({ paid, count }: { paid: boolean; count: number }) {
-  return <span className="sk-row"><Badge tone={paid ? "success" : "warning"}>{paid ? "Licencia pagada" : "Licencia pendiente"}</Badge>
+export function LicenseStatus({ paid, count, expired, blocked }: { paid: boolean; count: number; expired?: boolean; blocked?: boolean }) {
+  return <span className="sk-row"><Badge tone={blocked || expired ? "danger" : paid ? "success" : "warning"}>{blocked ? "Deshabilitada por Silkka" : expired ? "Licencia vencida" : paid ? "Licencia pagada" : "Licencia pendiente"}</Badge>
     <small>{count} {count === 1 ? "equipo" : "equipos"}</small></span>;
 }
 
-export function TournamentCategories({ org, competition, league, open }: Props) {
+export function TournamentCategories({ org, competition, league, open, expired, blocked }: Props) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
   const [expanded, setExpanded] = useState("");
@@ -83,18 +83,19 @@ export function TournamentCategories({ org, competition, league, open }: Props) 
   return <Card title="Categorías" className="tournament-categories">
     <div className="sk-stack">
       {categories.map((c) => {
+        const suspended = blocked.has(null) || blocked.has(c.id);
         const ids = members.filter((m) => m.category_id === c.id).map((m) => m.player_id);
         const available = teams.filter((t) => !c.ids.has(t.id) && t.status === "active");
         return <div key={c.id} className="category-card sk-stack">
           <button className="category-summary slot-line" aria-expanded={expanded === c.id} disabled={disabled}
             onClick={() => { setSelected([]); setExpanded(expanded === c.id ? "" : c.id); setError(""); }}>
-            <strong>{c.name}</strong><LicenseStatus paid={!!c.paid_at} count={c.ids.size} />
+            <strong>{c.name}</strong><LicenseStatus expired={expired} blocked={suspended} paid={!!c.paid_at} count={c.ids.size} />
           </button>
           {expanded === c.id && <>
             {ids.length > 0 && <Members org={org} ids={ids} />}
             {!!c.paid_at && <><span className="sk-help">Pago simulado · {extraPrice(c.price_cents)} MXN</span>
               {teams.filter((t) => c.ids.has(t.id)).map((t) => <span className="team-label" key={t.id}><Crest team={t} size="sm" />{t.name}</span>)}</>}
-            {writable && (!c.paid_at ? <>
+            {writable && !suspended && (!c.paid_at ? <>
               <p>La licencia permite inscribir equipos durante este torneo. Pago único simulado, sin cargo real.</p>
               {price && !terms.can_buy ? <p>Se requieren permisos de Deporte y Finanzas para activar la licencia.</p> :
                 <Button disabled={disabled} onClick={() => void save("license", c.id)}>Simular pago de licencia · {extraPrice(price)} MXN</Button>}

@@ -16,6 +16,11 @@ export type Database = {
   
   "public": {
           Tables: {
+            tournament_reviews: ReadOnlyTable<{ organization_id: string; competition_id: string; reviewed_at: string; reviewed_by: string; note: string }>
+            tournament_acts: ReadOnlyTable<{ id: string; organization_id: string; competition_id: string; category_id: string | null;
+              created_at: string; created_by: string; reasons: string[]; explanation: string; evidence: string; approved_at: string | null; approved_by: string | null }>
+            tournament_letters: ReadOnlyTable<{ id: string; organization_id: string; competition_id: string; category_id: string | null;
+              target: string; effective_on: string; body: string }>
             tournament_category_teams: ReadOnlyTable<{ organization_id: string; competition_id: string; category_id: string; team_id: string }>
             tournament_categories: ReadOnlyTable<{ id: string; organization_id: string; competition_id: string; name: string;
               price_cents: number; paid_at: string | null; provider: string; created_by: string | null; created_at: string }>
@@ -156,11 +161,11 @@ isOneToOne: true
                   ]
                 },"competitions": {
                   Row: {
-                    "category": string | null,"champion_team_id": string | null,"created_at": string,"extra_id": string | null,"finished_at": string | null,"format": Database["public"]['Enums']["competition_format"],"id": string,"name": string,"organization_id": string,"playoff_seeds": (string)[] | null,"playoff_started_at": string | null,"rules": NonNullable<Json>,"season_id": string,"status": Database["public"]['Enums']["record_status"]
+                    "starts_on": string, "ends_on": string, "category": string | null,"champion_team_id": string | null,"created_at": string,"extra_id": string | null,"finished_at": string | null,"format": Database["public"]['Enums']["competition_format"],"id": string,"name": string,"organization_id": string,"playoff_seeds": (string)[] | null,"playoff_started_at": string | null,"rules": NonNullable<Json>,"season_id": string,"status": Database["public"]['Enums']["record_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "category"?: string | null,"champion_team_id"?: string | null,"created_at"?: string,"extra_id"?: string | null,"finished_at"?: string | null,"format"?: Database["public"]['Enums']["competition_format"],"id"?: string,"name": string,"organization_id": string,"playoff_seeds"?: (string)[] | null,"playoff_started_at"?: string | null,"rules"?: NonNullable<Json>,"season_id": string,"status"?: Database["public"]['Enums']["record_status"]
+                    "starts_on": string, "ends_on": string, "category"?: string | null,"champion_team_id"?: string | null,"created_at"?: string,"extra_id"?: string | null,"finished_at"?: string | null,"format"?: Database["public"]['Enums']["competition_format"],"id"?: string,"name": string,"organization_id": string,"playoff_seeds"?: (string)[] | null,"playoff_started_at"?: string | null,"rules"?: NonNullable<Json>,"season_id": string,"status"?: Database["public"]['Enums']["record_status"]
                   }
                   Update: {
                     "category"?: string | null,"champion_team_id"?: string | null,"created_at"?: string,"extra_id"?: string | null,"finished_at"?: string | null,"format"?: Database["public"]['Enums']["competition_format"],"id"?: string,"name"?: string,"organization_id"?: string,"playoff_seeds"?: (string)[] | null,"playoff_started_at"?: string | null,"rules"?: NonNullable<Json>,"season_id"?: string,"status"?: Database["public"]['Enums']["record_status"]
@@ -1712,7 +1717,16 @@ isOneToOne: false
 "create_quote_request":
 { Args: { "p_category": string,"p_notes"?: string,"p_org": string,"p_product"?: string,"p_quantity": number }; Returns: string
                            },
-create_tournament: { Args: { p_org: string; p_name: string; p_league?: string; p_season?: string;
+readonly_matches: { Args: { p_org: string }; Returns: { match_id: string }[] }
+tournament_months: { Args: never; Returns: number }
+admin_tournaments: { Args: never; Returns: { organization_id: string; competition_id: string; organization_name: string;
+  league_name: string; tournament_name: string; starts_on: string; ends_on: string; max_months: number;
+  alert_on: string | null; reminder: number | null }[] }
+review_tournament: { Args: { p_org: string; p_competition: string; p_note: string }; Returns: string }
+file_tournament_act: { Args: { p_org: string; p_competition: string; p_category?: string; p_reasons: string[];
+  p_explanation: string; p_evidence: string }; Returns: string }
+approve_tournament_act: { Args: { p_org: string; p_act: string }; Returns: string }
+create_tournament: { Args: { p_org: string; p_starts_on: string; p_ends_on: string; p_name: string; p_league?: string; p_season?: string;
   p_league_name?: string; p_modality?: "f7" | "f11" }; Returns: string },
 draft_category: { Args: { p_org: string; p_competition: string; p_name: string }; Returns: string }
 license_category: { Args: { p_org: string; p_competition: string; p_category: string; p_expected_cents: number }; Returns: string }

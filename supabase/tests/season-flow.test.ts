@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ORG, confirmedFixture, email, playClock, service, signIn } from "./env.ts";
+import { ORG, confirmedFixture, email, playClock, service, signIn, tournamentDates } from "./env.ts";
 
 const svc = service();
 type Row = Record<string, unknown>;
@@ -30,7 +30,7 @@ let refereeId: string;
 let teams: string[];
 
 async function newCompetition(name: string) {
-  return must(await svc.from("competitions").insert({
+  return must(await svc.from("competitions").insert({ ...tournamentDates,
     organization_id: org, season_id: season, name, rules: { match_duration_minutes: 70, result_approval: "required" },
   }).select("id").single()).id as string;
 }

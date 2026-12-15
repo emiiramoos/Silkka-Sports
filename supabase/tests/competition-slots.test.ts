@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
-import { legacyOrganization, confirmedFixture, service } from "./env.ts";
+import { legacyOrganization, confirmedFixture, service, tournamentDates } from "./env.ts";
 
 const svc = service();
 type Row = Record<string, unknown>;
@@ -29,7 +29,7 @@ let teams: string[];
 const slots = async () => (must(await owner.rpc("competition_slots", { p_org: org })) as Row[])[0];
 const balance = async () => (must(await owner.rpc("credential_balance", { p_org: org })) as Row[])[0];
 const addCompetition = (name: string) =>
-  owner.from("competitions").insert({ organization_id: org, season_id: season, name }).select("id, extra_id").single();
+  owner.from("competitions").insert({ ...tournamentDates, organization_id: org, season_id: season, name }).select("id, extra_id").single();
 const competition = async (id: string) => must(await svc.from("competitions").select("*").eq("id", id).single()) as Row;
 
 async function match(competitionId: string, status = "scheduled") {

@@ -1,3 +1,5 @@
+import { TournamentDates } from "../components/TournamentDates.tsx";
+import { expiredOn, shortDate } from "../lib/tournament-term.ts";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { Alert, Button, Skeleton } from "@silkka/ui";
@@ -102,7 +104,7 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
           <option value="">Nueva competición</option>
           {competitions.map((item) => <option key={item.id} value={item.id}>{item.name} · {seasons.find((s) => s.id === item.season_id)?.name}</option>)}
         </Select>
-        <CompetitionForm key={competition?.id ?? "new"} orgId={orgId} record={competition} seasons={seasons} modality={league.modality} leaguePlayMinutes={leagueSettings(league.settings).play_minutes}
+        <CompetitionForm months={data.months} key={competition?.id ?? "new"} orgId={orgId} record={competition} seasons={seasons} modality={league.modality} leaguePlayMinutes={leagueSettings(league.settings).play_minutes}
           onSaved={(id) => { setCompetition(id); state.reload(); }} />
       </> : <p>Agrega una temporada para crear su primera competición.</p>}
     </EditorSection>
@@ -132,7 +134,7 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
       </Select>
       {calendarCompetition && calendarSeason &&
         <Regenerate key={calendarKey}
-          competition={calendarCompetition} season={calendarSeason} teams={teams.filter((item) => item.status === "active")}
+          competition={calendarCompetition} season={{ ...calendarSeason, starts_on: calendarCompetition.starts_on, ends_on: calendarCompetition.ends_on }} teams={teams.filter((item) => item.status === "active")}
           data={data} modality={league.modality} onSaved={state.reload} />}
     </EditorSection>
   </>;
@@ -184,9 +186,10 @@ function competitionValue(modality: League["modality"], record?: Tables<"competi
   };
 }
 
-function CompetitionForm({ orgId, record, seasons, modality, leaguePlayMinutes, onSaved }: {
-  orgId: string; record?: Tables<"competitions">; seasons: Tables<"seasons">[]; modality: League["modality"]; leaguePlayMinutes: number; onSaved: (id: string) => void;
+function CompetitionForm({ months, orgId, record, seasons, modality, leaguePlayMinutes, onSaved }: {
+  months: number; orgId: string; record?: Tables<"competitions">; seasons: Tables<"seasons">[]; modality: League["modality"]; leaguePlayMinutes: number; onSaved: (id: string) => void;
 }) {
+  const [dates, setDates] = useState({ starts_on: "", ends_on: "" });
   const [value, setValue] = useState(() => competitionValue(modality, record));
   const [seasonId, setSeason] = useState(record?.season_id ?? seasons[0]?.id ?? "");
   const [status, setStatus] = useState(record?.status ?? "active");
@@ -198,7 +201,7 @@ function CompetitionForm({ orgId, record, seasons, modality, leaguePlayMinutes, 
       rules: { ...rules, bracket: bracket?.map((match) => ({ ...match })) } };
     const query = record
       ? supabase.from("competitions").update(fields).eq("id", record.id).eq("organization_id", orgId)
-      : supabase.from("competitions").insert({ ...fields, season_id: seasonId, organization_id: orgId });
+      : supabase.from("competitions").insert({ ...fields, ...dates, season_id: seasonId, organization_id: orgId });
     const result = await query.select("id").single();
     checkSaved(result);
     onSaved(must(result).id);
@@ -206,6 +209,8 @@ function CompetitionForm({ orgId, record, seasons, modality, leaguePlayMinutes, 
     {!record && <Select label="Temporada de la competición" value={seasonId} required onChange={(e) => setSeason(e.target.value)}>
       {seasons.map((season) => <option key={season.id} value={season.id}>{season.name}</option>)}
     </Select>}
+    {record ? <p>Vigencia del {shortDate(record.starts_on)} al {shortDate(record.ends_on)}</p>
+      : <TournamentDates value={dates} onChange={setDates} months={months} />}
     <CompetitionFields value={value} onChange={setValue} leaguePlayMinutes={leaguePlayMinutes} />
     <CalendarRulesFields value={value.rules} onChange={(rules) => setValue({ ...value, rules })} />
     <RecordStatus value={status} onChange={setStatus} />
@@ -307,11 +312,15 @@ function Regenerate({ competition, season, teams: leagueTeams, data, modality, o
   competition: Tables<"competitions">; season: Season; teams: Team[]; data: BuilderData; modality: League["modality"]; onSaved: () => void;
 }) {
   const state = useAsync(async () => {
+    const letters = must(await supabase.from("tournament_letters").select("category_id")
+      .eq("organization_id", data.org.id).eq("competition_id", competition.id));
+    const blocked = new Set(letters.map((l) => l.category_id));
+    const readOnly = blocked.has(null) || expiredOn(competition.ends_on, data.org.timezone);
     const allowed = must(await supabase.rpc("league_can_regenerate", { p_competition: competition.id }));
     const enrolled = data.license ? await readAll((a, b) => supabase.from("tournament_category_teams")
-      .select("team_id").eq("organization_id", data.org.id).eq("competition_id", competition.id)
+      .select("team_id,category_id").eq("organization_id", data.org.id).eq("competition_id", competition.id)
       .order("category_id").order("team_id").range(a, b)) : null;
-    return { allowed, ids: enrolled && new Set(enrolled.map((t) => t.team_id)) };
+    return { allowed, readOnly, ids: enrolled && new Set(enrolled.filter((t) => !blocked.has(t.category_id)).map((t) => t.team_id)) };
   }, [competition.id, data.org.id, data.license]);
   const teams = leagueTeams.filter((t) => !state.data?.ids || state.data.ids.has(t.id));
   const [selected, setSelected] = useState(data.venues.filter((venue) => venue.availability.length).map((venue) => venue.id));
@@ -325,6 +334,7 @@ function Regenerate({ competition, season, teams: leagueTeams, data, modality, o
   const venues = data.venues.filter((item) => selected.includes(item.id));
   if (state.error) return <Alert tone="danger">{state.error}</Alert>;
   if (state.loading) return <Skeleton />;
+  if (state.data?.readOnly) return <p>Torneo en solo lectura. El calendario se conserva para consulta.</p>;
   const savedBracket = competition.format === "knockout" && bracket && <KnockoutPreview bracket={bracket} teams={teams} />;
   if (!state.data?.allowed) return <>
     <p>El calendario contiene partidos iniciados, con resultado o con eventos.</p>

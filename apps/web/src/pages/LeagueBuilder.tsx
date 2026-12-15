@@ -1,3 +1,4 @@
+import { TermNotice } from "../components/TournamentDates.tsx";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { extraPrice } from "../components/CompetitionSlots.tsx";
 import { Link, useParams } from "react-router";
@@ -199,6 +200,7 @@ function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string })
         },
       })} />}
       {step === 1 && <SeasonFields value={draft.season} onChange={(season) => patch({ season })} />}
+      {step === 1 && <TermNotice starts_on={draft.season.starts_on ?? ""} ends_on={draft.season.ends_on ?? ""} months={data.months} />}
       {step === 2 && <CompetitionFields value={draft.competition} leaguePlayMinutes={draft.settings.play_minutes} onChange={(competition) => patch({ competition })} />}
       {step === 3 && <>
         <Input label="Zona horaria de la organización" required value={draft.timezone ?? data.org.timezone}

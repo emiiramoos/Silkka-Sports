@@ -80,3 +80,9 @@ export async function legacyOrganization(client: SupabaseClient, args: { p_name:
   if (error) throw error;
   return result;
 }
+
+/** Intervalo ficticio que admite jornadas pasadas y próximas. */
+export const tournamentDates = {
+  starts_on: new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10),
+  ends_on: new Date(Date.now() + 120 * 86400000).toISOString().slice(0, 10),
+};

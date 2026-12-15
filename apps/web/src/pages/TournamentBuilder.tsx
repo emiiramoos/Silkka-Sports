@@ -1,3 +1,5 @@
+import { TournamentDates } from "../components/TournamentDates.tsx";
+import { shortDate } from "../lib/tournament-term.ts";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ArrowRight, ImagePlus, Trophy } from "lucide-react";
@@ -10,15 +12,15 @@ import { must, useAsync } from "../lib/useAsync.ts";
 import "./tournaments.css";
 
 async function loadOptions(org: string) {
-  const [leagues, seasons, terms, slots] = await Promise.all([
+  const [leagues, seasons, terms, slots, months] = await Promise.all([
     readAll((a, b) => supabase.from("leagues").select("id,name,is_public").eq("organization_id", org).eq("status", "active").order("name").order("id").range(a, b)),
     readAll((a, b) => supabase.from("seasons").select("id,name,league_id").eq("organization_id", org).eq("status", "active").order("starts_on", { ascending: false }).order("id").range(a, b)),
     supabase.rpc("tournament_terms", { p_org: org }).then(must),
-    loadCompetitionSlots(org),
+    loadCompetitionSlots(org), supabase.rpc("tournament_months").then(must),
   ]);
   const rates = terms[0];
   if (!rates?.writable || !slots) throw new Error("Necesitas permiso de Deporte y un plan activo para crear torneos.");
-  return { org, leagues, seasons, rates, full: slots.max_active != null && slots.regular_active >= slots.max_active, ready: slots.extras_available };
+  return { org, leagues, seasons, rates, months, full: slots.max_active != null && slots.regular_active >= slots.max_active, ready: slots.extras_available };
 }
 
 export function TournamentBuilder() {
@@ -36,6 +38,7 @@ function Wizard({ options }: { options: Awaited<ReturnType<typeof loadOptions>> 
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [name, setName] = useState("");
+  const [dates, setDates] = useState({ starts_on: "", ends_on: "" });
   const [league, setLeague] = useState(leagues[0]?.id ?? "");
   const [season, setSeason] = useState("");
   const [newName, setNewName] = useState("");
@@ -77,7 +80,7 @@ function Wizard({ options }: { options: Awaited<ReturnType<typeof loadOptions>> 
     try {
       if (!id) {
         const result = await supabase.rpc("create_tournament", {
-          p_org: org, p_name: name.trim(), ...(league ? { p_league: league, p_season: season || undefined }
+          p_org: org, p_name: name.trim(), p_starts_on: dates.starts_on, p_ends_on: dates.ends_on, ...(league ? { p_league: league, p_season: season || undefined }
             : { p_league_name: newName.trim(), p_modality: modality }),
         });
         if (result.error) return setError(friendlyError(result.error) ?? "No se pudo crear el torneo.");
@@ -104,6 +107,7 @@ function Wizard({ options }: { options: Awaited<ReturnType<typeof loadOptions>> 
     {step === 1 && <Field label="Nombre del torneo" htmlFor="tournament-name">
       <input className="sk-input" id="tournament-name" required minLength={2} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
     </Field>}
+    {step === 1 && <TournamentDates value={dates} onChange={setDates} months={options.months} />}
     {step >= 2 && src && <img width="100" height="100" className="tournament-cover" src={src} alt="Vista previa del torneo" />}
     {step === 2 && <>
       <label className="cover-pick"><ImagePlus aria-hidden />{cover ? "Cambiar imagen" : "Elegir imagen"}
@@ -122,10 +126,10 @@ function Wizard({ options }: { options: Awaited<ReturnType<typeof loadOptions>> 
         </select></Field>}
       {league ? <Field label="Temporada" htmlFor="tournament-season" help={selected?.is_public ? "El torneo aparecerá en el portal público." : undefined}>
         <select className="sk-select" id="tournament-season" value={season} disabled={busy} onChange={(e) => setSeason(e.target.value)}>
-          <option value="">Nueva desde hoy · 120 días</option>
+          <option value="">Nueva con las fechas del torneo</option>
           {seasons.filter((s) => s.league_id === league).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select></Field> : <>
-        <Field label="Nombre de la liga privada" htmlFor="league-name" help="Rama mixta y temporada de 120 días. Puedes cambiarlas en Editar liga.">
+        <Field label="Nombre de la liga privada" htmlFor="league-name" help="Rama mixta y temporada con las fechas del torneo.">
           <input id="league-name" required minLength={2} maxLength={120} className="sk-input" value={newName} disabled={busy} onChange={(e) => setNewName(e.target.value)} />
         </Field>
         <Field label="Modalidad" htmlFor="tournament-mode"><select className="sk-select" id="tournament-mode" disabled={busy}
@@ -134,9 +138,10 @@ function Wizard({ options }: { options: Awaited<ReturnType<typeof loadOptions>> 
         </select></Field>
       </>}
       <div className="wizard-rates"><strong>{full ? "Usarás tu torneo extra disponible" : "Armar el torneo no tiene costo"}</strong>
+        <span>Vigencia del {shortDate(dates.starts_on)} al {shortDate(dates.ends_on)}. Las fechas quedan fijas al crear el torneo.</span>
         {rates.included_categories > 0 && <span>Categorías incluidas · {rates.included_categories}</span>}
         <span>Categoría {extraPrice(rates.category_price_cents)} · Credencial {extraPrice(rates.credential_price_cents)} MXN</span>
-        <span>Activa cada categoría antes de inscribir equipos. Un pago simulado por torneo.</span></div>
+        <span>Activa cada categoría antes de inscribir equipos. Pago único simulado por categoría.</span></div>
     </>}
     {error && <Alert tone="danger">{error}</Alert>}
     <div className="sk-row">

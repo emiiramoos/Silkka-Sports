@@ -1,3 +1,5 @@
+import { LetterView, loadLetters } from "../components/TournamentLetters.tsx";
+import { expiredOn, shortDate } from "../lib/tournament-term.ts";
 import { Crest, ScoreRow, TeamLabel, type CrestTeam, type BoardStatus } from "../components/Scoreboard.tsx";
 import { Trophy } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -33,19 +35,19 @@ const OPEN = ["scheduled", "in_progress", "submitted", "suspended"];
 
 async function load(orgId: string, competitionId: string) {
   const competition = must(await supabase.from("competitions")
-    .select("id, name, format, rules, status, playoff_seeds, champion_team_id, finished_at, season:seasons!competitions_organization_id_season_id_fkey(name, league_id)")
+    .select("id, name, starts_on, ends_on, format, rules, status, playoff_seeds, champion_team_id, finished_at, season:seasons!competitions_organization_id_season_id_fkey(name, league_id)")
     .eq("organization_id", orgId).eq("id", competitionId).single());
   const leagueId = competition.season?.league_id ?? "";
-  const [org, league, teams, matches, permissions, cover] = await Promise.all([
+  const [org, league, teams, matches, permissions, cover, letters] = await Promise.all([
     supabase.from("organizations").select("name, timezone").eq("id", orgId).single().then(must),
     supabase.from("leagues").select("name, slug, is_public, settings").eq("id", leagueId).single().then(must),
     supabase.from("teams").select("id, name, status, logo_path").eq("organization_id", orgId).eq("league_id", leagueId).order("name").then(must),
     readAll((a, b) => supabase.from("matches").select("id, round, status, scheduled_at, home_team_id, away_team_id, home_score, away_score, playoff_round, playoff_slot, shootout_home, shootout_away, referee_id")
       .eq("organization_id", orgId).eq("competition_id", competitionId).order("round").order("id").range(a, b)),
     supabase.rpc("my_permissions", { p_org: orgId }).then(must),
-    coverUrl(orgId, competitionId),
+    coverUrl(orgId, competitionId), loadLetters(orgId, competitionId),
   ]);
-  return { orgId, cover, competition, org, league, teams, matches: matches as TournamentMatch[], canManage: permissions.includes("sports.manage") };
+  return { orgId, cover, letters, competition, org, league, teams, matches: matches as TournamentMatch[], canManage: permissions.includes("sports.manage") };
 }
 
 export function Tournament() {
@@ -90,6 +92,9 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
   const seeds = competition.playoff_seeds;
   const champion = competition.champion_team_id ? names.get(competition.champion_team_id) : null;
   const finished = champion != null || competition.finished_at != null;
+  const expired = expiredOn(competition.ends_on, org.timezone);
+  const blocked = new Set(data.letters.map((letter) => letter.category_id));
+  const editable = canManage && !blocked.has(null) && !expired;
   const phase = competition.status === "archived" ? "Archivado" : finished ? "Terminado" : seeds ? "Liguilla" : "Fase regular";
   const unplayed = matches.filter((m) => m.status === "scheduled" || m.status === "suspended").length;
   const live = matches.filter((m) => m.status === "in_progress" || m.status === "submitted").length;
@@ -105,6 +110,9 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
         </div>
         <Badge tone={finished ? "success" : seeds ? "warning" : undefined}>{phase}</Badge>
       </div>
+      <span>Vigencia del {shortDate(competition.starts_on)} al {shortDate(competition.ends_on)}</span>
+      {expired && <Alert tone="warning">Las licencias vencieron. Los resultados y el historial siguen disponibles en solo lectura.</Alert>}
+      {data.letters.map((l) => <LetterView key={l.id} letter={l} />)}
       {finished && !champion && <Alert>Este torneo terminó. La tabla y los resultados quedan guardados.</Alert>}
       {champion && <div className="champion-card" role="status">
         <Crest team={champion} size="lg" /><Trophy size={18} aria-hidden />
@@ -118,20 +126,20 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
         title={[league.name, competition.name, competition.season?.name].filter(Boolean).join(" · ")}
         standings={table} teams={teams} matches={matches} />}
       {canManage && competition.season && <TournamentCategories org={orgId} competition={competition.id}
-        league={competition.season.league_id} open={!finished && competition.status === "active"} />}
+        league={competition.season.league_id} expired={expired} blocked={blocked} open={editable && !finished && competition.status === "active"} />}
 
       <Card title="Fase regular">
         <p style={{ marginTop: 0 }}>{played} de {regular.length} partidos con resultado oficial{pending > 0 && ` · faltan ${pending}`}.</p>
         <Standings teams={names} rows={table} cut={seeds ? seeds.length : rules.qualifiers ?? 0} />
       </Card>
 
-      {seeds ? <Bracket seeds={seeds} matches={playoff} names={names} timezone={org.timezone} canManage={canManage}
+      {seeds ? <Bracket seeds={seeds} matches={playoff} names={names} timezone={org.timezone} canManage={editable}
         competitionId={competition.id} reload={reload} />
         // Un torneo recién creado aún no tiene equipos: la liguilla necesita al menos dos.
-        : canManage && !finished && competition.format !== "knockout" && table.filter((r) => !r.withdrawn).length >= 2 && <PlayoffSetup table={table} defaultCount={rules.qualifiers || Math.min(8, table.length)}
+        : editable && !finished && competition.format !== "knockout" && table.filter((r) => !r.withdrawn).length >= 2 && <PlayoffSetup table={table} defaultCount={rules.qualifiers || Math.min(8, table.length)}
           pending={pending} competitionId={competition.id} reload={reload} />}
 
-      {canManage && !finished && competition.status === "active"
+      {canManage && !blocked.has(null) && !finished && competition.status === "active"
         && <FinishCompetition competitionId={competition.id} unplayed={unplayed} live={live} reload={reload} />}
     </div>
   );

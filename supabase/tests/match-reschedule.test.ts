@@ -4,7 +4,7 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
-import { legacyOrganization, confirmedFixture, service } from "./env.ts";
+import { legacyOrganization, confirmedFixture, service, tournamentDates } from "./env.ts";
 
 const svc = service();
 type Row = Record<string, unknown>;
@@ -35,7 +35,7 @@ beforeAll(async () => {
   })) as string;
   const league = must(await svc.from("leagues").insert({ organization_id: org, name: "Liga ficticia", slug: "liga-cal", is_public: false }).select("id").single()).id as string;
   const season = must(await svc.from("seasons").insert({ organization_id: org, league_id: league, name: "Temporada ficticia" }).select("id").single()).id as string;
-  const competition = must(await svc.from("competitions").insert({ organization_id: org, season_id: season, name: "Torneo ficticio" }).select("id").single()).id as string;
+  const competition = must(await svc.from("competitions").insert({ ...tournamentDates, organization_id: org, season_id: season, name: "Torneo ficticio" }).select("id").single()).id as string;
   venue = must(await svc.from("venues").insert({ organization_id: org, name: "Cancha Ficticia", fields_count: 2 }).select("id").single()).id as string;
   const teams = (must(await svc.from("teams").insert(["A", "B", "C", "D"].map((n) => ({ organization_id: org, league_id: league, name: `Club ${n} Ficticio` }))).select("id, name")) as Row[])
     .sort((a, b) => String(a.name).localeCompare(String(b.name))).map((t) => t.id as string);

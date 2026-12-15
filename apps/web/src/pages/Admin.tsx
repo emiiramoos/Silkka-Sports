@@ -1,3 +1,4 @@
+import { AdminTournaments } from "./AdminTournaments.tsx";
 import { AdminContact } from "./AdminContact.tsx";
 import { Link } from "react-router";
 import { Building2, CircleDollarSign, LifeBuoy, PauseCircle, Shield, TrendingUp, Trophy, UserRound, type LucideIcon } from "lucide-react";
@@ -56,6 +57,7 @@ export function Admin() {
         <Kpi icon={LifeBuoy} label="Tickets abiertos" value={m.open_tickets} />
       </div>
       <p className="sk-help">MRR a precio de lista de suscripciones activas/en gracia/pago pendiente. Se excluyen los periodos de prueba. Reserva de comisiones (5%) no descontada.</p>
+      <AdminTournaments />
       <AdminContact />
 
       <Card title="Clientes">
