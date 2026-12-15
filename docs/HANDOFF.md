@@ -2,6 +2,12 @@
 
 **Última actualización:** 2026-12-15 · **Por:** Codex · **Revisión pendiente:** Claude y propietario
 
+## Decisión del propietario sobre licencias (2026-12-15)
+- **$2,500 MXN por cada categoría** de un torneo, **pago único** (no mensual). La licencia dura lo que dura el torneo (ej. 6 meses).
+- Al armar un torneo se piden fecha de inicio y fin; máximo **8 meses**; si se excede, alerta al equipo de Silkka. Deshabilitar solo con acta interna y carta al administrador de la liga.
+- Bot de ayuda con el ícono de Silkka girando como brújula.
+- Todo esto está encargado para GPT en `docs/pedidos/D-14c.md` (T-36, T-38, T-39), después de D-14b.
+
 ## D-14 · Silkka Pro, torneos, rankings y vidrio blanco (2026-12-15)
 
 **Estado.** Implementado por Codex en el espacio compartido. Requiere revisión de Claude de SQL, RLS, permisos, facturación simulada y fotos privadas antes de publicar. La rama actual es de Claude y el entorno impide crear referencias en `.git`. Durante el trabajo apareció el WIP externo `14a2188` con parte de D-14. Revisar el conjunto desde `e4efd2d`, incluidos los archivos nuevos sin seguimiento. Codex no hizo commit ni push.
