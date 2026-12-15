@@ -112,7 +112,8 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
 
       {seeds ? <Bracket seeds={seeds} matches={playoff} names={names} timezone={org.timezone} canManage={canManage}
         competitionId={competition.id} reload={reload} />
-        : canManage && !finished && competition.format !== "knockout" && <PlayoffSetup table={table} defaultCount={rules.qualifiers || Math.min(8, table.length)}
+        // Un torneo recién creado aún no tiene equipos: la liguilla necesita al menos dos.
+        : canManage && !finished && competition.format !== "knockout" && table.filter((r) => !r.withdrawn).length >= 2 && <PlayoffSetup table={table} defaultCount={rules.qualifiers || Math.min(8, table.length)}
           pending={pending} competitionId={competition.id} reload={reload} />}
 
       {canManage && !finished && competition.status === "active"

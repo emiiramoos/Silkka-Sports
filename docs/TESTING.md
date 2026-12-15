@@ -15,6 +15,11 @@
 - `pnpm test:db` se detuvo al ejecutar `npx supabase status -o env` por falta de acceso a Docker. Ninguna de las 26 suites llegó a ejecutar casos. Migración 3000 pendiente de aplicar y verificar en local.
 - `pnpm test:e2e` se detuvo al arrancar Chromium (`sandbox_host_linux.cc:41`, `Operation not permitted`). Sin capturas ni validación de anchos o contraste. Se agregaron dos recorridos de Rankings a 360 y 1440 px y un alta de torneo y categoría con datos ficticios. Se conservan los escenarios previos.
 
+**2026-12-15, D-13 Rediseño lumin, rankings animados y creador de torneos (Codex implementa; Claude verifica)**
+- `npx supabase db reset` con la migración 3000 ✅. `pnpm typecheck` ✅. `pnpm test`: shared 101, web 13 ✅. `pnpm test:db`: **217/217** (26 archivos, incluye `tournament-builder.test.ts`).
+- E2E completo: **42/43**. Falló "Crear torneo y categoría": al abrir un torneo recién creado, sin equipos, la página se caía con "Se requieren al menos 2 equipos", porque `PlayoffSetup` armaba la liguilla vacía. Claude lo corrigió en `Tournament.tsx`: la liguilla solo se ofrece con 2 o más equipos activos. Tras un reset, `STEP="D-13"`: **3/3** ✅.
+- Capturas de rankings a 390 y 1440 px sin scroll horizontal.
+
 **2026-12-14, D-12 Cada cosa en su lugar (Claude)**
 - `npx supabase db reset` con la migración 2900 ✅. `pnpm typecheck` ✅. `pnpm test`: shared 101, web 10 ✅. `pnpm test:db`: **211/211** (25 archivos; `credentials-demo` ahora verifica `full_name` y `photo_path`).
 - E2E completo, 1.ª corrida: **30/40**. 6 fallas eran un bug real: sin el pie legal en la app, la barra inferior tapaba los últimos botones; se agregó `padding-bottom` en `.app-main`. Las otras 4 eran pruebas desactualizadas por el rediseño (Ajustes, equipos plegados, importación en panel nuevo) y se ajustaron.
