@@ -7,6 +7,8 @@
 - Al armar un torneo se piden fecha de inicio y fin; máximo **8 meses**; si se excede, alerta al equipo de Silkka. Deshabilitar solo con acta interna y carta al administrador de la liga.
 - Bot de ayuda con el ícono de Silkka girando como brújula.
 - Todo esto está encargado para GPT en `docs/pedidos/D-14c.md` (T-36, T-38, T-39), después de D-14b.
+- Más de 8 meses: **el torneo se guarda** y las alertas al equipo de Silkka son **recurrentes** hasta revisarse.
+- **Para entrar al panel hay que comprar al menos 1 categoría** (20 equipos por categoría). Alta guiada con bienvenida, cuestionario, beneficios (10% en uniformes y productos) y un código de regalo de Coach Pro de 12 dígitos por categoría: `docs/pedidos/D-14d.md` (T-40, T-41).
 
 ## D-14 · Silkka Pro, torneos, rankings y vidrio blanco (2026-12-15)
 
