@@ -6,13 +6,13 @@
 - **$2,500 MXN por cada categoría** de un torneo, **pago único** (no mensual). La licencia dura lo que dura el torneo (ej. 6 meses).
 - Al armar un torneo se piden fecha de inicio y fin; máximo **8 meses**; si se excede, alerta al equipo de Silkka. Deshabilitar solo con acta interna y carta al administrador de la liga.
 - Bot de ayuda con el ícono de Silkka girando como brújula.
-- D-14c (T-36, T-38 y T-39) está implementado y pendiente de revisión de Claude.
+- D-14c (T-36, T-38 y T-39) implementado por Codex y verificado por Claude (BD 225/225, E2E 44/44). Siguiente: D-14d.
 - Más de 8 meses: **el torneo se guarda** y las alertas al equipo de Silkka son **recurrentes** hasta revisarse.
 - **Para entrar al panel hay que comprar al menos 1 categoría** (20 equipos por categoría). Alta guiada con bienvenida, cuestionario, beneficios (10% en uniformes y productos) y un código de regalo de Coach Pro de 12 dígitos por categoría: `docs/pedidos/D-14d.md` (T-40, T-41).
 
 ## D-14c · Vigencia, actas y ayuda (2026-12-15)
 
-**Revisión de Claude pendiente.** Partí de D-14b en `d468cfc`. Git impidió crear `codex/d14c` en el espacio compartido. Durante la implementación apareció el commit externo `f77139b` con trabajo parcial. Revisar desde `d468cfc` junto con el árbol local y los archivos nuevos. Codex no hizo commit ni push. Los ajustes propios del humo D-14b siguen a cargo de Claude.
+**Revisado por Claude (2026-12-15):** migraciones 3200–3400 revisadas, seed corregido (id duplicado del aprobador), BD 225/225 y E2E 44/44. Texto original de Codex: Partí de D-14b en `d468cfc`. Git impidió crear `codex/d14c` en el espacio compartido. Durante la implementación apareció el commit externo `f77139b` con trabajo parcial. Revisar desde `d468cfc` junto con el árbol local y los archivos nuevos. Codex no hizo commit ni push. Los ajustes propios del humo D-14b siguen a cargo de Claude.
 
 - **3200.** Cada competición conserva fechas propias aunque comparta temporada. Son obligatorias y quedan fijas al crearla para evitar prórrogas indirectas. Los históricos heredan la temporada. Si faltan extremos, se completa un intervalo de 120 días a partir del dato disponible o de la fecha de creación local. Revisar esos históricos antes de producción. La publicación inicial usa las fechas de temporada para el primer torneo. El calendario posterior usa las del torneo. Se mantiene el pago único simulado de $2,500 MXN por categoría de Silkka Pro según `plans`.
 - **3300.** `tournaments.max_months` en `platform_settings` controla el aviso del formulario y de `/admin`. La bandeja calcula la fecha y el número del aviso semanal al consultarla, incluso sin visitas intermedias. Cubre tanto el exceso previsto como seguir abierto tras el aniversario. Se detiene al cerrar, archivar, revisar con nota o levantar acta. Sin cron ni correo. Un segundo superadmin confirma con efecto inmediato. El acta y su copia en auditoría son internas. La carta se conserva por separado y determina el estado. Solo la explicación pública y los motivos van en la carta. Se imprime o se guarda como PDF desde el navegador. SMTP pendiente.

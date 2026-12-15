@@ -15,6 +15,11 @@
 - `pnpm test:db` se detuvo en `npx supabase status -o env` por falta de acceso a Docker. Ninguna de las 27 suites ejecutó casos. Pendientes reset con seed y revisión de las migraciones 3200, 3300 y 3400. `tournament-review.test.ts` cubre límites de mes, vencimiento por zona, avisos, doble aprobación, auditoría, inmutabilidad y aislamiento.
 - `pnpm test:e2e` se detuvo en el arranque de Chromium por `Operation not permitted`. Sin capturas de D-14c. Verificar aviso, ayuda, acta, carta y ausencia de desbordes a 360 y 1440 px. En local el segundo superadmin ficticio del seed es `aprobacion@demo.silkka.test`.
 
+**2026-12-15, D-14c verificación de Claude**
+- El seed fallaba (`users_pkey` duplicado): el aprobador ficticio reutilizaba el id del jugador de Cumbres. Se le asignó `d1000000-…-000000000004`.
+- `pnpm typecheck` ✅, `pnpm test` 101 + 36 ✅, `pnpm test:db` 225/225 ✅ (27 suites), E2E `smoke.mjs` 44/44 ✅.
+- Capturas a 1440 y 390 px: formulario con fechas, ayuda (lista y respuesta), bandeja «Vigencia de torneos» con alerta semanal forzada en local.
+
 **2026-12-15, D-13 Panel, rankings y torneos (Codex)**
 - Pasaron `pnpm typecheck`, `pnpm test` (101 shared y 13 web), `pnpm --filter web exec vite build` y `pnpm --filter web exec vite build --mode preview`. El build normal advierte por tamaño del JS principal. Pasaron la revisión de sintaxis del E2E y `git diff --check`.
 - `pnpm test:db` se detuvo al ejecutar `npx supabase status -o env` por falta de acceso a Docker. Ninguna de las 26 suites llegó a ejecutar casos. Migración 3000 pendiente de aplicar y verificar en local.
