@@ -97,7 +97,10 @@ revoke all on function app.issue_license(uuid,uuid,integer,uuid,uuid,timestamptz
 select app.issue_license(c.organization_id,coalesce(
   (select a.actor_id from public.audit_log a where a.organization_id=c.organization_id
     and a.entity_id=c.id::text and a.entity='tournament_categories' and a.actor_id is not null
-    order by a.id desc limit 1),c.created_by),c.price_cents,c.competition_id,c.id,c.paid_at)
+    order by a.id desc limit 1),c.created_by,
+  -- Sin autor registrado, el pase de regalo queda con la persona dueña de la organización.
+  (select m.user_id from public.memberships m where m.organization_id=c.organization_id and m.role='owner'
+    order by m.created_at limit 1)),c.price_cents,c.competition_id,c.id,c.paid_at)
 from public.tournament_categories c where c.paid_at is not null and c.price_cents>0;
 
 create function app.sync_license() returns trigger language plpgsql security definer set search_path = '' as $$
