@@ -1,7 +1,7 @@
 /* D-14d · Bienvenida (marca en negro y verde) y cuestionario (app en blanco).
    Ambas pantallas cubren el panel: no se ve hasta terminar el alta.
    Movimiento solo con transform y opacity; se apaga con prefers-reduced-motion. */
-.welcome, .signup { position: fixed; inset: 0; z-index: 40; overflow-y: auto; overscroll-behavior: contain; }
+.welcome, .signup { position: fixed; inset: 0; z-index: 1000; overflow-y: auto; overscroll-behavior: contain; }
 .welcome {
   --volt: #8bfb1b; --ink: #070907;
   display: grid; grid-template-rows: auto 1fr auto; gap: clamp(12px, 3vh, 28px);
@@ -13,7 +13,8 @@
 .welcome > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .welcome > header svg, .welcome > header img { height: 26px; width: auto; color: #fff; }
 .welcome button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
-.welcome > header button { background: none; border: 1px solid #ffffff33; border-radius: 999px; padding: 8px 16px; font-size: .9rem; }
+.welcome > header button { background: none; border: 1px solid #ffffff33; border-radius: 999px; padding: 8px 16px; font-size: .9rem; white-space: nowrap; flex: none; }
+.welcome > header .sk-brand { --brand-h: clamp(16px, 4.4vw, 22px); min-width: 0; }
 .welcome > header button:hover { border-color: var(--volt); color: var(--volt); }
 
 .welcome-scene { display: grid; align-items: center; gap: clamp(20px, 4vw, 64px); grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
@@ -86,6 +87,19 @@
 }
 
 /* Cuestionario */
+/* El cuestionario vive fuera de .app-main (portal), así que repite los tokens claros del panel. */
+.signup {
+  color-scheme: light;
+  --sk-text: #101214; --sk-text-muted: #51565c; --sk-surface: #fff; --sk-surface-2: #eef0f1; --sk-bg: #f2f3f5;
+  --sk-glass-bg: rgb(255 255 255 / .55); --sk-glass-solid: white; --sk-glass: var(--sk-glass-bg); --sk-glass-border: #192a221a;
+  --sk-ink-300: #49564e; --sk-success: #245e19; --sk-success-bg: #e3f9d6; --sk-pending: #684505; --sk-warning: #684505;
+  --sk-warning-bg: #fff2ce; --sk-info: #364940; --sk-info-bg: #eef3f2; --sk-limit: #99291b; --sk-border: #1719211c;
+  --sk-control-border: #71767a; --sk-accent-text: #254f0c; --sk-focus: #326115; --sk-primary: #254f0c; --sk-warning-ink: #303431;
+  --sk-danger: #99291b; --sk-danger-solid: #99291b; --sk-danger-bg: #ffebe7; --sk-danger-hover: #ffebe7;
+}
+.signup { --stage-glass: white; }
+.signup > header .sk-brand { --brand-h: 18px; color: #101214; }
+.welcome h1:focus-visible, .signup h1:focus-visible { outline: none; }
 .signup { --volt: #8bfb1b; background: radial-gradient(70% 45% at 100% 0%, #8bfb1b1c, transparent 70%), #f5f7f4; color: var(--sk-text);
   padding: max(16px, env(safe-area-inset-top)) clamp(16px, 4vw, 48px) max(24px, env(safe-area-inset-bottom)); }
 .signup > header { display: flex; align-items: center; justify-content: space-between; max-width: 620px; margin: 0 auto 18px; }

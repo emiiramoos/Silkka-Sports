@@ -10,6 +10,11 @@
 
 ## Resultados reales registrados
 
+**2026-12-15, D-14d verificación de Claude (Codex se quedó sin uso a la mitad)**
+- `pnpm typecheck` ✅, `pnpm test` 101 + 36 ✅, `pnpm test:db` 232/232 ✅ (28 suites, 7 nuevas en `onboarding-passes.test.ts`), E2E `smoke.mjs` 45/45 ✅.
+- El E2E encontró la liga del cuestionario sin opción de publicarse; se corrigió en `LeagueBuilder.tsx`. Se ajustaron las aserciones de la versión 2 del aviso y del enlace «Tengo un código».
+- Capturas a 1440 y 390 px de las 7 pantallas de bienvenida, los 5 pasos del cuestionario, «Que empiece el juego», el panel y los códigos.
+
 **2026-12-15, D-14c Vigencia, actas y ayuda (Codex)**
 - Pasaron `pnpm typecheck`, `pnpm test` (101 compartidas y 36 web), Vite normal y preview, y `node --check tests/e2e/smoke.mjs`. El build normal advierte por el tamaño del JS principal.
 - `pnpm test:db` se detuvo en `npx supabase status -o env` por falta de acceso a Docker. Ninguna de las 27 suites ejecutó casos. Pendientes reset con seed y revisión de las migraciones 3200, 3300 y 3400. `tournament-review.test.ts` cubre límites de mes, vencimiento por zona, avisos, doble aprobación, auditoría, inmutabilidad y aislamiento.

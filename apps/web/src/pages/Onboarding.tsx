@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Gift, Shirt, ShoppingBag } from "lucide-react";
 import { maskCurp, parseCurp } from "@silkka/shared";
@@ -118,9 +119,10 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
     finally { setBusy(false); }
   }
 
-  if (!step) return <Welcome onContinue={() => setStep(1)} />;
-  if (step === 6) return <Welcome finish onContinue={() => nav(`/panel/${org}`, { replace: true })} />;
-  return <section className="signup">
+  // Fuera del contenedor del panel: cubre toda la pantalla hasta terminar el alta.
+  if (!step) return createPortal(<Welcome onContinue={() => setStep(1)} />, document.body);
+  if (step === 6) return createPortal(<Welcome finish onContinue={() => nav(`/panel/${org}`, { replace: true })} />, document.body);
+  return createPortal(<section className="signup">
     <header><BrandMark /><Link to="/cuenta">Mi cuenta</Link></header>
     <form className="signup-form sk-stack" onSubmit={advance}>
       <div className="signup-progress"><span>Paso {step} de 5</span>
@@ -177,5 +179,5 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
       </div>
       <small>Guardamos cada paso al continuar.</small>
     </form>
-  </section>;
+  </section>, document.body);
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## Sin publicar · D-14d Alta guiada y pases de Coach Pro
+
+- Las ligas nuevas pasan por una bienvenida animada y un cuestionario corto: tus datos y CURP, la liga, cómo se juega y cuántas categorías calculas. Para entrar al panel compras al menos una categoría de $2,500 MXN (hasta 20 equipos). El pago sigue siendo simulado.
+- Cada categoría da 10% de descuento en uniformes y productos y un pase de regalo de Coach Pro: un código de 12 números que puedes copiar desde Mi cuenta. Quien lo recibe lo canjea en «Tengo un código» con su correo, una sola vez.
+- La primera categoría de tu torneo usa la licencia que ya pagaste.
+
 ## Sin publicar · D-14c Vigencia, avisos y ayuda
 
 - Al crear un torneo debes indicar inicio y fin. Si supera ocho meses, puedes guardarlo con esas fechas y Silkka recibe un aviso semanal. La licencia de cada categoría se paga una vez y vence al terminar el último día. Los resultados y el historial siguen disponibles.

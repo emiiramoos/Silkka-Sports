@@ -79,7 +79,9 @@ async function checkPlans(page) {
   if (!await pro.evaluate((el) => el.classList.contains("is-featured"))) throw new Error("Silkka Pro sin destacar");
   const coach = plans.nth(2);
   await coach.getByText("Próximamente", { exact: true }).waitFor();
-  if (await coach.locator("a,button").count()) throw new Error("Coach Pro todavía no se vende");
+  // D-14d: Coach Pro aún no se vende, solo se canjea el pase de regalo.
+  if (await coach.locator("button").count() || await coach.locator("a").count() !== 1) throw new Error("Coach Pro todavía no se vende");
+  await coach.getByRole("link", { name: "Tengo un código" }).waitFor();
   if (await page.getByText(/Starter|Elite|gratis/i).count()) throw new Error("Oferta retirada visible");
   await withinViewport(page);
 }
@@ -710,7 +712,7 @@ for (const width of [360, 1366]) {
       await confirmation.getByRole("link", { name: /^(Mi )?[Cc]uenta$/ }).click();
       // D-12: los documentos aceptados están en Ajustes → Privacidad y datos.
       await confirmation.getByText("Documentos que aceptaste").click();
-      await confirmation.getByRole("listitem").filter({ hasText: "Aviso de privacidad integral" }).getByText(/Versión 1/).waitFor();
+      await confirmation.getByRole("listitem").filter({ hasText: "Aviso de privacidad integral" }).getByText(/Versión 2/).waitFor();
       await withinViewport(confirmation);
     } finally {
       await owner.close();
@@ -1705,7 +1707,7 @@ await step("D-14d: el pase de Coach Pro se regala con un código de 12 números 
     await withinViewport(owner);
     await shot(owner, "mis-codigos-390");
 
-    await login(friend, "player-plus-adulto@demo.silkka.test", /./);
+    await login(friend, "player-plus-adulto@demo.silkka.test", /\/inicio/);
     await friend.goto(`${BASE}/codigo`);
     await friend.getByRole("heading", { name: "Tengo un código" }).waitFor();
     const field = friend.getByLabel("Código de 12 números");

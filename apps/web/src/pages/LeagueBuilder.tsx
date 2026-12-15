@@ -50,7 +50,7 @@ function readDraft(key: string, timezone: string, first: BuilderData["firstLeagu
   const draft = newDraft(timezone);
   if (first) {
     const { id, name, modality, gender } = first;
-    Object.assign(draft, { id, name, modality, gender, is_public: false });
+    Object.assign(draft, { id, name, modality, gender });
     draft.competition.rules.match_duration_minutes = modality === "f7" ? 60 : 105;
   }
   return draft;

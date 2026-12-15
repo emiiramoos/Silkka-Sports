@@ -1,6 +1,6 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-15 · **Por:** Codex · **Revisión pendiente:** Claude y propietario
+**Última actualización:** 2026-12-15 · **Por:** Claude · **Revisión pendiente:** propietario
 
 ## Decisión del propietario sobre licencias (2026-12-15)
 - **$2,500 MXN por cada categoría** de un torneo, **pago único** (no mensual). La licencia dura lo que dura el torneo (ej. 6 meses).
@@ -9,6 +9,13 @@
 - D-14c (T-36, T-38 y T-39) implementado por Codex y verificado por Claude (BD 225/225, E2E 44/44). Siguiente: D-14d.
 - Más de 8 meses: **el torneo se guarda** y las alertas al equipo de Silkka son **recurrentes** hasta revisarse.
 - **Para entrar al panel hay que comprar al menos 1 categoría** (20 equipos por categoría). Alta guiada con bienvenida, cuestionario, beneficios (10% en uniformes y productos) y un código de regalo de Coach Pro de 12 dígitos por categoría: `docs/pedidos/D-14d.md` (T-40, T-41).
+
+## D-14d · Alta guiada, compra de categorías y pases de Coach Pro (2026-12-15)
+- **Quién hizo qué.** Codex (GPT) escribió las migraciones 3500 (`category_passes`) y 3600 (`league_signup`), la bienvenida, el cuestionario y el perfil de liga, pero se quedó sin uso a la mitad. Por pedido del propietario («Termina lo que le falta a gpt») Claude terminó el bloque sin comprar créditos.
+- **Lo que terminó Claude.** Candado del panel (`panel_access`: sin compra → `/onboarding`), «Mis códigos para regalar» y «Tengo un código» en Mi cuenta y en `/codigo`, enlace en Precios, estilos de bienvenida y cuestionario (`onboarding.css`, en portal para cubrir todo), días de juego en orden y rechazo de días desconocidos, 7 pruebas de BD nuevas (`onboarding-passes.test.ts`) y el recorrido E2E nuevo del organizador y del canje.
+- **Corrección a Codex.** La primera liga del cuestionario quedaba privada y el armador ya no podía publicarla: vuelve a ofrecer «Liga pública» marcada por defecto.
+- **Reglas.** Códigos de 12 dígitos con generador criptográfico, un solo uso, correo confirmado igual al de la cuenta, 5 intentos por hora. Se anulan si la categoría deja de estar pagada. La CURP solo se guarda como huella y enmascarada. Pagos simulados.
+- **Pendiente legal.** El aviso de privacidad v2 (CURP, ciudad, redes) está marcado `legal_review_pending`.
 
 ## D-14c · Vigencia, actas y ayuda (2026-12-15)
 
