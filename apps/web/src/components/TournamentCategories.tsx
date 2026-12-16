@@ -1,5 +1,6 @@
 import "../pages/tournaments.css";
 import { useState } from "react";
+import { normalizeText } from "@silkka/shared";
 import { Link, useSearchParams } from "react-router";
 import { Alert, Badge, Button, Card, Field, Skeleton } from "@silkka/ui";
 import { readAll } from "../lib/league-data.ts";
@@ -8,7 +9,7 @@ import { must, useAsync } from "../lib/useAsync.ts";
 import { extraPrice } from "./CompetitionSlots.tsx";
 import { Crest } from "./Scoreboard.tsx";
 
-type Props = { org: string; competition: string; league: string; open: boolean; expired: boolean; blocked: Set<string | null> };
+type Props = { embedded?: boolean; onChanged?: () => void; org: string; competition: string; league: string; open: boolean; expired: boolean; blocked: Set<string | null> };
 
 export async function categoryIndex(org: string, competition?: string) {
   const [categories, entries] = await Promise.all([
@@ -42,7 +43,7 @@ export function CategoryActions({ org, id }: { org: string; id: string }) {
   </div>;
 }
 
-export function TournamentCategories({ org, competition, league, open, expired, blocked }: Props) {
+export function TournamentCategories({ org, competition, league, open, expired, blocked, embedded, onChanged }: Props) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
   const [params, setParams] = useSearchParams();
@@ -52,7 +53,6 @@ export function TournamentCategories({ org, competition, league, open, expired, 
     if (id) next.set("categoria", id); else next.delete("categoria");
     setParams(next, { replace: true });
   }
-  const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const base = { p_org: org, p_competition: competition };
@@ -75,26 +75,30 @@ export function TournamentCategories({ org, competition, league, open, expired, 
   const price = useCredit || categories.filter((c) => c.paid_at).length < terms.included_categories ? 0 : terms.category_price_cents;
   const writable = open && terms.writable;
   const disabled = busy || state.loading;
-  async function save(action: "draft" | "license" | "teams", id = "") {
+  async function save(action: "draft" | "license", id = "") {
     if (disabled) return;
     setBusy(true);
     setError("");
     try {
       const key = { ...base, p_category: id };
       const result = action === "draft" ? await supabase.rpc("open_category", { ...base, p_use_credit: useCredit, p_name: name.trim() })
-        : action === "license" ? await supabase.rpc("license_category", { ...key, p_expected_cents: price })
-        : await supabase.rpc("enroll_category_teams", { ...key, p_teams: selected });
+        : await supabase.rpc("license_category", { ...key, p_expected_cents: price });
       if (result.error) {
         setError(result.error.code === "23505" ? "La categoría o la inscripción ya existe." : friendlyError(result.error) ?? result.error.message);
         return;
       }
       setExpanded(id || String(result.data));
-      setSelected([]);
+      onChanged?.();
       setName("");
       setEditing(false);
       state.reload();
     } finally { setBusy(false); }
   }
+  const configure = !embedded && categories.some((c) => c.paid_at) && <Link
+    className={writable ? "tournament-config" : "sk-btn sk-btn--secondary"}
+    to={`/panel/${org}/torneos/${competition}/configurar${expanded ? "?categoria=" + expanded : ""}`}>
+    {writable ? "Configuración del torneo" : "Ver torneo"}
+  </Link>;
   return <Card title="Categorías" className="tournament-categories">
     <div className="sk-stack">
       {terms.available_credits > 0 && <strong>Licencias sin asignar · {terms.available_credits}</strong>}
@@ -104,11 +108,11 @@ export function TournamentCategories({ org, competition, league, open, expired, 
         const available = teams.filter((t) => !c.ids.has(t.id) && t.status === "active");
         return <div key={c.id} className="category-card sk-stack">
           <button className="category-summary slot-line" aria-expanded={expanded === c.id} disabled={disabled}
-            onClick={() => { setSelected([]); setExpanded(expanded === c.id ? "" : c.id); setError(""); }}>
+            onClick={() => { setExpanded(expanded === c.id ? "" : c.id); setError(""); }}>
             <strong>{c.name}</strong><LicenseStatus expired={expired} blocked={suspended} paid={!!c.paid_at} count={c.ids.size} />
           </button>
           {expanded === c.id && <>
-            {writable && !suspended && <CategoryActions org={org} id={c.id} />}
+            {writable && !suspended && !embedded && <CategoryActions org={org} id={c.id} />}
             {ids.length > 0 && <Members org={org} ids={ids} />}
             {!!c.paid_at && <><span className="sk-help">Pago simulado · {extraPrice(c.price_cents)} MXN</span>
               {teams.filter((t) => c.ids.has(t.id)).map((t) => <span className="team-label" key={t.id}><Crest team={t} size="sm" />{t.name}</span>)}</>}
@@ -116,15 +120,8 @@ export function TournamentCategories({ org, competition, league, open, expired, 
               <p>La licencia permite inscribir equipos durante este torneo. Pago único simulado, sin cargo real.</p>
               {price && !terms.can_buy ? <p>Se requieren permisos de Deporte y Finanzas para activar la licencia.</p> :
                 <Button disabled={disabled} onClick={() => void save("license", c.id)}>{useCredit ? "Usar licencia ya pagada" : `Simular pago de licencia · ${extraPrice(price)} MXN`}</Button>}
-            </> : available.length ? <>
-              <span className="sk-help">{c.ids.size} de {terms.max_category_teams} equipos inscritos</span>
-              <fieldset className="category-list" disabled={disabled}><legend>Equipos disponibles</legend>
-                {available.map((t) => <label key={t.id}><input type="checkbox" disabled={!selected.includes(t.id) && selected.length + c.ids.size >= terms.max_category_teams} checked={selected.includes(t.id)}
-                  onChange={(e) => setSelected(e.target.checked ? [...selected, t.id] : selected.filter((id) => id !== t.id))} />
-                  <Crest team={t} size="sm" />{t.name}</label>)}
-              </fieldset>
-              <Button disabled={disabled || !selected.length} onClick={() => void save("teams", c.id)}>Inscribir equipos ({selected.length})</Button>
-            </> : <span className="sk-help">No hay más equipos disponibles en esta liga.</span>)}
+            </> : <EnrollTeams org={org} competition={competition} category={c.id} count={c.ids.size}
+              max={terms.max_category_teams} available={available} onSaved={() => { state.reload(); onChanged?.(); }} />)}
           </>}
         </div>;
       })}
@@ -137,12 +134,10 @@ export function TournamentCategories({ org, competition, league, open, expired, 
           <span className="sk-help">{useCredit ? "Al crearla se asignará una licencia ya pagada hasta el fin del torneo." : `Licencia de ${extraPrice(price)} MXN al inscribir equipos.`}</span>
           <div className="sk-row"><Button type="submit" disabled={disabled || name.trim().length < 2}>Crear categoría</Button>
             <Button type="button" variant="ghost" disabled={disabled} onClick={() => setEditing(false)}>Cancelar</Button></div>
-        </form> : <div><Button disabled={disabled} onClick={() => setEditing(true)}>Nueva categoría</Button></div>}
-        <div className="sk-row">
-          <Link to={`/panel/${org}/ligas/${league}?seccion=equipos`}>Equipos</Link>
-          <Link to={`/panel/${org}/ligas/${league}?seccion=calendario&competicion=${competition}`}>Calendario</Link>
-        </div>
+        </form> : <div className="tournament-actions"><Button disabled={disabled} onClick={() => setEditing(true)}>Nueva categoría</Button>
+          {configure}</div>}
       </>}
+      {!writable && <div className="tournament-actions">{configure}</div>}
       {error && <Alert tone="danger">{error}</Alert>}
     </div>
   </Card>;
@@ -163,4 +158,43 @@ function Members({ org, ids }: { org: string; ids: string[] }) {
   return <ul className="plain-list category-list">{players.data?.map((p) => <li key={p.id}>
     {p.first_name} {p.last_name} <small className="sk-muted">{p.team?.name}</small>
   </li>)}</ul>;
+}
+
+export function EnrollTeams({ org, competition, category, count, max, available, onSaved }: {
+  org: string; competition: string; category: string; count: number; max: number;
+  available: { id: string; name: string; logo_path: string | null }[]; onSaved: () => void;
+}) {
+  const [query, search] = useState("");
+  const [selected, select] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const matches = available.filter((t) => normalizeText(t.name).includes(normalizeText(query)));
+  async function enroll() {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await supabase.rpc("enroll_category_teams", {
+        p_org: org, p_competition: competition, p_category: category, p_teams: selected,
+      });
+      if (result.error) return setError(friendlyError(result.error) ?? result.error.message);
+      select([]);
+      search("");
+      onSaved();
+    } finally { setBusy(false); }
+  }
+  return <div className="sk-stack">
+    <span className="sk-help">{count} de {max} equipos inscritos</span>
+    {count >= max ? <p>La categoría está llena.</p> : !available.length ? <p>No hay más equipos disponibles en esta liga.</p> : <>
+      <input className="sk-input" type="search" aria-label="Buscar equipo de la liga" placeholder="Buscar equipo de la liga"
+        value={query} onChange={(e) => search(e.target.value)} />
+      <fieldset className="category-list" disabled={busy}><legend>Equipos disponibles</legend>
+        {!matches.length && <p>Sin coincidencias.</p>}
+        {matches.map((t) => <label key={t.id}><input type="checkbox" disabled={!selected.includes(t.id) && selected.length + count >= max}
+          checked={selected.includes(t.id)} onChange={(e) => select(e.target.checked ? [...selected, t.id] : selected.filter((id) => id !== t.id))} />
+          <Crest team={t} size="sm" />{t.name}</label>)}
+      </fieldset>
+      <Button disabled={busy || !selected.length} onClick={() => void enroll()}>Inscribir equipos ({selected.length})</Button>
+    </>}
+    {error && <Alert tone="danger">{error}</Alert>}
+  </div>;
 }

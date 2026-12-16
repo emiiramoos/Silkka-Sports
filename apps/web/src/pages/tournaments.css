@@ -37,3 +37,41 @@ ul.category-list { margin-block: 8px; padding: 12px 16px; }
 .category-summary[aria-expanded="true"]::after { content: "−"; }
 .category-summary .sk-row { flex: 1 1 auto; }
 .tournament-index .sk-select { display: block; width: 100%; margin-top: .5rem; }
+
+.tournament-strip {
+  display: flex; gap: .45rem; width: 100%; min-width: 0; padding: 5px; box-sizing: border-box;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin;
+}
+.tournament-strip button {
+  flex: none; max-width: 95%; min-height: 44px; padding: .6rem 1rem; border-radius: 999px;
+  font: inherit; font-size: .9rem; font-weight: 600; color: var(--sk-text); cursor: pointer;
+  background: var(--sk-surface); border: 1px solid var(--sk-control-border);
+  overflow-wrap: anywhere; scroll-snap-align: start; touch-action: manipulation;
+}
+.tournament-strip button[aria-pressed="true"] { background: #173c28; border-color: #173c28; color: white; }
+.tournament-strip button:focus-visible, .tournament-config:focus-visible { outline: 3px solid var(--sk-focus); outline-offset: 2px; }
+.tournament-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.tournament-actions > * { max-width: 100%; white-space: normal; text-align: center; }
+.tournament-actions .tournament-config {
+  position: relative; isolation: isolate; overflow: hidden; justify-content: center; padding: .7rem 1.1rem;
+  font-weight: 600; background: #275536; color: white; border-radius: 999px; text-decoration: none;
+}
+.tournament-config::before, .tournament-config::after { content: ""; position: absolute; pointer-events: none; z-index: -1; }
+.tournament-config::before { width: 120%; aspect-ratio: 1; background: conic-gradient(#387443 55%, #8bfb1b 87%, #387443); }
+.tournament-config::after { inset: 2px; border-radius: inherit; background: #123320; }
+@media (prefers-reduced-motion: no-preference) {
+  .tournament-config::before { animation: category-light 10s linear infinite; }
+}
+@keyframes category-light { to { transform: rotate(1turn); } }
+.tournament-editor, .tournament-editor :is(h1, h2, summary, a, li), .tournament-categories { overflow-wrap: anywhere; }
+.tournament-editor :is(.sk-card,.sk-stack,.sk-field,.sk-row,fieldset), .tournament-editor > * { min-width: 0; }
+.tournament-editor details summary { cursor: pointer; padding-block: .7rem; }
+.tournament-editor .sk-btn { white-space: normal; height: auto; }
+.match-filters { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); }
+.match-filters :is(label,select) { min-width: 0; width: 100%; }
+@media (max-width: 560px) {
+  .tournament-actions { flex-direction: column; align-items: stretch; }
+}
+@media (pointer: coarse) {
+  :is(.tournament-editor,.match-filters) :is(select,input) { font-size: 16px; }
+}
