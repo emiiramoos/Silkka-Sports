@@ -1,7 +1,7 @@
 // Todas las identidades y organizaciones de estas pruebas son ficticias.
 import { randomInt, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { legacyOrganization, confirmedFixture, service } from "./env.ts";
+import { legacyOrganization, confirmedFixture, licenseTeams, service } from "./env.ts";
 
 export function value<T>(result: { data: T; error: { message: string } | null }): NonNullable<T> {
   if (result.error || result.data == null) throw new Error(result.error?.message ?? "Falta el registro ficticio");
@@ -21,6 +21,7 @@ export async function organization() {
   const db = service();
   const league = value(await db.from("leagues").insert({ organization_id: org, name: "Liga ficticia", slug: "ficticia" }).select("id").single()).id as string;
   const team = value(await db.from("teams").insert({ organization_id: org, league_id: league, name: "Equipo ficticio" }).select("id").single()).id as string;
+  await licenseTeams(org, [team]); // D-16b: primero la licencia, luego jugadores y links.
   return { owner, org, league, team };
 }
 

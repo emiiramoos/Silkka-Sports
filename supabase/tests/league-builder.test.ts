@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../packages/types/src/database.ts";
-import { legacyOrganization, anon, confirmedFixture, service, tournamentDates } from "./env.ts";
+import { legacyOrganization, anon, confirmedFixture, service, tournamentDates, licenseTeams } from "./env.ts";
 
 type Client = SupabaseClient<Database>;
 const svc = service() as Client;
@@ -62,6 +62,7 @@ describe("Armador de ligas", () => {
     season = must(await owner.from("seasons").insert({
       organization_id: org, league_id: league, name: "Temporada ficticia", starts_on: "2030-01-01", ends_on: "2030-12-31",
     }).select("id").single()).id;
+    await licenseTeams(org); // D-16b: la organización ya pagó una categoría.
     teams = must(await owner.from("teams").insert(Array.from({ length: 4 }, (_, i) => ({
       organization_id: org, league_id: league, name: `Equipo ficticio ${i + 1}`,
     }))).select("id")).map((team) => team.id);
@@ -234,6 +235,8 @@ describe("Armador de ligas", () => {
     for (const table of ["leagues", "seasons", "competitions", "venues", "teams", "matches"] as const) {
       expect(must(await owner.from(table).select("id").eq("organization_id", sandbox))).toEqual([]);
     }
+    // D-16b: sin una categoría pagada no se crean equipos; esta organización ficticia ya pagó una.
+    await licenseTeams(sandbox, [], undefined, true); // torneo ya terminado: no ocupa el cupo de torneos en curso
     const slug = must(await owner.rpc("publish_league", { p_org: sandbox, p_draft: small, p_fixtures: fixtures }));
     expect(must(await owner.rpc("publish_league", { p_org: sandbox, p_draft: small, p_fixtures: fixtures }))).toBe(slug);
     expect(must(await anon().from("leagues").select("id").eq("slug", slug))).toEqual([{ id }]);

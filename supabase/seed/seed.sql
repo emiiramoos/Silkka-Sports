@@ -1402,6 +1402,19 @@ update public.subscriptions set plan_id='profesional' where organization_id='ad8
     insert into public.leagues (organization_id,slug,name,is_public)
       values ('ad8724a2-a3d5-4f50-b740-9e24ffd08c6d','veteranos-e2e','Veteranos E2E',false);
     update public.subscriptions set plan_id='silkka_pro' where organization_id='ad8724a2-a3d5-4f50-b740-9e24ffd08c6d';
+    -- D-16b: la segunda liga también paga su categoría antes de tener equipos y jugadores.
+    insert into public.seasons (id, organization_id, league_id, name, starts_on, ends_on)
+      select '5e7e2a00-0000-4000-8000-00000000e2e1', 'ad8724a2-a3d5-4f50-b740-9e24ffd08c6d', l.id, 'Temporada Veteranos', date '2027-01-09' + (7 * floor(((current_date - 1) - date '2027-02-20')::numeric / 7)::integer), date '2027-06-30' + (7 * floor(((current_date - 1) - date '2027-02-20')::numeric / 7)::integer)
+      from public.leagues l where l.organization_id='ad8724a2-a3d5-4f50-b740-9e24ffd08c6d' and l.slug='veteranos-e2e';
+    insert into public.competitions (id, organization_id, season_id, name, category, format, starts_on, ends_on)
+      values ('5e7e2a00-0000-4000-8000-00000000e2e2', 'ad8724a2-a3d5-4f50-b740-9e24ffd08c6d', '5e7e2a00-0000-4000-8000-00000000e2e1', 'Torneo Veteranos', 'Veteranos', 'round_robin', date '2027-01-09' + (7 * floor(((current_date - 1) - date '2027-02-20')::numeric / 7)::integer), date '2027-06-30' + (7 * floor(((current_date - 1) - date '2027-02-20')::numeric / 7)::integer));
+    insert into public.teams (id, organization_id, league_id, name)
+      select '5e7e2a00-0000-4000-8000-00000000e2e3', 'ad8724a2-a3d5-4f50-b740-9e24ffd08c6d', l.id, 'Olmo Veteranos E2E'
+      from public.leagues l where l.organization_id='ad8724a2-a3d5-4f50-b740-9e24ffd08c6d' and l.slug='veteranos-e2e';
+    insert into public.tournament_categories (id,organization_id,competition_id,name,price_cents,paid_at,created_by)
+      select '5e7e2a00-0000-4000-8000-00000000e2e4','ad8724a2-a3d5-4f50-b740-9e24ffd08c6d','5e7e2a00-0000-4000-8000-00000000e2e2','Veteranos',category_price_cents,now(),'4e5bc5b8-8336-4f21-9788-f7284ef1a898' from public.plans where id='silkka_pro';
+    insert into public.tournament_category_teams (organization_id,competition_id,category_id,team_id)
+      values ('ad8724a2-a3d5-4f50-b740-9e24ffd08c6d','5e7e2a00-0000-4000-8000-00000000e2e2','5e7e2a00-0000-4000-8000-00000000e2e4','5e7e2a00-0000-4000-8000-00000000e2e3');
 insert into public.matches (id, organization_id, competition_id, round, home_team_id, away_team_id, venue_id, referee_id, scheduled_at, status, home_score, away_score, submitted_at, approved_at) values ('0d8e3a87-a50e-4540-9b74-272085be8165', 'ad8724a2-a3d5-4f50-b740-9e24ffd08c6d', '20a8c89a-a3e0-4324-b4c5-e82aa30e728c', 1, 'cbb9ddf4-7954-4007-a997-7e7096bcdcfd', 'b6a8f9b7-6c54-4081-9151-e47fbe1db236', 'c2bcbfce-c842-4994-a425-3b035d84fbba', '73544691-ecd7-48db-82e5-05ac389ecdfe', ('2027-01-09T08:00:00-06:00'::timestamptz + (7 * floor(((current_date - 1) - date '2027-02-20')::numeric / 7)::integer) * interval '1 day'), 'approved', 1, 3, ('2027-01-09T08:00:00-06:00'::timestamptz + (7 * floor(((current_date - 1) - date '2027-02-20')::numeric / 7)::integer) * interval '1 day') + interval '2 hours', ('2027-01-09T08:00:00-06:00'::timestamptz + (7 * floor(((current_date - 1) - date '2027-02-20')::numeric / 7)::integer) * interval '1 day') + interval '3 hours');
 insert into public.match_events (organization_id, match_id, client_event_id, type, team_id, player_id, related_player_id, minute) values
   ('ad8724a2-a3d5-4f50-b740-9e24ffd08c6d', '0d8e3a87-a50e-4540-9b74-272085be8165', '597ae531-e249-4c3a-8984-46f04129530f', 'goal', 'cbb9ddf4-7954-4007-a997-7e7096bcdcfd', '2e96505f-6e3a-441a-be5a-a14e9d33b137', 'b0331fb9-fa72-4c2a-b607-e609ceea77e3', 81),

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../packages/types/src/database.ts";
-import { ORG, activatePro, anon, confirmedFixture, email, service, signIn } from "./env.ts";
+import { ORG, activatePro, anon, confirmedFixture, email, service, signIn, licenseTeams } from "./env.ts";
 
 type Client = SupabaseClient<Database>;
 const svc = service() as Client;
@@ -53,6 +53,7 @@ async function sandboxOrg() {
   const team = must(await svc.from("teams").insert({
     organization_id: id, league_id: league.id, name: "Equipo ficticio",
   }).select("id").single());
+  await licenseTeams(id, [team.id]);
   return { id, owner: host.client, team: team.id };
 }
 

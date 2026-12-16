@@ -29,10 +29,11 @@ interface RosterPlayer {
 }
 const isActive = (player: RosterPlayer) => player.status !== "archived";
 
-async function loadRoster(orgId: string, categoryId: string | null): Promise<{ teams: Team[]; players: RosterPlayer[]; category?: string }> {
+async function loadRoster(orgId: string, categoryId: string | null): Promise<{ teams: Team[]; players: RosterPlayer[]; category?: string; licensed: Set<string> }> {
   if (preview) {
     const { demoRoster } = await import("../preview/players.ts");
-    return structuredClone(demoRoster);
+    const roster = structuredClone(demoRoster);
+    return { ...roster, licensed: new Set(roster.teams.map((t) => t.id)) };
   }
   if (!must(await supabase.rpc("can_edit_teams", { p_org: orgId }))) {
     throw new Error("No tienes permiso para gestionar jugadores en esta organización, o la suscripción está en solo lectura.");
@@ -43,6 +44,13 @@ async function loadRoster(orgId: string, categoryId: string | null): Promise<{ t
   const entries = category ? await readAll((a, b) => supabase.from("tournament_category_teams").select("team_id")
     .eq("organization_id", orgId).eq("category_id", category.id).order("team_id").range(a, b)) : null;
   const ids = entries && new Set(entries.map((e) => e.team_id));
+  // D-16b: solo a equipos inscritos en una categoría con licencia pagada se les agregan jugadores.
+  const [paid, enrolled] = await Promise.all([
+    readAll((a, b) => supabase.from("tournament_categories").select("id").eq("organization_id", orgId).not("paid_at", "is", null).order("id").range(a, b)),
+    readAll((a, b) => supabase.from("tournament_category_teams").select("team_id, category_id").eq("organization_id", orgId).order("team_id").order("category_id").range(a, b)),
+  ]);
+  const paidIds = new Set(paid.map((c) => c.id));
+  const licensed = new Set(enrolled.filter((e) => paidIds.has(e.category_id)).map((e) => e.team_id));
   const teams = await readAll((a, b) => supabase.from("teams").select("id, name, logo_path, league_id, league:leagues!teams_organization_id_league_id_fkey(name)")
     .eq("organization_id", orgId).eq("status", "active").order("name").order("id").range(a, b));
   const masks = new Map<string, string>();
@@ -61,7 +69,7 @@ async function loadRoster(orgId: string, categoryId: string | null): Promise<{ t
     if (page.length < 1000) break;
   }
   for (const player of players) player.curp_masked = masks.get(player.id);
-  return { category: category?.name, teams: teams.filter((t) => !ids || ids.has(t.id)).map((team) => ({ id: team.id, name: team.name, logo_path: team.logo_path, league: team.league?.name ?? "", leagueId: team.league_id })),
+  return { licensed, category: category?.name, teams: teams.filter((t) => !ids || ids.has(t.id)).map((team) => ({ id: team.id, name: team.name, logo_path: team.logo_path, league: team.league?.name ?? "", leagueId: team.league_id })),
     players: ids ? players.filter((p) => p.team_id && ids.has(p.team_id)) : players };
 }
 
@@ -122,6 +130,7 @@ function PlayersForOrg({ orgId, category }: { orgId: string; category: string | 
   const [added, setAdded] = useState<RosterPlayer[]>([]);
   const [edited, setEdited] = useState<Record<string, RosterPlayer | null>>({});
   const teams = state.data?.teams ?? [];
+  const licensedTeams = useMemo(() => teams.filter((t) => state.data?.licensed.has(t.id)), [teams, state.data]);
   const everyone = useMemo(() => [...(state.data?.players ?? []), ...added]
     .flatMap((player) => edited[player.id] === null ? [] : [edited[player.id] ?? player]), [state.data, added, edited]);
   const players = useMemo(() => everyone.filter(isActive), [everyone]);
@@ -181,11 +190,13 @@ function PlayersForOrg({ orgId, category }: { orgId: string; category: string | 
           {!preview && !category && <RegistrationPanel key={orgId} org={orgId} teams={teams} refreshRoster={state.reload} />}
         </>
         : <>
-          {!teamId && tool === "importar" && <PlayerImport orgId={orgId} teams={teams} existing={players} onSaved={saved} />}
-          {!teamId && tool === "agregar" && <AddPlayer orgId={orgId} teams={teams} existing={players} onSaved={saved} />}
-          {!teamId && !preview && <RegistrationPanel key={orgId} org={orgId} teams={teams} refreshRoster={state.reload} scoped={!!category} showLinks={tool === "inscripcion"} />}
+          {!teamId && !licensedTeams.length && <Alert tone="warning">Primero paga la licencia de una categoría e inscribe ahí a tus equipos; después podrás agregar jugadores.</Alert>}
+          {!teamId && tool === "importar" && licensedTeams.length > 0 && <PlayerImport orgId={orgId} teams={licensedTeams} existing={players} onSaved={saved} />}
+          {!teamId && tool === "agregar" && licensedTeams.length > 0 && <AddPlayer orgId={orgId} teams={licensedTeams} existing={players} onSaved={saved} />}
+          {!teamId && !preview && licensedTeams.length > 0 && <RegistrationPanel key={orgId} org={orgId} teams={licensedTeams} refreshRoster={state.reload} scoped={!!category} showLinks={tool === "inscripcion"} />}
           {teamId && !teams.some((t) => t.id === teamId) ? <Alert tone="warning">Equipo no disponible.</Alert>
             : <RosterList key={teamId} teams={teams} players={everyone} onChanged={changed} teamId={teamId} category={category}>
+              {teamId && !licensedTeams.some((t) => t.id === teamId) ? <Alert tone="warning">Este equipo no está en una categoría con licencia pagada. Inscríbelo en una categoría pagada para agregarle jugadores.</Alert> : <>
               <div className="players-tools" role="group" aria-label="Herramientas de la plantilla">
                 <button type="button" className="players-tool" aria-pressed={tool === "agregar"} onClick={() => setTool("agregar")}>
                   <UserPlus size={18} aria-hidden />{tool === "agregar" ? "Cerrar formulario" : "Agregar jugador"}</button>
@@ -194,6 +205,7 @@ function PlayersForOrg({ orgId, category }: { orgId: string; category: string | 
               </div>
               {tool === "agregar" && <AddPlayer orgId={orgId} teams={teams.filter(t => t.id === teamId)} existing={players} onSaved={saved} />}
               {!preview && tool === "inscripcion" && <RegistrationPanel org={orgId} teams={teams.filter(t => t.id === teamId)} scoped refreshRoster={state.reload} />}
+              </>}
             </RosterList>}
         </>}
     </div>

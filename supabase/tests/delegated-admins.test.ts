@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../packages/types/src/database.ts";
-import { legacyOrganization, confirmedFixture, service } from "./env.ts";
+import { legacyOrganization, confirmedFixture, service, licenseTeams } from "./env.ts";
 
 type Client = SupabaseClient<Database>;
 const svc = service() as Client;
@@ -60,6 +60,7 @@ describe("Administradores delegados", () => {
       { organization_id: org, user_id: sports.id, role: "coordinator" },
       { organization_id: org, user_id: accounts.id, role: "finance" },
     ])).error).toBeNull();
+    await licenseTeams(org); // D-16b: la organización ya pagó una categoría.
     team = must(await owner.from("teams").insert({
       organization_id: org, league_id: league, name: "Equipo ficticio",
     }).select("id").single()).id;
@@ -177,18 +178,19 @@ describe("Administradores delegados", () => {
     const season = must(await owner.from("seasons").insert({
       organization_id: org, league_id: league, name: "Temporada ficticia",
     }).select("id").single()).id;
-    const competition = must(await owner.from("competitions").insert({ starts_on: "2030-01-01", ends_on: "2030-12-31",
-      organization_id: org, season_id: season, name: "Competición ficticia",
-    }).select("id").single()).id;
+    // D-16b: el plan admite un torneo en curso; se usa el de la categoría ya pagada.
+    void season;
+    const competition = (await licenseTeams(org)).competition_id;
     const away = must(await owner.from("teams").insert({
       organization_id: org, league_id: league, name: "Visitante ficticio",
     }).select("id").single()).id;
+    await licenseTeams(org, [team, away]);
     const match = {
       organization_id: org, competition_id: competition, home_team_id: team, away_team_id: away, round: 1,
     };
     await assign("sports.manage");
     const id = must(await staff.from("matches").insert(match).select("id").single()).id;
-    const schedule = { scheduled_at: "2030-01-01T16:00:00Z" };
+    const schedule = { scheduled_at: new Date(Date.now() + 7 * 86400000).toISOString() }; // dentro del torneo ficticio
     expect((await staff.from("matches").update(schedule).eq("id", id)).error?.code).toBe("42501");
     expect((await staff.rpc("submit_match_result", { p_match: id, p_home: 1, p_away: 0 })).error?.code).toBe("42501");
     await assign("results.manage");

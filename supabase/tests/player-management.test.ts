@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
-import { legacyOrganization, confirmedFixture, service } from "./env.ts";
+import { legacyOrganization, confirmedFixture, service, licenseTeams } from "./env.ts";
 
 const svc = service();
 type Row = Record<string, unknown>;
@@ -33,6 +33,7 @@ async function sandbox(label: string): Promise<Sandbox> {
     { organization_id: org, league_id: league, name: "Club Roble Ficticio" },
     { organization_id: org, league_id: league, name: "Club Sauce Ficticio" },
   ]).select("id")) as Row[]).map((t) => t.id as string) as [string, string];
+  await licenseTeams(org, [home, away]);
   return { org, owner: host.client, home, away };
 }
 

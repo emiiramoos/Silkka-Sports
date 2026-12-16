@@ -93,3 +93,50 @@ export async function activatePro(org: string) {
   if (error) throw error;
   return org;
 }
+
+/**
+ * D-16b. Primero se paga la licencia y después se agregan equipos y jugadores.
+ * Para pruebas que no son del cobro: deja una categoría pagada (ficticia) en la organización
+ * e inscribe ahí los equipos indicados. Reutiliza la primera categoría pagada si ya existe.
+ */
+export async function licenseTeams(org: string, teams: string[] = [], competition?: string, past = false) {
+  const dates = tournamentDates;
+  const svc = service();
+  let query = svc.from("tournament_categories").select("id, competition_id").eq("organization_id", org).not("paid_at", "is", null);
+  if (competition) query = query.eq("competition_id", competition);
+  let category = (await query.order("created_at").limit(1).maybeSingle()).data as { id: string; competition_id: string } | null;
+  if (!category) {
+    let comp = competition;
+    if (!comp) {
+      const found = await svc.from("competitions").select("id").eq("organization_id", org).order("created_at").limit(1).maybeSingle();
+      comp = found.data?.id as string | undefined;
+    }
+    if (!comp) {
+      const league = (await svc.from("leagues").select("id").eq("organization_id", org).limit(1).maybeSingle()).data?.id as string | undefined
+        ?? (await svc.from("leagues").insert({ organization_id: org, name: "Liga ficticia de licencia", slug: `licencia-${Date.now().toString(36)}` }).select("id").single()).data?.id as string;
+      const season = (await svc.from("seasons").insert({ organization_id: org, league_id: league, name: "Temporada ficticia de licencia",
+        starts_on: dates.starts_on, ends_on: dates.ends_on }).select("id").single());
+      if (season.error) throw season.error;
+      const created = await svc.from("competitions").insert({ organization_id: org, season_id: season.data.id, name: "Torneo ficticio de licencia",
+        starts_on: dates.starts_on, ends_on: dates.ends_on }).select("id").single();
+      if (created.error) throw created.error;
+      comp = created.data.id as string;
+    }
+    const inserted = await svc.from("tournament_categories").insert({ organization_id: org, competition_id: comp, name: "Licencia ficticia",
+      price_cents: 0, paid_at: new Date().toISOString() }).select("id, competition_id").single();
+    if (inserted.error) throw inserted.error;
+    category = inserted.data as { id: string; competition_id: string };
+    // past: el torneo ya terminó y no ocupa el cupo de torneos en curso del plan.
+    if (past) {
+      const done = await svc.from("competitions").update({ finished_at: new Date().toISOString() }).eq("id", category.competition_id);
+      if (done.error) throw done.error;
+    }
+  }
+  if (teams.length) {
+    const { error } = await svc.from("tournament_category_teams").upsert(teams.map((team_id) => ({
+      organization_id: org, competition_id: category!.competition_id, category_id: category!.id, team_id,
+    })), { ignoreDuplicates: true });
+    if (error) throw error;
+  }
+  return category;
+}

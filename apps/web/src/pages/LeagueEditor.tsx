@@ -109,13 +109,17 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
     </EditorSection>
     <EditorSection section="equipos" title="Equipos">
       <p>{data.activeTeams} de {data.maxTeams} equipos de tu plan</p>
-      <Select label="Equipo a editar" value={teamId} onChange={(e) => setTeam(e.target.value)}>
-        <option value="">Nuevo equipo</option>
+      <p className="sk-help">Los equipos nuevos se crean dentro de una categoría con licencia pagada, desde la configuración de su torneo.</p>
+      <TournamentList orgId={orgId} competitions={competitions} seasons={seasons} section="equipos" />
+      {teams.length > 0 && <Select label="Equipo a editar" value={teamId} onChange={(e) => setTeam(e.target.value)}>
+        <option value="">Elige un equipo</option>
         {teams.map((item) => <option key={item.id} value={item.id}>{item.name}{item.status === "withdrawn" ? " (baja)" : ""}</option>)}
-      </Select>
-      <TeamForm key={team?.id ?? "new"} orgId={orgId} leagueId={leagueId} record={team}
-        onSaved={(id) => { setTeam(id); refresh(); }} />
-      <TeamLogoEditor key={team?.id ?? "unsaved"} orgId={orgId} team={team} onSaved={state.reload} />
+      </Select>}
+      {team && <>
+        <TeamForm key={team.id} orgId={orgId} leagueId={leagueId} record={team}
+          onSaved={(id) => { setTeam(id); refresh(); }} />
+        <TeamLogoEditor key={team.id} orgId={orgId} team={team} onSaved={state.reload} />
+      </>}
     </EditorSection>
     <EditorSection section="calendario" title="Calendario">
       <p className="sk-help">Cada categoría tiene su propio calendario. Se arma desde la configuración de su torneo.</p>

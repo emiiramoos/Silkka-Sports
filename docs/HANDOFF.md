@@ -1,6 +1,36 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-16 · **Por:** Claude · **Revisión pendiente:** ChatGPT (migración 3900)
+**Última actualización:** 2026-12-16 · **Por:** Claude · **Revisión pendiente:** ChatGPT (migraciones 3900, 4000 y 4100)
+
+## D-16b · Primero se paga la licencia (2026-12-16)
+
+- Pedido del propietario: una categoría sin licencia dejaba «Agregar equipos» y «Agregar jugadores». Además, en Editar liga → Equipos había un «Nuevo equipo» que creaba equipos sueltos, sin categoría. En hosted se crearon así «EQUIPO PRUEBA 2», «PRUEBA EQUIPO 2», «Emilio» y «Gener».
+- Migración 4100 `license_first` (solo para usuarios de la app; el seed y service_role no pasan por aquí):
+  - Equipos: un trigger diferido revisa al cerrar la transacción que la organización tenga una categoría pagada. Es diferido porque publish_league paga y crea en la misma transacción.
+  - Jugadores: su equipo debe estar inscrito en una categoría pagada, al crearlos y al moverlos de equipo.
+  - Links de inscripción en línea: lo mismo; así la aprobación no falla después.
+  - Hint `license_required`.
+- Pantallas:
+  - Los botones de la categoría aparecen solo con la licencia pagada.
+  - Editar liga → Equipos ya solo edita equipos existentes y manda a la configuración del torneo.
+  - En Jugadores, las herramientas solo ofrecen equipos con licencia y avisan si falta.
+- Pruebas: `license-first.test.ts` (2). Diez archivos de pruebas viejas ahora pagan primero con `licenseTeams()` en `env.ts`.
+- Los equipos sueltos que ya existen en hosted no se borraron. Siguen visibles, pero no reciben jugadores hasta inscribirlos en una categoría pagada.
+
+## D-15b · Mi cuenta, perfil, ayuda y «A punto de empezar» (2026-12-16)
+
+- GPT no tenía cupo (límite de uso), así que Claude lo hizo directo. No se compraron créditos.
+- Migración 4000 `account_profile`:
+  - `profile_contacts` guarda el teléfono. Solo lo lee su dueño, con RLS forzado; ni los colegas de la misma liga lo ven.
+  - Bucket privado `avatars`, con ruta `{user_id}/archivo`. `profiles.avatar_path` solo acepta una foto propia ya subida.
+- Mi cuenta:
+  - El perfil (foto, nombre, correo, teléfono), Contraseña y seguridad, y Documentos que aceptaste abren su propia página, con Atrás.
+  - Mis códigos y Tengo un código siguen igual, como pidió el propietario.
+  - «Ayuda y soporte» abre el bot de ayuda con el evento `silkka:help`.
+- Árbitro:
+  - Antes del primer registro aparece «A punto de empezar», con luz que gira y respira. Se activa 20 minutos antes (`CHECKIN_OPENS_MINUTES`) y abre el registro por QR o manual.
+  - El inicio del partido sigue bloqueado hasta la hora programada.
+  - La frase del propietario sobre el árbitro quedó cortada («…para que estén listos para»): falta confirmar si quería algo más.
 
 ## D-16a · Liga ≠ torneo: editor del torneo y partidos por categoría (2026-12-16)
 

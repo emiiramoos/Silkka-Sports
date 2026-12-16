@@ -1536,16 +1536,15 @@ await step("D-14 · Crear torneo, pagar licencia simulada e inscribir un equipo"
     await page.getByLabel("Nombre de la categoría").fill("Libre ficticia");
     await page.getByRole("button", { name: "Crear categoría", exact: true }).click();
     await page.getByText("Licencia pendiente").waitFor();
-    await page.getByRole("link", { name: "Agregar jugadores", exact: true }).click();
-    await page.waitForURL(/\/jugadores\?categoria=/);
-    await page.getByText("Primero crea equipos").waitFor();
-    await page.getByRole("link", { name: "← Atrás" }).click();
+    // D-16b: sin licencia pagada no se ofrece agregar equipos ni jugadores.
     await page.getByRole("button", { name: /Simular pago de licencia/ }).waitFor();
+    if (await page.getByRole("link", { name: /^Agregar (equipos|jugadores)$/ }).count()) throw new Error("Ofrece agregar equipos o jugadores antes de pagar la licencia");
     if (await page.locator(".category-list input").count()) throw new Error("Inscripción habilitada antes de la licencia");
     await withinViewport(page);
     await shot(page, "licencia-pendiente-360");
     await page.getByRole("button", { name: "Simular pago de licencia · $2,500 MXN" }).click();
     await page.getByText("Licencia pagada").waitFor();
+    await page.getByRole("link", { name: "Agregar jugadores", exact: true }).waitFor();
     await page.locator(".category-list input").first().check();
     await page.getByRole("button", { name: "Inscribir equipos (1)" }).click();
     await page.getByText("1 equipo", { exact: true }).waitFor();

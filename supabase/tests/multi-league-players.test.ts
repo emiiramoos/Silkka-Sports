@@ -6,7 +6,7 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
-import { anon, confirmedFixture, service, tournamentDates } from "./env.ts";
+import { anon, confirmedFixture, service, tournamentDates, licenseTeams } from "./env.ts";
 
 const svc = service();
 type Row = Record<string, unknown>;
@@ -39,8 +39,11 @@ async function sandbox(label: string): Promise<Sandbox> {
     { organization_id: org, name: "Libre ficticia", slug: "libre-ficticia", is_public: true },
     { organization_id: org, name: "Veteranos ficticia", slug: "veteranos-ficticia", is_public: false },
   ]).select("id, slug")) as Row[]).sort((x, y) => String(x.slug).localeCompare(String(y.slug))).map((l) => l.id as string) as [string, string];
-  const team = async (league: string, name: string) =>
-    must(await svc.from("teams").insert({ organization_id: org, league_id: league, name }).select("id").single()).id as string;
+  const team = async (league: string, name: string) => {
+    const id = must(await svc.from("teams").insert({ organization_id: org, league_id: league, name }).select("id").single()).id as string;
+    await licenseTeams(org, [id]); // D-16b: jugadores solo en equipos con licencia pagada.
+    return id;
+  };
   return {
     org, owner: host.client, leagueA, leagueB,
     a1: await team(leagueA, "Club Pino Ficticio"), a2: await team(leagueA, "Club Cedro Ficticio"),

@@ -20,19 +20,20 @@ async function fixture() {
   const tournament = must(await client.rpc("create_tournament", { p_org: org, p_league_name: "Liga ficticia",
     p_name: "Torneo ficticio", p_starts_on: "2026-01-01", p_ends_on: "2035-01-01" })) as string;
   const season = must(await client.from("seasons").select("id,league_id").eq("organization_id", org).single());
+  const base = { p_org: org, p_competition: tournament };
+  // D-16b: primero se pagan las licencias; después se crean e inscriben los equipos.
+  async function license(name: string) {
+    const id = must(await client.rpc("draft_category", { ...base, p_name: name })) as string;
+    must(await client.rpc("license_category", { ...base, p_category: id, p_expected_cents: 250000 }));
+    return id;
+  }
+  const category = await license("Infantil ficticia");
+  const libre = await license("Libre ficticia");
   const teams = must(await client.from("teams").insert([1, 2, 3, 4].map((n) => ({
     organization_id: org, league_id: season.league_id, name: "Ficticio " + n,
   }))).select("id")).map((t) => t.id);
-  const base = { p_org: org, p_competition: tournament };
-  async function license(name: string, ids: string[]) {
-    const id = must(await client.rpc("draft_category", { ...base, p_name: name })) as string;
-    const key = { ...base, p_category: id };
-    must(await client.rpc("license_category", { ...key, p_expected_cents: 250000 }));
-    must(await client.rpc("enroll_category_teams", { ...key, p_teams: ids }));
-    return id;
-  }
-  const category = await license("Infantil ficticia", teams.slice(0, 2));
-  await license("Libre ficticia", teams.slice(2));
+  must(await client.rpc("enroll_category_teams", { ...base, p_category: category, p_teams: teams.slice(0, 2) }));
+  must(await client.rpc("enroll_category_teams", { ...base, p_category: libre, p_teams: teams.slice(2) }));
   const match = { organization_id: org, competition_id: tournament, round: 1, home_team_id: teams[0], away_team_id: teams[1] };
   return { client, org, base, tournament, season, teams, category, match };
 }

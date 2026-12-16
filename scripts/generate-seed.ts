@@ -130,7 +130,20 @@ ORGS.forEach((o, oi) => {
   if (checkinDemo) orgSql.push(`update public.subscriptions set plan_id='profesional' where organization_id=${q(orgId)};
     insert into public.leagues (organization_id,slug,name,is_public)
       values (${q(orgId)},'veteranos-e2e','Veteranos E2E',false);
-    update public.subscriptions set plan_id=${q(o.plan)} where organization_id=${q(orgId)};`);
+    update public.subscriptions set plan_id=${q(o.plan)} where organization_id=${q(orgId)};
+    -- D-16b: la segunda liga también paga su categoría antes de tener equipos y jugadores.
+    insert into public.seasons (id, organization_id, league_id, name, starts_on, ends_on)
+      select '5e7e2a00-0000-4000-8000-00000000e2e1', ${q(orgId)}, l.id, 'Temporada Veteranos', date '2027-01-09' + ${SHIFT_DAYS}, date '2027-06-30' + ${SHIFT_DAYS}
+      from public.leagues l where l.organization_id=${q(orgId)} and l.slug='veteranos-e2e';
+    insert into public.competitions (id, organization_id, season_id, name, category, format, starts_on, ends_on)
+      values ('5e7e2a00-0000-4000-8000-00000000e2e2', ${q(orgId)}, '5e7e2a00-0000-4000-8000-00000000e2e1', 'Torneo Veteranos', 'Veteranos', 'round_robin', date '2027-01-09' + ${SHIFT_DAYS}, date '2027-06-30' + ${SHIFT_DAYS});
+    insert into public.teams (id, organization_id, league_id, name)
+      select '5e7e2a00-0000-4000-8000-00000000e2e3', ${q(orgId)}, l.id, 'Olmo Veteranos E2E'
+      from public.leagues l where l.organization_id=${q(orgId)} and l.slug='veteranos-e2e';
+    insert into public.tournament_categories (id,organization_id,competition_id,name,price_cents,paid_at,created_by)
+      select '5e7e2a00-0000-4000-8000-00000000e2e4',${q(orgId)},'5e7e2a00-0000-4000-8000-00000000e2e2','Veteranos',category_price_cents,now(),${q(owner)} from public.plans where id=${q(o.plan)};
+    insert into public.tournament_category_teams (organization_id,competition_id,category_id,team_id)
+      values (${q(orgId)},'5e7e2a00-0000-4000-8000-00000000e2e2','5e7e2a00-0000-4000-8000-00000000e2e4','5e7e2a00-0000-4000-8000-00000000e2e3');`);
 
   // Calendario: 190 partidos; 5 jornadas jugadas (aprobadas), la 6 capturada.
   const fixtures = assignSlots(roundRobin(teamIds, { seed: 100 + oi }), {

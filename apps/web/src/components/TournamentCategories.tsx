@@ -112,12 +112,12 @@ export function TournamentCategories({ org, competition, league, open, expired, 
             <strong>{c.name}</strong><LicenseStatus expired={expired} blocked={suspended} paid={!!c.paid_at} count={c.ids.size} />
           </button>
           {expanded === c.id && <>
-            {writable && !suspended && !embedded && <CategoryActions org={org} id={c.id} />}
+            {writable && !suspended && !embedded && !!c.paid_at && <CategoryActions org={org} id={c.id} />}
             {ids.length > 0 && <Members org={org} ids={ids} />}
             {!!c.paid_at && <><span className="sk-help">Pago simulado · {extraPrice(c.price_cents)} MXN</span>
               {teams.filter((t) => c.ids.has(t.id)).map((t) => <span className="team-label" key={t.id}><Crest team={t} size="sm" />{t.name}</span>)}</>}
             {writable && !suspended && (!c.paid_at ? <>
-              <p>La licencia permite inscribir equipos durante este torneo. Pago único simulado, sin cargo real.</p>
+              <p>Primero activa la licencia: después podrás agregar equipos y jugadores a esta categoría. Pago único simulado, sin cargo real.</p>
               {price && !terms.can_buy ? <p>Se requieren permisos de Deporte y Finanzas para activar la licencia.</p> :
                 <Button disabled={disabled} onClick={() => void save("license", c.id)}>{useCredit ? "Usar licencia ya pagada" : `Simular pago de licencia · ${extraPrice(price)} MXN`}</Button>}
             </> : <EnrollTeams org={org} competition={competition} category={c.id} count={c.ids.size}

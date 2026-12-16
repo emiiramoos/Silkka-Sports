@@ -13,6 +13,7 @@ create table public.profile_contacts (
   updated_at timestamptz not null default now()
 );
 alter table public.profile_contacts enable row level security;
+alter table public.profile_contacts force row level security;
 
 create policy profile_contacts_self_select on public.profile_contacts for select to authenticated
   using (user_id = (select auth.uid()));

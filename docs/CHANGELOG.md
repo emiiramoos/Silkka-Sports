@@ -1,5 +1,16 @@
 # Changelog
 
+## D-16b · Primero se paga la licencia
+
+- Sin licencia pagada ya no se pueden crear equipos, agregar jugadores ni sacar links de inscripción. La regla vive en la base de datos.
+- Editar liga ya no crea equipos sueltos: los equipos nuevos se crean en la configuración del torneo, dentro de una categoría pagada.
+
+## D-15b · Mi cuenta y «A punto de empezar»
+
+- Mi cuenta: cada opción abre su propia página. Tocar tu tarjeta abre tu perfil con foto, nombre, correo y teléfono, que solo tú ves.
+- «Ayuda y soporte» abre el bot de ayuda.
+- Árbitro: 20 minutos antes del partido se enciende «A punto de empezar» para registrar a los jugadores con QR. El partido se inicia hasta su hora.
+
 ## D-16a · Torneos ordenados por categoría
 
 - Nuevo editor del torneo con un botón luminoso «Configuración del torneo». Tiene datos, categorías, equipos, jugadores, calendario y reglas de la liga, todo por categoría.
