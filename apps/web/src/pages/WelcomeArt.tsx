@@ -140,7 +140,6 @@ export function KickoffLoop() {
       <span className="art-clock">00:0<span className="art-roll art-roll--sec"><span>{"0123456789".split("").map((d) => <span key={d}>{d}</span>)}</span></span></span>
     </div>
     <svg viewBox="0 0 480 270" fill="none">
-      <path d="M20 40H460V250H20ZM240 40V250" stroke="#b6dda4" strokeOpacity=".4" strokeWidth="2" />
       <circle cx="240" cy="145" r="52" stroke="#b6dda4" strokeOpacity=".45" strokeWidth="2" />
       {[0, 1, 2].map((i) => <circle key={i} className="art-ring" cx="240" cy="145" r="52" stroke="#8bfb1b" strokeWidth="2" style={vars({ "--i": i })} />)}
       <g className="art-kick-ball"><circle r="17" fill="#f4f8f2" /><path d="M-6 -2 0 -6 6 -2 3 5H-3Z" fill="#14201a" /></g>

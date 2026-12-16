@@ -24,7 +24,6 @@
 .welcome-graphic { position: relative; width: 100%; min-height: clamp(320px, 52vh, 500px); display: grid; place-items: center;
   isolation: isolate; border-radius: 36px; overflow: hidden; background: radial-gradient(70% 70% at 50% 50%, #8bfb1b0f, transparent 75%); border: 1px solid #ffffff0d; }
 .welcome-graphic .stadium-lights { z-index: -1; }
-.welcome-graphic .stadium-lights svg { width: 80%; right: 10%; top: 14%; opacity: .16; }
 
 /* 0 · Marca con halo giratorio y órbitas */
 .art-brand { position: relative; display: grid; place-items: center; width: clamp(210px, 28vw, 320px); aspect-ratio: 1; }
@@ -443,3 +442,14 @@
 @keyframes ob-shine { 50% { background-position: 100% 0; } }
 
 @media (max-width: 640px) { .signup { align-content: start; } }
+
+/* Escudo de la liga: selector propio, sin el botón nativo en inglés y sin desbordar a 360 px. */
+.logo-pick { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.logo-pick .crest, .logo-pick__empty { flex: none; width: 56px; height: 56px; border-radius: 16px; }
+.logo-pick__empty { display: grid; place-items: center; color: var(--sk-accent-text); background: #8bfb1b1f; border: 1px dashed #254f0c55; }
+.logo-pick__body { display: grid; gap: 6px; justify-items: start; min-width: 0; }
+.logo-pick__body .sk-help { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.logo-pick__btn { cursor: pointer; min-height: 40px; }
+.logo-pick:has(input:focus-visible) .logo-pick__btn { outline: 2px solid var(--sk-focus); outline-offset: 2px; }
+.signup form, .signup .sk-card { min-width: 0; }
+.signup .sk-input { min-width: 0; max-width: 100%; }

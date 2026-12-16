@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ImagePlus } from "lucide-react";
 import { Field } from "@silkka/ui";
 import { prepareLogo } from "../lib/team-logos.ts";
 import { supabase } from "../lib/supabase.ts";
@@ -13,6 +14,12 @@ export function LeagueProfile({ value, change, location, details, path, onFile }
   path: string; onFile: (file: File | undefined) => void;
 }) {
   const [selected, setSelected] = useState<File>();
+  const [preview, setPreview] = useState<string>();
+  useEffect(() => {
+    if (!selected) { setPreview(undefined); return; }
+    const url = URL.createObjectURL(selected); setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [selected]);
   const logo = useAsync(async () => {
     if (!location || !path) return null;
     const { data } = await supabase.storage.from("league-logos").createSignedUrl(path, 600);
@@ -20,12 +27,17 @@ export function LeagueProfile({ value, change, location, details, path, onFile }
   }, [path, location]);
   return <>
     {location && <>
-      <div className="sk-row">
-        {logo.data && !selected && <Avatar name="Liga" src={logo.data} className="crest" />}
-        <Field label="Foto o escudo (opcional)" htmlFor="league-logo" help="JPG, PNG o WebP. Hasta 8 MB.">
-          <input className="sk-input" id="league-logo" type="file" accept="image/png,image/jpeg,image/webp"
+      <div className="logo-pick">
+        {(preview || logo.data) ? <Avatar name="Liga" src={preview ?? logo.data!} className="crest" />
+          : <span className="logo-pick__empty" aria-hidden><ImagePlus size={22} /></span>}
+        <div className="logo-pick__body">
+          <span className="sk-label" id="league-logo-label">Foto o escudo (opcional)</span>
+          <input className="sk-visually-hidden" id="league-logo" type="file" accept="image/png,image/jpeg,image/webp"
+            aria-labelledby="league-logo-label" aria-describedby="league-logo-help"
             onChange={(e) => { const file = e.target.files?.[0]; onFile(file); setSelected(file); }} />
-        </Field>
+          <label className="sk-btn sk-btn--secondary logo-pick__btn" htmlFor="league-logo">{selected || logo.data ? "Cambiar imagen" : "Subir imagen"}</label>
+          <span className="sk-help" id="league-logo-help">{selected ? selected.name : "JPG, PNG o WebP. Hasta 8 MB."}</span>
+        </div>
       </div>
       <Field label="Ciudad" htmlFor="league-city"><input className="sk-input" id="league-city" required maxLength={100}
         value={value.city} onChange={(e) => change({ city: e.target.value })} /></Field>

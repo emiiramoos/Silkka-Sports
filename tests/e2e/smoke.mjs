@@ -669,7 +669,9 @@ async function authMailLink(address, type) {
 }
 
 async function withinViewport(page) {
-  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) {
+  // Las pantallas de alta y bienvenida tienen su propio scroll (position: fixed), así que también se revisan.
+  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth
+    || [...document.querySelectorAll(".signup, .welcome")].some((el) => el.scrollWidth > el.clientWidth + 1))) {
     throw new Error("La pantalla desborda el ancho disponible");
   }
 }
@@ -877,6 +879,8 @@ await step("un organizador publica una liga F7 ficticia de ocho equipos a 390 px
     await page.getByRole("heading", { name: "Tu liga" }).waitFor();
     await page.getByLabel("Nombre de la liga").fill(name);
     await page.getByLabel("Ciudad").fill("Ciudad ficticia");
+    await page.getByText("Subir imagen", { exact: true }).waitFor();
+    await withinViewport(page);
     await page.getByRole("button", { name: "Continuar", exact: true }).click();
     await page.getByRole("heading", { name: "Cómo se juega en tu liga" }).waitFor();
     await page.getByText("Sáb", { exact: true }).click();

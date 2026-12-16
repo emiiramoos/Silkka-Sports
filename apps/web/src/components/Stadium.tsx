@@ -11,12 +11,6 @@ const fixtures = [
 export function StadiumLights() {
   return <div className="stadium-lights" aria-hidden="true">
     <div className="stadium-mark" /><div className="stadium-beam" />
-    <svg viewBox="0 0 600 360" fill="none" stroke="currentColor" strokeWidth="2">
-      <rect x="4" y="4" width="592" height="352" rx="4" />
-      <path d="M300 4V356" /><circle cx="300" cy="180" r="56" />
-      <path d="M4 83H98V277H4M4 136H40V224H4M98 144Q136 180 98 216" />
-      <path d="M596 83H502V277H596M596 136H560V224H596M502 144Q464 180 502 216" />
-    </svg>
   </div>;
 }
 

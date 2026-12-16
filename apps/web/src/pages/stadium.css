@@ -4,8 +4,6 @@
 .stadium-mark { position: absolute; right: -22%; top: 4%; width: 83%; aspect-ratio: 1.12; opacity: .07; background: currentColor;
   mask: url(/brand/silkka-icon.svg) center / contain no-repeat; transform: rotate(-10deg); }
 .stadium-beam { position: absolute; top: -40%; height: 180%; width: 52%; background: linear-gradient(90deg,transparent,#b9ff8121,transparent); opacity: 0; }
-.stadium-lights svg { position: absolute; width: 40%; right: 4%; top: 22%; opacity: .38; }
-.stadium-lights svg > * { transform-origin: left center; transform-box: fill-box; }
 .h-hero__inner { z-index: 2; }
 .h-hero .h-hero__inner { gap: clamp(1rem,3vh,2.3rem); }
 .h-hero h1, .h-sec h2:not(.rank-poster h2), .price-page h1, .h-close h2 {
@@ -133,7 +131,6 @@
 }
 @media (max-width: 900px) {
   .h .h-plans { grid-template-columns: minmax(0,1fr); }
-  .stadium-lights svg { width: 65%; top: 6%; right: -4%; opacity: .18; }
   .stadium-mark { width: 120%; top: 24%; }
   .h-how .h-phones { width: 100%; }
 }
@@ -158,10 +155,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .stadium-mark { animation: stadium-drift 18s ease-in-out infinite; }
   .stadium-beam { animation: stadium-sweep 9s ease-in-out infinite; }
-  .stadium-lights svg > * { animation: stadium-line 5.8s ease-in-out infinite; }
-  .stadium-lights svg > :nth-child(2) { animation-delay: .24s; }
-  .stadium-lights svg > :nth-child(3) { animation-delay: .42s; }
-  .stadium-lights svg > :nth-child(n+4) { animation-delay: .64s; }
   .h-hero h1,.h-hero .h-lead,.in-view :is(.h-head,.h-whistle__copy,.h-how h2,.h-faq header,.h-features li,.h-roles li,.h-plan,.rank-poster,.h-close__copy) {
     animation: stadium-up .68s cubic-bezier(.23,1,.32,1) backwards;
   }
@@ -197,7 +190,6 @@
 @keyframes stadium-up { from { transform: translateY(18px); opacity: 0; } }
 @keyframes stadium-drift { 50% { transform: translate(-3%,-2%) rotate(-6deg); } }
 @keyframes stadium-sweep { 0% { transform: translateX(-110%) rotate(16deg); } 30%,65% { opacity: 1; } 100% { transform: translateX(230%) rotate(16deg); } }
-@keyframes stadium-line { 0%,100% { transform: scaleX(.02); opacity: 0; } 28%,85% { transform: none; opacity: 1; } }
 @keyframes stadium-ticker { to { transform: translateX(-50%); } }
 @keyframes stadium-sheen { 0%,55% { transform: translateX(-160%) skewX(-18deg); } 90%,100% { transform: translateX(340%) skewX(-18deg); } }
 @keyframes stadium-wave { 0%,30%,65%,100% { opacity: 0; } 36%,52% { opacity: 1; transform: translateX(3px); } 45%,62% { opacity: 0; transform: translateX(7px); } }
