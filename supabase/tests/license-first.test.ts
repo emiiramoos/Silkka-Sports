@@ -58,4 +58,33 @@ describe("primero la licencia", () => {
     const moved = must(await svc.from("players").select("id").eq("team_id", team).single()).id as string;
     expect((await t.client.from("players").update({ team_id: loose }).eq("id", moved)).error?.hint).toBe("license_required");
   });
+
+  it("no crea jugadores sin equipo, no reactiva sin licencia y una licencia vencida ya no cuenta", async () => {
+    const t = await organization();
+    must(await t.client.rpc("license_category", { ...t.base, p_expected_cents: 250000 }));
+    const team = must(await t.client.rpc("create_category_team", {
+      ...t.base, p_league: t.league, p_name: "Club ficticio vigente", p_short_name: "", p_color: "#1f7a3a",
+    })) as string;
+    const orphan = await t.client.from("players").insert({ organization_id: t.org, first_name: "Sin", last_name: "Equipo" });
+    expect(orphan.error?.hint).toBe("license_required");
+    const id = must(await t.client.from("players").insert({ organization_id: t.org, team_id: team, first_name: "Jugador", last_name: "Vigente" }).select("id").single()).id as string;
+    expect((await t.client.from("players").update({ status: "archived" }).eq("id", id)).error).toBeNull();
+    // El torneo termina: la licencia ya no está vigente.
+    must(await svc.from("competitions").update({ finished_at: new Date().toISOString() }).eq("id", t.competition).select("id"));
+    expect((await t.client.from("players").update({ status: "active" }).eq("id", id)).error?.hint).toBe("license_required");
+    expect((await t.client.from("players").insert({ organization_id: t.org, team_id: team, first_name: "Otro", last_name: "Vencido" })).error?.hint).toBe("license_required");
+    expect((await t.client.from("teams").insert({ organization_id: t.org, league_id: t.league, name: "Club ficticio tardío" })).error?.hint).toBe("license_required");
+  });
+
+  it("un equipo de otra organización no da pistas: falla igual que uno inexistente", async () => {
+    const [a, b] = await Promise.all([organization(), organization()]);
+    must(await b.client.rpc("license_category", { ...b.base, p_expected_cents: 250000 }));
+    const foreign = must(await b.client.rpc("create_category_team", {
+      ...b.base, p_league: b.league, p_name: "Club ajeno ficticio", p_short_name: "", p_color: "#1f7a3a",
+    })) as string;
+    const row = (team: string) => ({ organization_id: a.org, team_id: team, first_name: "Intruso", last_name: "Ficticio" });
+    const [ajeno, inexistente] = await Promise.all([a.client.from("players").insert(row(foreign)), a.client.from("players").insert(row(randomUUID()))]);
+    expect(ajeno.error?.hint).toBe(inexistente.error?.hint);
+    expect(ajeno.error?.message).toBe(inexistente.error?.message);
+  });
 });
