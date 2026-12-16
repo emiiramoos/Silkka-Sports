@@ -15,6 +15,11 @@
 - `pnpm test:db` se detuvo durante la inicialización de las 28 suites en `npx supabase status -o env`. Docker denegó acceso al socket. Sin casos ejecutados ni aplicación local de 3800.
 - `pnpm test:e2e` se detuvo al arrancar Chromium (`sandbox_host_linux.cc:41`, `Operation not permitted`). Sin capturas. Quedan por correr los recorridos ampliados de panel, categoría, alta, link y regreso con filtros. Validar los anchos 360, 390, 1280 y 1440 px, foco, contraste y la reanudación en Safari.
 
+**2026-12-16, D-15a verificación de Claude (GPT implementó)**
+- `pnpm typecheck` ✅, `pnpm test` 101 + 40 ✅, `pnpm test:db` 239/239 ✅ (migración 3800: tope de 25 por link, un link activo por equipo, alta de equipo en categoría), E2E `smoke.mjs` 45/45 ✅.
+- Cuadro blanco: causa confirmada con captura del propietario en Edge/Windows (GPU): `backdrop-filter` en `.bento--fixtures` con tarjetas `.match-glass` recortadas y con máscara. Se quitó el filtro de fondo de las tarjetas del panel; el vidrio ahora es con degradados. Headless Chromium no lo reproduce; falta confirmación del propietario en su Edge.
+- Capturas a 1440 y 390: panel, Equipos (Nuevo equipo, Inscripción en línea), formulario de equipo con colores y nombre corto, «← Atrás».
+
 **2026-12-16, compra simulada en el sitio de pruebas (Claude)**
 - Recorrido real en el sitio de pruebas a 390 px con una cuenta ficticia: Precios (4 categorías = $9,250) → registro → licencia $2,500 → bienvenida → cuestionario → 4 categorías ($6,750) → panel. La BD del sitio de pruebas registra 4 licencias (250000, 225000 ×3 centavos), 4 códigos de Coach Pro, 1 liga, suscripción activa y alta en paso 6 ✅.
 - Encontró un desborde real en «Tu liga» a 390 px (campo de foto nativo, en inglés). Corregido con un selector propio. La revisión de desbordes del E2E no lo veía porque solo medía la página y no los contenedores fijos `.signup`/`.welcome`; ahora sí. E2E 45/45 ✅ con la revisión nueva.
