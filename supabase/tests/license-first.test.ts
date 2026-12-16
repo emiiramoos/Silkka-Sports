@@ -110,6 +110,9 @@ describe("la licencia cuenta por liga y los links la revalidan", () => {
     const moved = await t.client.from("teams").update({ league_id: other }).eq("id", t.team);
     expect(moved.error?.hint).toBe("team_enrolled");
     expect(must(await svc.from("teams").select("league_id").eq("id", t.team).single()).league_id).toBe(t.league);
+    // Un equipo activo sin inscripción tampoco se muda a una liga sin licencia (REVISION-4400 #3).
+    const free = must(await t.client.from("teams").insert({ organization_id: t.org, league_id: t.league, name: "Club ficticio libre" }).select("id").single()).id as string;
+    expect((await t.client.from("teams").update({ league_id: other }).eq("id", free)).error?.hint).toBe("license_required");
   });
 
   it("un equipo dado de baja no se reactiva si su liga ya no tiene licencia vigente", async () => {
@@ -118,6 +121,24 @@ describe("la licencia cuenta por liga y los links la revalidan", () => {
     must(await svc.from("competitions").update({ finished_at: new Date().toISOString() }).eq("id", t.competition).select("id"));
     expect((await t.client.from("teams").update({ status: "active" }).eq("id", t.team)).error?.hint).toBe("license_required");
     expect(must(await svc.from("teams").select("status").eq("id", t.team).single()).status).toBe("withdrawn");
+  });
+
+  it("una solicitud pendiente no avanza ni recibe foto si la licencia vence (REVISION-4400 #1)", async () => {
+    const t = await paidWithTeam();
+    const token = must(await t.client.rpc("create_team_registration_link", { p_team: t.team })) as string;
+    const { client: person } = await confirmedFixture(`solicitud.${randomUUID()}@demo.silkka.test`);
+    await acceptLegal(person);
+    const birthdate = "1992-03-04";
+    const data = { first_name: "Persona", last_name: "Ficticia", birthdate, curp: fictitiousCurp(birthdate), curp_consent: true, position: "MED" };
+    const id = must(await person.rpc("submit_player_registration", { p_token: token, p_data: data })) as string;
+    must(await svc.from("competitions").update({ finished_at: new Date().toISOString() }).eq("id", t.competition).select("id"));
+    const again = await person.rpc("submit_player_registration", { p_token: token, p_data: data });
+    expect(again.error?.message).toBe("El link de inscripción no está disponible.");
+    const path = `reg/${t.org}/${id}/${randomUUID().replaceAll("-", "")}.webp`;
+    const upload = await person.storage.from("player-photos").upload(path, new Blob([new Uint8Array([1, 2, 3])], { type: "image/webp" }), { contentType: "image/webp" });
+    expect(upload.error).not.toBeNull();
+    expect((await person.rpc("set_registration_photo", { p_registration: id, p_path: path })).error?.message).toBe("Solicitud no disponible.");
+    expect((await anon().rpc("registration_full_message", { p_token: token })).data).toBeNull();
   });
 
   it("un link emitido deja de pedir datos si la licencia vence, sin dejar solicitud pendiente", async () => {

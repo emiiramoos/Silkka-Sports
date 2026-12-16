@@ -80,6 +80,7 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | T-45 | Liguilla y campeón por categoría | G | C | migración 4200, tipos, torneo, Partidos y portal | T-44 | Cada categoría arma su liguilla | Unitarias + BD + E2E | ✅ GPT implementa, Claude verifica. BD 260/260, E2E 46/46 |
 | T-46 | D-15b: Mi cuenta con subpáginas, perfil con foto y teléfono privados, Ayuda abre el bot, «A punto de empezar» | M | C | profile_contacts, bucket avatars | — | Cada opción abre su página; el árbitro registra desde 20 min antes | BD + E2E | ✅ Hecho |
 | T-47 | D-16b: primero se paga la licencia y luego se agregan equipos, jugadores y links | M | C | triggers teams/players/team_registration_links | T-44 | Nada se agrega sin categoría pagada | BD + E2E | ✅ Hecho |
+| T-48 | Cierre de la revisión de seguridad D-16 (hallazgos 3–8, 10, 12) | M | C | migraciones 4300 (GPT) y 4400 (Claude) | T-47 | Ningún hallazgo medio abierto salvo #4 heredado de REVISION-4400 | BD + E2E | ✅ BD 273/273, E2E 46/46 |
 | Q-03 | Pruebas concurrentes de dos sesiones: último cupo, límite de organizaciones, reasignación de árbitro y aprobación contra cambio operativo | C | G | `supabase/tests` | — | Solo una transacción confirma | BD | ⏳ |
 | S-04 | Vistas públicas también para ligas, temporadas, competiciones, equipos y comunicados | C | G | migración | — | Sin lectura anónima de tablas base | BD | ⏳ |
 | S-05 | Ejecución por función en el esquema `app`; política de retención de la auditoría | C | G | migración + docs | — | Inventario de grants revisado | Catálogo | ⏳ |

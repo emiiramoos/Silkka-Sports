@@ -1,6 +1,14 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-16 · **Por:** Claude · **Revisión pendiente:** ChatGPT (migraciones 3900, 4000, 4100 y 4200)
+**Última actualización:** 2026-12-16 · **Por:** Claude · **Revisión pendiente:** ChatGPT (migraciones 3900, 4000, 4100, 4200, 4300 y 4400)
+
+## Seguridad 4300 + 4400 · Cierre de la revisión D-16 (2026-12-16, GPT + Claude en paralelo)
+
+- **GPT (4300, partidos):** hallazgos 5 (partidos), 7, 8 y 10. Categoría obligatoria cuando hay dos comunes, inferencia solo al cambiar equipos o torneo, no se regenera ni se borra un partido con asistencias o reprogramaciones, y los controles de alta pasan a AFTER INSERT para que RLS/FK respondan primero. Ver [SEC-4300](pedidos/SEC-4300.md).
+- **Claude (4400, licencias y perfil):** hallazgos 3 (equipos), 4, 6 y 12. La licencia cuenta por liga; un equipo inscrito no cambia de liga; un equipo no se reactiva ni se muda a una liga sin licencia; los links emitidos revalidan la licencia (vista previa, envío, foto y mensaje de cupo); la ruta de la foto vive en `profile_contacts` y el `id` del perfil no cambia.
+- **Revisión cruzada:** GPT revisó 4400 ([REVISION-4400](pedidos/REVISION-4400.md)); Claude corrigió sus puntos 1, 2, 3 y 5. Queda el 4 (disparadores BEFORE heredados de 2400/2800 que distinguen solo lectura/cupo de otra organización) para otra entrega.
+- Pendiente de GPT/Q-03: pruebas concurrentes de asistencia contra regeneración.
+- Resultados reales: BD 273/273, E2E 46/46 con `db reset` limpio.
 
 ## T-45 · Liguilla por categoría (2026-12-16, Codex)
 

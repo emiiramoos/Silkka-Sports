@@ -69,6 +69,11 @@ describe("foto de perfil", () => {
     expect((await owner.storage.from(BUCKET).createSignedUrl(path, 60)).error).toBeNull();
     expect((await colleague.storage.from(BUCKET).createSignedUrl(path, 60)).error).not.toBeNull();
     expect((await colleague.storage.from(BUCKET).download(path)).error).not.toBeNull();
+    // La foto en uso no se borra: primero se quita del perfil (REVISION-4400 #5).
+    const busy = await owner.storage.from(BUCKET).remove([path]);
+    expect(busy.error).toBeNull();
+    expect(busy.data).toEqual([]);
+    expect((await owner.from("profile_contacts").select("phone").eq("user_id", ownerId).single()).data?.phone).toBe("5500000001");
     // Limpieza.
     expect((await owner.from("profile_contacts").upsert({ user_id: ownerId, avatar_path: null })).error).toBeNull();
     expect((await owner.storage.from(BUCKET).remove([path])).error).toBeNull();

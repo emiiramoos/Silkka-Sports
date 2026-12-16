@@ -10,6 +10,9 @@
 
 ## Resultados reales registrados
 
+**2026-12-16, Seguridad 4300 (GPT) + 4400 (Claude), con `db reset` limpio (Claude)**
+- `pnpm typecheck` ✅. `pnpm test`: 101 shared + 44 web ✅. `pnpm test:db`: 273/273 ✅ (match-hardening 8, license-first 9, account-profile 6). E2E `smoke.mjs`: 46/46 ✅.
+
 **2026-12-16, T-45 + D-16b endurecido + D-15b (Claude, con `db reset` limpio)**
 - `pnpm typecheck` ✅. `pnpm test`: 101 shared + 44 web ✅. `pnpm test:db`: 260/260 ✅ (license-first 4, account-profile 5, category-playoffs 7). E2E `smoke.mjs`: 46/46 ✅. `supabase db lint --level error`: solo el falso positivo conocido de `import_players` (tabla temporal).
 

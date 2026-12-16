@@ -1,5 +1,11 @@
 # Changelog
 
+## Seguridad · Cierre de la revisión D-16
+
+- Partidos: con dos categorías en común hay que elegir una; un partido con asistencia registrada ya no se borra al regenerar el calendario.
+- Licencias: cuentan por liga; los links ya enviados dejan de pedir datos si la licencia vence; un equipo dado de baja no se reactiva sin licencia.
+- Perfil: la ruta de tu foto ya no la ven tus compañeros de liga.
+
 ## T-45 · Liguilla por categoría
 
 - Cada categoría puede armar su liguilla al terminar su fase regular. El panel y el portal muestran su cuadro y su campeón.
