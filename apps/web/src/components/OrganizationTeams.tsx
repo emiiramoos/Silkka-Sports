@@ -11,6 +11,8 @@ import { LogoPick, Select, TeamFields } from "../pages/LeagueBuilderFields.tsx";
 import { RegistrationPanel } from "./RegistrationPanel.tsx";
 import { TeamLabel } from "./Scoreboard.tsx";
 import { categoryIndex } from "./TournamentCategories.tsx";
+import { useTournamentScope } from "./TournamentFilters.tsx";
+import { competitionDirectory } from "../lib/competition-directory.ts";
 import "../pages/league-builder.css";
 import "../pages/players.css";
 
@@ -33,18 +35,21 @@ export function OrganizationTeams(props: Props) {
   const [page, setPage] = useState(0);
   const pageSize = 25; // Paginación de la lista, independiente del cupo de inscripción.
   const state = useAsync(async () => {
-    const [rows, categories] = await Promise.all([
+    const [rows, categories, directory] = await Promise.all([
       readAll((a, b) => supabase.from("teams").select("id,name,short_name,primary_color,logo_path,league_id,status")
         .eq("organization_id", orgId).order("name").order("id").range(a, b)),
       canBuild ? categoryIndex(orgId) : [],
+      competitionDirectory(orgId),
     ]);
     const names = new Map(leagues.map((l) => [l.id, l.name]));
-    return { teams: rows.map((t) => ({ ...t, league: names.get(t.league_id) ?? "" })), categories };
+    return { teams: rows.map((t) => ({ ...t, league: names.get(t.league_id) ?? "" })), categories, directory };
   }, [orgId, canBuild, leagues]);
   const [editing, setEditing] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const active = state.data?.directory.competitions.filter((c) => c.active) ?? [];
+  const scope = useTournamentScope(active, state.data?.directory.categories ?? []);
 
   async function save(event: FormEvent<HTMLFormElement>, id: string) {
     event.preventDefault();
@@ -70,16 +75,19 @@ export function OrganizationTeams(props: Props) {
 
   if (state.error) return <Alert tone="danger">{state.error}</Alert>;
   if (!state.data) return <Skeleton lines={4} />;
-  const { categories, teams } = state.data;
+  const { categories, teams, directory } = state.data;
   const base = `/panel/${orgId}`;
-  const category = categories.find((c) => c.id === categoryId);
+  const category = categories.find((c) => c.id === categoryId) ?? (scope.category && { ...scope.category, paid_at: null, price_cents: 0 });
   if (categoryId !== null && !category) return <Alert tone="warning">Categoría no disponible. <Link to={`${base}/equipos`}>Ver todos los equipos</Link></Alert>;
-  const filtered = category ? teams.filter((t) => category.ids.has(t.id)) : teams;
-  const active = filtered.filter((t) => t.status === "active");
-  const tournament = competitions.find((c) => c.id === category?.competition_id);
+  const choosing = !!scope.tournament && !category;
+  const filtered = category ? teams.filter((t) => category.ids.has(t.id)) : choosing ? [] : teams;
+  const activeTeams = filtered.filter((t) => t.status === "active");
+  const tournament = directory.competitions.find((c) => c.id === category?.competition_id) ?? competitions.find((c) => c.id === category?.competition_id);
   return <>
+    {scope.filters}
     {category && <div className="sk-row"><strong>{tournament?.name} · {category.name}</strong>
-      <Link to={`${base}/equipos`} onClick={() => setPage(0)}>Ver todos los equipos</Link></div>}
+      <small className="sk-muted">{filtered.length} {filtered.length === 1 ? "equipo inscrito" : "equipos inscritos"}</small></div>}
+    {choosing && <p className="sk-help">Elige una categoría para ver sus equipos.</p>}
     {editable && <div className="players-tools" role="group" aria-label="Herramientas de equipos">
       {canBuild && <button type="button" className="players-tool" aria-pressed={tool === "nuevo"} onClick={() => toggle("nuevo")}>
         <ShieldPlus size={18} aria-hidden />Nuevo equipo</button>}
@@ -94,11 +102,11 @@ export function OrganizationTeams(props: Props) {
         state.reload();
         props.onChanged();
       }} />}
-    {editable && tool === "inscripcion" && (active.length
-      ? <RegistrationPanel key={categoryId} org={orgId} teams={active} refreshRoster={state.reload} scoped linksOnly />
+    {editable && tool === "inscripcion" && (activeTeams.length
+      ? <RegistrationPanel key={categoryId} org={orgId} teams={activeTeams} refreshRoster={state.reload} scoped linksOnly />
       : <p>Agrega un equipo activo para crear su link de inscripción.</p>)}
     {notice && <p role="status">{notice}</p>}
-    <Card title="Lista de equipos">
+    {!choosing && <Card title={category ? `Equipos · ${category.name}` : "Lista de equipos"}>
       {!editable && <p className="sk-help">Puedes consultar equipos. La edición requiere permiso de operación deportiva y una suscripción activa.</p>}
       {error && <Alert tone="danger">{error}</Alert>}
       {!filtered.length && <p>{category ? "Todavía no hay equipos inscritos en esta categoría." : "No hay equipos registrados."}</p>}
@@ -128,7 +136,7 @@ export function OrganizationTeams(props: Props) {
         <Button variant="ghost" disabled={busy || page === 0} onClick={() => setPage(page - 1)}>Equipos anteriores</Button>
         <Button variant="ghost" disabled={busy || filtered.length <= (page + 1) * pageSize} onClick={() => setPage(page + 1)}>Más equipos</Button>
       </div>}
-    </Card>
+    </Card>}
   </>;
 }
 

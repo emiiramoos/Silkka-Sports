@@ -11,6 +11,8 @@ import { removePlayerPhoto, uploadPlayerPhoto } from "../lib/player-photos.ts";
 import { useSession } from "../lib/session.tsx";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { useTournamentScope } from "../components/TournamentFilters.tsx";
+import { competitionDirectory } from "../lib/competition-directory.ts";
 import "./credentials.css";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
@@ -31,13 +33,14 @@ async function loadCredentials(orgId: string) {
   const manage = permissions.includes("sports.manage");
   const finance = permissions.includes("finance.manage");
   if (!manage && !permissions.includes("finance.view")) throw new Error("No tienes acceso a credenciales de esta organización.");
-  const [balance, players, periods] = await Promise.all([
+  const [balance, players, periods, directory] = await Promise.all([
     supabase.rpc("credential_balance", { p_org: orgId }).then((result) => must(result)[0]),
     manage ? pages((from, to) => supabase.from("players").select("id, first_name, last_name, jersey_number, photo_path, team:teams!players_organization_id_team_id_fkey(id, name)")
       .eq("organization_id", orgId).eq("status", "active").order("id").range(from, to)) : [],
     manage ? pages((from, to) => supabase.from("player_credentials").select("player_id, starts_at, expires_at")
       .eq("organization_id", orgId)
       .gt("expires_at", new Date().toISOString()).order("id").range(from, to)) : [],
+    manage ? competitionDirectory(orgId) : { competitions: [], categories: [] },
   ]);
   const expires = new Map<string, string>();
   const renewed = new Map<string, string>();
@@ -46,7 +49,7 @@ async function loadCredentials(orgId: string) {
     const previous = map.get(period.player_id);
     if (!previous || Date.parse(previous) < Date.parse(period.expires_at)) map.set(period.player_id, period.expires_at);
   }
-  return { balance, manage, finance, players: players.map((player) => ({
+  return { balance, manage, finance, directory, players: players.map((player) => ({
     id: player.id, name: `${player.first_name} ${player.last_name}`, number: player.jersey_number, photo: player.photo_path,
     team: player.team?.name ?? "Sin equipo", teamId: player.team?.id ?? "", until: expires.get(player.id) ?? null, renewedUntil: renewed.get(player.id) ?? null,
   })) };
@@ -108,6 +111,8 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
   const [buying, setBuying] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "missing" | "current">("all");
+  const directory = state.data && "directory" in state.data ? state.data.directory : undefined;
+  const scope = useTournamentScope(directory?.competitions.filter((c) => c.active) ?? [], directory?.categories ?? []);
   const balance = state.data?.balance;
   const quantity = pack ?? balance?.pack_sizes[0] ?? 0;
   const unit = balance && (balance.purchased_last_year + quantity >= balance.bulk_threshold ? balance.bulk_price_cents : balance.unit_price_cents);
@@ -131,7 +136,9 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
   }
 
   const grouped = new Map<string, NonNullable<typeof state.data>["players"]>();
+  const inScope = (teamId: string) => scope.category ? scope.category.ids.has(teamId) && (!scope.team || scope.team === teamId) : !scope.tournament;
   for (const player of state.data?.players ?? []) {
+    if (!inScope(player.teamId)) continue;
     const group = grouped.get(player.teamId) ?? [];
     group.push(player);
     grouped.set(player.teamId, group);
@@ -175,6 +182,8 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
         <Button disabled={busy} onClick={() => setConfirm(false)}>Cancelar</Button>
       </div> : <Button disabled={preview || busy || !quantity} onClick={() => setConfirm(true)}>Comprar paquete</Button>}
     </Card></section>}
+    {state.data?.manage && directory && directory.competitions.length > 0 && <div className="sk-stack">{scope.filters}
+      {scope.tournament && !scope.category && <p className="sk-help">Elige una categoría para ver sus equipos y credenciales.</p>}</div>}
     {state.data?.manage && <section className="sk-stack" aria-label="Credenciales por equipo">
       <div className="cred-filters">
         <label className="stage-search"><Search size={17} aria-hidden /><span className="sk-visually-hidden">Buscar jugador</span>
@@ -184,13 +193,13 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
             <button key={key} type="button" className="chip-tab" aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>)}
         </div>
       </div>
-      {!grouped.size && <p>No hay jugadores activos.</p>}
+      {!grouped.size && !(scope.tournament && !scope.category) && <p>{scope.category ? "No hay jugadores activos en esta categoría." : "No hay jugadores activos."}</p>}
       {[...grouped].sort(([, a], [, b]) => (a[0]?.team ?? "").localeCompare(b[0]?.team ?? "", "es-MX")).map(([id, all]) => {
         const players = all.filter((player) => (filter === "all" || statusOf(player) === filter)
           && (!needle || player.name.toLocaleLowerCase("es-MX").includes(needle) || String(player.number ?? "") === needle));
         if (!players.length && (needle || filter !== "all")) return null;
         const withCredential = all.filter((player) => statusOf(player) === "current").length;
-        return <details key={id} className="cred-team" open={Boolean(needle) || undefined}>
+        return <details key={id} className="cred-team" open={Boolean(needle) || scope.team === id || undefined}>
           <summary>
             <span className="cred-team__name">{all[0]?.team}</span>
             <span className="cred-team__count">{withCredential}/{all.length} con credencial</span>

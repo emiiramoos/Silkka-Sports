@@ -114,7 +114,10 @@ export async function loadBuilder(orgId: string) {
 export type BuilderData = Awaited<ReturnType<typeof loadBuilder>>;
 export type Calendar = { matches: (FieldFixture & { stage: string })[]; bracket?: BracketMatch[] };
 
-async function readBookings(orgId: string, first: string, last: string, replacing?: string): Promise<ScheduleBooking[]> {
+/** Lo que se va a sustituir: una competición y, si aplica, solo una de sus categorías. */
+export type Replacing = { competition: string; category?: string | null };
+
+async function readBookings(orgId: string, first: string, last: string, replacing?: Replacing): Promise<ScheduleBooking[]> {
   const from = new Date(Date.parse(first + "T00:00:00Z") - 2 * 86400000).toISOString();
   const until = new Date(Date.parse(last + "T00:00:00Z") + 2 * 86400000).toISOString();
   const booked: ScheduleBooking[] = [];
@@ -123,7 +126,10 @@ async function readBookings(orgId: string, first: string, last: string, replacin
     let query = supabase.from("matches")
       .select("scheduled_at, duration_minutes, venue_id, field_number, home_team_id, away_team_id, competitions(seasons(leagues(modality)))")
       .eq("organization_id", orgId).neq("status", "cancelled").gte("scheduled_at", from).lt("scheduled_at", until);
-    if (replacing) query = query.or(`competition_id.neq.${replacing},status.neq.scheduled`);
+    // Solo se liberan los partidos programados de la categoría que se reemplaza.
+    if (replacing) query = query.or(replacing.category
+      ? `competition_id.neq.${replacing.competition},category_id.is.null,category_id.neq.${replacing.category},status.neq.scheduled`
+      : `competition_id.neq.${replacing.competition},category_id.not.is.null,status.neq.scheduled`);
     const rows = must(await query.order("scheduled_at").order("id").range(offset, offset + pageSize - 1));
     for (const row of rows) {
       if (!row.scheduled_at) continue;
@@ -137,7 +143,7 @@ async function readBookings(orgId: string, first: string, last: string, replacin
 }
 
 export async function generateCalendar({ teams, competition, season, venues, timezone, seed, orgId, replacing }: {
-  teams: Team[]; competition: Competition; season: Season; venues: Venue[]; timezone: string; seed: number; orgId: string; replacing?: string;
+  teams: Team[]; competition: Competition; season: Season; venues: Venue[]; timezone: string; seed: number; orgId: string; replacing?: Replacing;
 }): Promise<Calendar> {
   const ids = teams.map((team) => team.id);
   if (ids.length < 2) throw new Error("Agrega al menos dos equipos activos.");

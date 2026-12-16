@@ -4,7 +4,8 @@ import { expiredOn, shortDate } from "../lib/tournament-term.ts";
 import { Crest, ScoreRow, TeamLabel, type CrestTeam, type BoardStatus } from "../components/Scoreboard.tsx";
 import { Trophy } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
+import { ChoiceStrip } from "../components/TournamentFilters.tsx";
 import { Alert, Badge, Button, Card, EmptyState, Skeleton } from "@silkka/ui";
 import {
   DEFAULT_STANDINGS_CONFIG, buildBracket, computeStandings, playoffRoundName, playoffWinner, qualifiers,
@@ -29,7 +30,7 @@ async function coverUrl(org: string, competition: string) {
 interface TournamentMatch {
   id: string; round: number; status: BoardStatus; scheduled_at: string | null; home_team_id: string; away_team_id: string;
   home_score: number | null; away_score: number | null; playoff_round: number | null; playoff_slot: number | null;
-  shootout_home: number | null; shootout_away: number | null; referee_id: string | null;
+  shootout_home: number | null; shootout_away: number | null; referee_id: string | null; category_id: string | null;
 }
 
 const OPEN = ["scheduled", "in_progress", "submitted", "suspended"];
@@ -39,18 +40,22 @@ async function load(orgId: string, competitionId: string) {
     .select("id, name, starts_on, ends_on, format, rules, status, playoff_seeds, champion_team_id, finished_at, season:seasons!competitions_organization_id_season_id_fkey(name, league_id)")
     .eq("organization_id", orgId).eq("id", competitionId).single());
   const leagueId = competition.season?.league_id ?? "";
-  const [org, league, teams, matches, permissions, cover, letters] = await Promise.all([
+  const [org, league, teams, matches, permissions, cover, letters, directory] = await Promise.all([
     supabase.from("organizations").select("name, timezone").eq("id", orgId).single().then(must),
     supabase.from("leagues").select("name, slug, is_public, settings").eq("id", leagueId).single().then(must),
     supabase.from("teams").select("id, name, status, logo_path").eq("organization_id", orgId).eq("league_id", leagueId).order("name").then(must),
-    readAll((a, b) => supabase.from("matches").select("id, round, status, scheduled_at, home_team_id, away_team_id, home_score, away_score, playoff_round, playoff_slot, shootout_home, shootout_away, referee_id")
+    readAll((a, b) => supabase.from("matches").select("id, round, status, scheduled_at, home_team_id, away_team_id, home_score, away_score, playoff_round, playoff_slot, shootout_home, shootout_away, referee_id, category_id")
       .eq("organization_id", orgId).eq("competition_id", competitionId).order("round").order("id").range(a, b)),
     supabase.rpc("my_permissions", { p_org: orgId }).then(must),
     coverUrl(orgId, competitionId), loadLetters(orgId, competitionId),
+    readAll((a, b) => supabase.rpc("competition_directory", { p_org: orgId }).eq("competition_id", competitionId)
+      .order("category_id").range(a, b)),
   ]);
+  const categories = directory.flatMap((d) => d.category_id ? [{ id: d.category_id, name: d.category_name ?? "Categoría" }] : [])
+    .sort((a, b) => a.name.localeCompare(b.name, "es-MX"));
   const frozen = letters.length ? await readAll((a, b) => supabase.rpc("readonly_matches", { p_org: orgId })
     .order("match_id").range(a, b)) : [];
-  return { orgId, cover, letters, readOnly: new Set(frozen.map((m) => m.match_id)), competition, org, league, teams, matches: matches as TournamentMatch[], canManage: permissions.includes("sports.manage") };
+  return { orgId, cover, letters, categories, readOnly: new Set(frozen.map((m) => m.match_id)), competition, org, league, teams, matches: matches as TournamentMatch[], canManage: permissions.includes("sports.manage") };
 }
 
 export function Tournament() {
@@ -88,10 +93,16 @@ export function RankingView({ orgId, competitionId }: { orgId: string; competiti
 }
 
 function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<typeof load>>; orgId: string; reload: () => void }) {
-  const { competition, league, teams, matches, canManage, org } = data;
+  const { competition, league, teams, matches: allMatches, canManage, org, categories } = data;
   const [rankings, setRankings] = useState(false);
+  const [params, setParams] = useSearchParams();
+  // La tabla es de una categoría: los equipos de categorías distintas no se enfrentan.
+  const category = categories.find((c) => c.id === params.get("ver")) ?? categories[0];
+  const matches = categories.length > 1 && category ? allMatches.filter((m) => m.category_id === category.id) : allMatches;
   const names = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
-  const { regular, playoff, pending, played, rules, table } = tournamentStats(data);
+  const { regular, pending, played, rules, table } = tournamentStats({ ...data, matches });
+  const playoff = allMatches.filter((m) => m.playoff_round != null);
+  const splitPlayoffs = categories.length > 1;
   const seeds = competition.playoff_seeds;
   const champion = competition.champion_team_id ? names.get(competition.champion_team_id) : null;
   const finished = champion != null || competition.finished_at != null;
@@ -123,7 +134,7 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
         <div><span className="sk-muted">Campeón</span><strong>{champion.name}</strong></div>
       </div>}
       <nav className="sk-row">
-        <Link className="sk-btn" to={`/panel/${orgId}/partidos`}>Partidos, fechas y árbitros</Link>
+        <Link className="sk-btn" to={`/panel/${orgId}/partidos?torneo=${competition.id}${category ? "&categoria=" + category.id : ""}`}>Partidos, fechas y árbitros</Link>
         {canManage && <Button variant="ghost" aria-expanded={rankings} onClick={() => setRankings(!rankings)}>Rankings</Button>}
       </nav>
       {canManage && rankings && <TournamentRankings org={orgId} organization={org.name} competition={competition.id}
@@ -132,7 +143,9 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
       {canManage && competition.season && <TournamentCategories org={orgId} competition={competition.id}
         league={competition.season.league_id} expired={expired} blocked={blocked} open={editable && !finished && competition.status === "active"} />}
 
-      <Card title="Fase regular">
+      <Card title={category ? `Fase regular · ${category.name}` : "Fase regular"}>
+        {categories.length > 1 && <ChoiceStrip label="Categoría de la tabla" options={categories} value={category?.id ?? ""}
+          onChange={(id) => { const next = new URLSearchParams(params); next.set("ver", id); setParams(next, { replace: true }); }} />}
         <p style={{ marginTop: 0 }}>{played} de {regular.length} partidos con resultado oficial{pending > 0 && ` · faltan ${pending}`}.</p>
         <Standings teams={names} rows={table} cut={seeds ? seeds.length : rules.qualifiers ?? 0} />
       </Card>
@@ -140,6 +153,7 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
       {seeds ? <Bracket seeds={seeds} matches={playoff} names={names} timezone={org.timezone} canManage={editable}
         competitionId={competition.id} reload={reload} />
         // Un torneo recién creado aún no tiene equipos: la liguilla necesita al menos dos.
+        : splitPlayoffs ? editable && !finished && <p className="sk-help">La liguilla por categoría llega en la siguiente entrega. Por ahora, cada categoría juega su fase regular.</p>
         : editable && !finished && competition.format !== "knockout" && table.filter((r) => !r.withdrawn).length >= 2 && <PlayoffSetup table={table} defaultCount={rules.qualifiers || Math.min(8, table.length)}
           pending={pending} competitionId={competition.id} reload={reload} />}
 

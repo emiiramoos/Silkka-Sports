@@ -19,11 +19,11 @@ export function Check({ label, ...props }: ComponentProps<"input"> & { label: st
   return <label className="builder-check"><input {...props} type="checkbox" />{label}</label>;
 }
 
-const TIEBREAKERS: Record<Tiebreaker, string> = {
+export const TIEBREAKERS: Record<Tiebreaker, string> = {
   points: "Puntos", goal_difference: "Diferencia de goles", goals_for: "Goles a favor",
   goals_against: "Goles en contra", wins: "Victorias", head_to_head: "Enfrentamiento directo", fair_play: "Juego limpio",
 };
-const POINTS = { win: "Victoria", draw: "Empate", loss: "Derrota" } as const;
+export const POINTS = { win: "Victoria", draw: "Empate", loss: "Derrota" } as const;
 export function LeagueFields({ value, onChange }: { value: League; onChange: (value: League) => void }) {
   const { settings } = value;
   function changeSettings(patch: Partial<League["settings"]>) {

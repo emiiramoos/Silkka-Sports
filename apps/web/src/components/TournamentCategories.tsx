@@ -94,10 +94,10 @@ export function TournamentCategories({ org, competition, league, open, expired, 
       state.reload();
     } finally { setBusy(false); }
   }
-  const configure = !embedded && categories.some((c) => c.paid_at) && <Link
-    className={writable ? "tournament-config" : "sk-btn sk-btn--secondary"}
+  // Aparece en cuanto hay una categoría pagada (la primera ya viene en el paquete).
+  const configure = !embedded && writable && categories.some((c) => c.paid_at) && <Link className="tournament-config"
     to={`/panel/${org}/torneos/${competition}/configurar${expanded ? "?categoria=" + expanded : ""}`}>
-    {writable ? "Configuración del torneo" : "Ver torneo"}
+    <span>Configuración del torneo</span>
   </Link>;
   return <Card title="Categorías" className="tournament-categories">
     <div className="sk-stack">
@@ -137,7 +137,6 @@ export function TournamentCategories({ org, competition, league, open, expired, 
         </form> : <div className="tournament-actions"><Button disabled={disabled} onClick={() => setEditing(true)}>Nueva categoría</Button>
           {configure}</div>}
       </>}
-      {!writable && <div className="tournament-actions">{configure}</div>}
       {error && <Alert tone="danger">{error}</Alert>}
     </div>
   </Card>;

@@ -21,13 +21,13 @@ import "./league-builder.css";
 
 const STEPS = ["Liga", "Temporada", "Competición", "Sedes y horarios", "Equipos", "Calendario", "Revisión y publicación"];
 
-export function BuilderPage({ title, children }: { title: string; children: (data: BuilderData, reload: () => void) => ReactNode }) {
+export function BuilderPage({ title, back, children }: { title: string; back?: string; children: (data: BuilderData, reload: () => void) => ReactNode }) {
   const { orgId = "" } = useParams();
   const [params] = useSearchParams();
   const parent = params.get("seccion") === "equipos" ? "equipos" : "torneos";
   const state = useAsync(() => loadBuilder(orgId), [orgId]);
   return <section className="sk-container section sk-stack builder">
-    <BackLink className="builder__back" fallback={`/panel/${orgId}/${parent}`} />
+    <BackLink className="builder__back" fallback={back ?? `/panel/${orgId}/${parent}`} />
     <h1>{title}</h1>
     {state.error ? <Alert tone="danger">{state.error}</Alert>
       : state.data?.org.id === orgId ? children(state.data, state.reload) : <Skeleton lines={6} />}

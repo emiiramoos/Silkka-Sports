@@ -2,7 +2,7 @@ import { BackLink } from "../components/BackLink.tsx";
 import { useActiveSlide } from "../components/useActiveSlide.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { Alert, Badge, Button, EmptyState, Field, Skeleton } from "@silkka/ui";
 import { isoToZonedInput, normalizeText, playoffRoundName, zonedInputToIso } from "@silkka/shared";
 import type { Database } from "@silkka/types";
@@ -21,7 +21,7 @@ interface Venue { id: string; name: string; fields_count: number }
 interface Referee { id: string; display_name: string }
 interface Match {
   readOnly?: boolean;
-  competition_id: string;
+  competition_id: string; category_id?: string | null; category?: string;
   id: string; round: number; stage: string; status: Status; scheduled_at: string | null; venue_id: string | null; field_number: number | null;
   home_score: number | null; away_score: number | null; result_note: string | null; competition: string; home: string; away: string; changes: number; homeTeam?: CrestTeam; awayTeam?: CrestTeam;
   referee_id?: string | null; playoff_round?: number | null; seeds?: number; shootout_home?: number | null; shootout_away?: number | null;
@@ -47,27 +47,30 @@ type Tab = (typeof TABS)[number]["key"];
 
 async function load(orgId: string) {
   if (preview) return (await import("../preview/matches.ts")).demoMatches();
-  const [org, permissions, venues, rows, changes, locked, referees] = await Promise.all([
+  const [org, permissions, venues, rows, changes, locked, referees, directory] = await Promise.all([
     supabase.from("organizations").select("timezone").eq("id", orgId).single().then(must),
     supabase.rpc("my_permissions", { p_org: orgId }).then(must),
     supabase.from("venues").select("id, name, fields_count").eq("organization_id", orgId).order("name").then(must),
     supabase.from("matches").select(`id, competition_id, round, stage, status, scheduled_at, venue_id, field_number, home_score, away_score, result_note,
-      referee_id, playoff_round, shootout_home, shootout_away,
+      referee_id, playoff_round, shootout_home, shootout_away, category_id,
       competition:competitions!matches_organization_id_competition_id_fkey(name, playoff_seeds),
       home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color, logo_path), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color, logo_path)`)
       .eq("organization_id", orgId).order("scheduled_at", { nullsFirst: true }).limit(2000).then(must),
     supabase.from("match_schedule_changes").select("match_id").eq("organization_id", orgId).not("previous_at", "is", null).limit(5000).then(must),
     readAll((a, b) => supabase.rpc("readonly_matches", { p_org: orgId }).order("match_id").range(a, b)),
     supabase.rpc("org_referees", { p_org: orgId }).then((r) => r.data ?? []),
+    readAll((a, b) => supabase.rpc("competition_directory", { p_org: orgId }).order("competition_id").order("category_id").range(a, b)),
   ]);
+  const categoryNames = new Map(directory.flatMap((d) => d.category_id ? [[d.category_id, d.category_name ?? ""] as const] : []));
   const readOnly = new Set(locked.map((m) => m.match_id));
   const count = new Map<string, number>();
   for (const change of changes) count.set(change.match_id, (count.get(change.match_id) ?? 0) + 1);
   return {
     timezone: org.timezone, canEdit: permissions.includes("results.manage"), canAssign: permissions.includes("sports.manage"),
-    venues, referees: referees as Referee[],
+    venues, referees: referees as Referee[], directory,
     matches: rows.map((m) => ({
-      readOnly: readOnly.has(m.id), id: m.id, competition_id: m.competition_id, round: m.round, stage: m.stage, status: m.status, scheduled_at: m.scheduled_at, venue_id: m.venue_id, field_number: m.field_number,
+      readOnly: readOnly.has(m.id), id: m.id, competition_id: m.competition_id,
+      category_id: m.category_id, category: m.category_id ? categoryNames.get(m.category_id) ?? "" : "", round: m.round, stage: m.stage, status: m.status, scheduled_at: m.scheduled_at, venue_id: m.venue_id, field_number: m.field_number,
       home_score: m.home_score, away_score: m.away_score, result_note: m.result_note, competition: m.competition?.name ?? "",
       home: m.home?.name ?? "Local", away: m.away?.name ?? "Visitante", changes: count.get(m.id) ?? 0,
       homeTeam: m.home ?? { name: "Local" }, awayTeam: m.away ?? { name: "Visitante" },
@@ -89,9 +92,34 @@ function OrganizationMatchList({ orgId }: { orgId: string }) {
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(40);
   const [message, setMessage] = useState<{ tone: "ok" | "danger"; text: string } | null>(null);
-  const matches: Match[] = local ?? state.data?.matches ?? [];
+  const all: Match[] = local ?? state.data?.matches ?? [];
+  // Filtros encadenados en la URL: torneo → categoría → jornada.
+  const [params, setParams] = useSearchParams();
+  const tournament = params.get("torneo") ?? "";
+  const categoryId = params.get("categoria") ?? "";
+  const round = params.get("jornada") ?? "";
+  function filter(patch: Record<string, string>) {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(patch)) { if (value) next.set(key, value); else next.delete(key); }
+    setParams(next, { replace: true });
+    setLimit(40);
+  }
+  const tournaments = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const m of all) if (!seen.has(m.competition_id)) seen.set(m.competition_id, m.competition);
+    return [...seen].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "es-MX"));
+  }, [all]);
+  const directory: { competition_id: string; category_id: string | null; category_name: string | null }[] =
+    state.data && "directory" in state.data ? state.data.directory : [];
+  const categoryOptions = useMemo(() => directory
+    .filter((d) => d.competition_id === tournament && d.category_id)
+    .map((d) => ({ id: d.category_id!, name: d.category_name ?? "" })), [directory, tournament]);
+  const scoped = useMemo(() => all.filter((m) => (!tournament || m.competition_id === tournament)
+    && (!categoryId || m.category_id === categoryId)), [all, tournament, categoryId]);
+  const rounds = useMemo(() => [...new Set(scoped.filter((m) => !m.playoff_round).map((m) => m.round))].sort((a, b) => a - b), [scoped]);
+  const matches = useMemo(() => round ? scoped.filter((m) => !m.playoff_round && String(m.round) === round) : scoped, [scoped, round]);
   const query = normalizeText(search);
-  const found = useMemo(() => query ? matches.filter((m) => normalizeText(`${m.home} ${m.away} ${m.competition}`).includes(query)) : matches, [matches, query]);
+  const found = useMemo(() => query ? matches.filter((m) => normalizeText(`${m.home} ${m.away} ${m.competition} ${m.category ?? ""}`).includes(query)) : matches, [matches, query]);
   // Los contadores siguen a la búsqueda; si no se ha elegido pestaña, se abre la primera con resultados.
   const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t.key, found.filter((m) => (t.statuses as readonly Status[]).includes(m.status)).length])), [found]);
   const current: Tab = tab ?? (query
@@ -124,13 +152,14 @@ function OrganizationMatchList({ orgId }: { orgId: string }) {
   const now = Date.now();
   const upcoming = current === "upcoming" ? visible.filter((m) => m.scheduled_at && Date.parse(m.scheduled_at) >= now)
     .sort((a, b) => Date.parse(a.scheduled_at!) - Date.parse(b.scheduled_at!)) : [];
+  const groupKey = (m: Match) => m.category ? `${m.competition} · ${m.category}` : m.competition;
   const groupCounts = new Map<string, number>();
-  for (const match of visible) groupCounts.set(match.competition, (groupCounts.get(match.competition) ?? 0) + 1);
+  for (const match of visible) groupCounts.set(groupKey(match), (groupCounts.get(groupKey(match)) ?? 0) + 1);
   const groups = new Map<string, Match[]>();
   for (const match of visible.slice(0, limit)) {
-    const group = groups.get(match.competition);
+    const group = groups.get(groupKey(match));
     if (group) group.push(match);
-    else groups.set(match.competition, [match]);
+    else groups.set(groupKey(match), [match]);
   }
 
   function selectTab(next: Tab) {
@@ -184,6 +213,24 @@ function OrganizationMatchList({ orgId }: { orgId: string }) {
               <input id="match-search" type="search" className="sk-input" placeholder="Buscar equipo" value={search} onChange={(e) => setSearch(e.target.value)} />
             </label>
           </div>
+          <div className="match-filters" role="group" aria-label="Ordenar por torneo y categoría">
+            <label className="sk-field"><span className="sk-label">Torneo</span>
+              <select className="sk-select" value={tournament} onChange={(e) => filter({ torneo: e.target.value, categoria: "", jornada: "" })}>
+                <option value="">Todos los torneos</option>
+                {tournaments.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select></label>
+            <label className="sk-field"><span className="sk-label">Categoría</span>
+              <select className="sk-select" value={categoryId} disabled={!tournament || !categoryOptions.length}
+                onChange={(e) => filter({ categoria: e.target.value, jornada: "" })}>
+                <option value="">{tournament ? "Todas las categorías" : "Elige un torneo"}</option>
+                {categoryOptions.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select></label>
+            <label className="sk-field"><span className="sk-label">Jornada</span>
+              <select className="sk-select" value={round} disabled={!rounds.length} onChange={(e) => filter({ jornada: e.target.value })}>
+                <option value="">Todas las jornadas</option>
+                {rounds.map((r) => <option key={r} value={r}>Jornada {r}</option>)}
+              </select></label>
+          </div>
           <div ref={tabs} className="chip-tabs" role="tablist" aria-label="Filtrar partidos">
             {TABS.map(({ key, label, Icon }, index) => <button key={key} type="button" role="tab" aria-selected={current === key}
               className="chip-tab" tabIndex={current === key ? 0 : -1} ref={current === key ? activeTab : undefined}
@@ -207,8 +254,8 @@ function OrganizationMatchList({ orgId }: { orgId: string }) {
               <summary>
                 <Trophy size={20} aria-hidden />
                 <div>
-                  <h2>{competition || "Competencia"}</h2>
-                  <p>{Array.from(new Set(group.map((m) => m.playoff_round ? "Liguilla" : m.stage === "regular" ? "Fase regular" : matchStageLabel(m)))).join(" · ")}</p>
+                  <h2>{group[0]?.competition || "Competencia"}</h2>
+                  <p>{group[0]?.category && <strong className="match-category">{group[0].category} · </strong>}{Array.from(new Set(group.map((m) => m.playoff_round ? "Liguilla" : m.stage === "regular" ? "Fase regular" : matchStageLabel(m)))).join(" · ")}</p>
                 </div>
                 <span className="stage-competition__count">{groupCounts.get(competition)} {groupCounts.get(competition) === 1 ? "partido" : "partidos"}</span>
                 <ChevronDown size={16} aria-hidden />

@@ -163,7 +163,7 @@ begin
     select array_agg(id) into v_categories from public.tournament_categories
       where organization_id=v_org and competition_id=p_competition;
     if cardinality(v_categories)>1 then
-      raise exception 'Elige una categoría para generar el calendario.' using errcode='22023';
+      raise exception 'Elige una categoría para generar el calendario.' using errcode='P0001',hint='category_required';
     end if;
     p_category := v_categories[1];
   end if;

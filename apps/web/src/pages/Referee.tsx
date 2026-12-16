@@ -15,6 +15,7 @@ import { downloadRosterPhotos } from "../lib/roster-photos.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { EventIcon } from "../components/EventIcon.tsx";
 import { useActiveSlide } from "../components/useActiveSlide.ts";
+import { ChoiceStrip } from "../components/TournamentFilters.tsx";
 import { TeamLabel, ScoreRow, type CrestTeam } from "../components/Scoreboard.tsx";
 import "./referee.css";
 
@@ -66,27 +67,51 @@ export function RefereeHome() {
     if (!refs.length) return [];
     const columns = "id, organization_id, round, playoff_round, scheduled_at, status, home_score, away_score, shootout_home, shootout_away, home:teams!matches_organization_id_home_team_id_fkey(name, short_name, primary_color, logo_path), away:teams!matches_organization_id_away_team_id_fkey(name, short_name, primary_color, logo_path)";
     const mine = refs.map((r) => r.id);
-    const [pending, finished] = await Promise.all([
+    const around = (hours: number) => new Date(Date.now() + hours * 3600000).toISOString();
+    const [pending, finished, near] = await Promise.all([
       supabase.from("matches").select(columns).in("referee_id", mine).in("status", ["scheduled", "in_progress"]).order("scheduled_at").limit(20),
       supabase.from("matches").select(columns).in("referee_id", mine).in("status", ["submitted", "approved", "forfeit"]).order("scheduled_at", { ascending: false }).limit(20),
+      // «Hoy» no tiene límite: todos los partidos del día, de cualquier torneo y categoría.
+      supabase.from("matches").select(columns).in("referee_id", mine).neq("status", "cancelled")
+        .gte("scheduled_at", around(-38)).lt("scheduled_at", around(38)).order("scheduled_at"),
     ]);
-    const rows = [...must(pending), ...must(finished)];
+    const byId = new Map([...must(pending), ...must(finished), ...must(near)].map((m) => [m.id, m]));
+    const rows = [...byId.values()];
     // Las horas se muestran en la zona horaria de la liga, no en la del teléfono del árbitro.
     const orgIds = [...new Set(refs.map((r) => r.organization_id))];
-    const orgs = await supabase.from("organizations").select("id, timezone").in("id", orgIds);
+    const [orgs, context] = await Promise.all([
+      supabase.from("organizations").select("id, timezone").in("id", orgIds),
+      rows.length ? supabase.rpc("referee_match_context", { p_matches: rows.map((m) => m.id) }) : Promise.resolve({ data: [] }),
+    ]);
     const zone = new Map((orgs.data ?? []).map((o) => [o.id, o.timezone]));
-    return rows.map((m) => ({ ...m, tz: zone.get(m.organization_id) ?? undefined }));
+    const labels = new Map((context.data ?? []).map((c) => [c.match_id, c]));
+    return rows.map((m) => {
+      const c = labels.get(m.id);
+      return { ...m, tz: zone.get(m.organization_id) ?? undefined, competitionId: c?.competition_id ?? "", competition: c?.competition_name ?? "",
+        categoryId: c?.category_id ?? "", category: c?.category_name ?? "", venue: c?.venue_name ?? "" };
+    });
   }, [session?.user.id]);
   const teamsOf = (m: { home: unknown; away: unknown }) =>
     `${(m.home as { name: string } | null)?.name ?? "Local"} vs ${(m.away as { name: string } | null)?.name ?? "Visitante"}`;
   const [day, setDay] = useState<string | null>(null);
+  const [tournament, setTournament] = useState("");
+  const [category, setCategory] = useState("");
   const strip = useActiveSlide<HTMLDivElement>('[aria-pressed="true"]');
   const all = state.data ?? [];
-  const days = useMemo(() => [...new Map(all.filter((m) => m.scheduled_at).map((m) => {
+  const field = (m: object, key: string) => (key in m ? String((m as Record<string, unknown>)[key] ?? "") : "");
+  const isToday = (m: { scheduled_at: string | null }) => !!m.scheduled_at && dayKey(new Date(m.scheduled_at), tzOf(m)) === dayKey(new Date(), tzOf(m));
+  const today = all.filter(isToday).sort((a, b) => Date.parse(a.scheduled_at!) - Date.parse(b.scheduled_at!));
+  const rest = all.filter((m) => !isToday(m));
+  const tournaments = [...new Map(rest.filter((m) => field(m, "competitionId")).map((m) => [field(m, "competitionId"), field(m, "competition")])).entries()]
+    .map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "es-MX"));
+  const groups = [...new Map(rest.filter((m) => field(m, "competitionId") === tournament && field(m, "categoryId"))
+    .map((m) => [field(m, "categoryId"), field(m, "category")])).entries()].map(([id, name]) => ({ id, name }));
+  const scoped = rest.filter((m) => (!tournament || field(m, "competitionId") === tournament) && (!category || field(m, "categoryId") === category));
+  const days = useMemo(() => [...new Map(scoped.filter((m) => m.scheduled_at).map((m) => {
     const date = new Date(m.scheduled_at as string);
     return [dayKey(date, tzOf(m)), { date, tz: tzOf(m) }] as const;
-  })).entries()].sort(([a], [b]) => a.localeCompare(b)), [all]);
-  const shown = day ? all.filter((m) => m.scheduled_at && dayKey(new Date(m.scheduled_at), tzOf(m)) === day) : all;
+  })).entries()].sort(([a], [b]) => a.localeCompare(b)), [scoped]);
+  const shown = day ? scoped.filter((m) => m.scheduled_at && dayKey(new Date(m.scheduled_at), tzOf(m)) === day) : scoped;
   const pending = shown.filter((m) => m.status === "scheduled" || m.status === "in_progress");
   const finished = shown.filter((m) => !pending.includes(m));
   const pendingTotal = all.filter((m) => m.status === "scheduled" || m.status === "in_progress").length;
@@ -105,8 +130,20 @@ export function RefereeHome() {
             <strong>{all.length - pendingTotal}</strong><span>Terminados</span>
           </div>
         </div>
+        <section className="sk-stack referee-today-section" aria-labelledby="referee-today">
+          <h2 id="referee-today" style={{ margin: 0 }}>Hoy</h2>
+          {today.length ? <div className="match-tiles">{today.map((m) => {
+            const done = !(m.status === "scheduled" || m.status === "in_progress");
+            return <MatchTile key={m.id} to={done ? `/partido/${m.id}/resumen` : `/arbitro/partido/${m.id}`}
+              label={`${done ? "Ver resumen" : "Capturar"}: ${teamsOf(m)}`} m={m} finished={done} today />;
+          })}</div> : <p className="sk-muted" style={{ margin: 0 }}>Hoy no tienes partidos asignados.</p>}
+        </section>
+        {tournaments.length > 1 && <ChoiceStrip label="Filtrar por torneo" options={[{ id: "", name: "Todos los torneos" }, ...tournaments]}
+          value={tournament} onChange={(id) => { setTournament(id); setCategory(""); setDay(null); }} />}
+        {tournament && groups.length > 1 && <ChoiceStrip label="Filtrar por categoría" options={[{ id: "", name: "Todas las categorías" }, ...groups]}
+          value={category} onChange={(id) => { setCategory(id); setDay(null); }} />}
         {days.length > 1 && <div ref={strip} className="date-strip" role="group" aria-label="Filtrar por fecha">
-          <button type="button" aria-pressed={day === null} onClick={() => setDay(null)}><span>Todos</span><strong>{all.length}</strong></button>
+          <button type="button" aria-pressed={day === null} onClick={() => setDay(null)}><span>Todos</span><strong>{scoped.length}</strong></button>
           {days.map(([key, { date, tz }]) => <button key={key} type="button" aria-pressed={day === key} onClick={() => setDay(key)}
             aria-label={date.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: tz })}>
             <span>{date.toLocaleDateString("es-MX", { weekday: "short", timeZone: tz }).replace(".", "")}</span>
@@ -114,9 +151,10 @@ export function RefereeHome() {
             <span>{date.toLocaleDateString("es-MX", { month: "short", timeZone: tz }).replace(".", "")}</span>
           </button>)}
         </div>}
+        <h2 style={{ margin: "var(--sk-space-4) 0 0" }}>Próximos</h2>
         {pending.length ? <div className="match-tiles">{pending.map((m) => (
           <MatchTile key={m.id} to={`/arbitro/partido/${m.id}`} label={`Capturar: ${teamsOf(m)}`} m={m} />
-        ))}</div> : <p className="sk-muted" style={{ margin: 0 }}>No tienes partidos por jugar{day ? " ese día" : ""}.</p>}
+        ))}</div> : <p className="sk-muted" style={{ margin: 0 }}>No tienes más partidos por jugar{day ? " ese día" : ""}.</p>}
         {finished.length > 0 && <>
           <h2 style={{ margin: "var(--sk-space-4) 0 0" }}>Partidos terminados</h2>
           <div className="match-tiles">{finished.map((m) => (
@@ -136,15 +174,19 @@ export function dayKey(date: Date, timeZone?: string) {
 const tzOf = (m: object) => ("tz" in m ? (m.tz as string | undefined) : undefined);
 
 type TileMatch = { round: number | null; playoff_round?: unknown; scheduled_at: string | null; status: Tables<"matches">["status"];
-  home_score: number | null; away_score: number | null; shootout_home?: number | null; shootout_away?: number | null; home: unknown; away: unknown };
+  home_score: number | null; away_score: number | null; shootout_home?: number | null; shootout_away?: number | null; home: unknown; away: unknown;
+  competition?: string; category?: string; venue?: string };
 
-function MatchTile({ m, to, label, finished }: { m: TileMatch; to: string; label: string; finished?: boolean }) {
+function MatchTile({ m, to, label, finished, today }: { m: TileMatch; to: string; label: string; finished?: boolean; today?: boolean }) {
   const home = (m.home as CrestTeam | null) ?? { name: "Local" };
   const away = (m.away as CrestTeam | null) ?? { name: "Visitante" };
   const date = m.scheduled_at ? new Date(m.scheduled_at) : null;
   const timeZone = tzOf(m);
-  const when = date ? `${date.toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short", timeZone })} · ${date.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone })}` : "Fecha por definir";
+  const time = date?.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone });
+  const when = date ? today ? `Hoy · ${time}` : `${date.toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short", timeZone })} · ${time}` : "Fecha por definir";
+  const context = [m.competition, m.category].filter(Boolean).join(" · ");
   return <Link to={to} state={finished ? { homeLogo: home.logo_path, awayLogo: away.logo_path } : undefined} className="card-link referee-tile match-glass" aria-label={label}>
+    {(context || (today && m.venue)) && <span className="match-context">{context}{today && m.venue ? `${context ? " · " : ""}${m.venue}` : ""}</span>}
     <ScoreRow status={m.status} home={home} away={away} homeScore={finished ? m.home_score : null} awayScore={finished ? m.away_score : null}
       shootoutHome={m.shootout_home} shootoutAway={m.shootout_away} side={when} meta={<>{m.playoff_round ? "Liguilla" : `Jornada ${m.round}`} · {m.status === "forfeit" ? "Finalizado por incomparecencia" : MATCH_STATUS[m.status]}</>} />
     {finished && <span className="fixture__cta" aria-hidden>Ver resumen →</span>}
