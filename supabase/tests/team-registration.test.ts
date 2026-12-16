@@ -72,8 +72,11 @@ describe("Inscripción por equipo", () => {
     sql(`begin;
       update public.platform_settings set value='60' where key='registration.max_per_link';
       update public.team_registration_links set max_uses=60 where team_id='${box.team}';
+      do $$ begin
+        if public.registration_max_per_link() <> 60 or not exists(select from public.team_registration_links
+          where team_id='${box.team}' and max_uses=60) then raise exception 'Falta el link histórico'; end if;
+      end $$;
       update public.platform_settings set value='25' where key='registration.max_per_link';
-      select app.cap_registration_links();
       do $$ begin
         if not exists(select from public.team_registration_links l join public.player_registrations r on r.link_id=l.id
           where r.id='${id}' and l.max_uses=25 and r.status='pending') then raise exception 'Ajuste incompleto'; end if;

@@ -1,6 +1,14 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-15 · **Por:** Claude · **Revisión pendiente:** propietario
+**Última actualización:** 2026-12-16 · **Por:** Codex · **Revisión pendiente:** Claude
+
+## D-15a · Panel, navegación y equipos (2026-12-16)
+
+- Revisar desde `bb01844` junto con archivos nuevos y cambios locales. El entorno bloqueó la creación de `codex/d-15a`. Durante el trabajo apareció el commit externo parcial `44d634f`. Codex no hizo commit, push ni publicación.
+- Se retiraron las capturas de navegación del panel y la animación de entrada sobre el vidrio. Los errores de carga del resumen permiten reintentar. Falta confirmar el problema original en WebKit al entrar y al reanudar la pestaña. El silbato ya estaba restringido al sitio.
+- Equipos y Jugadores usan las plantillas de los equipos inscritos en la categoría. La inscripción de un equipo nuevo se hace en una transacción con RLS y la RPC existente de categorías. La subida de escudo se puede reintentar desde el editor. Los coordinadores mantienen sus permisos de gestión de plantillas y enlaces. Crear categorías e inscribir equipos sigue requiriendo administración deportiva.
+- Claude debe revisar la migración 3800, en especial la reducción de cupos históricos, la revocación concurrente, el mensaje anónimo sin datos de equipo y el aislamiento del alta. El link completo solo se entrega al crearlo. Se mantiene el plazo predeterminado de 14 días.
+- Tipos, 141 unitarias, builds normal y preview y sintaxis del humo correctos. Docker y Chromium bloquearon las pruebas de integración y la revisión visual. Pendientes reset con seed local, BD, E2E y Safari a los anchos de D-15a. Detalles en `docs/pedidos/D-15a.md`.
 
 ## Decisión del propietario sobre licencias (2026-12-15)
 - **$2,500 MXN por cada categoría** de un torneo, **pago único** (no mensual). La licencia dura lo que dura el torneo (ej. 6 meses).

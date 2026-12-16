@@ -1,8 +1,9 @@
+import { CategoryActions } from "../components/TournamentCategories.tsx";
 import { BackLink } from "../components/BackLink.tsx";
 import { TermNotice } from "../components/TournamentDates.tsx";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { extraPrice } from "../components/CompetitionSlots.tsx";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { Alert, Button, Card, Skeleton } from "@silkka/ui";
 import {
   checkSaved, generateCalendar, loadBuilder, newDraft, newVenue, schedulePayload, validateTimezone,
@@ -22,9 +23,11 @@ const STEPS = ["Liga", "Temporada", "Competición", "Sedes y horarios", "Equipos
 
 export function BuilderPage({ title, children }: { title: string; children: (data: BuilderData, reload: () => void) => ReactNode }) {
   const { orgId = "" } = useParams();
+  const [params] = useSearchParams();
+  const parent = params.get("seccion") === "equipos" ? "equipos" : "torneos";
   const state = useAsync(() => loadBuilder(orgId), [orgId]);
   return <section className="sk-container section sk-stack builder">
-    <BackLink className="builder__back" fallback={`/panel/${orgId}/torneos`} />
+    <BackLink className="builder__back" fallback={`/panel/${orgId}/${parent}`} />
     <h1>{title}</h1>
     {state.error ? <Alert tone="danger">{state.error}</Alert>
       : state.data?.org.id === orgId ? children(state.data, state.reload) : <Skeleton lines={6} />}
@@ -63,6 +66,7 @@ function readDraft(key: string, timezone: string, first: BuilderData["firstLeagu
 function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string }) {
   const [draft, setDraft] = useState(() => readDraft(storageKey, data.org.timezone, data.firstLeague));
   const [saved, setSaved] = useState<string>();
+  const [category, setCategory] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [storageAvailable, setStorageAvailable] = useState(true);
@@ -173,6 +177,12 @@ function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string })
       });
       checkSaved(publication);
       const slug = must(publication);
+      if (data.license && draft.teams[0]) {
+        // publish_league devuelve el slug. El primer equipo recién creado identifica su categoría.
+        const enrollment = await supabase.from("tournament_category_teams").select("category_id")
+          .eq("organization_id", data.org.id).eq("team_id", draft.teams[0].id).single();
+        setCategory(enrollment.data?.category_id);
+      }
       const failed: string[] = [];
       for (const team of draft.teams) {
         const file = logos.get(team.id);
@@ -189,6 +199,7 @@ function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string })
   if (saved) return <Card title="Liga creada">
     <div className="sk-stack">
       <p role="status">{draft.name} y su calendario están listos.</p>
+      {category && <CategoryActions org={data.org.id} id={category} />}
       {logoWarning && <Alert tone="warning">{logoWarning}</Alert>}
       {draft.is_public && <Link className="sk-btn sk-btn--primary" to={`/l/${data.org.slug}/${saved}`}>Abrir portal público</Link>}
       <Link className="sk-btn sk-btn--ghost" to={`/panel/${data.org.id}/ligas/${draft.id}`}>Editar liga</Link>

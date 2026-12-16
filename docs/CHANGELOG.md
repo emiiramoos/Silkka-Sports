@@ -1,5 +1,12 @@
 # Changelog
 
+## Sin publicar · D-15a Panel y equipos
+
+- El panel abre sin transición de página. Próximos partidos y Resultados tienen un fondo de vidrio más transparente. En computadora se puede seguir desplazando el menú sin ver la barra.
+- Atrás recupera la pantalla anterior. Cada sección de Editar liga tiene su propia dirección.
+- Desde Equipos puedes inscribir un equipo en una categoría, abrir su plantilla, agregar jugadores y compartir su link. Hay muestras de color con confirmación, una sugerencia de nombre corto y una lista de zonas horarias de México.
+- Cada equipo conserva un solo link activo, con hasta 25 lugares y 14 días de vigencia por defecto. Crear otro desactiva el anterior y conserva las solicitudes.
+
 ## Sin publicar · D-14e Licencia primero y descuentos por categoría
 
 - Primero confirmas tu correo y activas tu licencia de $2,500 MXN (panel, liga, primer torneo y una categoría). Luego viene la bienvenida, que ya no se puede saltar.

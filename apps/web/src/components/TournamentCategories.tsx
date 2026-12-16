@@ -1,5 +1,6 @@
+import "../pages/tournaments.css";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { Alert, Badge, Button, Card, Field, Skeleton } from "@silkka/ui";
 import { readAll } from "../lib/league-data.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
@@ -34,10 +35,23 @@ export function LicenseStatus({ paid, count, expired, blocked }: { paid: boolean
     <small>{count} {count === 1 ? "equipo" : "equipos"}</small></span>;
 }
 
+export function CategoryActions({ org, id }: { org: string; id: string }) {
+  return <div className="sk-row">
+    <Link className="sk-btn sk-btn--accent" to={`/panel/${org}/equipos?categoria=${id}`}>Agregar equipos</Link>
+    <Link className="sk-btn sk-btn--secondary" to={`/panel/${org}/jugadores?categoria=${id}`}>Agregar jugadores</Link>
+  </div>;
+}
+
 export function TournamentCategories({ org, competition, league, open, expired, blocked }: Props) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
-  const [expanded, setExpanded] = useState("");
+  const [params, setParams] = useSearchParams();
+  const expanded = params.get("categoria");
+  function setExpanded(id: string) {
+    const next = new URLSearchParams(params);
+    if (id) next.set("categoria", id); else next.delete("categoria");
+    setParams(next, { replace: true });
+  }
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -94,6 +108,7 @@ export function TournamentCategories({ org, competition, league, open, expired, 
             <strong>{c.name}</strong><LicenseStatus expired={expired} blocked={suspended} paid={!!c.paid_at} count={c.ids.size} />
           </button>
           {expanded === c.id && <>
+            {writable && !suspended && <CategoryActions org={org} id={c.id} />}
             {ids.length > 0 && <Members org={org} ids={ids} />}
             {!!c.paid_at && <><span className="sk-help">Pago simulado · {extraPrice(c.price_cents)} MXN</span>
               {teams.filter((t) => c.ids.has(t.id)).map((t) => <span className="team-label" key={t.id}><Crest team={t} size="sm" />{t.name}</span>)}</>}
@@ -109,7 +124,7 @@ export function TournamentCategories({ org, competition, league, open, expired, 
                   <Crest team={t} size="sm" />{t.name}</label>)}
               </fieldset>
               <Button disabled={disabled || !selected.length} onClick={() => void save("teams", c.id)}>Inscribir equipos ({selected.length})</Button>
-            </> : <span className="sk-help">No hay más equipos disponibles. Puedes agregarlos en Editar liga.</span>)}
+            </> : <span className="sk-help">No hay más equipos disponibles en esta liga.</span>)}
           </>}
         </div>;
       })}
@@ -123,8 +138,10 @@ export function TournamentCategories({ org, competition, league, open, expired, 
           <div className="sk-row"><Button type="submit" disabled={disabled || name.trim().length < 2}>Crear categoría</Button>
             <Button type="button" variant="ghost" disabled={disabled} onClick={() => setEditing(false)}>Cancelar</Button></div>
         </form> : <div><Button disabled={disabled} onClick={() => setEditing(true)}>Nueva categoría</Button></div>}
-        <div className="sk-row"><Link to={`/panel/${org}/ligas/${league}`}>Equipos y calendario</Link>
-          <Link to={`/panel/${org}/jugadores`}>Inscribir jugadores</Link></div>
+        <div className="sk-row">
+          <Link to={`/panel/${org}/ligas/${league}?seccion=equipos`}>Equipos</Link>
+          <Link to={`/panel/${org}/ligas/${league}?seccion=calendario&competicion=${competition}`}>Calendario</Link>
+        </div>
       </>}
       {error && <Alert tone="danger">{error}</Alert>}
     </div>

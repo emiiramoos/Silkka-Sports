@@ -947,12 +947,65 @@ await step("un organizador publica una liga F7 ficticia de ocho equipos a 390 px
     await publicPage.getByText(/Sede ficticia de la prueba · Cancha 2/).first().waitFor();
     await withinViewport(publicPage);
 
+    // La publicación inicial también crea la primera categoría.
+    await page.getByRole("link", { name: "Agregar equipos", exact: true }).waitFor();
+    await page.getByRole("link", { name: "Agregar jugadores", exact: true }).waitFor();
     await page.getByRole("link", { name: "Editar liga", exact: true }).click();
     await page.locator("summary").filter({ hasText: /^Calendario$/ }).click();
     await page.getByLabel("Competición para el calendario").selectOption({ label: "Competición ficticia · Temporada ficticia" });
     await page.getByRole("button", { name: "Regenerar calendario" }).click();
     await page.getByRole("button", { name: "Guardar calendario" }).click();
     await page.getByText("28 partidos guardados.", { exact: true }).waitFor();
+    await withinViewport(page);
+
+    // D-15a. Se usa la liga desechable de esta prueba para no alterar las plantillas del seed.
+    await page.locator("summary").filter({ hasText: /^Competiciones$/ }).click();
+    await page.getByLabel("Competición a editar").selectOption({ label: "Competición ficticia · Temporada ficticia" });
+    await page.locator(".category-summary").first().click();
+    await page.getByRole("link", { name: "Agregar equipos", exact: true }).click();
+    await page.waitForURL(/\/equipos\?categoria=/);
+    const filtered = page.url();
+    await page.getByRole("button", { name: "Nuevo equipo" }).click();
+    await page.getByLabel("Nombre del equipo", { exact: true }).fill("Club Prueba Ficticio");
+    if (await page.getByLabel("Nombre corto").inputValue() !== "CPF") throw new Error("Falta la abreviatura sugerida");
+    const color = page.locator(".team-color [role=status]");
+    const before = await color.textContent();
+    await page.getByRole("button", { name: "Azul", exact: true }).click();
+    if (await color.textContent() !== before) throw new Error("Color aplicado sin confirmar");
+    await page.getByRole("button", { name: "Confirmar color" }).click();
+    await page.getByText("Color actual · #1559A7", { exact: true }).waitFor();
+    for (const width of [360, 390, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await withinViewport(page);
+      await shot(page, `nuevo-equipo-${width}`);
+    }
+    await page.getByRole("button", { name: "Crear equipo", exact: true }).click();
+    const row = page.locator(".org-teams > li").filter({ hasText: "Club Prueba Ficticio" });
+    await row.getByRole("link", { name: "Agregar jugador" }).click();
+    await page.locator("#add-team").waitFor();
+    if (await page.locator("#add-team option:checked").textContent() !== "Club Prueba Ficticio") throw new Error("Equipo equivocado");
+    await page.locator("#add-first").fill("Jugador");
+    await page.locator("#add-last").fill("Ficticio D15");
+    await page.locator("form.add-player").getByRole("button", { name: "Agregar jugador" }).click();
+    await page.getByText("Jugador Ficticio D15 quedó registrado.").waitFor();
+    await page.getByRole("link", { name: "← Atrás" }).click();
+    await page.waitForURL(filtered);
+    await row.getByRole("link", { name: "Link de inscripción" }).click();
+    await page.locator("#reg-places").waitFor();
+    if (await page.locator("#reg-places").inputValue() !== "25" || await page.locator("#reg-days").inputValue() !== "14")
+      throw new Error("Cupo o plazo inicial incorrectos");
+    await page.getByRole("button", { name: "Crear link" }).click();
+    await page.getByRole("button", { name: "Copiar", exact: true }).waitFor();
+    await page.getByRole("link", { name: "Compartir por WhatsApp" }).waitFor();
+    await page.getByRole("link", { name: "← Atrás" }).click();
+    await page.waitForURL(filtered);
+    await row.getByRole("button", { name: "Editar equipo" }).click();
+    await row.getByRole("link", { name: /Editar color/ }).click();
+    await page.waitForURL(/seccion=equipos&equipo=/);
+    await page.reload();
+    await page.getByLabel("Equipo a editar").waitFor();
+    if (await page.getByLabel("Nombre del equipo", { exact: true }).inputValue() !== "Club Prueba Ficticio")
+      throw new Error("El editor no recuperó el equipo");
     await withinViewport(page);
   } finally {
     await page.close();
@@ -1420,11 +1473,28 @@ await step("D-14 · Crear torneo, pagar licencia simulada e inscribir un equipo"
     await login(page, email, /\/panel\//);
     const add = page.getByRole("main").getByRole("link", { name: "Armar torneo", exact: true });
     await add.waitFor();
-    await withinViewport(page);
+    await page.locator(".bento--fixtures").nth(1).waitFor();
+    for (const width of [390, 1280, 1440, 360]) {
+      await page.setViewportSize({ width, height: 900 });
+      await withinViewport(page);
+      const issue = await page.evaluate(() => {
+        const cards = [...document.querySelectorAll(".org-bento-grid > .bento")];
+        if (cards.some(card => getComputedStyle(card).animationName !== "none")) return "Tarjeta de vidrio animada";
+        const side = document.querySelector(".app-side__scroll");
+        if (innerWidth >= 1160 && (!side || getComputedStyle(side).scrollbarWidth !== "none" ||
+          getComputedStyle(side).overflowY !== "auto" || side.tabIndex !== 0)) return "Desplazamiento lateral incorrecto";
+        return "";
+      });
+      if (issue) throw new Error(issue);
+    }
     await shot(page, "d13-panel-360");
     await page.setViewportSize({ width: 1440, height: 900 });
     await withinViewport(page);
     await shot(page, "d13-panel-1440");
+    await page.locator(".app-side").getByRole("link", { name: "Equipos", exact: true }).click();
+    await page.getByRole("button", { name: "Nuevo equipo" }).waitFor();
+    await page.getByRole("link", { name: "← Atrás" }).click();
+    await page.locator("#bento-results").waitFor();
     await page.setViewportSize({ width: 360, height: 900 });
     await add.click();
     await page.getByLabel("Nombre del torneo").fill(name);
@@ -1444,6 +1514,11 @@ await step("D-14 · Crear torneo, pagar licencia simulada e inscribir un equipo"
     await page.getByLabel("Nombre de la categoría").fill("Libre ficticia");
     await page.getByRole("button", { name: "Crear categoría", exact: true }).click();
     await page.getByText("Licencia pendiente").waitFor();
+    await page.getByRole("link", { name: "Agregar jugadores", exact: true }).click();
+    await page.waitForURL(/\/jugadores\?categoria=/);
+    await page.getByText("Primero crea equipos").waitFor();
+    await page.getByRole("link", { name: "← Atrás" }).click();
+    await page.getByRole("button", { name: /Simular pago de licencia/ }).waitFor();
     if (await page.locator(".category-list input").count()) throw new Error("Inscripción habilitada antes de la licencia");
     await withinViewport(page);
     await shot(page, "licencia-pendiente-360");

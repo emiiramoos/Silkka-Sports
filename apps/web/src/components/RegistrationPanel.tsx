@@ -79,7 +79,7 @@ export function RegistrationPanel({ org, teams, refreshRoster, showLinks = true,
   const limit = state.data?.limit;
   return <>
     {showLinks && <Card title="Links de inscripción"><div className="sk-stack">
-      {linksOnly && state.error && <Alert tone="danger">{state.error}</Alert>}
+      {linksOnly && state.error && <Alert tone="danger">{state.error} <Button onClick={state.reload}>Reintentar</Button></Alert>}
       {teams.length > 0 && !limit && !state.error && <Skeleton lines={2} />}
       {teams.length > 0 && limit && <form className="add-player" onSubmit={create}>
         <Field label="Equipo del link" htmlFor="reg-link-team"><select className="sk-select" id="reg-link-team" name="team" required disabled={busy} onChange={() => { setLink(""); setNotice(""); }}>

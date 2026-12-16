@@ -73,7 +73,7 @@ export function orgLinks(orgId: string, o: ReturnType<typeof useOrgAccess>, pend
   const base = `/panel/${orgId}`;
   const links: (OrgLink | false)[] = [
     (results || preview) && { key: "partidos", to: `${base}/partidos`, label: pending > 0 ? `Partidos (${pending} por aprobar)` : "Partidos", Icon: CalendarCheck },
-    !preview && (owner || administrator || o.orgRoles.includes("coordinator")) &&
+    !preview && (owner || o.orgRoles.includes("league_admin") || o.orgRoles.includes("coordinator")) &&
       { key: "equipos", to: `${base}/equipos`, label: "Equipos", Icon: Shield },
     (canBuild || preview) && { key: "jugadores", to: `${base}/jugadores`, label: "Jugadores", Icon: Users },
     viewCredentials && { key: "credenciales", to: `${base}/credenciales`, label: "Credenciales", Icon: IdCard },

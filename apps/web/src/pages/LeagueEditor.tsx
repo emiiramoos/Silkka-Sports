@@ -71,6 +71,7 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
   const competitionId = params.get("competicion") ?? "";
   function setCompetition(id: string) {
     const next = new URLSearchParams(params);
+    next.delete("categoria");
     if (id) next.set("competicion", id); else next.delete("competicion");
     setParams(next, { replace: true });
   }
@@ -81,7 +82,6 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
     if (id) next.set("equipo", id); else next.delete("equipo");
     setParams(next, { replace: true });
   }
-  const [calendarId, setCalendar] = useState("");
   const refresh = () => { state.reload(); reloadBuilder(); };
 
   if (state.error) return <Alert tone="danger">{state.error}</Alert>;
@@ -92,11 +92,10 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
   const blocked = new Set(state.data.disabled.filter((row) => row.competition_id === competitionId).map((row) => row.category_id));
   const venue = data.venues.find((item) => item.id === venueId);
   const team = teams.find((item) => item.id === teamId);
-  const calendarCompetition = competitions.find((item) => item.id === calendarId);
-  const calendarSeason = seasons.find((item) => item.id === calendarCompetition?.season_id);
-  const calendarKey = calendarCompetition && JSON.stringify([
-    calendarCompetition.id, calendarCompetition.format, calendarSeason, teams, data.venues, data.org.timezone,
-    { ...calendarRules(league.modality, calendarCompetition.rules), bracket: undefined },
+  const calendarSeason = seasons.find((item) => item.id === competition?.season_id);
+  const calendarKey = competition && JSON.stringify([
+    competition.id, competition.format, calendarSeason, teams, data.venues, data.org.timezone,
+    { ...calendarRules(league.modality, competition.rules), bracket: undefined },
   ]);
 
   return <>
@@ -150,13 +149,13 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
       <TeamLogoEditor key={team?.id ?? "unsaved"} orgId={orgId} team={team} onSaved={state.reload} />
     </EditorSection>
     <EditorSection section="calendario" title="Calendario">
-      <Select label="Competición para el calendario" value={calendarId} onChange={(e) => setCalendar(e.target.value)}>
+      <Select label="Competición para el calendario" value={competitionId} onChange={(e) => setCompetition(e.target.value)}>
         <option value="">Elige una competición</option>
         {competitions.map((item) => <option key={item.id} value={item.id}>{item.name} · {seasons.find((s) => s.id === item.season_id)?.name}</option>)}
       </Select>
-      {calendarCompetition && calendarSeason &&
+      {params.get("seccion") === "calendario" && competition && calendarSeason &&
         <Regenerate key={calendarKey}
-          competition={calendarCompetition} season={{ ...calendarSeason, starts_on: calendarCompetition.starts_on, ends_on: calendarCompetition.ends_on }} teams={teams.filter((item) => item.status === "active")}
+          competition={competition} season={{ ...calendarSeason, starts_on: competition.starts_on, ends_on: competition.ends_on }} teams={teams.filter((item) => item.status === "active")}
           data={data} modality={league.modality} onSaved={state.reload} />}
     </EditorSection>
   </>;

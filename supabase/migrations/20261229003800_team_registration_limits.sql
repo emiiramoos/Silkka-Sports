@@ -1,37 +1,45 @@
 -- D-15a. El mismo ajuste alimenta el formulario, la RPC y el valor por omisión de la tabla.
-insert into public.platform_settings(key,value) values ('registration.max_per_link','25');
 alter table public.platform_settings add constraint valid_registration_max check (
   key <> 'registration.max_per_link' or (jsonb_typeof(value)='number'
     and value::text ~ '^[1-9][0-9]{0,4}$' and value::integer <= 32767)
 );
 create function public.registration_max_per_link() returns smallint
 language sql stable security definer set search_path = '' as $$
-  select value::smallint from public.platform_settings where key='registration.max_per_link'
+  select value::integer::smallint from public.platform_settings where key='registration.max_per_link'
 $$;
 revoke all on function public.registration_max_per_link() from public,anon;
 grant execute on function public.registration_max_per_link() to authenticated;
 
 -- Bajar el cupo no cancela solicitudes pendientes ni borra inscripciones aprobadas.
-create function app.cap_registration_links() returns void
-language sql set search_path = '' as $$
-  update public.team_registration_links set max_uses=public.registration_max_per_link()
-    where max_uses>public.registration_max_per_link()
+create function app.cap_registration_links() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.team_registration_links set max_uses=new.value::integer
+    where max_uses>new.value::integer;
+  return new;
+end;
 $$;
 revoke all on function app.cap_registration_links() from public,anon,authenticated,service_role;
-select app.cap_registration_links();
+create trigger cap_registration_links after insert or update of value on public.platform_settings
+  for each row when (new.key='registration.max_per_link') execute function app.cap_registration_links();
+insert into public.platform_settings(key,value) values ('registration.max_per_link','25');
 alter table public.team_registration_links
   alter column max_uses set default public.registration_max_per_link(),
   drop constraint team_registration_links_max_uses_check,
   add constraint team_registration_links_max_uses_check
     check (max_uses between 1 and public.registration_max_per_link());
 
--- Entre los antiguos, conservar el vigente más reciente. Los vencidos no compiten.
+-- Ninguna clave nueva puede duplicar un link aún sin revocar, incluso con
+-- instantánea fija. Se prioriza un link vigente sobre otro más nuevo ya vencido.
 with ranked as (
-  select id, row_number() over (partition by organization_id,team_id order by created_at desc,id desc) as n
-  from public.team_registration_links where revoked_at is null and expires_at>now()
+  select id, row_number() over (partition by organization_id,team_id
+    order by (expires_at>now()) desc,created_at desc,id desc) as n
+  from public.team_registration_links where revoked_at is null
 )
 update public.team_registration_links l set revoked_at=now()
   from ranked r where r.id=l.id and r.n>1;
+create unique index registration_one_link_per_team
+  on public.team_registration_links(organization_id,team_id) where revoked_at is null;
 
 create or replace function public.create_team_registration_link(
   p_team uuid,p_days int default 14,p_max_uses int default public.registration_max_per_link()
@@ -51,7 +59,7 @@ begin
   -- es compatible con ellos. Solo las emisiones necesitan serializarse entre sí.
   perform pg_advisory_xact_lock(hashtextextended('registration-team:'||p_team::text,0));
   update public.team_registration_links set revoked_at=now()
-    where organization_id=org and team_id=p_team and revoked_at is null and expires_at>now();
+    where organization_id=org and team_id=p_team and revoked_at is null;
   token := encode(extensions.gen_random_bytes(32),'hex');
   insert into public.team_registration_links(organization_id,team_id,token_hash,expires_at,max_uses,created_by)
     values(org,p_team,extensions.digest(token,'sha256'),now()+make_interval(days=>p_days),p_max_uses,auth.uid());

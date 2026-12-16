@@ -10,6 +10,11 @@
 
 ## Resultados reales registrados
 
+**2026-12-16, D-15a (Codex)**
+- Pasaron `pnpm typecheck`, `pnpm test` (101 compartidas y 40 web, incluidas tres nuevas con renderizado estático), los builds web normal y preview, `node --check tests/e2e/smoke.mjs` y `git diff --check bb01844`. Vite avisa que el paquete principal supera los 500 kB.
+- `pnpm test:db` se detuvo durante la inicialización de las 28 suites en `npx supabase status -o env`. Docker denegó acceso al socket. Sin casos ejecutados ni aplicación local de 3800.
+- `pnpm test:e2e` se detuvo al arrancar Chromium (`sandbox_host_linux.cc:41`, `Operation not permitted`). Sin capturas. Quedan por correr los recorridos ampliados de panel, categoría, alta, link y regreso con filtros. Validar los anchos 360, 390, 1280 y 1440 px, foco, contraste y la reanudación en Safari.
+
 **2026-12-16, compra simulada en el sitio de pruebas (Claude)**
 - Recorrido real en el sitio de pruebas a 390 px con una cuenta ficticia: Precios (4 categorías = $9,250) → registro → licencia $2,500 → bienvenida → cuestionario → 4 categorías ($6,750) → panel. La BD del sitio de pruebas registra 4 licencias (250000, 225000 ×3 centavos), 4 códigos de Coach Pro, 1 liga, suscripción activa y alta en paso 6 ✅.
 - Encontró un desborde real en «Tu liga» a 390 px (campo de foto nativo, en inglés). Corregido con un selector propio. La revisión de desbordes del E2E no lo veía porque solo medía la página y no los contenedores fijos `.signup`/`.welcome`; ahora sí. E2E 45/45 ✅ con la revisión nueva.

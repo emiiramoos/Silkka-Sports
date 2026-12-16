@@ -165,7 +165,6 @@
   .stage-dates { width: 100%; order: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .stage-feature { animation: card-enter 200ms var(--sk-ease); }
   .stage-live span, .stadium-board[data-live] .stadium-board__status::before { animation: stadium-pulse 2s ease-in-out infinite; }
   @keyframes stadium-pulse { 50% { opacity: .55; transform: scale(.9); } }
 }

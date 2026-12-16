@@ -287,12 +287,13 @@ html { scroll-padding-top: 8rem; }
   .app-bottom [data-slide]::before, .date-strip [data-slide]::after, .app-side [data-slide]::before, [role="tab"][data-slide]::after, .stage-days [data-slide]::after {
     animation: selection-slide 220ms var(--sk-ease);
   }
-  :where(.account-choices, .sk-grid, .kpis, .store-grid, .match-board-list, .match-tiles) > * {
+  /* Las tarjetas de vidrio del panel se muestran desde el primer cuadro. */
+  :where(.kpis, .store-grid, :root[data-shell="site"] .sk-grid) > * {
     animation: card-enter 230ms var(--sk-ease) backwards;
+    &:nth-child(2) { animation-delay: 30ms; }
+    &:nth-child(3) { animation-delay: 60ms; }
+    &:nth-child(n+4) { animation-delay: 90ms; }
   }
-  :where(.account-choices, .sk-grid, .kpis, .store-grid, .match-board-list, .match-tiles) > :nth-child(2) { animation-delay: 30ms; }
-  :where(.account-choices, .sk-grid, .kpis, .store-grid, .match-board-list, .match-tiles) > :nth-child(3) { animation-delay: 60ms; }
-  :where(.account-choices, .sk-grid, .kpis, .store-grid, .match-board-list, .match-tiles) > :nth-child(n+4) { animation-delay: 90ms; }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .card-link:hover, .sk-card--action:hover, .choice-tile:hover, .quick-actions a:hover { transform: translateY(-1px); }
@@ -341,6 +342,7 @@ details[open] > .settings-row .settings-row__chev { transform: rotate(90deg); }
   content: ""; position: absolute; z-index: -1; pointer-events: none;
   width: var(--mark-width, 86%); aspect-ratio: 1.12; right: -16%; top: 50%; transform: translateY(-47%) rotate(-14deg);
   background: currentColor; opacity: var(--mark-strength, .055);
+  -webkit-mask: url("/brand/silkka-icon.svg") center / contain no-repeat;
   mask: url("/brand/silkka-icon.svg") center / contain no-repeat;
 }
 :root[data-shell="app"] .app-main { isolation: isolate; }

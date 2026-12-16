@@ -139,7 +139,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
   }, [orgId, canReadFinance]);
 
   const current = state.data?.orgId === orgId ? state.data.competitions.find((c) => c.phase === "Fase regular" || c.phase === "Liguilla") : undefined;
-  const overview = useOrgOverview(orgId, current, viewCredentials, state.data?.orgId === orgId);
+  const overview = useOrgOverview(orgId, current, viewCredentials, view === "panel" && state.data?.orgId === orgId);
   if (access.error) return <div className="sk-container section"><Alert tone="danger">{access.error}</Alert></div>;
   if (!orgAccess || (state.loading && state.data?.orgId !== orgId)) return <div className="sk-container section"><Skeleton lines={6} /></div>;
   if (membership && !orgRoles.length && (state.error || !state.data)) return <section className="sk-container section sk-stack">
@@ -169,7 +169,8 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
       owner={owner} maxAdmins={plan?.max_admins} scoped={scopedTeam} writable={orgAccess.writable}
       administrator={administrator} canManage={manageTeam}
       permissions={permissions.filter((key) => key !== "finance.view" || canReadFinance)} heading={false} />}
-    {view === "teams" && <OrganizationTeams key={orgId} orgId={orgId} editable={orgAccess.editTeams} />}
+    {view === "teams" && <OrganizationTeams key={orgId} orgId={orgId} editable={orgAccess.editTeams} canBuild={canBuild} onChanged={state.reload}
+      leagues={d.leagues} competitions={d.competitions} blocked={new Set("letters" in d ? d.letters.flatMap(l => l.category_id ? [l.category_id] : []) : [])} />}
   </div>;
 
   return (
@@ -224,9 +225,9 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
           ...(viewCredentials && overview.data?.credentials != null ? [{ label: "Activar credenciales", count: Math.max(0, d.players - overview.data.credentials), to: `/panel/${orgId}/credenciales` }] : []),
         ]} />
         {(!overview.error || overview.data) && <>
-        <UpcomingCard timezone={d.org.timezone} data={overview.data ?? null} to={`/panel/${orgId}/partidos`} />
-        <ResultsCard timezone={d.org.timezone} data={overview.data ?? null} to={`/panel/${orgId}/partidos`} />
-        <TeamsCard data={overview.data ?? null} total={d.teams} to={showTeams ? teamsPage : "#ligas-organizacion"} />
+          <UpcomingCard timezone={d.org.timezone} data={overview.data ?? null} to={`/panel/${orgId}/partidos`} />
+          <ResultsCard timezone={d.org.timezone} data={overview.data ?? null} to={`/panel/${orgId}/partidos`} />
+          <TeamsCard data={overview.data ?? null} total={d.teams} to={showTeams ? teamsPage : "#ligas-organizacion"} />
         </>}
       </div>
 

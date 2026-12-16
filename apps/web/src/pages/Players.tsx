@@ -1,6 +1,7 @@
+import { readAll } from "../lib/league-data.ts";
 import { BackLink } from "../components/BackLink.tsx";
 import { useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ChevronRight, FileSpreadsheet, Link2, UserPlus } from "lucide-react";
 import { Alert, Badge, Button, Card, EmptyState, Field, Skeleton } from "@silkka/ui";
@@ -28,7 +29,7 @@ interface RosterPlayer {
 }
 const isActive = (player: RosterPlayer) => player.status !== "archived";
 
-async function loadRoster(orgId: string): Promise<{ teams: Team[]; players: RosterPlayer[] }> {
+async function loadRoster(orgId: string, categoryId: string | null): Promise<{ teams: Team[]; players: RosterPlayer[]; category?: string }> {
   if (preview) {
     const { demoRoster } = await import("../preview/players.ts");
     return structuredClone(demoRoster);
@@ -36,8 +37,14 @@ async function loadRoster(orgId: string): Promise<{ teams: Team[]; players: Rost
   if (!must(await supabase.rpc("can_edit_teams", { p_org: orgId }))) {
     throw new Error("No tienes permiso para gestionar jugadores en esta organización, o la suscripción está en solo lectura.");
   }
-  const teams = must(await supabase.from("teams").select("id, name, logo_path, league_id, league:leagues!teams_organization_id_league_id_fkey(name)")
-    .eq("organization_id", orgId).eq("status", "active").order("name"));
+  const category = categoryId !== null ? (await supabase.from("tournament_categories").select("id,name")
+    .eq("organization_id", orgId).eq("id", categoryId).maybeSingle()).data : undefined;
+  if (categoryId !== null && !category) throw new Error("Categoría no disponible.");
+  const entries = category ? await readAll((a, b) => supabase.from("tournament_category_teams").select("team_id")
+    .eq("organization_id", orgId).eq("category_id", category.id).order("team_id").range(a, b)) : null;
+  const ids = entries && new Set(entries.map((e) => e.team_id));
+  const teams = await readAll((a, b) => supabase.from("teams").select("id, name, logo_path, league_id, league:leagues!teams_organization_id_league_id_fkey(name)")
+    .eq("organization_id", orgId).eq("status", "active").order("name").order("id").range(a, b));
   const masks = new Map<string, string>();
   const players: RosterPlayer[] = [];
   for (let start = 0; ; start += 1000) {
@@ -54,7 +61,8 @@ async function loadRoster(orgId: string): Promise<{ teams: Team[]; players: Rost
     if (page.length < 1000) break;
   }
   for (const player of players) player.curp_masked = masks.get(player.id);
-  return { teams: teams.map((team) => ({ id: team.id, name: team.name, logo_path: team.logo_path, league: team.league?.name ?? "", leagueId: team.league_id })), players };
+  return { category: category?.name, teams: teams.filter((t) => !ids || ids.has(t.id)).map((team) => ({ id: team.id, name: team.name, logo_path: team.logo_path, league: team.league?.name ?? "", leagueId: team.league_id })),
+    players: ids ? players.filter((p) => p.team_id && ids.has(p.team_id)) : players };
 }
 
 interface Draft {
@@ -103,11 +111,14 @@ function downloadTemplate(teams: Team[]) {
 
 export function OrganizerPlayers() {
   const { orgId = "" } = useParams();
-  return <PlayersForOrg key={orgId} orgId={orgId} />;
+  const [params] = useSearchParams();
+  const category = params.get("categoria");
+  return <PlayersForOrg key={JSON.stringify([orgId, category])} orgId={orgId} category={category} />;
 }
 
-function PlayersForOrg({ orgId }: { orgId: string }) {
-  const state = useAsync(() => loadRoster(orgId), [orgId]);
+function PlayersForOrg({ orgId, category }: { orgId: string; category: string | null }) {
+  const categoryQuery = category ? `?categoria=${encodeURIComponent(category)}` : "";
+  const state = useAsync(() => loadRoster(orgId, category), [orgId, category]);
   const [added, setAdded] = useState<RosterPlayer[]>([]);
   const [edited, setEdited] = useState<Record<string, RosterPlayer | null>>({});
   const teams = state.data?.teams ?? [];
@@ -149,6 +160,8 @@ function PlayersForOrg({ orgId }: { orgId: string }) {
   return (
     <div className="sk-container section sk-stack players-page">
       <BackLink fallback={teamId ? `/panel/${orgId}/jugadores${categoryQuery}` : `/panel/${orgId}`} />
+      {category && <div className="sk-row"><strong>{state.data?.category}</strong>
+        <Link to={`/panel/${orgId}/jugadores`}>Ver todas las plantillas</Link></div>}
       {!teamId && <div className="players-head">
         <div>
           <h1>Jugadores</h1>
@@ -164,13 +177,24 @@ function PlayersForOrg({ orgId }: { orgId: string }) {
         : !state.data ? <Skeleton lines={6} />
         : teams.length === 0 ? <>
           <EmptyState title="Primero crea equipos">Arma tu torneo y registra los equipos para importar a sus jugadores.</EmptyState>
-          {!preview && <RegistrationPanel key={orgId} org={orgId} teams={teams} refreshRoster={state.reload} />}
+          {!preview && <Link className="sk-btn sk-btn--accent" to={`/panel/${orgId}/equipos${categoryQuery}`}>Agregar equipos</Link>}
+          {!preview && !category && <RegistrationPanel key={orgId} org={orgId} teams={teams} refreshRoster={state.reload} />}
         </>
         : <>
           {!teamId && tool === "importar" && <PlayerImport orgId={orgId} teams={teams} existing={players} onSaved={saved} />}
           {!teamId && tool === "agregar" && <AddPlayer orgId={orgId} teams={teams} existing={players} onSaved={saved} />}
-          {!teamId && !preview && <RegistrationPanel key={orgId} org={orgId} teams={teams} refreshRoster={state.reload} showLinks={tool === "inscripcion"} />}
-          <RosterList teams={teams} players={everyone} onChanged={changed} teamId={teamId} />
+          {!teamId && !preview && <RegistrationPanel key={orgId} org={orgId} teams={teams} refreshRoster={state.reload} scoped={!!category} showLinks={tool === "inscripcion"} />}
+          {teamId && !teams.some((t) => t.id === teamId) ? <Alert tone="warning">Equipo no disponible.</Alert>
+            : <RosterList key={teamId} teams={teams} players={everyone} onChanged={changed} teamId={teamId} category={category}>
+              <div className="players-tools" role="group" aria-label="Herramientas de la plantilla">
+                <button type="button" className="players-tool" aria-pressed={tool === "agregar"} onClick={() => setTool("agregar")}>
+                  <UserPlus size={18} aria-hidden />{tool === "agregar" ? "Cerrar formulario" : "Agregar jugador"}</button>
+                {!preview && <button type="button" className="players-tool" aria-pressed={tool === "inscripcion"} onClick={() => setTool("inscripcion")}>
+                  <Link2 size={18} aria-hidden />Inscripción en línea</button>}
+              </div>
+              {tool === "agregar" && <AddPlayer orgId={orgId} teams={teams.filter(t => t.id === teamId)} existing={players} onSaved={saved} />}
+              {!preview && tool === "inscripcion" && <RegistrationPanel org={orgId} teams={teams.filter(t => t.id === teamId)} scoped refreshRoster={state.reload} />}
+            </RosterList>}
         </>}
     </div>
   );
@@ -455,7 +479,8 @@ async function runAction(player: RosterPlayer, action: Action): Promise<void> {
 
 const fullName = (player: RosterPlayer) => `${player.first_name} ${player.last_name}`;
 
-function RosterList({ teams, players, onChanged, teamId }: {
+function RosterList({ teams, players, onChanged, teamId, children, category }: {
+  children: ReactNode; category: string | null;
   teams: Team[]; players: RosterPlayer[]; onChanged: (id: string, next: RosterPlayer | null, created?: RosterPlayer) => void; teamId: string | null;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
@@ -487,6 +512,7 @@ function RosterList({ teams, players, onChanged, teamId }: {
         <div><h1 id="team-page-title">{team.name}</h1>
           <p className="sk-muted">{team.league} · {roster.length} jugador{roster.length === 1 ? "" : "es"}</p></div>
       </header>
+      {children}
       {notice && <div className="sk-alert import-ok" role="status">{notice}</div>}
       <div className="roster-team" data-team={team.id}>
         {roster.length ? <ul className="plain-list roster-list roster-cards">
@@ -521,7 +547,7 @@ function RosterList({ teams, players, onChanged, teamId }: {
         {ordered.map((item) => {
           const count = rosterOf(item.id).length;
           return <li key={item.id}>
-            <Link className="team-card card-link" to={`?equipo=${item.id}`}>
+            <Link className="team-card card-link" to={`?equipo=${item.id}${category ? "&categoria=" + encodeURIComponent(category) : ""}`}>
               <Crest team={item} size="lg" />
               <span className="team-card__text"><strong>{item.name}</strong>
                 <small>{manyLeagues ? `${item.league} · ` : ""}{count} jugador{count === 1 ? "" : "es"}</small></span>

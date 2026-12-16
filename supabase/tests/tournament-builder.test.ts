@@ -132,6 +132,24 @@ describe("Silkka Pro · licencias simuladas", () => {
     expect((await client.rpc("purchase_extra_competition", { p_org: org })).error?.code).toBe("22023");
   });
 
+  it("crea el equipo y lo inscribe de forma atómica, sin acceso entre organizaciones", async () => {
+    const { client, org, league, tournament } = await fixture();
+    const base = { p_org: org, p_competition: tournament };
+    const category = must(await client.rpc("draft_category", { ...base, p_name: "Categoría ficticia" }));
+    const key = { ...base, p_category: category };
+    const args = { ...key, p_league: league.id, p_name: "Club nuevo ficticio", p_short_name: "CNF", p_color: "#1559A7" };
+    expect((await client.rpc("create_category_team", args)).error?.hint).toBe("category_unpaid");
+    expect(must(await client.from("teams").select("id").eq("organization_id", org).eq("name", args.p_name))).toEqual([]);
+    must(await client.rpc("license_category", { ...key, p_expected_cents: 250000 }));
+    expect((await a.client.rpc("create_category_team", args)).error).toBeTruthy();
+    expect((await client.rpc("create_category_team", { ...args, p_league: a.league.id })).error).toBeTruthy();
+    const id = must(await client.rpc("create_category_team", args));
+    expect(must(await client.from("teams").select("name,short_name,primary_color").eq("id", id).single()))
+      .toEqual({ name: args.p_name, short_name: "CNF", primary_color: "#1559A7" });
+    expect(must(await client.from("tournament_category_teams").select("team_id").eq("category_id", category)))
+      .toEqual([{ team_id: id }]);
+  });
+
   it("aísla las licencias, serializa el pago y bloquea inscripciones y partidos sin licencia", async () => {
     const { client, org, tournament, league } = await fixture();
     const base = { p_org: org, p_competition: tournament };
