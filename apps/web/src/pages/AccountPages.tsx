@@ -42,10 +42,11 @@ export function ProfilePage() {
   const [busy, setBusy] = useState(false);
   const profile = useAsync(async () => {
     const [row, contact] = await Promise.all([
-      supabase.from("profiles").select("display_name, avatar_path").eq("id", id).single(),
-      supabase.from("profile_contacts").select("phone").eq("user_id", id).maybeSingle(),
+      supabase.from("profiles").select("display_name").eq("id", id).single(),
+      supabase.from("profile_contacts").select("phone, avatar_path").eq("user_id", id).maybeSingle(),
     ]);
-    return { ...must(row), phone: maybe(contact)?.phone ?? "" };
+    const own = maybe(contact);
+    return { ...must(row), phone: own?.phone ?? "", avatar_path: own?.avatar_path ?? null };
   }, [id]);
   const data = profile.data;
 

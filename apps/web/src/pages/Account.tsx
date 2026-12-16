@@ -170,7 +170,13 @@ export function MyAccount() {
   const id = session?.user.id;
   const nav = useNavigate();
   const [busy, setBusy] = useState(false);
-  const profile = useAsync(async () => must(await supabase.from("profiles").select("display_name, avatar_path").eq("id", id ?? "").single()), [id]);
+  const profile = useAsync(async () => {
+    const [row, contact] = await Promise.all([
+      supabase.from("profiles").select("display_name").eq("id", id ?? "").single(),
+      supabase.from("profile_contacts").select("avatar_path").eq("user_id", id ?? "").maybeSingle(),
+    ]);
+    return { ...must(row), avatar_path: contact.data?.avatar_path ?? null };
+  }, [id]);
   const name = profile.data?.display_name ?? "";
   const row = (to: string, label: string) => <Link className="settings-row" to={to}>
     <span className="settings-row__text">{label}</span><ChevronRight className="settings-row__chev" size={18} aria-hidden />

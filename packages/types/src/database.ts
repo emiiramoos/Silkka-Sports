@@ -943,14 +943,14 @@ isOneToOne: false
                   ]
                 },"profile_contacts": {
                   Row: {
-                    "phone": string | null,"updated_at": string,"user_id": string
+                    "avatar_path": string | null,"phone": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "phone"?: string | null,"updated_at"?: string,"user_id": string
+                    "avatar_path"?: string | null,"phone"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "phone"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "avatar_path"?: string | null,"phone"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: []
                 },"profiles": {

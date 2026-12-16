@@ -99,20 +99,22 @@ export async function activatePro(org: string) {
  * Para pruebas que no son del cobro: deja una categoría pagada (ficticia) en la organización
  * e inscribe ahí los equipos indicados. Reutiliza la primera categoría pagada si ya existe.
  */
-export async function licenseTeams(org: string, teams: string[] = [], competition?: string, past = false) {
+export async function licenseTeams(org: string, teams: string[] = [], competition?: string, past = false, league?: string) {
   const dates = tournamentDates;
   const svc = service();
+  // 4400: la licencia cuenta por liga. Se usa la liga de los equipos (o la indicada).
+  if (!league && teams.length) league = (await svc.from("teams").select("league_id").eq("id", teams[0]).single()).data?.league_id as string;
+  const seasons = new Map(((await svc.from("seasons").select("id, league_id").eq("organization_id", org)).data ?? []).map((s) => [s.id as string, s.league_id as string]));
+  const comps = new Map(((await svc.from("competitions").select("id, season_id").eq("organization_id", org)).data ?? []).map((c) => [c.id as string, seasons.get(c.season_id as string)]));
   let query = svc.from("tournament_categories").select("id, competition_id").eq("organization_id", org).not("paid_at", "is", null);
   if (competition) query = query.eq("competition_id", competition);
-  let category = (await query.order("created_at").limit(1).maybeSingle()).data as { id: string; competition_id: string } | null;
+  const paid = ((await query.order("created_at")).data ?? []) as { id: string; competition_id: string }[];
+  let category = paid.find((k) => !league || comps.get(k.competition_id) === league) ?? null;
   if (!category) {
     let comp = competition;
+    if (!comp) comp = [...comps.entries()].find(([, l]) => !league || l === league)?.[0];
     if (!comp) {
-      const found = await svc.from("competitions").select("id").eq("organization_id", org).order("created_at").limit(1).maybeSingle();
-      comp = found.data?.id as string | undefined;
-    }
-    if (!comp) {
-      const league = (await svc.from("leagues").select("id").eq("organization_id", org).limit(1).maybeSingle()).data?.id as string | undefined
+      league ??= (await svc.from("leagues").select("id").eq("organization_id", org).limit(1).maybeSingle()).data?.id as string | undefined
         ?? (await svc.from("leagues").insert({ organization_id: org, name: "Liga ficticia de licencia", slug: `licencia-${Date.now().toString(36)}` }).select("id").single()).data?.id as string;
       const season = (await svc.from("seasons").insert({ organization_id: org, league_id: league, name: "Temporada ficticia de licencia",
         starts_on: dates.starts_on, ends_on: dates.ends_on }).select("id").single());

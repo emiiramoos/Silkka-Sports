@@ -62,7 +62,7 @@ describe("Armador de ligas", () => {
     season = must(await owner.from("seasons").insert({
       organization_id: org, league_id: league, name: "Temporada ficticia", starts_on: "2030-01-01", ends_on: "2030-12-31",
     }).select("id").single()).id;
-    await licenseTeams(org); // D-16b: la organización ya pagó una categoría.
+    await licenseTeams(org, [], undefined, false, league); // D-16b/4400: la liga ya pagó una categoría.
     teams = must(await owner.from("teams").insert(Array.from({ length: 4 }, (_, i) => ({
       organization_id: org, league_id: league, name: `Equipo ficticio ${i + 1}`,
     }))).select("id")).map((team) => team.id);

@@ -60,7 +60,7 @@ describe("Administradores delegados", () => {
       { organization_id: org, user_id: sports.id, role: "coordinator" },
       { organization_id: org, user_id: accounts.id, role: "finance" },
     ])).error).toBeNull();
-    await licenseTeams(org); // D-16b: la organización ya pagó una categoría.
+    await licenseTeams(org, [], undefined, false, league); // D-16b/4400: la liga ya pagó una categoría.
     team = must(await owner.from("teams").insert({
       organization_id: org, league_id: league, name: "Equipo ficticio",
     }).select("id").single()).id;
@@ -180,7 +180,7 @@ describe("Administradores delegados", () => {
     }).select("id").single()).id;
     // D-16b: el plan admite un torneo en curso; se usa el de la categoría ya pagada.
     void season;
-    const competition = (await licenseTeams(org)).competition_id;
+    const competition = (await licenseTeams(org, [], undefined, false, league)).competition_id;
     const away = must(await owner.from("teams").insert({
       organization_id: org, league_id: league, name: "Visitante ficticio",
     }).select("id").single()).id;

@@ -60,12 +60,17 @@ describe("foto de perfil", () => {
   it("el dueño sube su foto, la guarda en su perfil y solo él la puede leer", async () => {
     const path = `${ownerId}/${file()}`;
     expect((await upload(owner, path)).error).toBeNull();
-    expect((await owner.from("profiles").update({ avatar_path: path }).eq("id", ownerId)).error).toBeNull();
+    expect((await owner.from("profile_contacts").upsert({ user_id: ownerId, avatar_path: path })).error).toBeNull();
+    // 4400 · Hallazgo 12: la ruta vive en la tabla privada; el colega no la ve en ningún lado.
+    expect((await colleague.from("profiles").select("avatar_path").eq("id", ownerId).single()).data?.avatar_path).toBeNull();
+    const peek = await colleague.from("profile_contacts").select("avatar_path").eq("user_id", ownerId);
+    expect(peek.error).toBeNull();
+    expect(peek.data).toEqual([]);
     expect((await owner.storage.from(BUCKET).createSignedUrl(path, 60)).error).toBeNull();
     expect((await colleague.storage.from(BUCKET).createSignedUrl(path, 60)).error).not.toBeNull();
     expect((await colleague.storage.from(BUCKET).download(path)).error).not.toBeNull();
     // Limpieza.
-    expect((await owner.from("profiles").update({ avatar_path: null }).eq("id", ownerId)).error).toBeNull();
+    expect((await owner.from("profile_contacts").upsert({ user_id: ownerId, avatar_path: null })).error).toBeNull();
     expect((await owner.storage.from(BUCKET).remove([path])).error).toBeNull();
   });
 
@@ -74,12 +79,32 @@ describe("foto de perfil", () => {
     expect((await upload(colleague, `otra/${file()}`)).error).not.toBeNull();
     const ownerPath = `${ownerId}/${file()}`;
     expect((await upload(owner, ownerPath)).error).toBeNull();
-    const stolen = await colleague.from("profiles").update({ avatar_path: ownerPath }).eq("id", colleagueId);
+    const stolen = await colleague.from("profile_contacts").upsert({ user_id: colleagueId, avatar_path: ownerPath });
     expect(stolen.error?.hint).toBe("avatar_invalid");
-    const missing = await owner.from("profiles").update({ avatar_path: `${ownerId}/${file()}` }).eq("id", ownerId);
+    const missing = await owner.from("profile_contacts").upsert({ user_id: ownerId, avatar_path: `${ownerId}/${file()}` });
     expect(missing.error?.hint).toBe("avatar_invalid");
-    expect((await colleague.storage.from(BUCKET).remove([ownerPath])).data ?? []).toEqual([]);
+    // Fila ajena con ruta existente o inexistente: el mismo rechazo de RLS, sin consultar Storage.
+    const foreignReal = await colleague.from("profile_contacts").insert({ user_id: ownerId, avatar_path: ownerPath });
+    const foreignFake = await colleague.from("profile_contacts").insert({ user_id: ownerId, avatar_path: `${ownerId}/${file()}` });
+    expect(foreignReal.error?.code).toBe("42501");
+    expect(foreignFake.error?.code).toBe("42501");
+    const removed = await colleague.storage.from(BUCKET).remove([ownerPath]);
+    expect(removed.error).toBeNull();
+    expect(removed.data).toEqual([]);
     expect((await svc.storage.from(BUCKET).list(ownerId)).data?.some((o) => ownerPath.endsWith(o.name))).toBe(true);
     await owner.storage.from(BUCKET).remove([ownerPath]);
+  });
+});
+
+describe("perfil compartido (4400 · hallazgo 12)", () => {
+  it("nadie cambia el id de su perfil ni guarda la foto en profiles", async () => {
+    const own = await owner.from("profiles").update({ id: colleagueId }).eq("id", ownerId);
+    const ghost = await owner.from("profiles").update({ id: randomUUID() }).eq("id", ownerId);
+    expect(own.error?.hint).toBe("profile_id");
+    expect(ghost.error?.hint).toBe("profile_id");
+    expect(own.error?.message).toBe(ghost.error?.message);
+    const legacy = await owner.from("profiles").update({ avatar_path: `${ownerId}/${file()}` }).eq("id", ownerId);
+    expect(legacy.error?.hint).toBe("avatar_invalid");
+    expect((await svc.from("profiles").select("id").eq("id", ownerId).single()).data?.id).toBe(ownerId);
   });
 });
