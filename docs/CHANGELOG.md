@@ -1,5 +1,10 @@
 # Changelog
 
+## Tutoriales en video
+
+- Cinco tutoriales en HD con la app real: crear torneo y licencia; equipos, jugadores y link; calendario y árbitros; el árbitro el día del partido; resultados, tabla y portal.
+- Están en «Cómo funciona» (sección «Tutoriales en video») y la Ayuda tiene un acceso directo. Solo se descargan cuando les das «play».
+
 ## Seguridad · Cierre de la revisión D-16
 
 - Partidos: con dos categorías en común hay que elegir una; un partido con asistencia registrada ya no se borra al regenerar el calendario.

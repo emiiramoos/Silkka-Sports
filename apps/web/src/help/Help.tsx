@@ -60,6 +60,7 @@ function HelpContent({ org, close }: { org?: string; close: () => void }) {
         {item.question}<ArrowRight size={16} aria-hidden /></button>)}
     </div>}
     {submitted && <button type="button" onClick={() => { setQuery(""); setSubmitted(false); }}>Ver más preguntas</button>}
+    <Link to="/como-funciona#tutoriales" onClick={close}>Ver tutoriales en video <ArrowRight size={16} aria-hidden /></Link>
     {answer?.id !== "contacto" && <Link to="/contacto" onClick={close}>Hablar con Silkka</Link>}
   </div>;
 }

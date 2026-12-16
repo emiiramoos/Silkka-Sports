@@ -1,0 +1,24 @@
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-weight: 200 800;
+  src: url("/apps/web/node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: Anton;
+  font-weight: 400;
+  src: url("/apps/web/node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Chakra Petch";
+  font-weight: 400;
+  src: url("/apps/web/node_modules/@fontsource/chakra-petch/files/chakra-petch-latin-400-normal.woff2") format("woff2");
+}
+
+body {
+  margin: 0;
+  background: #050708;
+  overflow: hidden;
+}
+canvas {
+  display: block;
+}

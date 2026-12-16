@@ -59,3 +59,6 @@ apps/web/dist-hosted/
 .taste-skill/
 apps/web/dist-codex/
 apps/web/dist-e2e/
+
+# Tutoriales: capturas y renders intermedios (se regeneran con tools/tutoriales)
+tools/tutoriales/salida/

@@ -2,6 +2,13 @@
 
 **Última actualización:** 2026-12-16 · **Por:** Claude · **Revisión pendiente:** ChatGPT (migraciones 3900, 4000, 4100, 4200, 4300 y 4400)
 
+## Tutoriales en video (2026-12-16, GPT + Claude)
+
+- **GPT:** estudio de edición en código (`tools/tutoriales/studio.*`, `mascota.js`, `render.mjs`). Se quedó sin cupo antes de las notas.
+- **Claude:** guion y capturas reales (`capturar.mjs`), revisión cuadro por cuadro, corrección de dos subtítulos que no cuadraban con la pantalla, README, render de los 5 y sección `/como-funciona#tutoriales` (`components/Tutorials.tsx`) con acceso desde la Ayuda. Ver [TUTORIALES](pedidos/TUTORIALES.md).
+- Videos web en `apps/web/public/videos/tutoriales/` (1080p30, ~29 MB los 5). Los maestros y las capturas quedan fuera de git (`tools/tutoriales/salida/`).
+- Pendiente: clips e imágenes de Higgsfield (aprobados; la cuenta conectada tiene 0.1 créditos). El link de inscripción del tutorial 2 muestra la dirección local de pruebas: regrabar cuando exista el dominio.
+
 ## Seguridad 4300 + 4400 · Cierre de la revisión D-16 (2026-12-16, GPT + Claude en paralelo)
 
 - **GPT (4300, partidos):** hallazgos 5 (partidos), 7, 8 y 10. Categoría obligatoria cuando hay dos comunes, inferencia solo al cambiar equipos o torneo, no se regenera ni se borra un partido con asistencias o reprogramaciones, y los controles de alta pasan a AFTER INSERT para que RLS/FK respondan primero. Ver [SEC-4300](pedidos/SEC-4300.md).

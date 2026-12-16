@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ScoreRow } from "../components/Scoreboard.tsx";
 import { PageLink } from "../components/PageLink.tsx";
+import { Tutorials } from "../components/Tutorials.tsx";
 import { CalendarDays, CircleCheck, Flag, Gift, Globe, ListChecks, QrCode, Trophy, Users, WifiOff } from "lucide-react";
 import "./landing.css";
 import { RoleCoverflow } from "./Cinematic.tsx";
@@ -139,6 +140,10 @@ export function HowItWorks() {
     <header className="lp-page-head"><div className="sk-container"><h1>De la invitación <em>al silbatazo</em></h1><p>Conoce el recorrido de cada persona antes, durante y después del partido.</p></div></header>
     <section className="sk-container lp-section">
       <header className="lp-section-head"><h2>Cómo funciona</h2></header><Steps />
+    </section>
+    <section className="sk-container lp-section" id="tutoriales" aria-labelledby="tutoriales-title">
+      <header className="lp-section-head"><h2 id="tutoriales-title">Tutoriales en video</h2><p>Cinco videos cortos con la app real, de crear el torneo a publicar resultados.</p></header>
+      <Tutorials />
     </section>
     <section className="sk-container lp-section lp-role-guide">
       <h2>El recorrido por rol</h2>

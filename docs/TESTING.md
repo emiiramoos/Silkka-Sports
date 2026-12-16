@@ -10,6 +10,11 @@
 
 ## Resultados reales registrados
 
+**2026-12-16, Tutoriales en video (Claude)**
+- `pnpm typecheck` ✅. `pnpm test`: 101 shared + 44 web ✅. E2E `smoke.mjs` con `db reset` limpio: 46/46 ✅ (sin cambios de BD).
+- `capturar.mjs`: 5/5 guiones (15, 14, 9, 12 y 10 pasos). `render.mjs`: 5/5 videos 1920×1080 a 30 fps (68.7, 61.8, 45.6, 60.7 y 53.7 s), revisados con hojas de cuadros. Se corrigieron 2 subtítulos que no coincidían con la pantalla (tutoriales 1 y 4) y se volvieron a renderizar.
+- Sección `/como-funciona#tutoriales` en Playwright a 1440 y 390 px: sin errores de página; al elegir el tutorial 4 se carga `04-arbitro.mp4` y se reproduce.
+
 **2026-12-16, Seguridad 4300 (GPT) + 4400 (Claude), con `db reset` limpio (Claude)**
 - `pnpm typecheck` ✅. `pnpm test`: 101 shared + 44 web ✅. `pnpm test:db`: 273/273 ✅ (match-hardening 8, license-first 9, account-profile 6). E2E `smoke.mjs`: 46/46 ✅.
 
