@@ -10,6 +10,23 @@
 
 ## Resultados reales registrados
 
+**2026-12-16, D-16a (Claude)**
+- `pnpm typecheck` ✅. `pnpm test`: 101 de shared y 40 de web ✅.
+- `pnpm test:db`: 244/244 ✅, con 5 nuevas en `category-matches.test.ts`:
+  - inferencia y rechazo de cruces;
+  - exigir categoría;
+  - regenerar una categoría sin tocar la otra;
+  - directorio aislado;
+  - contexto solo del árbitro asignado.
+- E2E completo: 45/45 ✅. El paso de la liga publicada ahora regenera el calendario desde el editor del torneo.
+- Capturas a 390 y 1440 px de:
+  - el torneo con el botón luminoso;
+  - el editor;
+  - Partidos con filtros;
+  - Equipos y Credenciales con pestañas;
+  - el árbitro con «Hoy».
+  Sin desbordes horizontales.
+
 **2026-12-16, D-15a (Codex)**
 - Pasaron `pnpm typecheck`, `pnpm test` (101 compartidas y 40 web, incluidas tres nuevas con renderizado estático), los builds web normal y preview, `node --check tests/e2e/smoke.mjs` y `git diff --check bb01844`. Vite avisa que el paquete principal supera los 500 kB.
 - `pnpm test:db` se detuvo durante la inicialización de las 28 suites en `npx supabase status -o env`. Docker denegó acceso al socket. Sin casos ejecutados ni aplicación local de 3800.

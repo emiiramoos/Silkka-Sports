@@ -1,5 +1,13 @@
 # Changelog
 
+## D-16a · Torneos ordenados por categoría
+
+- Nuevo editor del torneo con un botón luminoso «Configuración del torneo». Tiene datos, categorías, equipos, jugadores, calendario y reglas de la liga, todo por categoría.
+- Cada partido pertenece a una categoría. El calendario se arma por categoría y ya no cruza equipos de categorías distintas.
+- La tabla del torneo se ve por categoría. Partidos se filtra por torneo, categoría y jornada.
+- Equipos y Credenciales se ordenan por «Liga (todo)» o por torneo, y dentro del torneo por categoría.
+- El árbitro ve primero sus partidos de hoy y puede filtrar los demás por torneo y categoría.
+
 ## Sin publicar · D-15a Panel y equipos
 
 - El panel abre sin transición de página. Próximos partidos y Resultados tienen un fondo de vidrio más transparente. En computadora se puede seguir desplazando el menú sin ver la barra.
