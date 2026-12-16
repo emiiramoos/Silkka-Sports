@@ -10,6 +10,11 @@
 
 ## Resultados reales registrados
 
+**2026-12-16, compra simulada en el sitio de pruebas (Claude)**
+- Recorrido real en el sitio de pruebas a 390 px con una cuenta ficticia: Precios (4 categorías = $9,250) → registro → licencia $2,500 → bienvenida → cuestionario → 4 categorías ($6,750) → panel. La BD del sitio de pruebas registra 4 licencias (250000, 225000 ×3 centavos), 4 códigos de Coach Pro, 1 liga, suscripción activa y alta en paso 6 ✅.
+- Encontró un desborde real en «Tu liga» a 390 px (campo de foto nativo, en inglés). Corregido con un selector propio. La revisión de desbordes del E2E no lo veía porque solo medía la página y no los contenedores fijos `.signup`/`.welcome`; ahora sí. E2E 45/45 ✅ con la revisión nueva.
+- Con confirmación obligatoria y el SMTP por defecto, Supabase rechaza correos que no son del equipo del proyecto («Email address … is invalid»). El mensaje ahora sale en español.
+
 **2026-12-15, D-14e alta v2 (Claude; Codex sin uso)**
 - `pnpm typecheck` ✅, `pnpm test` 101 + 37 ✅, `pnpm test:db` 234/234 ✅ (`onboarding-passes.test.ts` 9/9: correo sin confirmar rechazado, precio incorrecto rechazado, panel cerrado hasta terminar sin CURP, descuentos 10% y 20%, alta sin extras con total 0, códigos y precios por licencia).
 - E2E `smoke.mjs` 45/45 ✅ (corrida completa 43/45; los 2 fallos eran la aserción del aviso «Versión 2», ahora v3; repetidos 2/2 ✅). El paso del organizador recorre licencia → bienvenida sin «Saltar» → cuestionario sin CURP → 4 categorías = $6,750 → 2 categorías = $2,500 → panel.

@@ -18,6 +18,8 @@
 - **Motion en código** (sin videos): balón y escudo con halo, escáner QR con láser, red del equipo, árbitro sin señal, gol con marcador que sube en loop y reloj de inicio. Respeta «reducir movimiento».
 - **Sitio de pruebas.** Migración 3700 aplicada, worker publicado y `mailer_autoconfirm=false` (se exige confirmar correo). Ojo: el SMTP por defecto de Supabase solo envía a correos del equipo del proyecto y ~2 por hora; para todos hace falta Resend + dominio (pendiente del propietario).
 - **Higgsfield (siguiente bloque, sin gastar créditos aún):** videos de fondo e imágenes para el sitio y un video de «cómo usar el panel». Pedir visto bueno antes de cada generación.
+- **Registro en el sitio de pruebas (2026-12-16):** con la confirmación obligatoria y sin SMTP propio, solo se pueden registrar correos del equipo del proyecto de Supabase. Para que el propietario pruebe la compra hay 3 cuentas ficticias ya confirmadas y sin organización: `compra1@`, `compra2@` y `compra3@demo.silkka.test` (contraseña: la de la demo, solo por chat). Se crearon con la confirmación apagada unos segundos y luego se volvió a prender. Lo definitivo es Resend + dominio.
+- Sin contorno de cancha detrás de las escenas ni en la portada (pedido del propietario).
 - `buy_first_categories` se eliminó; lo reemplazan `start_license` y `finish_signup`.
 
 ## D-14d · Alta guiada, compra de categorías y pases de Coach Pro (2026-12-15)
