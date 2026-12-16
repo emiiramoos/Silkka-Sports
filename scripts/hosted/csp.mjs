@@ -22,7 +22,7 @@ export function buildCsp(dist) {
     `img-src 'self' data: blob: ${supabase.join(" ")}`,
     "font-src 'self' data:",
     `connect-src 'self' ${supabase.join(" ")} ${ws.join(" ")}`,
-    "media-src 'self' blob:",
+    `media-src 'self' blob: ${supabase.join(" ")}`,
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",

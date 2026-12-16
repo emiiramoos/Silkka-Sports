@@ -30,7 +30,10 @@ function walk(dir) {
 }
 
 const csp = buildCsp(dist);
-const files = walk(dist).filter((path) => !path.endsWith(".map") && !path.endsWith("_headers") && !path.endsWith("_redirects"));
+// Los tutoriales en video pesan demasiado para un Worker gratuito: se sirven desde el bucket
+// público site-media (scripts/hosted/upload-media.mjs).
+const files = walk(dist).filter((path) => !path.endsWith(".map") && !path.endsWith("_headers") && !path.endsWith("_redirects")
+  && !relative(dist, path).split("\\").join("/").startsWith("videos/"));
 const form = new FormData();
 const imports = [];
 const table = [];

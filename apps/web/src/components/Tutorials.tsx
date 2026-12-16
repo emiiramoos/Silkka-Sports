@@ -10,7 +10,11 @@ export const TUTORIALS = [
   { id: "05-resultados-portal", title: "Resultados, tabla y portal", who: "Organizador y afición" },
 ] as const;
 
-const src = (id: string, ext: "mp4" | "jpg") => `/videos/tutoriales/${id}.${ext}`;
+// Local: archivos de public/. Sitio de pruebas: bucket público site-media (el Worker gratuito no
+// admite archivos tan pesados). VITE_MEDIA_BASE permite apuntar a otro origen.
+const base = import.meta.env.VITE_MEDIA_BASE as string | undefined
+  ?? (import.meta.env.MODE === "hosted" ? `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/site-media/tutoriales` : "/videos/tutoriales");
+const src = (id: string, ext: "mp4" | "jpg") => `${base}/${id}.${ext}`;
 
 export function Tutorials() {
   const [current, setCurrent] = useState(0);

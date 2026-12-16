@@ -20,6 +20,7 @@ con el icono y el logo.
 - 1920×1080, 30 fps, H.264. El render maestro sale con crf 18 y la versión web se recomprime
   (crf 26, `+faststart`) para que cada archivo pese poco y se pueda servir como recurso estático.
 - Los videos se cargan con `preload="none"` y póster, así la página no descarga nada hasta dar «play».
+- En el sitio de pruebas los videos viven en el bucket público de solo lectura `site-media` (migración 4500), porque el Worker gratuito no admite archivos pesados.
 
 ## Pendiente
 - Clips de Higgsfield (#1, #9, #6) y 2–3 imágenes: aprobados, pero la cuenta conectada tiene 0.1 créditos.
