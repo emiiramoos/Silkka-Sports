@@ -104,7 +104,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
   }, [orgId, reviewRegistrations]);
   const state = useAsync(async () => {
     if (import.meta.env.VITE_PREVIEW === "1") return (await import("../preview/data.ts")).dashboard(orgId);
-    const [org, sub, leagues, teams, players, pending, finance, competitions, letters] = await Promise.all([
+    const [org, sub, leagues, teams, players, pending, finance, competitions, letters, playoffCategories] = await Promise.all([
       supabase.from("organizations").select("*").eq("id", orgId).single(),
       supabase.from("subscriptions").select("status, trial_ends_at, current_period_end, plans(name, max_admins, max_teams, max_players)").eq("organization_id", orgId).maybeSingle(),
       readAll((a, b) => supabase.from("leagues").select("id, slug, name, status, is_public").eq("organization_id", orgId).order("name").order("id").range(a, b)),
@@ -116,7 +116,10 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
       readAll((a, b) => supabase.from("competitions").select("id, name, status, ends_on, champion_team_id, playoff_seeds, finished_at, extra_id, season:seasons!competitions_organization_id_season_id_fkey(name, league_id, starts_on)")
         .eq("organization_id", orgId).order("created_at", { ascending: false }).order("id").range(a, b)),
       loadLetters(orgId),
+      readAll((a, b) => supabase.from("tournament_categories").select("competition_id")
+        .eq("organization_id", orgId).not("playoff_seeds", "is", null).order("id").range(a, b)),
     ]);
+    const withPlayoffs = new Set(playoffCategories.map((c) => c.competition_id));
     const disabled = new Set(letters.filter((l) => !l.category_id).map((l) => l.competition_id));
     const organization = must(org);
     const slots = await loadCompetitionSlots(orgId);
@@ -128,7 +131,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
       leagues,
       competitions: competitions.map((c) => ({
         id: c.id, name: c.name, season: c.season?.name ?? "", league: c.season?.league_id ?? "", extra: c.extra_id != null,
-        phase: disabled.has(c.id) ? "Deshabilitado por Silkka" : c.status === "archived" ? "Archivado" : c.finished_at || c.champion_team_id ? "Terminado" : expiredOn(c.ends_on, organization.timezone) ? "Solo lectura" : c.playoff_seeds ? "Liguilla" : "Fase regular",
+        phase: disabled.has(c.id) ? "Deshabilitado por Silkka" : c.status === "archived" ? "Archivado" : c.finished_at || c.champion_team_id ? "Terminado" : expiredOn(c.ends_on, organization.timezone) ? "Solo lectura" : c.playoff_seeds || withPlayoffs.has(c.id) ? "Liguilla" : "Fase regular",
       })),
       slots,
       teams: teams.count ?? 0,

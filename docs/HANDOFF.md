@@ -1,6 +1,13 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-16 · **Por:** Claude · **Revisión pendiente:** ChatGPT (migraciones 3900, 4000 y 4100)
+**Última actualización:** 2026-12-16 · **Por:** Claude · **Revisión pendiente:** ChatGPT (migraciones 3900, 4000, 4100 y 4200)
+
+## T-45 · Liguilla por categoría (2026-12-16, Codex)
+
+- Migración 4200, tipos, panel, Partidos y portal listos en el árbol de trabajo para revisión de Claude. El selector `?ver=` controla la tabla, la siembra, los cruces y el campeón.
+- Una categoría conserva la interfaz anterior. Con varias, cada final cierra su categoría y el organizador termina el torneo por separado. Los cuadros históricos mixtos se conservan como globales.
+- Verificación de Claude con `db reset` limpio: BD 260/260 (incluidas las 7 de `category-playoffs`), typecheck ✅, unitarias 101 + 44 ✅, E2E 46/46 ✅. Ver [entrega T-45](pedidos/T-45.md).
+- Endurecimiento de 4100 tras la revisión de GPT ([REVISION-GPT-D16](pedidos/REVISION-GPT-D16.md)): resueltos los hallazgos 1, 2, 3, 5, 11 y 13. Pendientes para otra entrega: 4 (licencia de una liga habilita equipos de otra), 6 (links ya emitidos no revalidan licencia), 7 (partido con categoría nula entre dos categorías), 8, 10 y 12 (avatar_path visible a colegas). El 9 lo cubre T-45.
 
 ## D-16b · Primero se paga la licencia (2026-12-16)
 

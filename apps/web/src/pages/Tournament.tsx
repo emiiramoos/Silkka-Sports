@@ -51,7 +51,8 @@ async function load(orgId: string, competitionId: string) {
     readAll((a, b) => supabase.rpc("competition_directory", { p_org: orgId }).eq("competition_id", competitionId)
       .order("category_id").range(a, b)),
   ]);
-  const categories = directory.flatMap((d) => d.category_id ? [{ id: d.category_id, name: d.category_name ?? "Categoría" }] : [])
+  const categories = directory.flatMap((d) => d.category_id ? [{ id: d.category_id, name: d.category_name ?? "Categoría",
+    seeds: d.playoff_seeds, champion: d.champion_team_id, finishedAt: d.finished_at }] : [])
     .sort((a, b) => a.name.localeCompare(b.name, "es-MX"));
   const frozen = letters.length ? await readAll((a, b) => supabase.rpc("readonly_matches", { p_org: orgId })
     .order("match_id").range(a, b)) : [];
@@ -100,17 +101,22 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
   const category = categories.find((c) => c.id === params.get("ver")) ?? categories[0];
   const matches = categories.length > 1 && category ? allMatches.filter((m) => m.category_id === category.id) : allMatches;
   const names = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
-  const { regular, pending, played, rules, table } = tournamentStats({ ...data, matches });
-  const playoff = allMatches.filter((m) => m.playoff_round != null);
-  const splitPlayoffs = categories.length > 1;
-  const seeds = competition.playoff_seeds;
-  const champion = competition.champion_team_id ? names.get(competition.champion_team_id) : null;
-  const finished = champion != null || competition.finished_at != null;
+  const { regular, playoff, pending, played, rules, table } = tournamentStats({ ...data, matches });
+  // Un cuadro histórico mixto conserva su propia siembra global.
+  const legacy = categories.length > 1 && !!competition.playoff_seeds;
+  const seeds = category?.seeds ?? competition.playoff_seeds;
+  const championId = category?.champion ?? competition.champion_team_id;
+  const champion = championId ? names.get(championId) : null;
+  const tournamentFinished = competition.finished_at != null || competition.champion_team_id != null;
+  const finished = tournamentFinished || category?.finishedAt != null || !!championId;
   const expired = expiredOn(competition.ends_on, org.timezone);
   const blocked = new Set(data.letters.map((letter) => letter.category_id));
-  const editable = canManage && !blocked.has(null) && !expired;
-  const phase = blocked.has(null) ? "Deshabilitado" : expired ? "Solo lectura" : competition.status === "archived" ? "Archivado" : finished ? "Terminado" : seeds ? "Liguilla" : "Fase regular";
-  const writableMatches = expired ? [] : matches.filter((m) => !data.readOnly.has(m.id));
+  const editable = canManage && !blocked.has(null) && !expired && !tournamentFinished && competition.status === "active";
+  const categoryBlocked = !!category && blocked.has(category.id);
+  const canPlay = editable && !categoryBlocked && !finished && !legacy;
+  const phase = blocked.has(null) || categoryBlocked ? "Deshabilitado" : expired ? "Solo lectura" : competition.status === "archived" ? "Archivado" : finished ? "Terminado" : seeds ? "Liguilla" : "Fase regular";
+  // Terminar torneo cancela partidos de todas sus categorías.
+  const writableMatches = expired ? [] : allMatches.filter((m) => !data.readOnly.has(m.id));
   const unplayed = writableMatches.filter((m) => m.status === "scheduled" || m.status === "suspended").length;
   const live = writableMatches.filter((m) => m.status === "in_progress" || m.status === "submitted").length;
 
@@ -128,10 +134,10 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
       <span>Vigencia del {shortDate(competition.starts_on)} al {shortDate(competition.ends_on)}</span>
       {expired && <Alert tone="warning">Las licencias vencieron. Los resultados y el historial siguen disponibles en solo lectura.</Alert>}
       {data.letters.map((l) => <LetterView key={l.id} letter={l} />)}
-      {finished && !champion && <Alert>Este torneo terminó. La tabla y los resultados quedan guardados.</Alert>}
+      {tournamentFinished && !champion && <Alert>Este torneo terminó. La tabla y los resultados quedan guardados.</Alert>}
       {champion && <div className="champion-card" role="status">
         <Crest team={champion} size="lg" /><Trophy size={18} aria-hidden />
-        <div><span className="sk-muted">Campeón</span><strong>{champion.name}</strong></div>
+        <div><span className="sk-muted">Campeón{legacy ? " del torneo" : categories.length > 1 ? ` · ${category?.name}` : ""}</span><strong>{champion.name}</strong></div>
       </div>}
       <nav className="sk-row">
         <Link className="sk-btn" to={`/panel/${orgId}/partidos?torneo=${competition.id}${category ? "&categoria=" + category.id : ""}`}>Partidos, fechas y árbitros</Link>
@@ -141,7 +147,7 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
         title={[league.name, competition.name, competition.season?.name].filter(Boolean).join(" · ")}
         standings={table} teams={teams} matches={matches} />}
       {canManage && competition.season && <TournamentCategories org={orgId} competition={competition.id}
-        league={competition.season.league_id} expired={expired} blocked={blocked} open={editable && !finished && competition.status === "active"} />}
+        league={competition.season.league_id} expired={expired} blocked={blocked} open={editable} onChanged={reload} />}
 
       <Card title={category ? `Fase regular · ${category.name}` : "Fase regular"}>
         {categories.length > 1 && <ChoiceStrip label="Categoría de la tabla" options={categories} value={category?.id ?? ""}
@@ -150,14 +156,14 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
         <Standings teams={names} rows={table} cut={seeds ? seeds.length : rules.qualifiers ?? 0} />
       </Card>
 
-      {seeds ? <Bracket seeds={seeds} matches={playoff} names={names} timezone={org.timezone} canManage={editable}
-        competitionId={competition.id} reload={reload} />
-        // Un torneo recién creado aún no tiene equipos: la liguilla necesita al menos dos.
-        : splitPlayoffs ? editable && !finished && <p className="sk-help">La liguilla por categoría llega en la siguiente entrega. Por ahora, cada categoría juega su fase regular.</p>
-        : editable && !finished && competition.format !== "knockout" && table.filter((r) => !r.withdrawn).length >= 2 && <PlayoffSetup table={table} defaultCount={rules.qualifiers || Math.min(8, table.length)}
-          pending={pending} competitionId={competition.id} reload={reload} />}
+      {seeds ? <Bracket key={category?.id} seeds={seeds} matches={legacy ? allMatches.filter((m) => m.playoff_round != null) : playoff}
+        names={names} timezone={org.timezone} canManage={canPlay} competitionId={competition.id}
+        category={category} legacy={legacy} reload={reload} />
+        : canPlay && competition.format !== "knockout" && table.filter((r) => !r.withdrawn).length >= 2 &&
+          <PlayoffSetup key={category?.id} table={table} defaultCount={rules.qualifiers || Math.min(8, table.length)}
+            pending={pending} competitionId={competition.id} category={category} reload={reload} />}
 
-      {canManage && !blocked.has(null) && !finished && competition.status === "active"
+      {canManage && !blocked.has(null) && !tournamentFinished && competition.status === "active"
         && <FinishCompetition competitionId={competition.id} unplayed={unplayed} live={live} reload={reload} />}
     </div>
   );
@@ -210,7 +216,10 @@ function Standings({ teams, rows, cut }: { teams: Map<string, CrestTeam>; rows: 
   </div>;
 }
 
-function PlayoffSetup({ table, defaultCount, pending, competitionId, reload }: {
+type PlayoffCategory = { id: string; name: string } | undefined;
+
+function PlayoffSetup({ table, defaultCount, pending, competitionId, category, reload }: {
+  category: PlayoffCategory;
   table: StandingRow[]; defaultCount: number; pending: number; competitionId: string; reload: () => void;
 }) {
   const active = table.filter((r) => !r.withdrawn);
@@ -233,14 +242,14 @@ function PlayoffSetup({ table, defaultCount, pending, competitionId, reload }: {
   async function start() {
     setBusy(true);
     setError("");
-    const { error: failure } = await supabase.rpc("start_playoffs", { p_competition: competitionId, p_seeds: seeds });
+    const { error: failure } = await supabase.rpc("start_playoffs", { p_competition: competitionId, p_category: category?.id, p_seeds: seeds });
     setBusy(false);
     if (failure) { setConfirming(false); return setError(friendlyError(failure) ?? failure.message); }
     reload();
   }
 
   if (active.length < 2) return null;
-  return <Card title="Armar la liguilla">
+  return <Card title={category ? `Armar la liguilla · ${category.name}` : "Armar la liguilla"}>
     <div className="sk-stack">
       {pending > 0 && <Alert tone="warning">Faltan {pending} partido(s) de la fase regular. Cuando todos tengan resultado aprobado (o estén cancelados) podrás armar la liguilla.</Alert>}
       <label className="referee-pick"><span>¿Cuántos equipos clasifican?</span>
@@ -283,7 +292,8 @@ function PlayoffSetup({ table, defaultCount, pending, competitionId, reload }: {
   </Card>;
 }
 
-function Bracket({ seeds, matches, names, timezone, canManage, competitionId, reload }: {
+function Bracket({ seeds, matches, names, timezone, canManage, competitionId, category, legacy, reload }: {
+  category: PlayoffCategory; legacy: boolean;
   seeds: string[]; matches: TournamentMatch[]; names: Map<string, CrestTeam>; timezone: string; canManage: boolean; competitionId: string; reload: () => void;
 }) {
   const plan = buildBracket(seeds);
@@ -295,13 +305,13 @@ function Bracket({ seeds, matches, names, timezone, canManage, competitionId, re
 
   async function undo() {
     setBusy(true);
-    const { error: failure } = await supabase.rpc("cancel_playoffs", { p_competition: competitionId });
+    const { error: failure } = await supabase.rpc("cancel_playoffs", { p_competition: competitionId, p_category: category?.id });
     setBusy(false);
     if (failure) return setError(friendlyError(failure) ?? failure.message);
     reload();
   }
 
-  return <Card title="Liguilla">
+  return <Card title={legacy ? "Liguilla del torneo" : category ? `Liguilla · ${category.name}` : "Liguilla"}>
     <div className="bracket">
       {rounds.map((round) => <section key={round} className="bracket__round" aria-label={playoffRoundName(round, seeds.length)}>
         <h3>{playoffRoundName(round, seeds.length)}</h3>

@@ -47,7 +47,16 @@ export async function readAll<T>(page: (from: number, to: number) => PromiseLike
   }
 }
 
+interface PublicCategory {
+  id: string;
+  name: string;
+  seeds: string[] | null;
+  champion: string | null;
+  matchIds: Set<string>;
+}
+
 export interface PublicCompetition {
+  categories: PublicCategory[];
   id: string;
   name: string;
   season: string;
@@ -69,6 +78,15 @@ export interface LeagueBundle {
   players: Map<string, { display_name: string; team_id: string | null }>;
   announcements: Tables<"announcements">[];
   sponsors: Views<"public_sponsors">[];
+}
+
+/** La tabla, las imágenes y el cuadro deben usar la misma selección del portal. */
+export function portalSelection(data: LeagueBundle, tournamentId: string | null, categoryId: string | null) {
+  const tournament = data.competitions.find((c) => c.id === tournamentId) ?? data.competitions[0] ?? null;
+  const category = tournament?.categories.find((c) => c.id === categoryId) ?? tournament?.categories[0];
+  const competition = tournament && category ? { ...tournament, seeds: category.seeds, champion: category.champion } : tournament;
+  const scoped = category ? { ...data, matches: data.matches.filter((m) => category.matchIds.has(m.id)) } : data;
+  return { scoped, competition, category, view: competitionView(scoped, competition?.id ?? null) };
 }
 
 /** Tabla de la fase regular (sin liguilla) y goleadores de un torneo. */
@@ -103,19 +121,34 @@ export async function loadLeague(orgSlug: string, leagueSlug: string): Promise<L
     supabase.from("public_sponsors").select("*").eq("league_id", league.id),
   ]);
   type CompetitionRow = { id: string; name: string; created_at: string; rules: unknown; playoff_seeds: string[] | null; champion_team_id: string | null };
-  const competitions = (must(seasons) ?? [])
+  const competitions: PublicCompetition[] = (must(seasons) ?? [])
     .flatMap((s) => (s.competitions as CompetitionRow[]).map((c) => ({ c, s })))
     .sort((a, b) => (b.s.starts_on ?? b.s.created_at).localeCompare(a.s.starts_on ?? a.s.created_at) || b.c.created_at.localeCompare(a.c.created_at))
     .map(({ c, s }) => ({
-      id: c.id, name: c.name, season: s.name, seeds: c.playoff_seeds, champion: c.champion_team_id,
+      id: c.id, name: c.name, season: s.name, categories: [], seeds: c.playoff_seeds, champion: c.champion_team_id,
       qualifiers: Number((c.rules as { qualifiers?: number } | null)?.qualifiers ?? 0),
     }));
   const competitionIds = competitions.map((c) => c.id);
   // Solo la proyección pública: sin notas internas ni marcadores pendientes de aprobación.
-  const raw = competitionIds.length
-    ? await readAll((from, to) =>
-        supabase.from("public_matches").select("*").in("competition_id", competitionIds).order("scheduled_at").order("id").range(from, to))
-    : [];
+  const [raw, categories] = competitionIds.length ? await Promise.all([
+    readAll((from, to) => supabase.from("public_matches").select("*").in("competition_id", competitionIds)
+      .order("scheduled_at").order("id").range(from, to)),
+    readAll((from, to) => supabase.from("public_category_results").select("*").in("competition_id", competitionIds)
+      .order("category_name").order("category_id").range(from, to)),
+  ]) : [[], []];
+  for (const competition of competitions) {
+    // Una siembra global es el espejo de la categoría única o un cuadro histórico mixto.
+    if (competition.seeds) continue;
+    competition.categories = categories.filter((c) => c.competition_id === competition.id).map((c) => ({
+      id: c.category_id, name: c.category_name, seeds: c.playoff_seeds, champion: c.champion_team_id, matchIds: new Set(c.match_ids),
+    }));
+    if (!competition.categories.length) continue;
+    const assigned = new Set(competition.categories.flatMap((c) => [...c.matchIds]));
+    const historical = raw.filter((m) => m.competition_id === competition.id && !assigned.has(m.id));
+    if (historical.length) competition.categories.push({
+      id: "historico", name: "Sin categoría", seeds: null, champion: null, matchIds: new Set(historical.map((m) => m.id)),
+    });
+  }
   const matches: PublicMatch[] = raw.map((m) => ({
     id: m.id as string,
     competition_id: m.competition_id as string,
@@ -154,9 +187,12 @@ export async function loadLeague(orgSlug: string, leagueSlug: string): Promise<L
 
   // Nombres de los goleadores de cada torneo (solo la vista pública).
   const scorerIds = [...new Set(competitions.flatMap((c) => {
-    const ids = new Set(matches.filter((m) => m.competition_id === c.id).map((m) => m.id));
-    const { scorers, assists } = rankingStats(events.filter((e) => ids.has(e.matchId)), ids);
-    return [...scorers.map((p) => p.playerId), ...(assists ? [assists.playerId] : [])];
+    const groups = c.categories.length ? c.categories.map((group) => group.matchIds)
+      : [new Set(matches.filter((m) => m.competition_id === c.id).map((m) => m.id))];
+    return groups.flatMap((ids) => {
+      const { scorers, assists } = rankingStats(events.filter((e) => ids.has(e.matchId)), ids);
+      return [...scorers.map((p) => p.playerId), ...(assists ? [assists.playerId] : [])];
+    });
   }))];
   const players = [];
   for (let i = 0; i < scorerIds.length; i += 100) {

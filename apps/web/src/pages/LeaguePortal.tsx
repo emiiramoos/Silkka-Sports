@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Alert, Badge, Card, EmptyState, Skeleton } from "@silkka/ui";
 import { buildBracket, playoffRoundName } from "@silkka/shared";
-import { competitionView, fmtDate, loadLeague, type LeagueBundle, type PublicCompetition, type PublicMatch, type Scorer } from "../lib/league-data.ts";
+import { type competitionView, fmtDate, loadLeague, portalSelection, type LeagueBundle, type PublicCompetition, type PublicMatch, type Scorer } from "../lib/league-data.ts";
 import { supabase } from "../lib/supabase.ts";
 import { MatchdayImages } from "../components/MatchdayImages.tsx";
 import { RankingsPoster } from "../components/RankingsPoster.tsx";
@@ -24,11 +24,10 @@ export function LeaguePortal() {
   const [shareMessage, setShareMessage] = useState("");
   const [tab, setTab] = useState<Tab | null>(null);
 
-  const competition = state.data?.competitions.find((c) => c.id === params.get("torneo")) ?? state.data?.competitions[0] ?? null;
-  const view = useMemo(() => state.data && competitionView(state.data, competition?.id ?? null), [state.data, competition]);
+  const selection = useMemo(() => state.data && portalSelection(state.data, params.get("torneo"), params.get("ver")), [state.data, params]);
   if (state.loading) return <div className="sk-container section"><Skeleton lines={8} /></div>;
-  if (state.error || !state.data || !view) return <div className="sk-container section"><Alert tone="danger">{state.error ?? "No disponible"}</Alert></div>;
-  const d = state.data;
+  if (state.error || !selection) return <div className="sk-container section"><Alert tone="danger">{state.error ?? "No disponible"}</Alert></div>;
+  const { scoped: d, competition, category, view } = selection;
   const tabs: Tab[] = ["tabla", "rankings", ...(competition?.seeds ? ["liguilla" as const] : []), "calendario", "resultados", "goleadores", ...(competition ? ["jornada" as const] : []), "equipos"];
   const current: Tab = tab && tabs.includes(tab) ? tab : competition?.seeds ? "liguilla" : "tabla";
   const champion = competition?.champion ? d.teams.find((t) => t.id === competition.champion) : null;
@@ -69,7 +68,16 @@ export function LeaguePortal() {
           </select>
         </label>}
         {d.competitions.length === 1 && competition && <p className="sk-muted" style={{ margin: 0 }}>{competition.name} · {competition.season}</p>}
-        {champion && <div className="portal-champion" role="status"><Trophy size={18} aria-hidden /> Campeón del {competition!.name}: <strong><TeamLabel team={champion} /></strong></div>}
+        {competition && competition.categories.length > 1 && <label className="portal-competition">
+          <span className="sk-label">Categoría</span>
+          <select className="sk-select" value={category?.id} onChange={(e) => {
+            setParams({ torneo: competition.id, ver: e.target.value }, { replace: true });
+            setTab(null);
+          }}>
+            {competition.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>}
+        {champion && <div className="portal-champion" role="status"><Trophy size={18} aria-hidden /> Campeón del {competition!.name}{category && ` · ${category.name}`}: <strong><TeamLabel team={champion} /></strong></div>}
         {d.announcements.map((a) => (
           <Card key={a.id} title={a.title}>
             {/* Texto plano: nunca se interpreta como HTML (protección XSS). */}
@@ -98,12 +106,12 @@ export function LeaguePortal() {
         <div role="tabpanel" id="league-section" aria-labelledby={`league-tab-${current}`} tabIndex={0}>
           {current === "tabla" && <StandingsTable d={d} rows={view.standings} competition={competition} />}
           {current === "rankings" && <RankingsPoster org={d.org.name ?? ""} teams={d.teams}
-            title={[d.league.name, competition?.name, competition?.season].filter(Boolean).join(" · ")} {...view} />}
+            title={[d.league.name, competition?.name, category?.name, competition?.season].filter(Boolean).join(" · ")} {...view} />}
           {current === "liguilla" && competition?.seeds && <PlayoffBracket d={d} competition={competition} matches={view.matches} />}
           {current === "calendario" && <Fixtures d={d} matches={view.matches} seeds={competition?.seeds?.length ?? 0} upcoming />}
           {current === "resultados" && <Fixtures d={d} matches={view.matches} seeds={competition?.seeds?.length ?? 0} />}
           {current === "goleadores" && <Scorers scorers={view.scorers} />}
-          {current === "jornada" && competition && <MatchdayImages d={d} competition={competition} />}
+          {current === "jornada" && competition && <MatchdayImages key={category?.id} d={d} competition={competition} />}
           {current === "equipos" && (
             <div className="sk-grid">
               {d.teams.map((t) => (

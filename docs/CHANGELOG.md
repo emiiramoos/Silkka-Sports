@@ -1,5 +1,10 @@
 # Changelog
 
+## T-45 · Liguilla por categoría
+
+- Cada categoría puede armar su liguilla al terminar su fase regular. El panel y el portal muestran su cuadro y su campeón.
+- Los torneos con una categoría conservan el cierre automático al aprobar la final. Con varias, el organizador decide cuándo terminar el torneo completo.
+
 ## D-16b · Primero se paga la licencia
 
 - Sin licencia pagada ya no se pueden crear equipos, agregar jugadores ni sacar links de inscripción. La regla vive en la base de datos.

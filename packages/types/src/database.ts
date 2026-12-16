@@ -25,6 +25,7 @@ export type Database = {
               target: string; effective_on: string; body: string }>
             tournament_category_teams: ReadOnlyTable<{ organization_id: string; competition_id: string; category_id: string; team_id: string }>
             tournament_categories: ReadOnlyTable<{ id: string; organization_id: string; competition_id: string; name: string;
+              playoff_seeds: string[] | null; champion_team_id: string | null; finished_at: string | null;
               price_cents: number; paid_at: string | null; provider: string; created_by: string | null; created_at: string }>
             tournament_category_players: ReadOnlyTable<{ organization_id: string; competition_id: string; category_id: string; player_id: string }>
             team_registration_links: ReadOnlyTable<RegistrationLink>
@@ -1415,6 +1416,8 @@ isOneToOne: false
                 }
           }
           Views: {
+            public_category_results: ReadOnlyTable<{ competition_id: string; category_id: string; category_name: string;
+              playoff_seeds: string[] | null; champion_team_id: string | null; match_ids: string[] }>
             "admin_store_quote_requests": {
                   Row: {
                     "category_id": string,"created_at": string,"discount_pct": number,"exception_approved_by": string | null,"exception_reason": string | null,"final_unit_price_cents": number | null,"id": string,"margin_ok": boolean | null,"notes": string | null,"organization_id": string,"product_id": string | null,"program_id": string | null,"public_unit_price_cents": number | null,"quantity": number,"requested_by": string | null,"status": string,"updated_at": string
@@ -1734,7 +1737,7 @@ has_coach_pass: { Args: never; Returns: boolean },
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "cancel_playoffs":
-{ Args: { "p_competition": string }; Returns: undefined
+{ Args: { "p_category"?: string | null,"p_competition": string }; Returns: undefined
                            },
 "cancel_sanction":
 { Args: { "p_sanction": string }; Returns: undefined
@@ -1753,6 +1756,7 @@ has_coach_pass: { Args: never; Returns: boolean },
                            },
 competition_directory: { Args: { p_org: string }; Returns: {
   competition_id: string; competition_name: string; active: boolean; category_id: string | null; category_name: string | null; team_ids: string[]
+  playoff_seeds: string[] | null; champion_team_id: string | null; finished_at: string | null
 }[] }
 referee_match_context: { Args: { p_matches: string[] }; Returns: {
   match_id: string; competition_id: string; competition_name: string; category_id: string | null; category_name: string | null
@@ -1954,7 +1958,7 @@ tournament_terms: { Args: { p_org: string }; Returns: { category_price_cents: nu
 { Args: { "p_org": string }; Returns: undefined
                            },
 "start_playoffs":
-{ Args: { "p_competition": string,"p_seeds": (string)[] }; Returns: number
+{ Args: { "p_category"?: string | null,"p_competition": string,"p_seeds": (string)[] }; Returns: number
                            },
 "store_price_quote":
 { Args: { "p_org"?: string,"p_product": string,"p_quantity": number }; Returns: {

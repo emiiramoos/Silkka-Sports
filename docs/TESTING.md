@@ -10,6 +10,13 @@
 
 ## Resultados reales registrados
 
+**2026-12-16, T-45 + D-16b endurecido + D-15b (Claude, con `db reset` limpio)**
+- `pnpm typecheck` ✅. `pnpm test`: 101 shared + 44 web ✅. `pnpm test:db`: 260/260 ✅ (license-first 4, account-profile 5, category-playoffs 7). E2E `smoke.mjs`: 46/46 ✅. `supabase db lint --level error`: solo el falso positivo conocido de `import_players` (tabla temporal).
+
+**2026-12-16, T-45 (Codex)**
+- Pasaron `pnpm typecheck` y `pnpm test`. Vitest confirmó 101/101 en shared y 44/44 en web, incluidas dos pruebas del portal por categoría.
+- Las siete pruebas de `category-playoffs.test.ts` compilan. Quedan pendientes la ejecución de BD con Docker, E2E y las vistas de 360 px y escritorio a cargo de Claude.
+
 **2026-12-16, D-16a (Claude)**
 - `pnpm typecheck` ✅. `pnpm test`: 101 de shared y 40 de web ✅.
 - `pnpm test:db`: 244/244 ✅, con 5 nuevas en `category-matches.test.ts`:

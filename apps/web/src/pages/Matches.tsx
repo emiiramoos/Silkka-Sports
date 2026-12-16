@@ -61,7 +61,7 @@ async function load(orgId: string) {
     supabase.rpc("org_referees", { p_org: orgId }).then((r) => r.data ?? []),
     readAll((a, b) => supabase.rpc("competition_directory", { p_org: orgId }).order("competition_id").order("category_id").range(a, b)),
   ]);
-  const categoryNames = new Map(directory.flatMap((d) => d.category_id ? [[d.category_id, d.category_name ?? ""] as const] : []));
+  const categories = new Map(directory.map((d) => [d.category_id, d]));
   const readOnly = new Set(locked.map((m) => m.match_id));
   const count = new Map<string, number>();
   for (const change of changes) count.set(change.match_id, (count.get(change.match_id) ?? 0) + 1);
@@ -70,11 +70,11 @@ async function load(orgId: string) {
     venues, referees: referees as Referee[], directory,
     matches: rows.map((m) => ({
       readOnly: readOnly.has(m.id), id: m.id, competition_id: m.competition_id,
-      category_id: m.category_id, category: m.category_id ? categoryNames.get(m.category_id) ?? "" : "", round: m.round, stage: m.stage, status: m.status, scheduled_at: m.scheduled_at, venue_id: m.venue_id, field_number: m.field_number,
+      category_id: m.category_id, category: m.category_id ? categories.get(m.category_id)?.category_name ?? "" : "", round: m.round, stage: m.stage, status: m.status, scheduled_at: m.scheduled_at, venue_id: m.venue_id, field_number: m.field_number,
       home_score: m.home_score, away_score: m.away_score, result_note: m.result_note, competition: m.competition?.name ?? "",
       home: m.home?.name ?? "Local", away: m.away?.name ?? "Visitante", changes: count.get(m.id) ?? 0,
       homeTeam: m.home ?? { name: "Local" }, awayTeam: m.away ?? { name: "Visitante" },
-      referee_id: m.referee_id, playoff_round: m.playoff_round, seeds: m.competition?.playoff_seeds?.length ?? 0,
+      referee_id: m.referee_id, playoff_round: m.playoff_round, seeds: categories.get(m.category_id)?.playoff_seeds?.length ?? m.competition?.playoff_seeds?.length ?? 0,
       shootout_home: m.shootout_home, shootout_away: m.shootout_away,
     })) as Match[],
   };
