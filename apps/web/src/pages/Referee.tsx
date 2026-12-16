@@ -12,6 +12,7 @@ import { useSession } from "../lib/session.tsx";
 import { MatchCheckin, type CheckinResult, type Registration, type RosterPlayer } from "../components/MatchCheckin.tsx";
 import { enqueueCheckin, isCurrentCredential, readLocal, writeLocal, type CheckinItem } from "../lib/credentials.ts";
 import { downloadRosterPhotos } from "../lib/roster-photos.ts";
+import { CHECKIN_OPENS_MINUTES, checkinReadiness, type Readiness } from "../lib/match-readiness.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { EventIcon } from "../components/EventIcon.tsx";
 import { useActiveSlide } from "../components/useActiveSlide.ts";
@@ -248,6 +249,36 @@ function useKickoffReached(scheduledAt: string | null | undefined, waiting: bool
   return reached;
 }
 
+/** D-15b · ¿Ya se puede abrir el registro de jugadores? Revisa cada 15 s mientras falte. */
+function useCheckinReadiness(scheduledAt: string | null | undefined): Readiness {
+  const [readiness, setReadiness] = useState(() => checkinReadiness(scheduledAt, Date.now()));
+  useEffect(() => {
+    const update = () => setReadiness(checkinReadiness(scheduledAt, Date.now()));
+    update();
+    if (checkinReadiness(scheduledAt, Date.now()).state !== "early") return;
+    const id = window.setInterval(update, 15_000);
+    return () => window.clearInterval(id);
+  }, [scheduledAt]);
+  return readiness;
+}
+
+/** «A punto de empezar»: respira cuando ya se puede registrar a los jugadores con QR. */
+function ReadyToStart({ readiness, onReady }: { readiness: Readiness; onReady: () => void }) {
+  const open = readiness.state === "open";
+  const time = readiness.state === "early" ? readiness.opensAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }) : "";
+  return <section className="ready-card" aria-labelledby="ready-title">
+    <h2 id="ready-title">Registro de jugadores</h2>
+    <button type="button" className={`ready-button${open ? " is-live" : ""}`} disabled={!open} onClick={onReady} aria-describedby="ready-help">
+      <span>A punto de empezar</span>
+    </button>
+    <p id="ready-help" className="sk-help">{open
+      ? "Toca para abrir el lector de QR y registrar a los jugadores que van a jugar."
+      : readiness.state === "early"
+      ? `Se activa ${CHECKIN_OPENS_MINUTES} minutos antes del partido, a las ${time}.`
+      : "Este partido todavía no tiene fecha y hora. Pide al organizador que lo programe."}</p>
+  </section>;
+}
+
 /** Mantiene la pantalla encendida mientras el balón rueda (si el navegador lo permite). */
 function useWakeLock(active: boolean) {
   useEffect(() => {
@@ -288,6 +319,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
   });
   const [checkins, setCheckins] = useState<CheckinItem[]>(() => preview ? [] : readLocal<CheckinItem[]>(checkinKey) ?? []);
   const [outcomes, setOutcomes] = useState<CheckinResult[]>(() => preview ? [] : readLocal<CheckinResult[]>(`${localKey}.outcomes`) ?? []);
+  const [ready, setReady] = useState(() => !preview && readLocal<boolean>(`${localKey}.ready`) === true);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -498,6 +530,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
   useWakeLock(running && !preview);
   const reading = readClock(local.clock, now);
   const kickoffReached = useKickoffReached(state.data?.match.scheduled_at, !local.clock);
+  const readiness = useCheckinReadiness(state.data?.match.scheduled_at);
 
   // Avisos con vibración: al pedir tiempo agregado y al cumplirse el tiempo.
   const alerted = useRef("");
@@ -644,7 +677,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
               ? <div className="match-clock__wait" role="status">
                   <Button size="lg" variant="accent" block disabled>Iniciar partido</Button>
                   <p className="match-clock__hint">{match.scheduled_at
-                    ? `Podrás iniciarlo desde la hora programada (${fmtDate(match.scheduled_at)}). Mientras, ya puedes registrar a los jugadores.`
+                    ? `Podrás iniciarlo desde la hora programada (${fmtDate(match.scheduled_at)}). Antes, registra a los jugadores con «A punto de empezar».`
                     : "Este partido todavía no tiene fecha y hora. Pide al organizador que lo programe."}</p>
                 </div>
               : confirm === "start"
@@ -699,7 +732,13 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
       {error && <Alert tone="danger">{error}</Alert>}
       {online && !preview && error && (checkins.length > 0 || unsent > 0) &&
         <Button disabled={busy} onClick={() => setRetry((current) => current + 1)}>Reintentar sincronización</Button>}
-      {(requiresCheckin || registered.length > 0) && <MatchCheckin roster={roster} downloadedAt={downloadedAt} registered={registered}
+      {requiresCheckin && editable && phase === "not_started" && !ready && registered.length === 0 &&
+        <ReadyToStart readiness={readiness} onReady={() => {
+          setReady(true);
+          if (!preview) writeLocal(`${localKey}.ready`, true);
+          vibrate(40);
+        }} />}
+      {(requiresCheckin || registered.length > 0) && (ready || registered.length > 0 || !editable || phase !== "not_started") && <MatchCheckin roster={roster} downloadedAt={downloadedAt} registered={registered}
         results={outcomes} home={match.home_team_id} away={match.away_team_id} teamName={tName}
         disabled={!editable} syncing={busy} pending={checkins.length} onConfirm={register} />}
 

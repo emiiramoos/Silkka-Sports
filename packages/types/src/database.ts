@@ -940,6 +940,18 @@ isOneToOne: false
       referencedColumns: ["organization_id","id"]
     }
                   ]
+                },"profile_contacts": {
+                  Row: {
+                    "phone": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "phone"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "phone"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: []
                 },"profiles": {
                   Row: {
                     "avatar_path": string | null,"created_at": string,"display_name": string,"id": string,"updated_at": string

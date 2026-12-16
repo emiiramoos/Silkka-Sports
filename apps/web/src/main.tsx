@@ -13,6 +13,7 @@ import { Layout, RequireAuth } from "./components/Layout.tsx";
 import { SessionProvider } from "./lib/session.tsx";
 import { Auth, RecoverPassword } from "./pages/Auth.tsx";
 import { AccountHome, Invitation, MyAccount, ResetPassword } from "./pages/Account.tsx";
+import { ProfilePage, ReceiptsPage, SecurityPage } from "./pages/AccountPages.tsx";
 import { rememberedPlan } from "./lib/account-flow.ts";
 import { LegalGate, LegalPage } from "./pages/Legal.tsx";
 import { About, HowItWorks } from "./pages/Landing.tsx";
@@ -70,6 +71,9 @@ const router = createRouter(createRoutesFromElements(
     <Route path="inicio" element={<RequireAuth organizer={!preview && Boolean(rememberedPlan())}><AccountHome /></RequireAuth>} />
     <Route path="codigo" element={preview ? <PreviewUnavailable /> : <RequireAuth><RedeemCodePage /></RequireAuth>} />
     <Route path="cuenta" element={<RequireAuth>{preview ? <PreviewAccount /> : <MyAccount />}</RequireAuth>} />
+    <Route path="cuenta/perfil" element={preview ? <PreviewUnavailable /> : <RequireAuth><ProfilePage /></RequireAuth>} />
+    <Route path="cuenta/seguridad" element={preview ? <PreviewUnavailable /> : <RequireAuth><SecurityPage /></RequireAuth>} />
+    <Route path="cuenta/documentos" element={preview ? <PreviewUnavailable /> : <RequireAuth><ReceiptsPage /></RequireAuth>} />
     <Route path="inscripcion" element={preview ? <PreviewUnavailable /> : <TeamRegistration />} />
     <Route path="invitacion" element={preview ? <PreviewUnavailable /> : <Invitation />} />
     <Route path="recuperar" element={preview ? <PreviewUnavailable /> : <RecoverPassword />} />

@@ -1,7 +1,6 @@
-import { Avatar } from "../components/Avatar.tsx";
 import { MyCoachCodes, RedeemCoachCode } from "../components/CoachPasses.tsx";
 import { ArrowRight, Building2, ChevronRight, Flag, MailOpen, Trophy, UserRound } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { accountDestination, ROLE_LABELS, rolePath } from "@silkka/shared";
 import { Alert, Button, Card, Field } from "@silkka/ui";
@@ -9,8 +8,10 @@ import { rememberedRegistration, registrationPath, clearInvitation, invitationPa
 import { useSession } from "../lib/session.tsx";
 import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { openHelp } from "../help/open.ts";
+import { ProfileAvatar } from "./AccountPages.tsx";
 import { AuthForm, PasswordForm } from "./Auth.tsx";
-import { accountDate, LegalGate, legalPages } from "./Legal.tsx";
+import { LegalGate, legalPages } from "./Legal.tsx";
 
 function accountAppPath(path: string) {
   return path === "/player-plus" ? "/player-plus?app=1" : path;
@@ -168,71 +169,29 @@ export function MyAccount() {
   const { session } = useSession();
   const id = session?.user.id;
   const nav = useNavigate();
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const profile = useAsync(async () => must(await supabase.from("profiles").select("display_name").eq("id", id ?? "").single()), [id]);
-  const receipts = useAsync(async () => must(await supabase.from("legal_acceptances")
-    .select("id, accepted_at, legal_documents(title, version)").eq("user_id", id ?? "").order("accepted_at", { ascending: false })), [id]);
-
-  async function saveName(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!id) return;
-    const name = String(new FormData(e.currentTarget).get("name")).trim();
-    if (!name) return setError("Escribe tu nombre.");
-    setBusy(true);
-    setError("");
-    setMessage("");
-    const result = await supabase.from("profiles").update({ display_name: name }).eq("id", id);
-    setBusy(false);
-    if (result.error) return setError("No pudimos guardar tu nombre.");
-    setMessage("Nombre actualizado.");
-    profile.reload();
-  }
-
-  async function signOut() {
-    setBusy(true);
-    const result = await supabase.auth.signOut({ scope: "global" });
-    setBusy(false);
-    if (result.error) return setError("No pudimos cerrar tus sesiones. Intenta de nuevo.");
-    clearInvitation();
-    nav("/");
-  }
-
+  const profile = useAsync(async () => must(await supabase.from("profiles").select("display_name, avatar_path").eq("id", id ?? "").single()), [id]);
   const name = profile.data?.display_name ?? "";
+  const row = (to: string, label: string) => <Link className="settings-row" to={to}>
+    <span className="settings-row__text">{label}</span><ChevronRight className="settings-row__chev" size={18} aria-hidden />
+  </Link>;
+
   return <section className="sk-container section settings sk-stack">
     <h1>Mi cuenta</h1>
-    {message && <p role="status" className="settings__note">{message}</p>}
-    {error && <Alert tone="danger">{error}</Alert>}
+    {profile.error && <Alert tone="danger">No pudimos cargar tu nombre.</Alert>}
 
-    <details className="settings-group settings-profile">
-      <summary className="settings-row">
-        <Avatar className="settings-avatar" name={name} />
+    <div className="settings-group settings-profile">
+      <Link className="settings-row" to="/cuenta/perfil" aria-label={`Mi perfil: ${name || "Tu nombre"}`}>
+        <ProfileAvatar className="settings-avatar" path={profile.data?.avatar_path} name={name || session?.user.email || ""} />
         <span className="settings-row__text"><strong>{name || "Tu nombre"}</strong><small>{session?.user.email}</small></span>
         <ChevronRight className="settings-row__chev" size={18} aria-hidden />
-      </summary>
-      <form className="settings-panel sk-stack" onSubmit={saveName}>
-        <Field label="Nombre" htmlFor="account-name">
-          <input key={profile.data?.display_name} id="account-name" name="name" className="sk-input" required maxLength={120} defaultValue={profile.data?.display_name} />
-        </Field>
-        <Field label="Correo electrónico" htmlFor="account-email">
-          <input id="account-email" className="sk-input" readOnly value={session?.user.email ?? ""} />
-        </Field>
-        {profile.error && <Alert tone="danger">No pudimos cargar tu nombre.</Alert>}
-        <Button type="submit" disabled={busy || profile.loading}>Guardar nombre</Button>
-      </form>
-    </details>
+      </Link>
+    </div>
 
     <div className="settings-group">
       <h2 className="settings-group__title">Cuenta</h2>
-      <details>
-        <summary className="settings-row"><span className="settings-row__text">Contraseña y seguridad</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></summary>
-        <div className="settings-panel sk-stack">
-          <PasswordForm onSaved={() => setMessage("Contraseña actualizada.")} />
-          <Button variant="ghost" disabled={busy} onClick={() => void signOut()}>Cerrar sesión en todos los dispositivos</Button>
-        </div>
-      </details>
-      <Link className="settings-row" to="/inicio?espacios=1"><span className="settings-row__text">Mis espacios</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></Link>
+      {row("/cuenta/seguridad", "Contraseña y seguridad")}
+      {row("/inicio?espacios=1", "Mis espacios")}
     </div>
 
     <div className="settings-group">
@@ -249,30 +208,21 @@ export function MyAccount() {
 
     <div className="settings-group">
       <h2 className="settings-group__title">Privacidad y datos</h2>
-      {Object.values(legalPages).map(({ path, label }) => <Link key={path} className="settings-row" to={path}>
-        <span className="settings-row__text">{label}</span><ChevronRight className="settings-row__chev" size={18} aria-hidden />
-      </Link>)}
-      <details>
-        <summary className="settings-row"><span className="settings-row__text">Documentos que aceptaste</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></summary>
-        <div className="settings-panel">
-          {receipts.loading && <p role="status">Cargando documentos…</p>}
-          {receipts.error && <Alert tone="danger">No pudimos cargar los documentos aceptados.</Alert>}
-          {receipts.data?.length === 0 && <p className="sk-muted">Sin documentos aceptados.</p>}
-          {!!receipts.data?.length && <ul className="settings-receipts">{receipts.data.map(({ id, accepted_at, legal_documents }) =>
-            <li key={id}><strong>{legal_documents?.title}</strong><small>Versión {legal_documents?.version} · {accountDate(accepted_at)}</small></li>)}</ul>}
-        </div>
-      </details>
-      <Link className="settings-row" to="/contacto?tema=privacidad"><span className="settings-row__text">Pedir mis datos o borrarlos</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></Link>
+      {Object.values(legalPages).map(({ path, label }) => <Fragment key={path}>{row(path, label)}</Fragment>)}
+      {row("/cuenta/documentos", "Documentos que aceptaste")}
+      {row("/contacto?tema=privacidad", "Pedir mis datos o borrarlos")}
     </div>
 
     <div className="settings-group">
       <h2 className="settings-group__title">Ayuda</h2>
-      <Link className="settings-row" to="/contacto"><span className="settings-row__text">Ayuda y soporte</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></Link>
-      <Link className="settings-row" to="/"><span className="settings-row__text">Sitio público de Silkka</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></Link>
+      <button type="button" className="settings-row" aria-haspopup="dialog" onClick={openHelp}>
+        <span className="settings-row__text">Ayuda y soporte</span><ChevronRight className="settings-row__chev" size={18} aria-hidden />
+      </button>
+      {row("/", "Sitio público de Silkka")}
     </div>
 
     <div className="settings-group">
-      <button type="button" className="settings-row settings-row--danger" disabled={busy} onClick={() => void supabase.auth.signOut().then(() => { clearInvitation(); nav("/"); })}>
+      <button type="button" className="settings-row settings-row--danger" disabled={busy} onClick={() => { setBusy(true); void supabase.auth.signOut().then(() => { clearInvitation(); nav("/"); }); }}>
         <span className="settings-row__text">Cerrar sesión</span>
       </button>
     </div>

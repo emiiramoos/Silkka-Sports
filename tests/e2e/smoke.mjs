@@ -1033,6 +1033,14 @@ const demoFixture = "Atlético Centro vs Unión Fuentes";
 async function openCumbresMatch(page) {
   await login(page, "arbitro.academia-cumbres@demo.silkka.test", /\/arbitro$/);
   await page.getByRole("link", { name: new RegExp(demoFixture) }).click();
+  // D-15b: antes del primer registro, el árbitro abre el lector con «A punto de empezar».
+  const ready = page.getByRole("button", { name: "A punto de empezar" });
+  await ready.or(page.getByText(/Plantilla descargada a las/)).first().waitFor();
+  if (await ready.isVisible()) {
+    if (await ready.isDisabled()) throw new Error("«A punto de empezar» sigue apagado en un partido que ya puede empezar.");
+    await shot(page, "a-punto-de-empezar-360");
+    await ready.click();
+  }
   await page.getByText(/Plantilla descargada a las/).waitFor();
 }
 
@@ -1796,6 +1804,45 @@ await step("Resumen de partidos terminados: árbitro, organizador y portal (390 
     } finally {
       await portal.close();
     }
+  } finally {
+    await page.close();
+  }
+});
+
+await step("D-15b: Mi cuenta abre páginas propias, guarda perfil con foto y teléfono y abre la ayuda", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    await login(page, "player-plus-adulto@demo.silkka.test", /\/inicio/);
+    await page.goto(`${BASE}/cuenta`);
+    await page.getByRole("heading", { name: "Mi cuenta", exact: true }).waitFor();
+    await shot(page, "mi-cuenta-390");
+    await page.getByRole("link", { name: /^Mi perfil:/ }).click();
+    await page.waitForURL(/\/cuenta\/perfil$/);
+    await page.getByRole("heading", { name: "Mi perfil" }).waitFor();
+    await page.getByLabel("Teléfono").fill("55 0000 0000");
+    await page.getByRole("button", { name: "Guardar perfil" }).click();
+    await page.getByText("Perfil actualizado.").waitFor();
+    const fixture = fileURLToPath(new URL("../../apps/web/public/brand/hero-cancha-960.webp", import.meta.url));
+    await page.getByLabel("Agregar mi foto").setInputFiles(fixture);
+    await page.getByText("Foto actualizada.").waitFor();
+    await page.locator(".settings-photo img.avatar-image").waitFor();
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector("#account-phone")?.value === "5500000000", null, { timeout: 10000 })
+      .catch(() => { throw new Error("El teléfono no quedó guardado."); });
+    await withinViewport(page);
+    await shot(page, "mi-perfil-390");
+    await page.getByRole("button", { name: "Quitar foto" }).click();
+    await page.getByText("Quitamos tu foto.").waitFor();
+    await page.getByRole("link", { name: "← Atrás" }).click();
+    await page.waitForURL(/\/cuenta$/);
+    await page.getByRole("link", { name: "Contraseña y seguridad" }).click();
+    await page.getByRole("heading", { name: "Contraseña y seguridad" }).waitFor();
+    await page.getByRole("button", { name: "Cerrar sesión en todos los dispositivos" }).waitFor();
+    await withinViewport(page);
+    await page.goBack();
+    await page.getByRole("button", { name: "Ayuda y soporte" }).click();
+    await page.getByRole("dialog", { name: "Ayuda de Silkka" }).getByRole("searchbox", { name: "Buscar en la ayuda" }).waitFor();
+    await shot(page, "ayuda-desde-cuenta-390");
   } finally {
     await page.close();
   }

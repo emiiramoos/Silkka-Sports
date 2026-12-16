@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight, Search, X } from "lucide-react";
 import { money } from "../lib/license-price.ts";
@@ -6,14 +6,19 @@ import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { usePlans } from "../lib/usePlans.ts";
 import { faq, searchFaq } from "./faq.ts";
+import { HELP_EVENT } from "./open.ts";
 import "./help.css";
 
 export function Help({ org }: { org?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  const show = () => { setOpen(true); if (!dialog.current?.open) dialog.current?.showModal(); };
+  useEffect(() => {
+    window.addEventListener(HELP_EVENT, show);
+    return () => window.removeEventListener(HELP_EVENT, show);
+  }, []);
   return <>
-    <button className="help-trigger" type="button" aria-label="Ayuda de Silkka" aria-haspopup="dialog"
-      onClick={() => { setOpen(true); dialog.current?.showModal(); }}>
+    <button className="help-trigger" type="button" aria-label="Ayuda de Silkka" aria-haspopup="dialog" onClick={show}>
       <img src="/brand/silkka-icon.svg" width="29" height="26" alt="" />
     </button>
     <dialog className="help-dialog" aria-labelledby="help-title" ref={dialog} onClose={() => setOpen(false)}>
