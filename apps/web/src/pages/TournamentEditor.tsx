@@ -84,6 +84,10 @@ function EditableTournament({ data, competitionId, reloadBuilder }: { data: Buil
 
     <EditorSection section="equipos" title={category ? `Equipos · ${category.name}` : "Equipos"}>
       {!category ? <p>Crea una categoría para inscribir equipos.</p> : <>
+        {writable && <div className="sk-row">
+          <Link className="sk-btn sk-btn--accent" to={`${base}/equipos?${scope}&herramienta=nuevo`}>Nuevo equipo</Link>
+          <Link className="sk-btn sk-btn--ghost" to={`${base}/equipos?${scope}&herramienta=inscripcion`}>Inscripción en línea</Link>
+        </div>}
         {enrolled.length ? <ul className="account-list org-teams">
           {enrolled.map((team) => {
             const roster = `${base}/jugadores?equipo=${team.id}&categoria=${category.id}`;
@@ -101,10 +105,6 @@ function EditableTournament({ data, competitionId, reloadBuilder }: { data: Buil
           })}
         </ul> : <p>Todavía no hay equipos inscritos en {category.name}.</p>}
         {writable && terms && <>
-          <div className="sk-row">
-            <Link className="sk-btn sk-btn--accent" to={`${base}/equipos?${scope}&herramienta=nuevo`}>Nuevo equipo</Link>
-            <Link className="sk-btn sk-btn--ghost" to={`${base}/equipos?${scope}&herramienta=inscripcion`}>Inscripción en línea</Link>
-          </div>
           <h3>Inscribir equipos de la liga</h3>
           <EnrollTeams org={orgId} competition={competitionId} category={category.id} count={category.ids.size}
             max={terms.max_category_teams} available={teams.filter((t) => t.status === "active" && !category.ids.has(t.id))}

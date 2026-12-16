@@ -951,16 +951,30 @@ await step("un organizador publica una liga F7 ficticia de ocho equipos a 390 px
     await page.getByRole("link", { name: "Agregar equipos", exact: true }).waitFor();
     await page.getByRole("link", { name: "Agregar jugadores", exact: true }).waitFor();
     await page.getByRole("link", { name: "Editar liga", exact: true }).click();
+    // D-16a. La liga solo organiza: el calendario se arma por categoría en el editor del torneo.
     await page.locator("summary").filter({ hasText: /^Calendario$/ }).click();
-    await page.getByLabel("Competición para el calendario").selectOption({ label: "Competición ficticia · Temporada ficticia" });
+    await page.getByRole("link", { name: "Configurar torneo Competición ficticia" }).click();
+    await page.waitForURL(/\/torneos\/[0-9a-f-]{36}\/configurar\?seccion=calendario/);
+    const configured = new URL(page.url()).pathname.replace(/\/configurar$/, "");
+    await page.getByRole("heading", { name: "Configurar torneo" }).waitFor();
+    await page.getByRole("group", { name: "Categorías del torneo" }).waitFor();
     await page.getByRole("button", { name: "Regenerar calendario" }).click();
     await page.getByRole("button", { name: "Guardar calendario" }).click();
     await page.getByText("28 partidos guardados.", { exact: true }).waitFor();
-    await withinViewport(page);
+    for (const width of [360, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await withinViewport(page);
+      await shot(page, `editor-torneo-${width}`);
+    }
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.locator("summary").filter({ hasText: /^Reglas$/ }).click();
+    await page.getByText(/Este torneo usa las reglas de/).waitFor();
 
     // D-15a. Se usa la liga desechable de esta prueba para no alterar las plantillas del seed.
-    await page.locator("summary").filter({ hasText: /^Competiciones$/ }).click();
-    await page.getByLabel("Competición a editar").selectOption({ label: "Competición ficticia · Temporada ficticia" });
+    await page.goto(new URL(configured, BASE).href);
+    await page.getByRole("link", { name: "Configuración del torneo" }).waitFor();
+    await withinViewport(page);
+    await shot(page, "boton-configuracion-390");
     await page.locator(".category-summary").first().click();
     await page.getByRole("link", { name: "Agregar equipos", exact: true }).click();
     await page.waitForURL(/\/equipos\?categoria=/);
