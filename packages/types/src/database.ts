@@ -1660,6 +1660,9 @@ finish_signup: { Args: { p_org: string; p_quantity: number; p_total_cents: numbe
 open_category: { Args: { p_org: string; p_competition: string; p_name: string; p_use_credit: boolean }; Returns: string },
 redeem_coach_pass: { Args: { p_code: string; p_email: string }; Returns: string },
 has_coach_pass: { Args: never; Returns: boolean },
+            registration_max_per_link: { Args: never; Returns: number }
+            registration_full_message: { Args: { p_token: string }; Returns: string | null }
+            create_category_team: { Args: { p_org: string; p_league: string; p_competition: string; p_category: string; p_name: string; p_short_name: string; p_color: string }; Returns: string }
             create_team_registration_link: { Args: { p_team: string; p_days?: number; p_max_uses?: number }; Returns: string }
             revoke_team_registration_link: { Args: { p_link: string }; Returns: undefined }
             list_team_registration_links: { Args: { p_org: string }; Returns: (Pick<RegistrationLink,"id"|"team_id"|"max_uses"|"expires_at"|"revoked_at"> & { team_name: string; uses: number })[] }

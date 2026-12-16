@@ -186,9 +186,10 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
+    scrollbar-width: none;
     padding: var(--sk-space-2) var(--sk-space-1);
   }
+  .app-side__scroll::-webkit-scrollbar { display: none; }
   .app-side__nav, .app-side__foot { display: grid; gap: 1px; }
   .app-side__nav + .app-side__nav {
     margin-top: var(--sk-space-2);
@@ -754,4 +755,20 @@
 :root[data-shell="app"] .app-main .sk-badge--warning { background: var(--sk-warning-bg); color: var(--sk-warning); }
 @media (prefers-reduced-transparency: reduce) {
   :root[data-shell="app"] :is(.app-main,.app-header,.app-bottom) { --sk-card-bg: white; --sk-glass-filter: none; }
+}
+
+/* Los contenedores con filtro permanecen estáticos, incluso al recuperar la pestaña. */
+.org-dash .sk-skeleton { animation: none; }
+:root[data-shell="app"] .app-main .org-dash .bento--fixtures {
+  isolation: isolate;
+  background: linear-gradient(122deg, #ffffff9c, #ffffff35 46%, #d9ebe855), #ffffff40;
+  border: 1px solid #ffffffd9;
+  box-shadow: inset 0 1px 1px white, inset 0 -1px 2px #36565314, 0 10px 28px -14px #1b3d453b;
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-shell="app"] .app-main .org-dash .bento--fixtures {
+    background: white; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
 }

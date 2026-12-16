@@ -21,3 +21,15 @@
 .team-logo-pick__btn:focus-within { outline: 2px solid var(--sk-color-accent, #8bfb1b); outline-offset: 2px; }
 .team-logo-pick .sk-help { flex-basis: 100%; }
 .builder__back { align-self: flex-start; }
+
+details.builder-box { scroll-margin-block-start: 6rem; }
+.team-names { align-items: start; }
+.team-color { margin: 0; padding: 0; border: 0; min-width: 0; }
+.team-color legend { font-weight: 600; }
+.team-color .sk-row { flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.team-color input[type="color"] { width: 54px; height: 44px; cursor: pointer; }
+.team-swatch { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: transparent;
+  border: 2px solid transparent; border-radius: 50%; cursor: pointer; }
+.team-swatch > span { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px #1113; }
+.team-swatch[aria-pressed="true"] { border-color: var(--sk-text); }
+.team-swatch:focus-visible { outline: 3px solid var(--sk-focus); outline-offset: 2px; }

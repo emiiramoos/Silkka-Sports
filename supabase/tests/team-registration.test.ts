@@ -18,8 +18,8 @@ async function account(accept = true) {
 }
 const fields = (birthdate = "1992-03-04") => ({ first_name: "Persona", last_name: "Ficticia", sport_name: "Prueba",
   birthdate, curp: fictitiousCurp(birthdate), curp_consent: true, position: "MED" });
-const link = async (box: Org, max = 30) =>
-  value(await box.owner.rpc("create_team_registration_link", { p_team: box.team, p_max_uses: max })) as string;
+const link = async (box: Org, max?: number) =>
+  value(await box.owner.rpc("create_team_registration_link", { p_team: box.team, ...(max == null ? {} : { p_max_uses: max }) })) as string;
 const submit = (user: SupabaseClient, token: string, data: ReturnType<typeof fields>) =>
   user.rpc("submit_player_registration", { p_token: token, p_data: data });
 const approve = (client: SupabaseClient, id: string, number?: number) =>
@@ -38,6 +38,66 @@ async function photo(user: SupabaseClient, org: string, id: string) {
 const canRead = async (client: SupabaseClient, path: string) => !(await client.storage.from("player-photos").download(path)).error;
 
 describe("Inscripción por equipo", () => {
+  it("usa el tope configurado, respeta los 14 días y no revoca al rechazar un cupo inválido", async () => {
+    const box = await organization();
+    expect(value(await box.owner.rpc("registration_max_per_link"))).toBe(25);
+    const token = await link(box);
+    const row = value(await box.owner.from("team_registration_links").select("created_at,expires_at,max_uses")
+      .eq("team_id", box.team).single());
+    expect(row.max_uses).toBe(25);
+    expect(Date.parse(row.expires_at) - Date.parse(row.created_at)).toBe(14 * 86400000);
+    for (const places of [0, 26, 60]) {
+      expect((await box.owner.rpc("create_team_registration_link", { p_team: box.team, p_max_uses: places })).error?.code).toBe("22023");
+    }
+    expect((await away.owner.rpc("create_team_registration_link", { p_team: box.team })).error?.code).toBe("42501");
+    expect(value(await preview(token))[0].remaining).toBe(25);
+  });
+
+  it("dos emisiones concurrentes dejan un solo link activo y conservan la solicitud anterior", async () => {
+    const box = await organization(), user = await account(), old = await link(box);
+    const id = value(await submit(user.client, old, fields()));
+    const tokens = await Promise.all([link(box), link(box)]);
+    expect(value(await preview(old))).toEqual([]);
+    const results = await Promise.all(tokens.map(preview));
+    expect(results.flatMap(r => value(r))).toHaveLength(1);
+    expect(value(await box.owner.rpc("list_team_registration_links", { p_org: box.org }))
+      .filter((r: { revoked_at: string | null }) => !r.revoked_at)).toHaveLength(1);
+    expect(value(await user.client.rpc("my_player_registrations", { p_token: old }))[0].id).toBe(id);
+  });
+
+  it("ajusta los links históricos con la misma operación de la migración sin borrar registros", async () => {
+    const box = await organization(), user = await account(), token = await link(box);
+    const id = value(await submit(user.client, token, fields()));
+    // Simula el ajuste anterior dentro de una transacción invisible para las demás pruebas.
+    sql(`begin;
+      update public.platform_settings set value='60' where key='registration.max_per_link';
+      update public.team_registration_links set max_uses=60 where team_id='${box.team}';
+      update public.platform_settings set value='25' where key='registration.max_per_link';
+      select app.cap_registration_links();
+      do $$ begin
+        if not exists(select from public.team_registration_links l join public.player_registrations r on r.link_id=l.id
+          where r.id='${id}' and l.max_uses=25 and r.status='pending') then raise exception 'Ajuste incompleto'; end if;
+      end $$;
+      rollback;`);
+  });
+
+  it("muestra el mensaje público de cupo lleno solo para un link vigente", async () => {
+    const box = await organization(), token = await link(box), user = await account();
+    const message = () => anon().rpc("registration_full_message", { p_token: token });
+    expect((await message()).data).toBeNull();
+    const id = value(await submit(user.client, token, fields()));
+    // Las aprobadas también ocupan lugar. Solo se usan datos ficticios en esta organización.
+    sql(`insert into public.player_registrations(organization_id,team_id,link_id,user_id,first_name,last_name,
+      birthdate,curp_hash,curp_masked,curp_consent_at,status)
+      select organization_id,team_id,link_id,user_id,first_name,last_name,birthdate,curp_hash,curp_masked,curp_consent_at,'approved'
+      from public.player_registrations cross join generate_series(1,24) where id='${id}'`);
+    expect(value(await preview(token))).toEqual([]);
+    expect(value(await message())).toBe("Este link ya llegó a 25 jugadores. Pide al administrador de tu liga que hable con Silkka si necesitan más lugares.");
+    expect((await submit((await account()).client, token, fields())).error?.code).toBe("22023");
+    await link(box);
+    expect((await message()).data).toBeNull();
+  });
+
   it("conserva el atleta entre organizaciones, el QR, la foto, la membresía y el aislamiento", async () => {
     const user = await account();
     const data = fields();
@@ -49,7 +109,7 @@ describe("Inscripción por equipo", () => {
     // La organización de origen lo invita y la persona liga su cuenta (equivale a aceptar la invitación).
     value(await db.from("athletes").update({ user_id: user.id }).eq("id", original.athlete_id).select("id"));
     expect(token).toMatch(/^[a-f0-9]{64}$/);
-    expect(value(await preview(token))[0]).toMatchObject({ organization_id: home.org, team_name: "Equipo ficticio", remaining: 30 });
+    expect(value(await preview(token))[0]).toMatchObject({ organization_id: home.org, team_name: "Equipo ficticio", remaining: 25 });
     const id = value(await submit(user.client, token, data));
     expect(value(await submit(user.client, token, data))).toBe(id);
     expect((await approve(home.owner, id)).error?.hint).toBe("photo_missing");

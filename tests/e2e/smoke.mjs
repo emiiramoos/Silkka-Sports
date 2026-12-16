@@ -1125,8 +1125,8 @@ await step("Importar jugadores: detecta número, nombre, apellidos y apodo desde
     await organizer.getByText(`Raúl Prueba${suffix} Ficticio`).waitFor();
     await organizer.getByText("«Tanque»").waitFor();
 
-    await organizer.getByRole("link", { name: "← Todas las plantillas" }).click();
-    await organizer.getByRole("button", { name: "Importar Excel" }).click();
+    await organizer.getByRole("link", { name: "← Atrás" }).click();
+    // El historial restaura la herramienta que estaba abierta antes de ver la plantilla.
     await organizer.locator("#import-team").selectOption(value);
     await organizer.getByLabel("Subir lista de jugadores (Excel o CSV)").setInputFiles(csv);
     await organizer.getByLabel("Apellidos, fila 6").fill("Ficticio");
@@ -1167,7 +1167,7 @@ await step("Jugadores: editar, transferir, dar de baja, reactivar y borrar", asy
     await shot(organizer, "jugadores-transferir-390");
     await editor.getByRole("button", { name: "Transferir y guardar" }).click();
     await organizer.getByText(`${name} ahora juega en Unión Fuentes.`).waitFor();
-    await organizer.getByRole("link", { name: "← Todas las plantillas" }).click();
+    await organizer.getByRole("link", { name: "← Atrás" }).click();
     await organizer.locator(".team-card").filter({ hasText: "Unión Fuentes" }).click();
     const row = organizer.locator(".roster-team:not(.roster-archived) .roster-list li").filter({ hasText: name });
     await row.getByText("«Relámpago»").waitFor();
@@ -1180,7 +1180,7 @@ await step("Jugadores: editar, transferir, dar de baja, reactivar y borrar", asy
     await organizer.getByRole("button", { name: "Sí, dar de baja" }).click();
     await organizer.getByText(`${name} quedó dado de baja.`).waitFor();
     await row.waitFor({ state: "detached", timeout: 5000 }).catch(() => { throw new Error("El jugador dado de baja sigue en la plantilla."); });
-    await organizer.getByRole("link", { name: "← Todas las plantillas" }).click();
+    await organizer.getByRole("link", { name: "← Atrás" }).click();
     await organizer.locator("summary").filter({ hasText: "Dados de baja" }).click();
     await shot(organizer, "jugadores-baja-390");
     await organizer.getByRole("button", { name: `Reactivar a ${name}` }).click();
@@ -1196,7 +1196,7 @@ await step("Jugadores: editar, transferir, dar de baja, reactivar y borrar", asy
     await organizer.getByRole("button", { name: "Cancelar" }).click();
 
     // Un jugador sin historial sí se borra.
-    await organizer.getByRole("link", { name: "← Todas las plantillas" }).click();
+    await organizer.getByRole("link", { name: "← Atrás" }).click();
     await organizer.locator(".team-card").filter({ hasText: "Unión Fuentes" }).click();
     await organizer.getByRole("button", { name: `Editar a ${name}` }).click();
     await organizer.getByRole("button", { name: "Borrar", exact: true }).click();
@@ -1371,7 +1371,7 @@ await step("D-14 · Bandeja, rankings y cierre de torneo sin comprar cupos (390 
     await page.getByText("20 equipos", { exact: true }).first().waitFor();
     await withinViewport(page);
     await shot(page, "bandeja-390");
-    await page.getByRole("link", { name: "← Volver al panel" }).click();
+    await page.getByRole("link", { name: "← Atrás" }).click();
     await page.getByRole("link", { name: "Rankings", exact: true }).click();
     await page.waitForURL(/\/rankings$/);
     await page.locator(".rank-poster .rank-list li").nth(4).waitFor();
@@ -1398,7 +1398,7 @@ await step("D-14 · Bandeja, rankings y cierre de torneo sin comprar cupos (390 
     await page.getByRole("button", { name: "Sí, terminar torneo" }).click();
     await page.getByText("Este torneo terminó. La tabla y los resultados quedan guardados.").waitFor();
     await shot(page, "terminar-torneo-listo-390");
-    await page.getByRole("link", { name: "← Volver al panel" }).click();
+    await page.getByRole("link", { name: "← Atrás" }).click();
     await page.getByRole("link", { name: "Torneos", exact: true }).click();
     await page.locator("summary").filter({ hasText: "Terminados y archivados" }).click();
     await page.locator("details").getByText("Copa Invierno E2E", { exact: true }).first().waitFor();

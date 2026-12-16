@@ -28,7 +28,10 @@ function RegistrationDetails({ token, signedIn }: { token: string; signedIn: boo
       supabase.rpc("preview_team_registration", { p_token: token }),
       signedIn ? supabase.rpc("my_player_registrations", { p_token: token }) : Promise.resolve({ data: [], error: null }),
     ]);
-    return { link: must(preview)[0], request: must(mine)[0] };
+    const link = must(preview)[0];
+    const full = link ? null : await supabase.rpc("registration_full_message", { p_token: token });
+    if (full?.error) throw new Error(full.error.message);
+    return { link, request: must(mine)[0], full: full?.data };
   }, [token, signedIn]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -54,7 +57,7 @@ function RegistrationDetails({ token, signedIn }: { token: string; signedIn: boo
       state.reload();
     } finally { setBusy(false); }
   }
-  const unavailable = <Alert tone="warning">El link de inscripción venció, fue desactivado o ya no tiene lugares. Pide uno nuevo a tu equipo.</Alert>;
+  const unavailable = <Alert tone="warning">{state.data?.full ?? "El link de inscripción venció o fue desactivado. Pide uno nuevo a tu equipo."}</Alert>;
   const login = <Link className="sk-btn sk-btn--ghost" to="/entrar" onClick={() => rememberRegistration(token)}>Ya tengo cuenta</Link>;
   return <section className="sk-container section sk-stack registration-page">
     <h1>Inscripción al equipo</h1>
@@ -134,7 +137,10 @@ function RegistrationForm({ token, org, existing, onSent }: { token: string; org
           sport_name: String(fields.get("nickname") ?? ""), position: String(fields.get("position") ?? ""),
           jersey_number: String(fields.get("jersey") ?? ""), phone: String(fields.get("phone") ?? ""), curp_consent: fields.has("consent"),
         } });
-        if (result.error) throw new Error(friendlyError(result.error) ?? result.error.message);
+        if (result.error) {
+          const full = await supabase.rpc("registration_full_message", { p_token: token });
+          throw new Error(full.data ?? friendlyError(result.error) ?? result.error.message);
+        }
         id = result.data;
         setRegistration(id);
         setCurp("");

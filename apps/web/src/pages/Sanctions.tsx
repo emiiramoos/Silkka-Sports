@@ -1,7 +1,8 @@
+import { BackLink } from "../components/BackLink.tsx";
 import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { Alert, Badge, Button, Card, EmptyState, Field, Skeleton } from "@silkka/ui";
 import { normalizeText } from "@silkka/shared";
 import type { Database } from "@silkka/types";
@@ -74,7 +75,7 @@ export function OrganizerSanctions() {
 
   return (
     <div className="sk-container section sk-stack players-page">
-      <Link to={`/panel/${orgId}`}>← Volver al panel</Link>
+      <BackLink fallback={`/panel/${orgId}`} />
       <div>
         <h1 style={{ margin: 0 }}>Sanciones</h1>
         <p className="sk-muted" style={{ margin: 0 }}>

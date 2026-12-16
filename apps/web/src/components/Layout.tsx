@@ -343,7 +343,7 @@ function AppSidebar({ links, orgLinks: sideOrgLinks, organizationName, onSignOut
           }}><Brand href="/inicio?espacios=1" /></span>}
         </span>
       </div>
-      <div id="app-side-nav" className="app-side__scroll">
+      <div id="app-side-nav" className="app-side__scroll" tabIndex={0} role="region" aria-label="Navegación lateral">
         <nav aria-label="Aplicación" className="app-side__nav">
           <span className="app-side__label">General</span>
           {links.map(([to, label]) => {

@@ -1,7 +1,8 @@
+import { TournamentCategories } from "../components/TournamentCategories.tsx";
 import { TournamentDates } from "../components/TournamentDates.tsx";
 import { expiredOn, shortDate } from "../lib/tournament-term.ts";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { Alert, Button, Skeleton } from "@silkka/ui";
 import {
   calendarRules, checkSaved, generateCalendar, leagueSettings, newTeam, newVenue, schedulePayload, validateTimezone,
@@ -14,7 +15,7 @@ import { Crest } from "../components/Scoreboard.tsx";
 import { removeTeamLogo, uploadTeamLogo } from "../lib/team-logos.ts";
 import { BuilderPage } from "./LeagueBuilder.tsx";
 import {
-  CalendarPreview, CalendarRulesFields, Check, CompetitionFields, EditorSection, Input, KnockoutPreview, LeagueFields,
+  CalendarPreview, CalendarRulesFields, Check, CompetitionFields, EditorSection, TimeZoneField, KnockoutPreview, LeagueFields,
   SeasonFields, Select, TeamFields, validateVenue, VenueFields,
 } from "./LeagueBuilderFields.tsx";
 
@@ -52,23 +53,34 @@ export function LeagueEditor() {
 
 function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; leagueId: string; reloadBuilder: () => void }) {
   const orgId = data.org.id;
+  const [params, setParams] = useSearchParams();
   const state = useAsync(async () => {
     const league = must(await supabase.from("leagues").select("*").eq("organization_id", orgId).eq("id", leagueId).single());
     const [seasonRows, teamRows, disabled] = await Promise.all([
       supabase.from("seasons").select("*").eq("organization_id", orgId).eq("league_id", leagueId).order("starts_on", { ascending: false }),
       supabase.from("teams").select("*").eq("organization_id", orgId).eq("league_id", leagueId).order("name"),
-      readAll((a, b) => supabase.from("tournament_letters").select("competition_id").eq("organization_id", orgId)
-        .is("category_id", null).order("id").range(a, b)),
+      readAll((a, b) => supabase.from("tournament_letters").select("competition_id,category_id").eq("organization_id", orgId)
+        .order("id").range(a, b)),
     ]);
     const seasons = must(seasonRows);
     const competitions = seasons.length ? must(await supabase.from("competitions").select("*")
       .eq("organization_id", orgId).in("season_id", seasons.map((season) => season.id)).order("name")) : [];
-    return { league, seasons, competitions, blocked: new Set(disabled.map((t) => t.competition_id)), teams: must(teamRows) };
+    return { league, seasons, competitions, disabled, teams: must(teamRows) };
   }, [orgId, leagueId]);
   const [seasonId, setSeason] = useState("");
-  const [competitionId, setCompetition] = useState("");
+  const competitionId = params.get("competicion") ?? "";
+  function setCompetition(id: string) {
+    const next = new URLSearchParams(params);
+    if (id) next.set("competicion", id); else next.delete("competicion");
+    setParams(next, { replace: true });
+  }
   const [venueId, setVenue] = useState("");
-  const [teamId, setTeam] = useState("");
+  const teamId = params.get("equipo") ?? "";
+  function setTeam(id: string) {
+    const next = new URLSearchParams(params);
+    if (id) next.set("equipo", id); else next.delete("equipo");
+    setParams(next, { replace: true });
+  }
   const [calendarId, setCalendar] = useState("");
   const refresh = () => { state.reload(); reloadBuilder(); };
 
@@ -77,6 +89,7 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
   const { league, seasons, competitions, teams } = state.data;
   const season = seasons.find((item) => item.id === seasonId);
   const competition = competitions.find((item) => item.id === competitionId);
+  const blocked = new Set(state.data.disabled.filter((row) => row.competition_id === competitionId).map((row) => row.category_id));
   const venue = data.venues.find((item) => item.id === venueId);
   const team = teams.find((item) => item.id === teamId);
   const calendarCompetition = competitions.find((item) => item.id === calendarId);
@@ -91,8 +104,8 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
       <h2>{league.name}</h2>
       {league.is_public && <Link className="sk-btn sk-btn--ghost" to={`/l/${data.org.slug}/${league.slug}`}>Portal público</Link>}
     </div>
-    <EditorSection title="Datos y reglas de la liga"><LeagueForm record={league} onSaved={state.reload} /></EditorSection>
-    <EditorSection title="Temporadas">
+    <EditorSection section="datos" title="Datos y reglas de la liga"><LeagueForm record={league} onSaved={state.reload} /></EditorSection>
+    <EditorSection section="temporadas" title="Temporadas">
       <Select label="Temporada a editar" value={seasonId} onChange={(e) => setSeason(e.target.value)}>
         <option value="">Nueva temporada</option>
         {seasons.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -100,19 +113,24 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
       <SeasonForm key={season?.id ?? "new"} orgId={orgId} leagueId={leagueId} record={season}
         onSaved={(id) => { setSeason(id); state.reload(); }} />
     </EditorSection>
-    <EditorSection title="Competiciones">
+    <EditorSection section="competiciones" title="Competiciones">
       {seasons.length ? <>
         <Select label="Competición a editar" value={competitionId} onChange={(e) => setCompetition(e.target.value)}>
           <option value="">Nueva competición</option>
           {competitions.map((item) => <option key={item.id} value={item.id}>{item.name} · {seasons.find((s) => s.id === item.season_id)?.name}</option>)}
         </Select>
-        {competition && (state.data.blocked.has(competition.id) || expiredOn(competition.ends_on, data.org.timezone))
+        {competition && (blocked.has(null) || expiredOn(competition.ends_on, data.org.timezone))
           ? <Link to={`/panel/${orgId}/torneos/${competition.id}`}>Torneo en solo lectura · Ver historial</Link>
           : <CompetitionForm months={data.months} key={competition?.id ?? "new"} orgId={orgId} record={competition} seasons={seasons} modality={league.modality} leaguePlayMinutes={leagueSettings(league.settings).play_minutes}
           onSaved={(id) => { setCompetition(id); state.reload(); }} />}
+        {competition && params.get("seccion") === "competiciones" && <TournamentCategories key={competition.id}
+          org={orgId} competition={competition.id} league={leagueId} blocked={blocked}
+          expired={expiredOn(competition.ends_on, data.org.timezone)}
+          open={competition.status === "active" && !competition.finished_at && !competition.champion_team_id &&
+            !blocked.has(null) && !expiredOn(competition.ends_on, data.org.timezone)} />}
       </> : <p>Agrega una temporada para crear su primera competición.</p>}
     </EditorSection>
-    <EditorSection title="Sedes de la organización">
+    <EditorSection section="sedes" title="Sedes de la organización">
       <TimeZoneForm data={data} onSaved={reloadBuilder} />
       <Select label="Sede a editar" value={venueId} onChange={(e) => setVenue(e.target.value)}>
         <option value="">Nueva sede</option>
@@ -121,7 +139,7 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
       <VenueForm key={venue?.id ?? "new"} orgId={orgId} record={venue}
         onSaved={(id) => { setVenue(id); reloadBuilder(); }} />
     </EditorSection>
-    <EditorSection title="Equipos">
+    <EditorSection section="equipos" title="Equipos">
       <p>{data.activeTeams} de {data.maxTeams} equipos de tu plan</p>
       <Select label="Equipo a editar" value={teamId} onChange={(e) => setTeam(e.target.value)}>
         <option value="">Nuevo equipo</option>
@@ -131,7 +149,7 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
         onSaved={(id) => { setTeam(id); refresh(); }} />
       <TeamLogoEditor key={team?.id ?? "unsaved"} orgId={orgId} team={team} onSaved={state.reload} />
     </EditorSection>
-    <EditorSection title="Calendario">
+    <EditorSection section="calendario" title="Calendario">
       <Select label="Competición para el calendario" value={calendarId} onChange={(e) => setCalendar(e.target.value)}>
         <option value="">Elige una competición</option>
         {competitions.map((item) => <option key={item.id} value={item.id}>{item.name} · {seasons.find((s) => s.id === item.season_id)?.name}</option>)}
@@ -307,8 +325,8 @@ function TimeZoneForm({ data, onSaved }: { data: BuilderData; onSaved: () => voi
     checkSaved(await supabase.rpc("set_league_timezone", { p_org: data.org.id, p_timezone: name }));
     onSaved();
   }}>
-    <Input label="Zona horaria de la organización" required value={timezone} onChange={(e) => setTimezone(e.target.value)} />
-    <p className="sk-help">Usa un nombre IANA, por ejemplo America/Mexico_City o America/Tijuana. Se usa para mostrar las horas del portal y generar los próximos calendarios.</p>
+    <TimeZoneField value={timezone} onChange={setTimezone} />
+    <p className="sk-help">Se usa para mostrar las horas del portal y generar los próximos calendarios.</p>
   </SaveForm>;
 }
 

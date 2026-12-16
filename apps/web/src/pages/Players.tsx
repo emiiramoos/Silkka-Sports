@@ -1,3 +1,4 @@
+import { BackLink } from "../components/BackLink.tsx";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
@@ -147,7 +148,7 @@ function PlayersForOrg({ orgId }: { orgId: string }) {
 
   return (
     <div className="sk-container section sk-stack players-page">
-      <Link className="stage-back" to={teamId ? `/panel/${orgId}/jugadores` : `/panel/${orgId}`}>{teamId ? "← Todas las plantillas" : "← Volver al panel"}</Link>
+      <BackLink fallback={teamId ? `/panel/${orgId}/jugadores${categoryQuery}` : `/panel/${orgId}`} />
       {!teamId && <div className="players-head">
         <div>
           <h1>Jugadores</h1>

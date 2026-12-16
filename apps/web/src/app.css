@@ -287,12 +287,12 @@ html { scroll-padding-top: 8rem; }
   .app-bottom [data-slide]::before, .date-strip [data-slide]::after, .app-side [data-slide]::before, [role="tab"][data-slide]::after, .stage-days [data-slide]::after {
     animation: selection-slide 220ms var(--sk-ease);
   }
-  :where(.org-bento-grid, .stat-pills, .account-choices, .sk-grid, .kpis, .store-grid, .match-board-list, .match-tiles) > * {
+  :where(.account-choices, .sk-grid, .kpis, .store-grid, .match-board-list, .match-tiles) > * {
     animation: card-enter 230ms var(--sk-ease) backwards;
   }
-  :where(.org-bento-grid, .stat-pills, .account-choices, .sk-grid, .kpis, .store-grid, .match-board-list, .match-tiles) > :nth-child(2) { animation-delay: 30ms; }
-  :where(.org-bento-grid, .stat-pills, .account-choices, .sk-grid, .kpis, .store-grid, .match-board-list, .match-tiles) > :nth-child(3) { animation-delay: 60ms; }
-  :where(.org-bento-grid, .stat-pills, .account-choices, .sk-grid, .kpis, .store-grid, .match-board-list, .match-tiles) > :nth-child(n+4) { animation-delay: 90ms; }
+  :where(.account-choices, .sk-grid, .kpis, .store-grid, .match-board-list, .match-tiles) > :nth-child(2) { animation-delay: 30ms; }
+  :where(.account-choices, .sk-grid, .kpis, .store-grid, .match-board-list, .match-tiles) > :nth-child(3) { animation-delay: 60ms; }
+  :where(.account-choices, .sk-grid, .kpis, .store-grid, .match-board-list, .match-tiles) > :nth-child(n+4) { animation-delay: 90ms; }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .card-link:hover, .sk-card--action:hover, .choice-tile:hover, .quick-actions a:hover { transform: translateY(-1px); }

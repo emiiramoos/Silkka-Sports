@@ -1,3 +1,4 @@
+import { BackLink } from "../components/BackLink.tsx";
 import { LetterView, loadLetters } from "../components/TournamentLetters.tsx";
 import { expiredOn, shortDate } from "../lib/tournament-term.ts";
 import { Crest, ScoreRow, TeamLabel, type CrestTeam, type BoardStatus } from "../components/Scoreboard.tsx";
@@ -104,7 +105,7 @@ function TournamentView({ data, orgId, reload }: { data: Awaited<ReturnType<type
 
   return (
     <div className="sk-container section sk-stack players-page">
-      <Link to={`/panel/${orgId}`}>← Volver al panel</Link>
+      <BackLink fallback={`/panel/${orgId}/torneos`} />
       <div className="sk-row" style={{ justifyContent: "space-between" }}>
         {data.cover && <img className="tournament-cover" width="72" height="72" src={data.cover} alt="" />}
         <div style={{ flex: "1 1 12rem", minWidth: 0 }}>

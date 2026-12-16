@@ -1,3 +1,4 @@
+import { BackLink } from "../components/BackLink.tsx";
 import { TournamentDates } from "../components/TournamentDates.tsx";
 import { shortDate } from "../lib/tournament-term.ts";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -27,7 +28,7 @@ export function TournamentBuilder() {
   const { orgId = "" } = useParams();
   const state = useAsync(() => loadOptions(orgId), [orgId]);
   return <div className="sk-container section sk-stack tournament-builder">
-    <Link to={`/panel/${orgId}`}>← Volver al panel</Link>
+    <BackLink fallback={`/panel/${orgId}/torneos`} />
     {state.error ? <Alert tone="danger">{state.error}</Alert> : state.data?.org === orgId
       ? <Wizard key={orgId} options={state.data} /> : <Skeleton lines={5} />}
   </div>;

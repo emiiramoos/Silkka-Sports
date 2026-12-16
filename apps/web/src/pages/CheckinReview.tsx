@@ -1,5 +1,6 @@
+import { BackLink } from "../components/BackLink.tsx";
 import { useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { Alert, Button, Card, Skeleton } from "@silkka/ui";
 import { fmtDate } from "../lib/league-data.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
@@ -59,7 +60,7 @@ function ReviewQueue({ orgId }: { orgId: string }) {
   }
 
   return <div className="sk-container section sk-stack credentials">
-    <Link to={`/panel/${orgId}`}>← Panel</Link>
+    <BackLink fallback={`/panel/${orgId}/partidos`} />
     <h1>Registros por revisar</h1>
     <Alert tone="warning">Si rechazas, revisa el acta: los eventos de ese jugador siguen registrados.</Alert>
     <div aria-live="polite">{message && <Alert>{message}</Alert>}</div>

@@ -1,3 +1,4 @@
+import { BackLink } from "../components/BackLink.tsx";
 import { loadLetters } from "../components/TournamentLetters.tsx";
 import { shortDate, expiredOn } from "../lib/tournament-term.ts";
 import { Link, useParams, useSearchParams } from "react-router";
@@ -56,7 +57,7 @@ export function Tournaments({ rankings = false }: { rankings?: boolean }) {
     </Card>;
   });
   return <div className="sk-container section sk-stack tournament-index">
-    <Link to={base}>← Volver al panel</Link>
+    <BackLink fallback={`/panel/${orgId}`} />
     <header className="slot-line"><h1>{rankings ? "Rankings" : "Torneos"}</h1>
       <Link className="sk-btn sk-btn--accent" to={`${base}/torneos/nuevo`}>Armar torneo</Link></header>
     {rankings ? current ? <>

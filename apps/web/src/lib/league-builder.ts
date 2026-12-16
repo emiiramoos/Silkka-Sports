@@ -67,11 +67,17 @@ export function newDraft(timezone: string): Draft {
 
 export const newVenue = (): Venue => ({ id: crypto.randomUUID(), name: "", address: "", fields_count: 1, availability: [] });
 
-const colors = ["#176E46", "#1559A7", "#A63331", "#6B4294", "#9C5517", "#167A90"];
+export const teamColors = [
+  ["Verde", "#176E46"], ["Azul", "#1559A7"], ["Rojo", "#A63331"], ["Morado", "#6B4294"],
+  ["Naranja", "#EF7216"], ["Turquesa", "#167A90"], ["Amarillo", "#FACA15"], ["Negro", "#191C20"],
+  ["Blanco", "#FFFFFF"], ["Rosa", "#D93486"],
+] as const;
+export function teamAbbreviation(name: string) {
+  const words = name.toLocaleUpperCase("es-MX").match(/\p{L}+/gu) ?? [];
+  return (words.length > 1 ? words.map((word) => word[0]).join("") : words[0] ?? "").slice(0, 5);
+}
 export function newTeam(name = "", index = 0): Team {
-  const words = name.trim().split(/\s+/);
-  const short = words.length === 1 ? name.slice(0, 5) : words.map((word) => word[0]).join("").slice(0, 5);
-  return { id: crypto.randomUUID(), name, short_name: short.toLocaleUpperCase("es-MX"), primary_color: colors[index % colors.length]! };
+  return { id: crypto.randomUUID(), name, short_name: teamAbbreviation(name), primary_color: teamColors[index % teamColors.length]![1] };
 }
 
 export async function loadBuilder(orgId: string) {

@@ -136,7 +136,8 @@
   ::view-transition-new(silkka-header) { animation: none; }
   ::view-transition-group(*) { animation-duration: 350ms; }
   ::view-transition-new(root) { animation: cinema-page-in 350ms ease-out both; }
-  :root[data-shell="app"]::view-transition-new(root) { animation: card-enter 200ms ease-out both; }
+  :root[data-shell="app"]::view-transition-old(root) { display: none; }
+  :root[data-shell="app"]::view-transition-new(root) { animation: none; }
   :root[data-shell="app"]::view-transition-group(silkka-whistle) { display: none; }
   ::view-transition-old(root) { animation: none; }
   .app-whistle-snapshot, .app-whistle::before { position: fixed; top: -60vh; left: 0; width: min(26vw, 14rem); height: 220vh; pointer-events: none; }

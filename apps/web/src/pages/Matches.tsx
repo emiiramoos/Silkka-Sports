@@ -1,3 +1,4 @@
+import { BackLink } from "../components/BackLink.tsx";
 import { useActiveSlide } from "../components/useActiveSlide.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -157,7 +158,7 @@ function OrganizationMatchList({ orgId }: { orgId: string }) {
     <div className="sk-container sk-stack match-stage">
       <header className="stage-heading">
         <h1>Partidos</h1>
-        <div className="stage-heading__actions"><Link className="stage-back" to={`/panel/${orgId}`}>← Volver al panel</Link>
+        <div className="stage-heading__actions"><BackLink fallback={`/panel/${orgId}`} />
           <label className="stage-calendar"><CalendarDays size={19} aria-hidden />
             <select aria-label="Elegir día" disabled={!calendarDays.length} value={day ?? ""} onChange={(e) => {
               selectTab("upcoming"); setDay(e.target.value || null);

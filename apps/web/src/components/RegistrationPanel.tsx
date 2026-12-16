@@ -19,17 +19,18 @@ async function allRows<T>(page: (start: number, end: number) => PromiseLike<{ da
 }
 
 /** D-12: los links viven en la pestaña «Inscripción en línea»; las solicitudes solo aparecen si hay alguna. */
-export function RegistrationPanel({ org, teams, refreshRoster, showLinks = true }: {
-  org: string; teams: { id: string; name: string; league: string }[]; refreshRoster: () => void; showLinks?: boolean;
+export function RegistrationPanel({ org, teams, refreshRoster, showLinks = true, scoped = false, linksOnly = false }: {
+  org: string; teams: { id: string; name: string; league: string }[]; refreshRoster: () => void; showLinks?: boolean; scoped?: boolean; linksOnly?: boolean;
 }) {
   const state = useAsync(async () => {
-    const [links, requests] = await Promise.all([
+    const [links, requests, limit] = await Promise.all([
       allRows((start, end) => supabase.rpc("list_team_registration_links", { p_org: org }).is("revoked_at", null)
         .gt("expires_at", new Date().toISOString()).order("expires_at", { ascending: false }).order("id").range(start, end)),
-      allRows((start, end) => supabase.rpc("list_player_registrations", { p_org: org }).range(start, end)),
+      linksOnly ? [] : allRows((start, end) => supabase.rpc("list_player_registrations", { p_org: org }).range(start, end)),
+      supabase.rpc("registration_max_per_link").then(must),
     ]);
-    return { links, requests };
-  }, [org]);
+    return { links, requests, limit };
+  }, [org, linksOnly]);
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -73,15 +74,20 @@ export function RegistrationPanel({ org, teams, refreshRoster, showLinks = true 
     if (photo) void removePhoto(photo);
   }
 
-  const requests = state.data?.requests.length ?? 0;
+  const allowed = new Set(teams.map((t) => t.id));
+  const requests = state.data?.requests.filter((r) => !scoped || allowed.has(r.team_id)) ?? [];
+  const limit = state.data?.limit;
   return <>
     {showLinks && <Card title="Links de inscripción"><div className="sk-stack">
-      {teams.length > 0 && <form className="add-player" onSubmit={create}>
-        <Field label="Equipo del link" htmlFor="reg-link-team"><select className="sk-select" id="reg-link-team" name="team" required>
+      {linksOnly && state.error && <Alert tone="danger">{state.error}</Alert>}
+      {teams.length > 0 && !limit && !state.error && <Skeleton lines={2} />}
+      {teams.length > 0 && limit && <form className="add-player" onSubmit={create}>
+        <Field label="Equipo del link" htmlFor="reg-link-team"><select className="sk-select" id="reg-link-team" name="team" required disabled={busy} onChange={() => { setLink(""); setNotice(""); }}>
           {teams.map(t => <option key={t.id} value={t.id}>{t.name} · {t.league}</option>)}</select></Field>
         <Field label="Vigencia (días)" htmlFor="reg-days"><input className="sk-input" id="reg-days" name="days" type="number" min={1} max={30} defaultValue={14} required /></Field>
-        <Field label="Cupo" htmlFor="reg-places"><input className="sk-input" id="reg-places" name="places" type="number" min={1} max={60} defaultValue={30} required /></Field>
+        <Field label="Cupo" htmlFor="reg-places"><input className="sk-input" id="reg-places" name="places" type="number" min={1} key={limit} max={limit} defaultValue={limit} required /></Field>
         <div><Button disabled={busy} type="submit">Crear link</Button></div>
+        <span className="sk-help">Al crear un link se desactiva el anterior de este equipo. Las solicitudes se conservan.</span>
       </form>}
       {link && <div className="sk-stack">
         <Field label="Link completo" htmlFor="created-registration-link" help="Solo se muestra una vez. Guárdalo para compartirlo con tu equipo.">
@@ -91,7 +97,7 @@ export function RegistrationPanel({ org, teams, refreshRoster, showLinks = true 
           catch { setError("Selecciona y copia el link completo."); }
         }}>Copiar</Button><a className="sk-btn sk-btn--ghost" href={`https://wa.me/?text=${encodeURIComponent(link)}`} target="_blank" rel="noreferrer">Compartir por WhatsApp</a></div>
       </div>}
-      {state.data?.links.map(l =>
+      {state.data?.links.filter((l) => !scoped || allowed.has(l.team_id)).map(l =>
         <div key={l.id} className="registration-link-row">
           <span><strong>{l.team_name}</strong> · {l.uses}/{l.max_uses} lugares · vence el {date(l.expires_at)}</span>
           <Button variant="ghost" disabled={busy} onClick={() => void revoke(l.id)}>Desactivar</Button>
@@ -99,11 +105,11 @@ export function RegistrationPanel({ org, teams, refreshRoster, showLinks = true 
       {notice && <p role="status">{notice}</p>}
       {error && <Alert tone="danger">{error}</Alert>}
     </div></Card>}
-    {(state.error || requests > 0 || cleanup.length > 0) && <Card title={`Solicitudes por aprobar (${requests})`}>
+    {!linksOnly && (state.error || requests.length > 0 || cleanup.length > 0) && <Card title={`Solicitudes por aprobar (${requests.length})`}>
       <div className="sk-stack">
         {state.error ? <><Alert tone="danger">{state.error}</Alert><Button onClick={state.reload}>Reintentar</Button></>
-          : !state.data ? <Skeleton lines={2} /> : state.data.requests.length === 0 ? <p className="sk-muted">No hay solicitudes pendientes.</p>
-          : state.data.requests.map(r => <Review key={r.id} row={r} onReviewed={reviewed} />)}
+          : !state.data ? <Skeleton lines={2} /> : requests.length === 0 ? <p className="sk-muted">No hay solicitudes pendientes.</p>
+          : requests.map(r => <Review key={r.id} row={r} onReviewed={reviewed} />)}
         {cleanup.map(path => <div key={path} className="sk-row"><span>Quedó pendiente eliminar la foto rechazada.</span>
           <Button variant="ghost" onClick={() => void removePhoto(path)}>Reintentar borrado</Button></div>)}
         <div><Button variant="ghost" disabled={state.loading} onClick={state.reload}>Actualizar solicitudes</Button></div>

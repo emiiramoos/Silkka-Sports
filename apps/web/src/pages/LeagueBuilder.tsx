@@ -1,3 +1,4 @@
+import { BackLink } from "../components/BackLink.tsx";
 import { TermNotice } from "../components/TournamentDates.tsx";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { extraPrice } from "../components/CompetitionSlots.tsx";
@@ -13,7 +14,7 @@ import { must, useAsync } from "../lib/useAsync.ts";
 import { uploadTeamLogo } from "../lib/team-logos.ts";
 import {
   BulkTeams, CalendarPreview, CalendarRulesFields, Check, CompetitionFields, FORMATS,
-  Input, LeagueFields, SeasonFields, validateVenue, VenueFields,
+  TimeZoneField, LeagueFields, SeasonFields, validateVenue, VenueFields,
 } from "./LeagueBuilderFields.tsx";
 import "./league-builder.css";
 
@@ -23,7 +24,7 @@ export function BuilderPage({ title, children }: { title: string; children: (dat
   const { orgId = "" } = useParams();
   const state = useAsync(() => loadBuilder(orgId), [orgId]);
   return <section className="sk-container section sk-stack builder">
-    <Link className="builder__back" to={`/panel/${orgId}`}>← Volver al panel</Link>
+    <BackLink className="builder__back" fallback={`/panel/${orgId}/torneos`} />
     <h1>{title}</h1>
     {state.error ? <Alert tone="danger">{state.error}</Alert>
       : state.data?.org.id === orgId ? children(state.data, state.reload) : <Skeleton lines={6} />}
@@ -47,7 +48,10 @@ function readDraft(key: string, timezone: string, first: BuilderData["firstLeagu
       }
     }
   } catch { /* El asistente puede continuar si el almacenamiento está deshabilitado. */ }
-  const draft = newDraft(timezone);
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const preferred = zone && zone !== "UTC" ? zone : timezone || "America/Mexico_City";
+  const draft = newDraft(preferred);
+  if (preferred !== timezone) draft.timezone = preferred;
   if (first) {
     const { id, name, modality, gender } = first;
     Object.assign(draft, { id, name, modality, gender });
@@ -210,9 +214,8 @@ function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string })
       {step === 1 && <TermNotice starts_on={draft.season.starts_on ?? ""} ends_on={draft.season.ends_on ?? ""} months={data.months} />}
       {step === 2 && <CompetitionFields value={draft.competition} leaguePlayMinutes={draft.settings.play_minutes} onChange={(competition) => patch({ competition })} />}
       {step === 3 && <>
-        <Input label="Zona horaria de la organización" required value={draft.timezone ?? data.org.timezone}
-          onChange={(e) => patch({ timezone: e.target.value })} />
-        <p className="sk-help">Usa un nombre IANA, como America/Mexico_City o America/Tijuana. La zona se guarda al crear la liga.</p>
+        <TimeZoneField value={draft.timezone ?? data.org.timezone} onChange={(timezone) => patch({ timezone })} />
+        <p className="sk-help">La zona se guarda al crear la liga.</p>
         {[...allVenues.values()].map((venue) => {
           const edited = draft.venues.some((item) => item.id === venue.id);
           const checked = draft.selected.includes(venue.id);

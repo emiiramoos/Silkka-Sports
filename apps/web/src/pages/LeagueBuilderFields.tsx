@@ -1,8 +1,9 @@
-import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { useSearchParams } from "react-router";
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@silkka/ui";
 import { PLAY_FORMATS, playFormatLabel, type BracketMatch, type Tiebreaker } from "@silkka/shared";
 import {
-  newTeam, type Calendar, type Competition, type League, type Rules, type Season, type Team, type Venue,
+  newTeam, teamAbbreviation, teamColors, type Calendar, type Competition, type League, type Rules, type Season, type Team, type Venue,
 } from "../lib/league-builder.ts";
 import { Crest, ScoreRow } from "../components/Scoreboard.tsx";
 
@@ -202,16 +203,71 @@ export function validateVenue(value: Venue) {
   }
 }
 
+const zones = [
+  ["America/Mexico_City", "Centro de México (CDMX, Guadalajara, Monterrey)"],
+  ["America/Mazatlan", "Pacífico (Sinaloa, Baja California Sur)"],
+  ["America/Hermosillo", "Pacífico (Sonora)"],
+  ["America/Tijuana", "Noroeste (Tijuana)"],
+  ["America/Cancun", "Sureste (Quintana Roo)"],
+] as const;
+
+export function TimeZoneField({ value, onChange }: { value: string; onChange: (zone: string) => void }) {
+  const [custom, setCustom] = useState(!zones.some(([id]) => id === value));
+  return <>
+    <Select label="Zona horaria de la organización" value={custom ? "" : value} onChange={(e) => {
+      setCustom(!e.target.value);
+      onChange(e.target.value);
+    }}>
+      {zones.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+      <option value="">Otra…</option>
+    </Select>
+    {custom && <Input label="Otra zona horaria (IANA)" placeholder="America/Ciudad_Juarez" required value={value}
+      onChange={(e) => onChange(e.target.value)} />}
+  </>;
+}
+
 export function TeamFields({ value, onChange }: { value: Team; onChange: (value: Team) => void }) {
-  return <div className="builder-grid">
-    <Input label="Nombre del equipo" required minLength={2} maxLength={80} value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} />
-    <Input label="Nombre corto" maxLength={5} value={value.short_name ?? ""} onChange={(e) => onChange({ ...value, short_name: e.target.value })} />
-    <Input label="Color" type="color" value={value.primary_color ?? "#176e46"} onChange={(e) => onChange({ ...value, primary_color: e.target.value })} />
-  </div>;
+  const help = useId();
+  const [manual, setManual] = useState(!!value.short_name && value.short_name !== teamAbbreviation(value.name));
+  const [draft, setDraft] = useState(value.primary_color ?? teamColors[0][1]);
+  const [custom, setCustom] = useState(false);
+  const confirmed = value.primary_color?.toUpperCase();
+  return <>
+    <div className="builder-grid team-names">
+      <Input label="Nombre del equipo" required minLength={2} maxLength={80} value={value.name} onChange={(e) => {
+        const name = e.target.value;
+        onChange({ ...value, name, short_name: manual ? value.short_name : teamAbbreviation(name) });
+      }} />
+      <div>
+        <Input label="Nombre corto" aria-describedby={help} maxLength={5} value={value.short_name ?? ""} onChange={(e) => {
+          setManual(!!e.target.value);
+          onChange({ ...value, short_name: e.target.value.toLocaleUpperCase("es-MX").slice(0, 5) });
+        }} />
+        <small className="sk-help" id={help}>Abreviatura de hasta 5 letras que sale en el marcador y en las tarjetas (ej. ATL)</small>
+      </div>
+    </div>
+    <fieldset className="team-color">
+      <legend>Color del equipo</legend>
+      <div className="sk-row">
+        {teamColors.map(([name, hex]) => <button type="button" key={hex} className="team-swatch" aria-label={name}
+          aria-pressed={!custom && draft.toUpperCase() === hex} title={name} onClick={() => { setDraft(hex); setCustom(false); }}>
+          <span style={{ backgroundColor: hex }} />
+        </button>)}
+        <Button type="button" variant="ghost" aria-expanded={custom} onClick={() => setCustom(!custom)}>Otro color</Button>
+        {custom && <input aria-label="Color personalizado" type="color" value={draft}
+          onInput={(e) => setDraft(e.currentTarget.value)} onChange={(e) => setDraft(e.target.value)} />}
+      </div>
+      <div className="sk-row">
+        <Button type="button" variant="secondary" disabled={draft.toUpperCase() === confirmed}
+          onClick={() => { onChange({ ...value, primary_color: draft }); setCustom(false); }}>Confirmar color</Button>
+        <span role="status" className="sk-help">Color actual · {confirmed ?? "Sin definir"}</span>
+      </div>
+    </fieldset>
+  </>;
 }
 
 /** Escudo elegido en el armado: se sube a Storage después de publicar la liga. */
-function LogoPick({ team, index, file, onLogo }: { team: Team; index: number; file?: File; onLogo: (file: File | null) => void }) {
+export function LogoPick({ team, index, file, onLogo }: { team: Team; index: number; file?: File; onLogo: (file: File | null) => void }) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     if (!file) return setUrl(null);
@@ -287,6 +343,20 @@ export function KnockoutPreview({ bracket, teams }: { bracket: BracketMatch[]; t
 }
 
 
-export function EditorSection({ title, children }: { title: string; children: ReactNode }) {
-  return <details className="builder-box sk-card"><summary>{title}</summary><div className="sk-stack">{children}</div></details>;
+export function EditorSection({ title, section, children }: { title: string; section: string; children: ReactNode }) {
+  const [params, setParams] = useSearchParams();
+  const open = params.get("seccion") === section;
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (open) ref.current?.scrollIntoView({ block: "start" });
+  }, [open]);
+  return <details ref={ref} className="builder-box sk-card" open={open}>
+    <summary onClick={(event) => {
+      event.preventDefault();
+      const next = new URLSearchParams(params);
+      if (open) next.delete("seccion"); else next.set("seccion", section);
+      setParams(next);
+    }}>{title}</summary>
+    <div className="sk-stack">{children}</div>
+  </details>;
 }

@@ -1,3 +1,4 @@
+import { BackLink } from "../components/BackLink.tsx";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ChevronDown, Search } from "lucide-react";
@@ -146,7 +147,7 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
   }
 
   return <div className="sk-container section sk-stack credentials">
-    <Link className="stage-back" to={`/panel/${orgId}`}>← Volver al panel</Link>
+    <BackLink fallback={`/panel/${orgId}`} />
     <h1>Credenciales</h1>
     {state.error && <Alert tone="danger">{state.error}</Alert>}
     {state.loading && !state.data && <Skeleton />}
@@ -275,7 +276,7 @@ function PrintCard({ orgId, playerId }: { orgId: string; playerId: string }) {
   }, [orgId, playerId]);
   const player = state.data;
   return <div className="sk-container section sk-stack credentials credential-print">
-    <Link className="credential-print__actions" to={`/panel/${orgId}/credenciales`}>← Credenciales</Link>
+    <BackLink className="credential-print__actions" fallback={`/panel/${orgId}/credenciales`} />
     <h1 className="credential-print__actions">Credencial imprimible</h1>
     {state.loading ? <Skeleton /> : state.error ? <Alert tone="danger">{state.error}</Alert> : player && <>
       <SilkkaPass organization={player.organization} name={player.name} playerId={playerId} team={player.team}

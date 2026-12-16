@@ -1,3 +1,4 @@
+import { BackLink } from "../components/BackLink.tsx";
 import { expiredOn } from "../lib/tournament-term.ts";
 import { LetterView, loadLetters } from "../components/TournamentLetters.tsx";
 import { useEffect, useState } from "react";
@@ -159,7 +160,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
   const teamPage = `/panel/${orgId}/equipo-de-trabajo`;
   const teamsPage = `/panel/${orgId}/equipos`;
   if (view !== "panel") return <div className="sk-container section sk-stack org-dash org-subpage">
-    <Link className="stage-back" to={`/panel/${orgId}`}>← Volver al panel</Link>
+    <BackLink fallback={`/panel/${orgId}`} />
     <header className="org-subpage__head">
       <h1>{view === "team" ? "Equipo de trabajo" : "Equipos"}</h1>
       <p className="sk-muted">{view === "team" ? `Quién ayuda a organizar ${d.org.name} y qué puede hacer cada quien.` : `Los ${d.teams} equipos de ${d.org.name}.`}</p>
@@ -200,6 +201,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
           <span className="org-actions__icon"><CalendarCheck size={19} aria-hidden /></span>
           <span>Partidos{d.pending > 0 && <span className="org-actions__count"><span className="sk-visually-hidden"> (</span>{d.pending}<span className="sk-visually-hidden"> por aprobar)</span></span>}</span>
         </Link>}
+        {showTeams && <Link to={teamsPage}><span className="org-actions__icon"><Shield size={19} aria-hidden /></span><span>Equipos</span></Link>}
         {(canBuild || import.meta.env.VITE_PREVIEW === "1") && <Link to={`/panel/${orgId}/jugadores`}><span className="org-actions__icon"><Users size={19} aria-hidden /></span><span>Jugadores</span></Link>}
         {viewCredentials && <Link to={`/panel/${orgId}/credenciales`}><span className="org-actions__icon"><IdCard size={19} aria-hidden /></span><span>Credenciales</span></Link>}
         {(reviewRegistrations || permissions.includes("sports.manage")) && <Link to={`/panel/${orgId}/sanciones`}><span className="org-actions__icon"><ShieldAlert size={19} aria-hidden /></span><span>Sanciones</span></Link>}
@@ -212,6 +214,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
         {tournaments && <Link to={`/panel/${orgId}/rankings`}><span className="org-actions__icon"><Award size={19} aria-hidden /></span><span>Rankings</span></Link>}
       </nav>
 
+      {overview.error && <Alert tone="danger">No se pudo cargar el resumen. <Button variant="ghost" onClick={overview.reload}>Reintentar</Button></Alert>}
       <div className="org-bento-grid">
         <LeagueOverviewCard competition={current} data={overview.data ?? null} league={d.leagues.find((l) => l.id === current?.league)?.name} />
         <TasksCard tasks={[
@@ -220,9 +223,11 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
           ...(reviewRegistrations ? [{ label: "Revisar registros", count: checkins.data ?? 0, to: `/panel/${orgId}/registros-por-revisar` }] : []),
           ...(viewCredentials && overview.data?.credentials != null ? [{ label: "Activar credenciales", count: Math.max(0, d.players - overview.data.credentials), to: `/panel/${orgId}/credenciales` }] : []),
         ]} />
+        {(!overview.error || overview.data) && <>
         <UpcomingCard timezone={d.org.timezone} data={overview.data ?? null} to={`/panel/${orgId}/partidos`} />
         <ResultsCard timezone={d.org.timezone} data={overview.data ?? null} to={`/panel/${orgId}/partidos`} />
         <TeamsCard data={overview.data ?? null} total={d.teams} to={showTeams ? teamsPage : "#ligas-organizacion"} />
+        </>}
       </div>
 
       <div id="ligas-organizacion" className="sk-stack">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Award, BadgeCheck, CalendarCheck, ClipboardCheck, Hammer, IdCard, ShieldAlert, Trophy, Users } from "lucide-react";
+import { Award, BadgeCheck, CalendarCheck, ClipboardCheck, Hammer, IdCard, Shield, ShieldAlert, Trophy, Users } from "lucide-react";
 import { supabase } from "./supabase.ts";
 import { useSession } from "./session.tsx";
 import { must, useAsync } from "./useAsync.ts";
@@ -73,6 +73,8 @@ export function orgLinks(orgId: string, o: ReturnType<typeof useOrgAccess>, pend
   const base = `/panel/${orgId}`;
   const links: (OrgLink | false)[] = [
     (results || preview) && { key: "partidos", to: `${base}/partidos`, label: pending > 0 ? `Partidos (${pending} por aprobar)` : "Partidos", Icon: CalendarCheck },
+    !preview && (owner || administrator || o.orgRoles.includes("coordinator")) &&
+      { key: "equipos", to: `${base}/equipos`, label: "Equipos", Icon: Shield },
     (canBuild || preview) && { key: "jugadores", to: `${base}/jugadores`, label: "Jugadores", Icon: Users },
     viewCredentials && { key: "credenciales", to: `${base}/credenciales`, label: "Credenciales", Icon: IdCard },
     (results || permissions.includes("sports.manage")) && { key: "sanciones", to: `${base}/sanciones`, label: "Sanciones", Icon: ShieldAlert },
