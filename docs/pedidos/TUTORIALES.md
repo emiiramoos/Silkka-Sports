@@ -25,3 +25,8 @@ con el icono y el logo.
 ## Pendiente
 - Clips de Higgsfield (#1, #9, #6) y 2–3 imágenes: aprobados, pero la cuenta conectada tiene 0.1 créditos.
 - Narración con voz: no se pidió; los videos llevan subtítulos.
+- **v2 estilo Screen Studio (`tools/tutoriales/v2/`), en pausa.** Opinión del propietario sobre el
+  tutorial 1 v2 (2026-12-17): los desenfoques marean y no se alcanza a ver dónde se hizo clic para
+  llegar a cada pantalla. Si se retoma: quitar el desenfoque de movimiento y de cortes, usar menos
+  zoom y transiciones más lentas, y marcar cada clic con claridad (resaltar el botón antes de
+  tocarlo y dejar una pausa). Los 5 videos publicados siguen siendo los v1.
