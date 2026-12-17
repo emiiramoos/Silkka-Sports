@@ -2,6 +2,12 @@
 
 **Última actualización:** 2026-12-17 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400, 4500, 4700 y 4800)
 
+## D-17b · Clientes por dentro, solo lectura (2026-12-17, Claude)
+
+- Migración `20261231005200_admin_org_overview.sql`: `public.admin_org_overview(p_org)` (SECURITY DEFINER, solo superadmin, 42501 para cualquier otro, incluido el dueño) devuelve organización, suscripción, equipo de trabajo (owner, league_admin, coordinator, finance con correo), totales, ligas → torneos → categorías con conteos y los últimos 10 movimientos. Sin datos personales de jugadores. Registra `admin_view_organization` en `audit_log` (oculto en «Intervenciones» de Negocio).
+- Web: `/admin/clientes` con buscador y chips por estado; `/admin/clientes/:orgId` (`AdminClient.tsx`), tablas que en celular se vuelven tarjetas.
+- Pruebas: `admin-org-overview.test.ts` (5) y paso E2E nuevo.
+
 ## D-17a · Superadmin por secciones y bandeja de contacto (2026-12-17, Claude; GPT sin cupo hasta las 19:14)
 
 - Pedido completo y plan en `docs/pedidos/D-17-SUPERADMIN.md` (D-17a…f).

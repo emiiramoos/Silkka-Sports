@@ -1,8 +1,10 @@
 import { AdminTournaments } from "./AdminTournaments.tsx";
 import { AdminContact } from "./AdminContact.tsx";
+import { AdminClient, SUBSCRIPTION, subscriptionTone } from "./AdminClient.tsx";
+import { useState } from "react";
 import { Link, NavLink, useParams } from "react-router";
 import {
-  BarChart3, Building2, CalendarClock, CircleDollarSign, Gift, Inbox, LifeBuoy, PauseCircle, Shield, Tags, TrendingUp, Trophy,
+  BarChart3, Building2, ChevronRight, Search, CalendarClock, CircleDollarSign, Gift, Inbox, LifeBuoy, PauseCircle, Shield, Tags, TrendingUp, Trophy,
   UserRound, Zap, type LucideIcon,
 } from "lucide-react";
 import { formatMXN } from "@silkka/shared";
@@ -44,14 +46,14 @@ const sectionPath = (key: Section) => key === "negocio" ? "/admin" : `/admin/${k
 /** Panel de superadministración, una sección por página. La autorización real la aplica la BD. */
 export function Admin() {
   const { isPlatformAdmin } = useSession();
-  const { section: raw } = useParams();
+  const { section: raw, orgId } = useParams();
   const section = (ADMIN_SECTIONS.some((s) => s.key === raw) ? raw : "negocio") as Section;
   const state = useAsync(async () => {
     const [metrics, orgs, plans, audit] = await Promise.all([
       supabase.rpc("platform_metrics"),
-      supabase.from("organizations").select("id, name, slug, status, subscriptions(status, plan_id)").order("created_at"),
+      supabase.from("organizations").select("id, name, slug, status, city, subscriptions(status, plan_id)").order("name"),
       supabase.from("plans").select("*").eq("is_public", true).eq("is_active", true).order("sort_order"),
-      supabase.from("audit_log").select("id, action, entity, created_at, actor_is_platform_admin").eq("actor_is_platform_admin", true).order("created_at", { ascending: false }).limit(10),
+      supabase.from("audit_log").select("id, action, entity, created_at, actor_is_platform_admin").eq("actor_is_platform_admin", true).neq("action", "admin_view_organization").order("created_at", { ascending: false }).limit(10),
     ]);
     return { metrics: must(metrics) as unknown as Metrics, orgs: must(orgs), plans: must(plans), audit: must(audit) };
   }, [isPlatformAdmin, section]);
@@ -65,7 +67,7 @@ export function Admin() {
         {state.loading && !state.data ? <Skeleton lines={8} /> : state.error || !state.data || !m ? <Alert tone="danger">{state.error}</Alert> : <>
           {section === "negocio" && <Business metrics={m} audit={state.data.audit} />}
           {section === "mensajes" && <AdminContact openByKind={m.open_by_kind ?? {}} emailReady={Boolean(m.email_configured)} />}
-          {section === "clientes" && <Clients orgs={state.data.orgs} />}
+          {section === "clientes" && (orgId ? <AdminClient orgId={orgId} /> : <Clients orgs={state.data.orgs} plans={state.data.plans} />)}
           {section === "planes" && <Plans plans={state.data.plans} mrrByPlan={m.mrr_by_plan} />}
           {section === "torneos" && <AdminTournaments />}
           {section === "tienda" && <AdminStore organizations={new Map(state.data.orgs.map((o) => [o.id, o.name]))} />}
@@ -79,7 +81,7 @@ function AdminNav({ openTickets }: { openTickets: number }) {
   return <nav className="admin-nav" aria-label="Secciones de superadmin">
     <p className="admin-nav__title"><Shield size={16} aria-hidden /> Superadmin</p>
     {ADMIN_SECTIONS.map(({ key, label, Icon }) =>
-      <NavLink key={key} to={sectionPath(key)} end className="admin-nav__link">
+      <NavLink key={key} to={sectionPath(key)} end={key === "negocio"} className="admin-nav__link">
         <Icon size={17} aria-hidden /> <span>{label}</span>
         {key === "mensajes" && openTickets > 0 && <span className="admin-nav__count" aria-label={`${openTickets} abiertos`}>{openTickets}</span>}
       </NavLink>)}
@@ -114,23 +116,44 @@ function Business({ metrics: m, audit }: { metrics: Metrics; audit: Array<{ id: 
   </>;
 }
 
-type Org = { id: string; name: string; slug: string; status: string; subscriptions: unknown };
-function Clients({ orgs }: { orgs: Org[] }) {
+type Org = { id: string; name: string; slug: string; status: string; city: string | null; subscriptions: unknown };
+function Clients({ orgs, plans }: { orgs: Org[]; plans: Array<{ id: string; name: string }> }) {
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("");
+  const planName = new Map(plans.map((p) => [p.id, p.name]));
+  const sub = (o: Org) => (Array.isArray(o.subscriptions) ? o.subscriptions[0] : o.subscriptions) as { status: string; plan_id: string } | null;
+  const needle = query.trim().toLocaleLowerCase("es-MX");
+  const shown = orgs.filter((o) => (!needle || `${o.name} ${o.city ?? ""} ${o.slug}`.toLocaleLowerCase("es-MX").includes(needle))
+    && (!status || sub(o)?.status === status));
+  const statuses = [...new Set(orgs.map((o) => sub(o)?.status).filter(Boolean))] as string[];
   return <>
     <h1 style={{ margin: 0 }}>Clientes</h1>
-    <p className="sk-help">Cada fila es una organización (el cliente que paga). Dentro puede tener una o varias ligas.</p>
-    <Card title="Organizaciones">
-      <div className="sk-table-wrap">
-        <table className="sk-table">
-          <thead><tr><th>Organización</th><th>Plan</th><th>Suscripción</th></tr></thead>
-          <tbody>
-            {orgs.map((o) => {
-              const s = o.subscriptions as { status: string; plan_id: string } | null;
-              return <tr key={o.id}><th scope="row">{o.name}</th><td>{s?.plan_id}</td><td><Badge tone={s?.status === "active" ? "success" : s?.status === "suspended" ? "danger" : "warning"}>{s?.status}</Badge></td></tr>;
-            })}
-          </tbody>
-        </table>
+    <p className="sk-help">Cada fila es una organización (el cliente que paga). Dale clic para verla por dentro: ligas, torneos, categorías y equipo de trabajo, en solo lectura.</p>
+    <div className="admin-filters">
+      <label className="sk-field admin-search">
+        <span className="sk-visually-hidden">Buscar organización</span>
+        <Search size={16} aria-hidden />
+        <input className="sk-input" type="search" placeholder="Buscar por nombre o ciudad" value={query} onChange={(e) => setQuery(e.target.value)} />
+      </label>
+      <div className="chip-tabs admin-chips" role="group" aria-label="Estado de la suscripción">
+        <button type="button" className="chip-tab" aria-pressed={!status} onClick={() => setStatus("")}>Todas <span className="chip-tab__count">{orgs.length}</span></button>
+        {statuses.map((s) => <button key={s} type="button" className="chip-tab" aria-pressed={status === s} onClick={() => setStatus(s)}>
+          {SUBSCRIPTION[s] ?? s} <span className="chip-tab__count">{orgs.filter((o) => sub(o)?.status === s).length}</span>
+        </button>)}
       </div>
+    </div>
+    <Card title={`Organizaciones (${shown.length})`}>
+      {shown.length === 0 ? <p className="sk-muted">Ninguna organización coincide.</p> : <ul className="admin-orgs">
+        {shown.map((o) => {
+          const s = sub(o);
+          return <li key={o.id}><Link to={`/admin/clientes/${o.id}`} className="admin-org">
+            <span className="admin-org__name">{o.name}{o.city && <span className="sk-meta"> · {o.city}</span>}</span>
+            <span className="admin-org__plan sk-meta">{s ? planName.get(s.plan_id) ?? s.plan_id : "Sin plan"}</span>
+            {s && <Badge tone={subscriptionTone(s.status)}>{SUBSCRIPTION[s.status] ?? s.status}</Badge>}
+            <ChevronRight size={18} aria-hidden />
+          </Link></li>;
+        })}
+      </ul>}
     </Card>
   </>;
 }

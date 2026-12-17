@@ -1,5 +1,10 @@
 # Changelog
 
+## Clientes por dentro
+
+- En el superadmin, «Clientes» tiene buscador y filtro por estado de la suscripción. Al dar clic en una organización se ve por dentro, en solo lectura: suscripción, contacto, equipo de trabajo, ligas, torneos y cada categoría (licencia, equipos, jugadores y partidos jugados), más la actividad reciente.
+- De los jugadores solo se muestran cantidades. Cada vez que Silkka abre esta vista queda registrado.
+
 ## Superadmin por secciones y bandeja de contacto
 
 - El panel de Silkka se divide en apartados: Negocio, Mensajes, Clientes, Planes, Vigencia de torneos, Beneficios y tienda, y Player Plus.

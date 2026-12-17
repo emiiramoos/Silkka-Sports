@@ -10,6 +10,10 @@
 
 ## Resultados reales registrados
 
+**2026-12-17, Claude (D-17b clientes por dentro, 5200)**
+- `db reset` limpio; BD 312/312 en 42 archivos (nuevo `admin-org-overview`: conteos cuadran con la BD, sin datos personales de jugadores, bitácora por consulta, dueño/anónimo rechazados, organización inexistente P0002).
+- `pnpm typecheck` OK; `pnpm test` 101 + 48; E2E 47/47 (nuevo paso: superadmin busca «valle», abre la organización, ve «Solo lectura» y ningún botón de edición).
+
 **2026-12-17, Claude (D-17a bandeja de contacto, 5100)**
 - `db reset` limpio; BD 307/307 en 41 archivos (nuevo `contact-inbox`, 6 pruebas con servidor Resend simulado: envío, error 422 sin filtrar la llave, respuesta manual, permisos y métricas por tipo).
 - `pnpm typecheck` OK; `pnpm test` 101 + 48; E2E 46/46 (el paso de contacto ahora entra como superadmin, filtra «Organizador de liga» y marca el mensaje como atendido; las actas se buscan en `/admin/torneos`).

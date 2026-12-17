@@ -1731,6 +1731,9 @@ has_coach_pass: { Args: never; Returns: boolean },
 "add_sanction":
 { Args: { "p_matches": number,"p_org": string,"p_player": string,"p_reason": string }; Returns: string
                            },
+"admin_org_overview":
+{ Args: { "p_org": string }; Returns: Json
+                           },
 "admin_set_subscription_status":
 { Args: { "p_org": string,"p_reason": string,"p_status": Database["public"]['Enums']["subscription_status"] }; Returns: undefined
                            },

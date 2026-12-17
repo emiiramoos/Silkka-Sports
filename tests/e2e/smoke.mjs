@@ -238,6 +238,19 @@ for (const width of [360, 1440]) {
     await shot(page, "05-superadmin");
   });
 
+  await step("superadmin ve una organización por dentro, solo lectura", async () => {
+    await page.getByRole("link", { name: "Clientes" }).click();
+    await page.getByPlaceholder("Buscar por nombre o ciudad").fill("valle");
+    await page.locator(".admin-org").filter({ hasText: "Liga del Valle (DEMO)" }).click();
+    await page.waitForURL(/\/admin\/clientes\/[a-f0-9-]{36}$/);
+    await page.getByRole("heading", { name: "Liga del Valle (DEMO)" }).waitFor();
+    await page.getByText("Solo lectura", { exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Equipo de trabajo" }).waitFor();
+    await page.getByText(/equipos · .* jugadores/).first().waitFor();
+    if (await page.locator(".admin-client").getByRole("button", { name: /Guardar|Eliminar|Editar/ }).count()) throw new Error("La vista de cliente permite editar");
+    await shot(page, "d17-cliente");
+  });
+
   await step("sin errores de JavaScript en escritorio", async () => {
     if (errors.length) throw new Error(errors.join(" | "));
   });
