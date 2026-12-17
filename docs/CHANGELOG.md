@@ -2,7 +2,7 @@
 
 ## Anti-bots
 
-- Registro, inicio de sesión, recuperación de contraseña y formulario de contacto quedan listos para una verificación invisible de Cloudflare (gratis) que frena a los bots. Se enciende en la página de pruebas en cuanto se ajuste un permiso de Cloudflare.
+- Registro, inicio de sesión, recuperación de contraseña y formulario de contacto quedan listos para una verificación invisible de Cloudflare (gratis) que frena a los bots. Ya está encendida en la página de pruebas.
 
 ## Textos legales finales
 
