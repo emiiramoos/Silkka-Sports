@@ -2,11 +2,11 @@
 
 Actualización del 17 de diciembre de 2026 por Codex. [Entrega L-2026-12, fuentes y matriz de cumplimiento](pedidos/LEGAL-2026-12.md).
 
-**Solo para pruebas con datos ficticios.** Los ocho textos de la [migración 4600](../supabase/migrations/20261231004600_legal_package.sql) son borradores. Aplicarla los publica en el entorno de destino, sin aprobación jurídica. Falta revisión técnica de Claude y dictamen de un abogado mexicano antes de un piloto con datos reales. Los gastos requieren autorización previa conforme a [BUDGET](BUDGET.md).
+**Versiones finales (migración 4900, 17-dic-2026).** Por decisión del propietario, la [migración 4900](../supabase/migrations/20261231004900_legal_final.sql) publica como **aprobadas** nuevas versiones de los ocho textos y de los términos de Player Plus: sin la leyenda de borrador, con domicilio, RFC y competencia de los tribunales de Quintana Roo. Las versiones de 4600 quedan como historial (no se editan). Aviso integral v5, simplificado v2, organizadores v3, usuarios v3, pagos v2, seguridad v2, menores v2, almacenamiento v2 y Player Plus v2. El panel sigue en pruebas: pagos y compras siguen **simulados**. Recomendación de Claude que sigue en pie: un dictamen de abogado mexicano antes de cobrar o recibir datos reales a escala. Los gastos requieren autorización previa conforme a [BUDGET](BUDGET.md).
 
 ## 1. Quién responde por los datos
 
-**SUBLIMADOS SILKKA S. DE R.L. DE C.V.** opera Silkka Sports en silkkasports.com. El propietario confirmó la razón social. Quedan pendientes domicilio, RFC, teléfono de atención, ciudad y estado para competencia judicial, acreditación del representante y designación de quien atiende datos personales.
+**SUBLIMADOS SILKKA S. DE R.L. DE C.V.** opera Silkka Sports en silkkasports.com. Datos confirmados por el propietario: RFC SSI2007179Q5; domicilio Autopista Nuevo Xcan s/n, Comunidad Nuevo Xcan, entre Autopista Federal y Nuevo Xcan, C.P. 77380, Nuevo Xcan, municipio de Lázaro Cárdenas, Quintana Roo. **Sin teléfono por ahora**: los textos solo dan correo. Antes de la primera venta real conviene un teléfono o medio de contacto adicional (LFPC art. 76 Bis). Quedan pendientes la acreditación del representante y la designación de quien atiende datos personales.
 
 | Actividad | Responsable | Función de Silkka |
 |---|---|---|
@@ -46,5 +46,5 @@ Una organización puede tener varias ligas. Se evalúa la finalidad de cada trat
 
 1. Confirmar datos corporativos y verificar recepción efectiva de los seis alias directos en silkkasports.com.mx. Antes el sitio usaba etiquetas de un buzón. Cambiar el código no crea direcciones de correo.
 2. Resolver las dependencias L-01, L-03, L-05, L-07 a L-10, el acceso sin aceptar cambios para periodos pagados y el procedimiento de cierre antes de admitir expedientes reales.
-3. Obtener revisión profesional de Player Plus, revisión jurídica de todo el paquete, completar los marcadores y publicar versiones aprobadas con fecha y evidencia. No retirar el aviso de borrador de una versión histórica.
+3. ✅ Marcadores completados y versiones aprobadas publicadas (4900). Sigue recomendada la revisión profesional de Player Plus y un dictamen jurídico. Las versiones históricas de 4600 conservan su aviso de borrador.
 4. Mantener pagos simulados hasta validar condiciones de venta, cancelación inmediata, notificaciones, devolución, CFDI y autorización del propietario. Consultar la [lista de salida y preguntas](pedidos/LEGAL-2026-12.md).

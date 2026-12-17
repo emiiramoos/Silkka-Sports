@@ -10,6 +10,9 @@
 
 ## Resultados reales registrados
 
+**2026-12-17, Claude (4900 legal final)**
+- `npx supabase db reset` limpio; BD 295/295 en 39 archivos; `pnpm typecheck` OK; `pnpm test` 101 + 46; E2E `smoke.mjs` 46/46 (recibo «Versión 5»).
+
 **2026-12-17, Claude (4600 + 4700 + 4800 + Q-03)**
 - `npx supabase db reset` limpio; `cd supabase/tests && npx vitest run`: 295/295 en 39 archivos. Nuevos: `inherited-triggers` (4), `concurrency` (3), `grants-inventory` (4), `contact-throttle` (2), `legal-package`.
 - Comprobación de que las pruebas detectan el problema: con los disparadores previos a 4700 fallan 3 casos de `inherited-triggers`; sin el candado por organización falla el caso de equipos de `concurrency`.

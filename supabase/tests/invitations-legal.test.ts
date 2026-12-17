@@ -323,11 +323,11 @@ describe("Documentos legales y recibos", () => {
     await acceptLegal(user.client);
     expect(psql(`begin;
       insert into public.legal_documents (kind, version, title, body, published_at)
-      values ('terms_user', 3, 'Versión ficticia', 'Borrador pendiente de revisión legal', now());
+      values ('terms_user', 900, 'Versión ficticia', 'Borrador pendiente de revisión legal', now());
       set local role authenticated;
       set local "request.jwt.claim.sub" = '${user.id}';
       select kind || ':' || version from public.my_pending_legal();
-      rollback;`).split("\n")).toContain("terms_user:3");
+      rollback;`).split("\n")).toContain("terms_user:900");
     expect(must(await user.client.rpc("my_pending_legal"))).toEqual([]);
   });
 
@@ -336,15 +336,15 @@ describe("Documentos legales y recibos", () => {
     const refereeId = (await referee.auth.getUser()).data.user!.id;
     const rows = psql(`begin;
       insert into public.legal_documents(kind, version, title, body, published_at) values
-        ('terms_organizer', 3, 'Contrato ficticio', 'Borrador pendiente de revisión legal', now()),
-        ('payments', 2, 'Guía ficticia', 'Borrador pendiente de revisión legal', now());
+        ('terms_organizer', 900, 'Contrato ficticio', 'Borrador pendiente de revisión legal', now()),
+        ('payments', 900, 'Guía ficticia', 'Borrador pendiente de revisión legal', now());
       set local role authenticated;
       set local "request.jwt.claim.sub" = '${userId}';
       select 'dueño=' || kind || ':' || version from public.my_pending_legal();
       set local "request.jwt.claim.sub" = '${refereeId}';
       select 'árbitro=' || kind || ':' || version from public.my_pending_legal();
       rollback;`).split("\n");
-    expect(rows.filter((row) => row.startsWith("dueño=") || row.startsWith("árbitro="))).toEqual(["dueño=terms_organizer:3"]);
+    expect(rows.filter((row) => row.startsWith("dueño=") || row.startsWith("árbitro="))).toEqual(["dueño=terms_organizer:900"]);
   });
 
   it("pide términos del organizador y deja recibos inmutables incluso ante service_role", async () => {

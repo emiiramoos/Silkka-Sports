@@ -720,7 +720,7 @@ for (const width of [360, 1366]) {
       await confirmation.getByRole("link", { name: /^(Mi )?[Cc]uenta$/ }).click();
       // D-12: los documentos aceptados están en Ajustes → Privacidad y datos.
       await confirmation.getByText("Documentos que aceptaste").click();
-      await confirmation.getByRole("listitem").filter({ hasText: "Aviso de privacidad integral" }).getByText(/Versión 4/).waitFor();
+      await confirmation.getByRole("listitem").filter({ hasText: "Aviso de privacidad integral" }).getByText(/Versión 5/).waitFor();
       await withinViewport(confirmation);
     } finally {
       await owner.close();

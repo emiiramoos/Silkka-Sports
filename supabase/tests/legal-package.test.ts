@@ -6,8 +6,8 @@ import { ORG, anon, confirmedFixture, email, signIn } from "./env.ts";
 
 type Client = SupabaseClient<Database>;
 const published = {
-  privacy_notice: 4, terms_user: 2, terms_organizer: 2,
-  privacy_short: 1, security_policy: 1, minors_image: 1, local_storage: 1, payments: 1,
+  privacy_notice: 5, terms_user: 3, terms_organizer: 3,
+  privacy_short: 2, security_policy: 2, minors_image: 2, local_storage: 2, payments: 2,
 } satisfies Record<LegalDocumentKind, number>;
 const fixture = () => confirmedFixture(`legal.ficticia.${randomUUID()}@demo.silkka.test`);
 
@@ -23,9 +23,10 @@ describe("Paquete legal de diciembre de 2026", () => {
     if (error) throw error;
     for (const [kind, version] of Object.entries(published)) {
       const doc = data.find((d) => d.kind === kind);
-      expect(doc).toMatchObject({ version, legal_review_pending: true, status: "draft" });
+      expect(doc).toMatchObject({ version, legal_review_pending: false, status: "approved" });
       expect(doc?.published_at).toBeTruthy();
-      expect(doc?.body).toMatch(/^Borrador pendiente de revisión legal\n\n## En corto\n\n(?:- [^\n]+\n){5,8}\n## /);
+      expect(doc?.body).toMatch(/^## En corto\n\n(?:- [^\n]+\n){5,8}\n## /);
+      expect(doc?.body).not.toMatch(/POR DEFINIR|revisión legal|Borrador pendiente/i);
       expect(doc?.body).not.toMatch(/\b(IVA|INAI)\b/i);
     }
   });
@@ -34,9 +35,9 @@ describe("Paquete legal de diciembre de 2026", () => {
     const { client } = await fixture();
     const user = client as Client;
     const general = await pending(user);
-    expect(general.map((d) => `${d.kind}:${d.version}`).sort()).toEqual(["privacy_notice:4", "terms_user:2"]);
+    expect(general.map((d) => `${d.kind}:${d.version}`).sort()).toEqual(["privacy_notice:5", "terms_user:3"]);
     const owner = await pending(user, true);
-    expect(owner.map((d) => `${d.kind}:${d.version}`).sort()).toEqual(["privacy_notice:4", "terms_organizer:2", "terms_user:2"]);
+    expect(owner.map((d) => `${d.kind}:${d.version}`).sort()).toEqual(["privacy_notice:5", "terms_organizer:3", "terms_user:3"]);
     const { data, error } = await user.from("legal_documents").select("id");
     if (error) throw error;
     // Incluso si el cliente incluye IDs de todas las versiones y guías.

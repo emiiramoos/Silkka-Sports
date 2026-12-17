@@ -1,5 +1,11 @@
 # Changelog
 
+## Textos legales finales
+
+- El aviso de privacidad, los términos y las guías ya no dicen «borrador»: son las versiones vigentes, con domicilio, RFC y tribunales de Quintana Roo.
+- Al entrar, cada quien acepta una sola vez la versión nueva del aviso y de los términos que le tocan.
+- Los pagos y compras del panel siguen en modo de prueba.
+
 ## Seguridad 4700 · 4800 y pruebas de dos sesiones
 
 - Quien intenta escribir en otra organización recibe un rechazo genérico: ya no se entera del cupo, de la suscripción ni de equipos y ligas ajenos.

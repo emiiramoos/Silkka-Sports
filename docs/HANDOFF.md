@@ -2,6 +2,15 @@
 
 **Última actualización:** 2026-12-17 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400, 4500, 4700 y 4800)
 
+## Legal final 4900 (2026-12-17, Claude)
+
+- Pedido del propietario: quitar todo lo de «revisión» y dejar los textos listos para salir; el panel sigue en pruebas y las compras siguen simuladas.
+- `20261231004900_legal_final.sql` publica versiones nuevas **aprobadas** (`legal_review_pending=false`) de los 8 documentos y de los términos de Player Plus, a partir de las de 4600: sin la leyenda «Borrador pendiente de revisión legal», con domicilio (Nuevo Xcan, Lázaro Cárdenas, Q. Roo, C.P. 77380), RFC SSI2007179Q5 y tribunales de Quintana Roo. Sin teléfono (no hay): se quitó el marcador y queda solo el correo. El marcador del contador se retiró. Un bloque `do` falla si queda «POR DEFINIR» o «Borrador pendiente».
+- Al desplegar, las cuentas existentes vuelven a ver pendientes de aceptación (aviso v5, usuarios v3 y organizadores v3 para dueños). Los recibos anteriores no cambian.
+- Pruebas ajustadas: `legal-package.test.ts` (versiones finales) e `invitations-legal.test.ts` (versiones ficticias 900 para no chocar). `smoke.mjs` espera el recibo «Versión 5».
+- Resultados reales tras `db reset`: BD 295/295 (39 archivos), typecheck OK, unit 101 + 46, E2E 46/46.
+- Pendiente para el propietario: teléfono o medio adicional antes de vender (LFPC 76 Bis), crear los alias de correo, y se mantiene la recomendación de un dictamen de abogado.
+
 ## Seguridad 4700 + 4800 y pruebas Q-03 (2026-12-17, Claude, en paralelo al paquete legal)
 
 - **4700 (REVISION-4400 #4):** los límites del plan (ligas, equipos, jugadores) pasan a AFTER para que RLS y la FK respondan primero; el disparador de torneos no consulta cupo ni torneo extra sin permiso deportivo; un atleta compartido ya no revela el club ni la liga de otra organización. `inherited-triggers.test.ts`: 3 de sus 4 casos fallan con los disparadores anteriores (comprobado) y pasan con 4700.
