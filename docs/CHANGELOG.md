@@ -1,5 +1,11 @@
 # Changelog
 
+## Planes y productos editables
+
+- En el superadmin, «Planes» deja editar Silkka Pro en pesos: precio por categoría, precio de la credencial, límites y descuentos por volumen. El cambio se ve en la página de precios al guardar.
+- Programas vigentes: Silkka Pro, Player Plus y Coach Pro (próximamente). Pro y Elite ya no se ofrecen y se conservan solo para el historial.
+- Productos, categorías y convenios se editan desde una lista con botón «Editar». Las categorías con descuento se eligen dentro de cada programa.
+
 ## Clientes por dentro
 
 - En el superadmin, «Clientes» tiene buscador y filtro por estado de la suscripción. Al dar clic en una organización se ve por dentro, en solo lectura: suscripción, contacto, equipo de trabajo, ligas, torneos y cada categoría (licencia, equipos, jugadores y partidos jugados), más la actividad reciente.

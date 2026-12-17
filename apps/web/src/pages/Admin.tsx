@@ -13,6 +13,7 @@ import { supabase } from "../lib/supabase.ts";
 import { useSession } from "../lib/session.tsx";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { AdminStore } from "./AdminStore.tsx";
+import { AdminPlans } from "./AdminPlans.tsx";
 import "./admin.css";
 
 export interface Metrics {
@@ -68,7 +69,7 @@ export function Admin() {
           {section === "negocio" && <Business metrics={m} audit={state.data.audit} />}
           {section === "mensajes" && <AdminContact openByKind={m.open_by_kind ?? {}} emailReady={Boolean(m.email_configured)} />}
           {section === "clientes" && (orgId ? <AdminClient orgId={orgId} /> : <Clients orgs={state.data.orgs} plans={state.data.plans} />)}
-          {section === "planes" && <Plans plans={state.data.plans} mrrByPlan={m.mrr_by_plan} />}
+          {section === "planes" && <AdminPlans mrrByPlan={m.mrr_by_plan} />}
           {section === "torneos" && <AdminTournaments />}
           {section === "tienda" && <AdminStore organizations={new Map(state.data.orgs.map((o) => [o.id, o.name]))} />}
         </>}
@@ -154,25 +155,6 @@ function Clients({ orgs, plans }: { orgs: Org[]; plans: Array<{ id: string; name
           </Link></li>;
         })}
       </ul>}
-    </Card>
-  </>;
-}
-
-type Plan = { id: string; name: string; category_price_cents: number; max_active_competitions: number | null; max_teams: number; max_players: number };
-function Plans({ plans, mrrByPlan }: { plans: Plan[]; mrrByPlan: Record<string, number> }) {
-  return <>
-    <h1 style={{ margin: 0 }}>Planes</h1>
-    <Card title="Planes vigentes">
-      <div className="sk-table-wrap">
-        <table className="sk-table">
-          <thead><tr><th>Plan</th><th className="num">Precio</th><th className="num">Torneos a la vez</th><th className="num">Equipos</th><th className="num">Jugadores</th><th className="num">MRR</th></tr></thead>
-          <tbody>
-            {plans.map((p) => (
-              <tr key={p.id}><th scope="row">{p.name}</th><td className="num">{formatMXN(p.category_price_cents)} por categoría</td><td className="num">{p.max_active_competitions ?? "—"}</td><td className="num">{p.max_teams}</td><td className="num">{p.max_players}</td><td className="num">{formatMXN(mrrByPlan[p.id] ?? 0)}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
     </Card>
   </>;
 }

@@ -147,14 +147,14 @@ isOneToOne: false
                   ]
                 },"benefit_programs": {
                   Row: {
-                    "audience": string,"discount_pct": number,"id": string,"is_active": boolean,"membership_price_cents": number | null,"name": string,"plan_id": string | null,"sort_order": number,"summary": string,"updated_at": string,"valid_from": string | null,"valid_until": string | null
+                    "audience": string,"coming_soon": boolean,"discount_pct": number,"highlights": string[],"id": string,"is_active": boolean,"membership_price_cents": number | null,"name": string,"plan_id": string | null,"sort_order": number,"summary": string,"updated_at": string,"valid_from": string | null,"valid_until": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "audience": string,"discount_pct": number,"id": string,"is_active"?: boolean,"membership_price_cents"?: number | null,"name": string,"plan_id"?: string | null,"sort_order"?: number,"summary": string,"updated_at"?: string,"valid_from"?: string | null,"valid_until"?: string | null
+                    "audience": string,"coming_soon"?: boolean,"discount_pct": number,"highlights"?: string[],"id": string,"is_active"?: boolean,"membership_price_cents"?: number | null,"name": string,"plan_id"?: string | null,"sort_order"?: number,"summary": string,"updated_at"?: string,"valid_from"?: string | null,"valid_until"?: string | null
                   }
                   Update: {
-                    "audience"?: string,"discount_pct"?: number,"id"?: string,"is_active"?: boolean,"membership_price_cents"?: number | null,"name"?: string,"plan_id"?: string | null,"sort_order"?: number,"summary"?: string,"updated_at"?: string,"valid_from"?: string | null,"valid_until"?: string | null
+                    "audience"?: string,"coming_soon"?: boolean,"discount_pct"?: number,"highlights"?: string[],"id"?: string,"is_active"?: boolean,"membership_price_cents"?: number | null,"name"?: string,"plan_id"?: string | null,"sort_order"?: number,"summary"?: string,"updated_at"?: string,"valid_from"?: string | null,"valid_until"?: string | null
                   }
                   Relationships: [
                     {
@@ -1733,6 +1733,9 @@ has_coach_pass: { Args: never; Returns: boolean },
                            },
 "admin_org_overview":
 { Args: { "p_org": string }; Returns: Json
+                           },
+"admin_set_program_categories":
+{ Args: { "p_categories": string[],"p_program": string }; Returns: number
                            },
 "admin_set_subscription_status":
 { Args: { "p_org": string,"p_reason": string,"p_status": Database["public"]['Enums']["subscription_status"] }; Returns: undefined

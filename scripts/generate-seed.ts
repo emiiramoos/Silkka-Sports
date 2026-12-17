@@ -239,8 +239,9 @@ const programs = [
   ["profesional", "profesional", "organization", "Pro", 10, "Producción deportiva y productos de línea Silkka."],
   ["empresarial", "empresarial", "organization", "Elite", 15, "Producción, productos de línea y proyectos especiales."],
 ] as const;
+// D-17c: Pro y Elite ya no se ofrecen. Se conservan apagados, como en producción, para el historial.
 programs.forEach(([id, plan, audience, name, discount, summary], index) => {
-  sql.push(`insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, summary, is_active, sort_order) values (${q(id)}, ${q(plan)}, ${q(audience)}, ${q(name)}, ${discount}, ${q(summary)}, true, ${index + 1});`);
+  sql.push(`insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, summary, is_active, sort_order) values (${q(id)}, ${q(plan)}, ${q(audience)}, ${q(name)}, ${discount}, ${q(summary)}, false, ${index + 3});`);
 });
 
 const categories = [

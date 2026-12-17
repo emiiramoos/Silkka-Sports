@@ -10,6 +10,10 @@
 
 ## Resultados reales registrados
 
+**2026-12-17, Claude (D-17c planes y programas editables, 5300)**
+- `db reset` limpio; BD 319/319 en 43 archivos (nuevo `editable-plans`, 7 pruebas: el cambio de precio se lee como anónimo y queda en bitácora, escalones inválidos → 23514, plan con clientes no se oculta → 22023, dueño de liga sin acceso, programas públicos = Silkka Pro/Player Plus/Coach Pro, asignación de categorías, límite de viñetas). `db lint --level error`: solo el falso positivo conocido de `import_players`.
+- `pnpm typecheck` OK; `pnpm test` 101 + 48; E2E 49/49 (nuevos: superadmin cambia el precio a $2,600 y `/precios` lo muestra, luego lo regresa; programas vigentes y «Editar» de productos).
+
 **2026-12-17, Claude (D-17b clientes por dentro, 5200)**
 - `db reset` limpio; BD 312/312 en 42 archivos (nuevo `admin-org-overview`: conteos cuadran con la BD, sin datos personales de jugadores, bitácora por consulta, dueño/anónimo rechazados, organización inexistente P0002).
 - `pnpm typecheck` OK; `pnpm test` 101 + 48; E2E 47/47 (nuevo paso: superadmin busca «valle», abre la organización, ve «Solo lectura» y ningún botón de edición).

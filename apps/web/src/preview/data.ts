@@ -32,16 +32,21 @@ export const plans: Tables<"plans">[] = planRows.map(([id, name, price, competit
   updated_at: date, is_active: true, is_public: true,
 }));
 
-const programDefaults = { is_active: true, updated_at: date, valid_from: null, valid_until: null };
+const programDefaults = { is_active: true, updated_at: date, valid_from: null, valid_until: null, coming_soon: false, highlights: [] as string[] };
 export const playerPlus = {
   ...programDefaults, id: "player_plus", plan_id: null, audience: "player", name: "Player Plus",
-  discount_pct: 5, membership_price_cents: 29900, sort_order: 3, summary: "Beneficios para uso personal.",
+  discount_pct: 5, membership_price_cents: 29900, sort_order: 1, summary: "Beneficios para uso personal.",
+  highlights: ["Para jugadores mayores de 18 años", "Plan semanal según tus partidos", "Métricas de temporada y descuento personal en la tienda"],
+};
+export const coachPro: Tables<"benefit_programs"> = {
+  ...programDefaults, id: "coach_pro", plan_id: null, audience: "coach", name: "Coach Pro", discount_pct: 0,
+  membership_price_cents: null, sort_order: 2, coming_soon: true,
+  summary: "Preparación de sesiones de entrenamiento con ayuda de inteligencia artificial.",
+  highlights: ["Para entrenadores", "Preparación de sesiones de entrenamiento con ayuda de inteligencia artificial", "Cada categoría de Silkka Pro incluye un pase de regalo"],
 };
 const programs: Tables<"benefit_programs">[] = [
-  { ...programDefaults, id: "profesional", plan_id: "profesional", audience: "organization", name: "Pro",
-    discount_pct: 10, membership_price_cents: null, sort_order: 1, summary: "Producción deportiva y productos de línea Silkka." },
-  { ...programDefaults, id: "empresarial", plan_id: "empresarial", audience: "organization", name: "Elite",
-    discount_pct: 15, membership_price_cents: null, sort_order: 2, summary: "Producción, productos de línea y proyectos especiales." },
+  { ...programDefaults, id: "silkka_pro", plan_id: "silkka_pro", audience: "organization", name: "Silkka Pro",
+    discount_pct: 10, membership_price_cents: null, sort_order: 0, summary: "Producción de uniformes y productos de línea Silkka." },
 ];
 
 // Categorías públicas del seed de demostración.
@@ -65,30 +70,8 @@ const categories: Tables<"benefit_categories">[] = categoryRows.map(([slug, name
   id: slug, slug, name, description, tier_group, requires_quote, min_quantity, wholesale_terms, conditions, exclusions, sort_order, is_active: true, created_at: date, updated_at: date,
 }));
 const assignments = [
-  { program_id: "profesional", category_id: "uniformes-deportivos" },
-  { program_id: "empresarial", category_id: "uniformes-deportivos" },
-  { program_id: "profesional", category_id: "uniformes-staff" },
-  { program_id: "empresarial", category_id: "uniformes-staff" },
-  { program_id: "profesional", category_id: "confeccion" },
-  { program_id: "empresarial", category_id: "confeccion" },
-  { program_id: "player_plus", category_id: "confeccion" },
-  { program_id: "profesional", category_id: "bordados" },
-  { program_id: "empresarial", category_id: "bordados" },
-  { program_id: "player_plus", category_id: "bordados" },
-  { program_id: "profesional", category_id: "sublimados" },
-  { program_id: "empresarial", category_id: "sublimados" },
-  { program_id: "player_plus", category_id: "sublimados" },
-  { program_id: "profesional", category_id: "productos-linea" },
-  { program_id: "empresarial", category_id: "productos-linea" },
-  { program_id: "player_plus", category_id: "productos-linea" },
-  { program_id: "empresarial", category_id: "proyectos-especiales" },
-  { program_id: "empresarial", category_id: "gran-volumen" },
-  { program_id: "empresarial", category_id: "fabricacion" },
-  { program_id: "empresarial", category_id: "uniformes-empresariales" },
-  { program_id: "empresarial", category_id: "corporativos" },
-  { program_id: "empresarial", category_id: "colectivos" },
-  { program_id: "empresarial", category_id: "aliados" },
-  { program_id: "empresarial", category_id: "soluciones" },
+  ...["uniformes-deportivos", "uniformes-staff", "productos-linea"].map((category_id) => ({ program_id: "silkka_pro", category_id })),
+  ...["confeccion", "bordados", "sublimados", "productos-linea"].map((category_id) => ({ program_id: "player_plus", category_id })),
 ];
 export const benefits = { programs, categories, assignments, agreements: [] };
 

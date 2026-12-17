@@ -1,7 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Gift } from "lucide-react";
+import { Gift, Pencil, Plus } from "lucide-react";
 import { formatMXN } from "@silkka/shared";
-import { Alert, Button, Card, Skeleton } from "@silkka/ui";
+import { Alert, Badge, Button, Card, Skeleton } from "@silkka/ui";
+import { PUBLIC_CHANGE_WARNING, toCents, toPesos } from "./AdminPlans.tsx";
 import { PARTNER_LABELS, TIER_LABELS } from "../lib/store-data.ts";
 import { friendlyError, supabase, type Tables } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
@@ -42,142 +43,125 @@ export function AdminStore({ organizations }: { organizations: ReadonlyMap<strin
   const data = state.data;
   return (
     <section className="store-theme admin-store sk-stack" aria-labelledby="admin-store-title">
-      <h2 id="admin-store-title" className="admin-store-heading"><Gift aria-hidden /> Beneficios y tienda</h2>
+      <h1 id="admin-store-title" className="admin-store-heading" style={{ margin: 0 }}><Gift aria-hidden /> Beneficios y tienda</h1>
+      <p className="sk-muted" style={{ margin: 0 }}>Los cambios en programas, productos, categorías y convenios públicos se ven en la página en cuanto los guardas.</p>
       {state.loading && !data && <Skeleton />}
       {state.error && <Alert tone="danger">{state.error}</Alert>}
       {data && (
         <>
-          <div className="admin-store-grid">
-            <Editor title="Programas" rows={data.programs} name={(p) => p.name} reload={state.reload}
-              save={(form, row) => supabase.from("benefit_programs").update({
-                discount_pct: number(form, "discount_pct"), valid_from: optional(form, "valid_from"),
-                valid_until: optional(form, "valid_until"), is_active: checked(form, "is_active"),
-              }).eq("id", row!.id)}>
-              {(row) => row && <>
-                <Input name="discount_pct" label="Descuento (%)" type="number" min={0} max={60} step={0.01} value={row.discount_pct} required />
-                <Dates row={row} />
-                <Check name="is_active" label="Activo" value={row.is_active} />
-              </>}
-            </Editor>
+          <Programs programs={data.programs} categories={data.categories} assignments={data.assignments} reload={state.reload} />
 
-            <Editor title="Categorías" rows={data.categories} name={(c) => c.name} reload={state.reload}
-              remove={(id) => supabase.from("benefit_categories").delete().eq("id", id)}
-              save={(form, row) => {
-                const category = {
-                  slug: text(form, "slug"), name: text(form, "name"), description: text(form, "description"),
-                  tier_group: text(form, "tier_group"), min_quantity: optionalNumber(form, "min_quantity"),
-                  requires_quote: checked(form, "requires_quote"), wholesale_terms: optional(form, "wholesale_terms"),
-                  conditions: optional(form, "conditions"), exclusions: optional(form, "exclusions"),
-                  is_active: checked(form, "is_active"), sort_order: number(form, "sort_order"),
-                };
-                return row ? supabase.from("benefit_categories").update(category).eq("id", row.id) :
-                  supabase.from("benefit_categories").insert(category);
-              }}>
-              {(row) => <>
-                <Input name="name" label="Nombre" value={row?.name} required />
-                <Input name="slug" label="Identificador" value={row?.slug} required />
-                <Area name="description" label="Descripción" value={row?.description} required />
-                <Select name="tier_group" label="Grupo" value={row?.tier_group} options={TIER_LABELS} />
-                <Input name="min_quantity" label="Cantidad mínima" type="number" min={1} value={row?.min_quantity} />
-                <Area name="wholesale_terms" label="Mayoreo" value={row?.wholesale_terms} />
-                <Area name="conditions" label="Condiciones" value={row?.conditions} />
-                <Area name="exclusions" label="Exclusiones" value={row?.exclusions} />
-                <Input name="sort_order" label="Orden" type="number" value={row?.sort_order ?? 0} required />
-                <Check name="requires_quote" label="Requiere cotización" value={row?.requires_quote} />
-                <Check name="is_active" label="Activa" value={row?.is_active ?? true} />
-              </>}
-            </Editor>
-
-            <Card title="Asignación de categorías">
-              <SaveForm reload={state.reload} label="Actualizar asignación" save={(form) => {
-                const assignment = { program_id: text(form, "program_id"), category_id: text(form, "category_id") };
-                return text(form, "action") === "add"
-                  ? supabase.from("benefit_program_categories").upsert(assignment, { ignoreDuplicates: true })
-                  : supabase.from("benefit_program_categories").delete().match(assignment);
-              }}>
-                <Select name="program_id" label="Programa" options={options(data.programs, (p) => p.name)} />
-                <Select name="category_id" label="Categoría" options={options(data.categories, (c) => c.name)} />
-                <Select name="action" label="Acción" options={{ add: "Asignar categoría", remove: "Quitar categoría" }} />
-              </SaveForm>
-              <dl>
-                {data.programs.map((p) => {
-                  const categories = data.categories.filter((c) => data.assignments.some((a) => a.program_id === p.id && a.category_id === c.id));
-                  return <div key={p.id}><dt><strong>{p.name}</strong></dt><dd>{categories.map((c) => c.name).join(", ") || "Sin categorías"}</dd></div>;
-                })}
-              </dl>
-            </Card>
-
-            <Editor title="Productos" rows={data.products} name={(p) => p.name} reload={state.reload}
-              remove={(id) => supabase.from("store_products").delete().eq("id", id)}
-              save={(form, row) => {
-                const product = {
-                  name: text(form, "name"), sku: text(form, "sku"), description: text(form, "description"),
-                  category_id: text(form, "category_id"), unit: text(form, "unit"),
-                  public_price_cents: number(form, "public_price_cents"), min_quantity: number(form, "min_quantity"),
-                  benefit_eligible: checked(form, "benefit_eligible"), requires_quote: checked(form, "requires_quote"),
-                  is_active: checked(form, "is_active"), sort_order: number(form, "sort_order"),
-                };
-                return row ? supabase.from("store_products").update(product).eq("id", row.id) :
-                  supabase.from("store_products").insert(product);
-              }}>
-              {(row) => <>
+          <ListEditor title="Productos" addLabel="Agregar producto" rows={data.products} reload={state.reload}
+            help="Precio público y costo en pesos. El costo directo es privado: solo sirve para cuidar el margen."
+            name={(p) => p.name}
+            meta={(p) => <>{formatMXN(p.public_price_cents)} por {p.unit} · {data.categories.find((c) => c.id === p.category_id)?.name ?? "Sin categoría"}
+              {!p.is_active && <Badge tone="warning">Oculto</Badge>}</>}
+            confirm={PUBLIC_CHANGE_WARNING}
+            remove={(id) => supabase.from("store_products").delete().eq("id", id)}
+            save={async (form, row) => {
+              const product = {
+                name: text(form, "name"), sku: text(form, "sku"), description: text(form, "description"),
+                category_id: text(form, "category_id"), unit: text(form, "unit"),
+                public_price_cents: toCents(form.get("public_price")), min_quantity: number(form, "min_quantity"),
+                benefit_eligible: checked(form, "benefit_eligible"), requires_quote: checked(form, "requires_quote"),
+                is_active: checked(form, "is_active"), sort_order: number(form, "sort_order"),
+              };
+              const saved = row
+                ? await supabase.from("store_products").update(product).eq("id", row.id).select("id").single()
+                : await supabase.from("store_products").insert(product).select("id").single();
+              if (saved.error) return saved;
+              const cost = optional(form, "direct_cost");
+              return cost === null
+                ? supabase.from("store_product_costs").delete().eq("product_id", saved.data.id)
+                : supabase.from("store_product_costs").upsert({ product_id: saved.data.id, direct_cost_cents: toCents(cost) });
+            }}
+            form={(row) => <>
+              <div className="admin-form-grid">
                 <Input name="name" label="Nombre" value={row?.name} required />
                 <Input name="sku" label="SKU" value={row?.sku} required />
-                <Area name="description" label="Descripción" value={row?.description} required />
                 <Select name="category_id" label="Categoría" value={row?.category_id} options={options(data.categories, (c) => c.name)} />
-                <Input name="unit" label="Unidad" value={row?.unit} required />
-                <Input name="public_price_cents" label="Precio público (centavos MXN)" type="number" min={1}
-                  max={Number.MAX_SAFE_INTEGER} value={row?.public_price_cents} required />
+                <Input name="unit" label="Unidad (pieza, juego, paquete…)" value={row?.unit} required />
+                <Input name="public_price" label="Precio público (MXN)" type="number" min={0.01} step={0.01} value={toPesos(row?.public_price_cents)} required />
+                <Input name="direct_cost" label="Costo directo (MXN, privado)" type="number" min={0} step={0.01}
+                  value={toPesos(data.costs.find((c) => c.product_id === row?.id)?.direct_cost_cents)} />
                 <Input name="min_quantity" label="Cantidad mínima" type="number" min={1} value={row?.min_quantity ?? 1} required />
+                <Input name="sort_order" label="Orden en la tienda" type="number" value={row?.sort_order ?? 0} required />
+              </div>
+              <Area name="description" label="Descripción" value={row?.description} required />
+              <Check name="benefit_eligible" label="Lleva el descuento de los programas" value={row?.benefit_eligible ?? true} />
+              <Check name="requires_quote" label="Requiere cotización" value={row?.requires_quote} />
+              <Check name="is_active" label="Visible en la tienda" value={row?.is_active ?? true} />
+            </>} />
+
+          <ListEditor title="Categorías de la tienda" addLabel="Agregar categoría" rows={data.categories} reload={state.reload}
+            name={(c) => c.name}
+            meta={(c) => <>{TIER_LABELS[c.tier_group] ?? c.tier_group}{!c.is_active && <Badge tone="warning">Oculta</Badge>}</>}
+            confirm={PUBLIC_CHANGE_WARNING}
+            remove={(id) => supabase.from("benefit_categories").delete().eq("id", id)}
+            save={(form, row) => {
+              const category = {
+                slug: text(form, "slug"), name: text(form, "name"), description: text(form, "description"),
+                tier_group: text(form, "tier_group"), min_quantity: optionalNumber(form, "min_quantity"),
+                requires_quote: checked(form, "requires_quote"), wholesale_terms: optional(form, "wholesale_terms"),
+                conditions: optional(form, "conditions"), exclusions: optional(form, "exclusions"),
+                is_active: checked(form, "is_active"), sort_order: number(form, "sort_order"),
+              };
+              return row ? supabase.from("benefit_categories").update(category).eq("id", row.id) :
+                supabase.from("benefit_categories").insert(category);
+            }}
+            form={(row) => <>
+              <div className="admin-form-grid">
+                <Input name="name" label="Nombre" value={row?.name} required />
+                <Input name="slug" label="Identificador en la dirección web" value={row?.slug} required />
+                <Select name="tier_group" label="Grupo" value={row?.tier_group} options={TIER_LABELS} />
+                <Input name="min_quantity" label="Cantidad mínima" type="number" min={1} value={row?.min_quantity} />
                 <Input name="sort_order" label="Orden" type="number" value={row?.sort_order ?? 0} required />
-                <Check name="benefit_eligible" label="Elegible para beneficios" value={row?.benefit_eligible ?? true} />
-                <Check name="requires_quote" label="Requiere cotización" value={row?.requires_quote} />
-                <Check name="is_active" label="Activo" value={row?.is_active ?? true} />
-              </>}
-            </Editor>
+              </div>
+              <Area name="description" label="Descripción" value={row?.description} required />
+              <Area name="wholesale_terms" label="Mayoreo" value={row?.wholesale_terms} />
+              <Area name="conditions" label="Condiciones" value={row?.conditions} />
+              <Area name="exclusions" label="Exclusiones" value={row?.exclusions} />
+              <Check name="requires_quote" label="Requiere cotización" value={row?.requires_quote} />
+              <Check name="is_active" label="Visible en la tienda" value={row?.is_active ?? true} />
+            </>} />
 
-            <Editor title="Costos directos" rows={data.products} name={(p) => p.name} reload={state.reload}
-              save={(form, row) => {
-                const cost = optionalNumber(form, "direct_cost_cents");
-                return cost === null ? supabase.from("store_product_costs").delete().eq("product_id", row!.id) :
-                  supabase.from("store_product_costs").upsert({ product_id: row!.id, direct_cost_cents: cost });
-              }}>
-              {(row) => row && <Input name="direct_cost_cents" label="Costo directo (centavos MXN, opcional)"
-                type="number" min={0} max={Number.MAX_SAFE_INTEGER} value={data.costs.find((c) => c.product_id === row.id)?.direct_cost_cents} />}
-            </Editor>
+          <Card title="Margen mínimo">
+            <p className="sk-help">Privado. Si una cotización queda por debajo, pasa a revisión comercial antes de confirmarse.</p>
+            <SaveForm reload={state.reload} save={(form) => supabase.from("platform_settings").upsert({
+              key: "store.min_gross_margin_pct", value: number(form, "margin"), updated_at: new Date().toISOString(),
+            })}>
+              <Input name="margin" label="Margen bruto mínimo (%)" type="number" min={0} max={100} step={0.01} value={data.margin} required />
+            </SaveForm>
+          </Card>
 
-            <Card title="Margen mínimo">
-              <SaveForm reload={state.reload} save={(form) => supabase.from("platform_settings").upsert({
-                key: "store.min_gross_margin_pct", value: number(form, "margin"), updated_at: new Date().toISOString(),
-              })}>
-                <Input name="margin" label="Margen bruto mínimo (%)" type="number" min={0} max={100} step={0.01} value={data.margin} required />
-              </SaveForm>
-            </Card>
-
-            <Editor title="Convenios" rows={data.partners} name={(p) => p.partner_name} reload={state.reload}
-              remove={(id) => supabase.from("partner_agreements").delete().eq("id", id)}
-              save={(form, row) => {
-                const partner = {
-                  kind: text(form, "kind"), partner_name: text(form, "partner_name"), benefit_text: text(form, "benefit_text"),
-                  discount_pct: optionalNumber(form, "discount_pct"), status: text(form, "status"),
-                  is_public: checked(form, "is_public"), valid_from: optional(form, "valid_from"),
-                  valid_until: optional(form, "valid_until"), internal_notes: optional(form, "internal_notes"),
-                };
-                return row ? supabase.from("partner_agreements").update(partner).eq("id", row.id) :
-                  supabase.from("partner_agreements").insert(partner);
-              }}>
-              {(row) => <>
+          <ListEditor title="Convenios con aliados" addLabel="Agregar convenio" rows={data.partners} reload={state.reload}
+            name={(p) => p.partner_name}
+            meta={(p) => <>{PARTNER_LABELS[p.kind] ?? p.kind} · {PARTNER_STATUSES[p.status as keyof typeof PARTNER_STATUSES] ?? p.status}
+              {p.is_public && <Badge tone="success">Público</Badge>}</>}
+            confirm={PUBLIC_CHANGE_WARNING}
+            remove={(id) => supabase.from("partner_agreements").delete().eq("id", id)}
+            save={(form, row) => {
+              const partner = {
+                kind: text(form, "kind"), partner_name: text(form, "partner_name"), benefit_text: text(form, "benefit_text"),
+                discount_pct: optionalNumber(form, "discount_pct"), status: text(form, "status"),
+                is_public: checked(form, "is_public"), valid_from: optional(form, "valid_from"),
+                valid_until: optional(form, "valid_until"), internal_notes: optional(form, "internal_notes"),
+              };
+              return row ? supabase.from("partner_agreements").update(partner).eq("id", row.id) :
+                supabase.from("partner_agreements").insert(partner);
+            }}
+            form={(row) => <>
+              <div className="admin-form-grid">
                 <Input name="partner_name" label="Nombre del aliado" value={row?.partner_name} required />
                 <Select name="kind" label="Tipo" value={row?.kind} options={PARTNER_LABELS} />
-                <Area name="benefit_text" label="Beneficio" value={row?.benefit_text} required />
                 <Input name="discount_pct" label="Descuento (%)" type="number" min={0} max={100} step={0.01} value={row?.discount_pct} />
                 <Select name="status" label="Estado" value={row?.status} options={PARTNER_STATUSES} />
                 <Dates row={row} />
-                <Check name="is_public" label="Público" value={row?.is_public} />
-                <Area name="internal_notes" label="Notas internas" value={row?.internal_notes} />
-              </>}
-            </Editor>
-          </div>
+              </div>
+              <Area name="benefit_text" label="Beneficio" value={row?.benefit_text} required />
+              <Area name="internal_notes" label="Notas internas (privadas)" value={row?.internal_notes} />
+              <Check name="is_public" label="Visible en la página" value={row?.is_public} />
+            </>} />
 
           <Card title="Solicitudes de cotización">
             {!data.requests.length && <p className="sk-muted">Sin solicitudes de cotización.</p>}
@@ -207,16 +191,78 @@ export function AdminStore({ organizations }: { organizations: ReadonlyMap<strin
   );
 }
 
+type Program = Tables<"benefit_programs">;
+type Category = Tables<"benefit_categories">;
+const AUDIENCE: Record<string, string> = { organization: "Organizadores", player: "Jugadores", coach: "Entrenadores" };
+
+/** Silkka Pro, Player Plus y Coach Pro. Pro y Elite quedan apagados solo para el historial. */
+function Programs({ programs, categories, assignments, reload }: {
+  programs: Program[]; categories: Category[]; assignments: Array<{ program_id: string; category_id: string }>; reload: () => void;
+}) {
+  const current = programs.filter((p) => p.is_active || p.coming_soon);
+  const retired = programs.filter((p) => !p.is_active && !p.coming_soon);
+  return (
+    <ListEditor title="Programas" rows={current} reload={reload}
+      help="Las viñetas de Player Plus y Coach Pro son las que se leen en la página de precios."
+      name={(p) => p.name}
+      meta={(p) => <>{AUDIENCE[p.audience] ?? p.audience}
+        {p.audience !== "coach" && <> · {Number(p.discount_pct)}% en la tienda · {assignments.filter((a) => a.program_id === p.id).length} categorías</>}
+        {p.coming_soon ? <Badge tone="info">Próximamente</Badge> : <Badge tone="success">Activo</Badge>}</>}
+      confirm={PUBLIC_CHANGE_WARNING}
+      save={async (form, row) => {
+        const highlights = text(form, "highlights").split("\n").map((h) => h.trim()).filter(Boolean);
+        const updated = await supabase.from("benefit_programs").update({
+          name: text(form, "name"), summary: text(form, "summary"), highlights,
+          discount_pct: row!.audience === "coach" ? 0 : number(form, "discount_pct"),
+          membership_price_cents: row!.audience === "player" ? toCents(form.get("membership_price")) : null,
+          coming_soon: checked(form, "coming_soon"), is_active: checked(form, "is_active"),
+          valid_from: optional(form, "valid_from"), valid_until: optional(form, "valid_until"),
+        }).eq("id", row!.id);
+        if (updated.error || row!.audience === "coach") return updated;
+        return supabase.rpc("admin_set_program_categories", { p_program: row!.id, p_categories: form.getAll("categories").map(String) });
+      }}
+      footer={retired.length > 0 && <p className="sk-help">Ya no se ofrecen: {retired.map((p) => p.name).join(", ")}. Se conservan apagados para el historial.</p>}
+      form={(row) => row && <>
+        <div className="admin-form-grid">
+          <Input name="name" label="Nombre" value={row.name} required />
+          {row.audience !== "coach" && <Input name="discount_pct" label="Descuento en la tienda (%)" type="number" min={0} max={60} step={0.01} value={row.discount_pct} required />}
+          {row.audience === "player" && <Input name="membership_price" label="Precio al mes (MXN)" type="number" min={0.01} step={0.01} value={toPesos(row.membership_price_cents)} required />}
+          <Dates row={row} />
+        </div>
+        <Area name="summary" label="Resumen" value={row.summary} required />
+        {row.audience !== "organization" && (
+          <label className="sk-field">Viñetas de la tarjeta pública
+            <textarea className="sk-input" name="highlights" rows={4} defaultValue={row.highlights.join("\n")} />
+            <span className="sk-help">Una por renglón, máximo 6.</span>
+          </label>
+        )}
+        {row.audience !== "coach" && (
+          <fieldset className="admin-checks">
+            <legend>Categorías de la tienda con descuento</legend>
+            {categories.map((c) => (
+              <label key={c.id} className="sk-row"><input type="checkbox" name="categories" value={c.id}
+                defaultChecked={assignments.some((a) => a.program_id === row.id && a.category_id === c.id)} />{c.name}</label>
+            ))}
+          </fieldset>
+        )}
+        <Check name="coming_soon" label="Próximamente (se anuncia pero todavía no se vende)" value={row.coming_soon} />
+        <Check name="is_active" label="Activo" value={row.is_active} />
+      </>} />
+  );
+}
+
 type Mutation = PromiseLike<{ error: { code?: string; message: string } | null }>;
 
-function SaveForm({ children, save, reload, label = "Guardar" }: {
+function SaveForm({ children, save, reload, label = "Guardar", confirm, onCancel }: {
   children: ReactNode; save: (form: FormData) => Mutation; reload: () => void; label?: string;
+  confirm?: string | undefined; onCancel?: (() => void) | undefined;
 }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ message: string; error: boolean }>();
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    if (confirm && !window.confirm(confirm)) return;
     setBusy(true);
     const { error } = await save(form);
     setStatus({ message: friendlyError(error) ?? "Cambios guardados.", error: !!error });
@@ -226,43 +272,57 @@ function SaveForm({ children, save, reload, label = "Guardar" }: {
   return (
     <form className="sk-stack" onSubmit={(event) => void submit(event)}>
       {children}
-      <Button type="submit" variant="accent" disabled={busy}>{label}</Button>
+      <div className="sk-row">
+        <Button type="submit" variant="accent" disabled={busy}>{label}</Button>
+        {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>Cancelar</Button>}
+      </div>
       {status && <Alert tone={status.error ? "danger" : undefined}>{status.message}</Alert>}
     </form>
   );
 }
 
-function Editor<Row extends { id: string }>({ title, rows, name, children, save, remove, reload }: {
-  title: string; rows: Row[]; name: (r: Row) => string; children: (row?: Row) => ReactNode;
-  save: (form: FormData, row?: Row) => Mutation; remove?: (id: string) => Mutation; reload: () => void;
+/** Lista con «Editar» en cada renglón. El formulario se abre debajo del renglón elegido. */
+function ListEditor<Row extends { id: string }>({ title, help, rows, name, meta, form, save, remove, reload, addLabel, confirm, footer }: {
+  title: string; help?: string; rows: Row[]; name: (r: Row) => string; meta?: (r: Row) => ReactNode;
+  form: (row?: Row) => ReactNode; save: (form: FormData, row?: Row) => Mutation; remove?: (id: string) => Mutation;
+  reload: () => void; addLabel?: string; confirm?: string; footer?: ReactNode;
 }) {
-  const [selected, setSelected] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const row = rows.find((r) => r.id === selected);
   async function deleteRow(id: string) {
-    if (!remove || !window.confirm("¿Quieres eliminar este registro?")) return;
+    if (!remove || !window.confirm("¿Quieres eliminar este registro? Si ya tiene historial, mejor ocúltalo.")) return;
     setDeleting(true);
     const result = await remove(id);
     setDeleting(false);
     setError(friendlyError(result.error));
-    if (!result.error) {
-      setSelected("");
-      reload();
-    }
+    if (!result.error) { setEditing(null); reload(); }
   }
+  const done = () => { setEditing(null); reload(); };
 
   return (
     <Card title={title} className="admin-store-editor">
-      <label className="sk-field">
-        Registro
-        <select className="sk-select" value={row?.id ?? ""} onChange={(e) => { setSelected(e.target.value); setError(null); }}>
-          <option value="">{remove ? "Nuevo registro" : "Selecciona un registro"}</option>
-          {rows.map((r) => <option key={r.id} value={r.id}>{name(r)}</option>)}
-        </select>
-      </label>
-      {(row || remove) && <SaveForm key={row?.id ?? "new"} save={(form) => save(form, row)} reload={reload}>{children(row)}</SaveForm>}
-      {row && remove && <Button type="button" variant="danger" onClick={() => void deleteRow(row.id)} disabled={deleting}>Eliminar</Button>}
+      {help && <p className="sk-help">{help}</p>}
+      <ul className="admin-list">
+        {rows.map((r) => (
+          <li key={r.id}>
+            <div className="admin-list__row">
+              <div><strong>{name(r)}</strong>{meta && <span className="sk-help admin-list__meta">{meta(r)}</span>}</div>
+              {editing !== r.id && <Button type="button" variant="secondary" aria-label={`Editar ${name(r)}`}
+                onClick={() => { setEditing(r.id); setError(null); }}><Pencil size={16} aria-hidden /> Editar</Button>}
+            </div>
+            {editing === r.id && <div className="admin-list__form">
+              <SaveForm key={r.id} save={(f) => save(f, r)} reload={done} confirm={confirm} onCancel={() => setEditing(null)}>{form(r)}</SaveForm>
+              {remove && <Button type="button" variant="danger" onClick={() => void deleteRow(r.id)} disabled={deleting}>Eliminar</Button>}
+            </div>}
+          </li>
+        ))}
+      </ul>
+      {!rows.length && <p className="sk-muted">Todavía no hay registros.</p>}
+      {addLabel && (editing === "new"
+        ? <div className="admin-list__form"><SaveForm key="new" save={(f) => save(f)} reload={done} confirm={confirm} onCancel={() => setEditing(null)}>{form()}</SaveForm></div>
+        : <Button type="button" variant="secondary" onClick={() => { setEditing("new"); setError(null); }}><Plus size={16} aria-hidden /> {addLabel}</Button>)}
+      {footer}
       {error && <Alert tone="danger">{error}</Alert>}
     </Card>
   );

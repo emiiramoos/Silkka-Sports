@@ -2926,8 +2926,8 @@ update public.players set birthdate = current_date - interval '15 years', guardi
 insert into public.platform_expenses (month, category, description, amount_cents, is_cash_out) values ('2027-01-01', 'infraestructura', 'Supabase/Cloudflare (estimado, aún no contratado)', 0, true);
 
 -- Beneficios y productos de demostración. Sin convenios activos.
-insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, summary, is_active, sort_order) values ('profesional', 'profesional', 'organization', 'Pro', 10, 'Producción deportiva y productos de línea Silkka.', true, 1);
-insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, summary, is_active, sort_order) values ('empresarial', 'empresarial', 'organization', 'Elite', 15, 'Producción, productos de línea y proyectos especiales.', true, 2);
+insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, summary, is_active, sort_order) values ('profesional', 'profesional', 'organization', 'Pro', 10, 'Producción deportiva y productos de línea Silkka.', false, 3);
+insert into public.benefit_programs (id, plan_id, audience, name, discount_pct, summary, is_active, sort_order) values ('empresarial', 'empresarial', 'organization', 'Elite', 15, 'Producción, productos de línea y proyectos especiales.', false, 4);
 insert into public.benefit_categories (id, slug, name, description, tier_group, requires_quote, min_quantity, wholesale_terms, conditions, exclusions, sort_order) values ('befcbe70-0254-427c-b8fe-76370e45158a', 'uniformes-deportivos', 'Uniformes deportivos', 'Uniformes deportivos bajo pedido.', 'production', false, 5, null, 'Sujeto al mínimo de pedido y a disponibilidad.', 'El envío se cotiza por separado.', 1);
 insert into public.benefit_program_categories (program_id, category_id) select 'profesional', id from public.benefit_categories where slug = 'uniformes-deportivos';
 insert into public.benefit_program_categories (program_id, category_id) select 'silkka_pro', id from public.benefit_categories where slug = 'uniformes-deportivos';

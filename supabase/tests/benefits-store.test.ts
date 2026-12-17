@@ -17,8 +17,12 @@ function must<T>(result: { data: T | null; error: { message: string } | null }):
   return result.data;
 }
 
+// D-17c apagó Pro y Elite. Aquí se prenden solo durante la prueba para seguir cubriendo el motor de descuentos.
+const LEGACY = ["profesional", "empresarial"];
+
 beforeAll(async () => {
   admin = await signIn("superadmin@demo.silkka.test");
+  must(await svc.from("benefit_programs").update({ is_active: true }).in("id", LEGACY).select("id"));
   for (const slug of slugs) {
     const { id } = must<{ id: string }>(await svc.from("organizations").select("id").eq("slug", slug).single());
     // Comprueba los descuentos de contratos previos sin volver a ofrecerlos.
@@ -31,6 +35,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  must(await svc.from("benefit_programs").update({ is_active: false }).in("id", LEGACY).select("id"));
   for (const { id } of organizations.values()) {
     must(await svc.from("subscriptions").update({ plan_id: "silkka_pro" }).eq("organization_id", id).select("id").single());
   }

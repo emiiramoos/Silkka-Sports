@@ -86,3 +86,26 @@
   .admin-stack td.num { text-align: right; }
   .admin-facts > div { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* D-17c · Listas editables de planes, programas, productos, categorías y convenios. */
+.admin-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.admin-list > li { border-top: 1px solid var(--sk-border); }
+.admin-list > li:first-child { border-top: 0; }
+.admin-list__row { display: flex; align-items: center; justify-content: space-between; gap: var(--sk-space-3); padding: var(--sk-space-3) 0; }
+.admin-list__row > div { display: grid; gap: 2px; min-width: 0; }
+.admin-list__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.admin-list__row .sk-btn { flex: none; }
+.admin-list__form { display: grid; gap: var(--sk-space-3); padding: var(--sk-space-4); margin-bottom: var(--sk-space-3);
+  border-radius: var(--sk-radius-md); background: var(--sk-surface-2); border-left: 3px solid var(--sk-accent); }
+.admin-form-grid { display: grid; gap: var(--sk-space-3); grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+.admin-checks { display: grid; gap: var(--sk-space-2); grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  margin: 0; padding: var(--sk-space-3); border: 1px solid var(--sk-border); border-radius: var(--sk-radius-md); }
+.admin-checks legend, .admin-tiers legend { padding: 0 6px; font-weight: 600; }
+.admin-plan__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sk-space-2) var(--sk-space-4); margin: 0 0 var(--sk-space-3); color: var(--sk-text-muted); }
+.admin-tiers { display: grid; gap: var(--sk-space-2); margin: 0; padding: var(--sk-space-3); border: 1px solid var(--sk-border); border-radius: var(--sk-radius-md); }
+.admin-tiers p { margin: 0; }
+.admin-tiers__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sk-space-2); }
+.admin-tiers__row .sk-field { display: flex; flex-direction: row; align-items: center; gap: var(--sk-space-2); margin: 0; }
+.admin-tiers__row .sk-input { width: 88px; }
+.admin-tiers > .sk-btn { justify-self: start; }
+.admin-list__form > .sk-btn { justify-self: start; }

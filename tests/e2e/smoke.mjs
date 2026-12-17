@@ -251,6 +251,41 @@ for (const width of [360, 1440]) {
     await shot(page, "d17-cliente");
   });
 
+  await step("D-17c: superadmin edita el precio de Silkka Pro y la página de precios lo refleja", async () => {
+    const setPrice = async (pesos) => {
+      await page.goto(`${BASE}/admin/planes`);
+      const form = page.getByRole("form", { name: "Editar Silkka Pro" });
+      await form.getByLabel("Precio por categoría (MXN)").fill(String(pesos));
+      page.once("dialog", (dialog) => void dialog.accept());
+      await form.getByRole("button", { name: "Guardar cambios" }).click();
+      await page.getByText("Guardado. Ya se ve en la página de precios.").waitFor();
+    };
+    await setPrice(2600);
+    const site = await page.context().newPage();
+    try {
+      await site.goto(`${BASE}/precios`);
+      await site.getByRole("article", { name: "Plan Silkka Pro" }).getByText("$2,600", { exact: true }).waitFor();
+    } finally {
+      await setPrice(2500);
+      await site.close();
+    }
+    await page.getByRole("form", { name: "Editar Silkka Pro" }).getByLabel("Precio por categoría (MXN)").waitFor();
+    await shot(page, "d17-planes");
+  });
+
+  await step("D-17c: programas vigentes y productos con «Editar»", async () => {
+    await page.getByRole("link", { name: "Beneficios y tienda" }).click();
+    for (const name of ["Silkka Pro", "Player Plus", "Coach Pro"]) await page.getByRole("button", { name: `Editar ${name}` }).waitFor();
+    if (await page.getByRole("button", { name: /^Editar (Pro|Elite)$/ }).count()) throw new Error("Pro o Elite siguen como programas");
+    await page.getByText(/Ya no se ofrecen: .*Pro.*Elite|Ya no se ofrecen: .*Elite.*Pro/).waitFor();
+    const product = page.locator(".admin-list__row").filter({ hasText: "Termo" }).first();
+    await product.getByRole("button", { name: /^Editar / }).click();
+    await page.getByLabel("Precio público (MXN)").first().waitFor();
+    await page.getByRole("button", { name: "Cancelar" }).click();
+    if (await page.getByText("Asignación de categorías").count()) throw new Error("Sigue el bloque viejo de asignación");
+    await shot(page, "d17-tienda");
+  });
+
   await step("sin errores de JavaScript en escritorio", async () => {
     if (errors.length) throw new Error(errors.join(" | "));
   });

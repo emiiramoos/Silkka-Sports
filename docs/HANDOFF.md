@@ -1,6 +1,13 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-17 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400, 4500, 4700 y 4800)
+**Última actualización:** 2026-12-17 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400, 4500, 4700, 4800 y 5100–5300)
+
+## D-17c · Planes, programas y productos editables (2026-12-17, Claude; GPT sin cupo hasta las 19:14)
+
+- Migración `20261231005300_editable_plans_programs.sql`: programas con `coming_soon` y `highlights` (máx. 6 viñetas, validadas en BD), audiencia nueva `coach` y fila `coach_pro` (próximamente). Pro y Elite (`profesional`, `empresarial`) quedan apagados en `plans` y `benefit_programs`, sin borrar filas. `plans.volume_discounts` validado por `app.valid_volume_discounts` (enteros, ascendentes, desde 2, máx. 90 %, máx. 6 escalones). Trigger `plans_guard`: no se cambia el id ni se oculta/apaga un plan con suscripciones vivas. RPC `admin_set_program_categories` (security invoker; RLS decide).
+- Web: `/admin/planes` (`AdminPlans.tsx`) edita Silkka Pro en pesos (precio por categoría, credencial, equipos por categoría, categorías por compra, escalones). «Beneficios y tienda» pasa a listas con «Editar» por renglón; el costo directo vive dentro del producto; «Asignación de categorías» se reemplaza por casillas dentro de cada programa. `/precios` lee nombre, viñetas, precio y «Próximamente» de Player Plus y Coach Pro desde la BD.
+- Por ahora la confirmación es «¿Estás seguro?». El código por correo llega en D-17d.
+- Seed: Pro y Elite se siembran apagados; `benefits-store.test.ts` los prende solo durante la prueba para seguir cubriendo el motor de descuentos.
 
 ## D-17b · Clientes por dentro, solo lectura (2026-12-17, Claude)
 
