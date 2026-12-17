@@ -24,3 +24,18 @@ CLOUDFLARE_ACCOUNT_ID=77aa67203dcdaba738d276fdc9938394 node scripts/hosted/deplo
 ```
 
 `apps/web/.env.hosted` (no versionado) lleva `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (llave publicable) y `VITE_BILLING_MODE=simulated`.
+
+## Anti-bots (Turnstile, gratis) · S-02
+
+Protege registro, inicio de sesión, recuperación, reenvío de correo (captcha nativo de Supabase Auth) y el formulario de contacto (la BD valida el token, migraciones 5000 y 5010).
+
+```bash
+CLOUDFLARE_ACCOUNT_ID=77aa67203dcdaba738d276fdc9938394 SUPABASE_PROJECT_REF=xqvyzcrqjkiaiwgtolco node scripts/hosted/setup-turnstile.mjs            # 1) widget + llave pública en .env.hosted
+# 2) reconstruir y publicar la web (pasos de «Actualizar») y comprobar que el widget aparece en /entrar y /contacto
+CLOUDFLARE_ACCOUNT_ID=77aa67203dcdaba738d276fdc9938394 SUPABASE_PROJECT_REF=xqvyzcrqjkiaiwgtolco node scripts/hosted/setup-turnstile.mjs --enable   # 3) encender
+# vuelta atrás: … setup-turnstile.mjs --disable
+```
+
+- La llave secreta nunca se imprime ni se versiona: va directo a Supabase Auth y a Vault (`turnstile_secret`).
+- El token de Cloudflare del entorno necesita el permiso **Account → Turnstile → Edit** para crear el widget.
+- Con el captcha encendido, cualquier script que inicie sesión en la versión de pruebas por API (sin navegador) dejará de funcionar.

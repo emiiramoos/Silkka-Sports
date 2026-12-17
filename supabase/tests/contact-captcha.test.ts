@@ -42,11 +42,11 @@ beforeAll(async () => {
       const body = JSON.parse(raw) as Record<string, unknown>;
       calls.push(body);
       const valid = body.secret === SECRET;
-      const reply = body.response === "token-bueno" && valid ? { success: true, action: "contact" }
+      const reply = ["token-bueno", "token-lento"].includes(String(body.response)) && valid ? { success: true, action: "contact" }
         : body.response === "token-otra-accion" && valid ? { success: true, action: "login" }
         : { success: false, "error-codes": ["invalid-input-response"] };
       res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify(reply));
+      setTimeout(() => res.end(JSON.stringify(reply)), body.response === "token-lento" ? 1500 : 0);
     });
   });
   await new Promise<void>((resolve) => server.listen(0, "0.0.0.0", resolve));
@@ -123,5 +123,18 @@ describe("captcha del contacto", () => {
     expect((await client.rpc("submit_contact_message", { ...message(), p_website: "https://spam.invalid" })).data).toBe("ok");
     expect((await client.rpc("submit_contact_message", { ...message("token-bueno"), p_email: "no-es-correo" })).error?.code).toBe("22023");
     expect(calls).toEqual([]);
+  });
+
+  it("una verificación lenta de una IP no deja en fila a las demás (sin candado global durante la llamada)", async () => {
+    const [slowIp, fastIp] = [ip(), `198.51.100.${Math.floor(Math.random() * 250) + 1}`];
+    clearIp(slowIp);
+    clearIp(fastIp);
+    // .then() envía la petición ya; el builder de supabase-js es perezoso.
+    const slow = fromIp(slowIp).rpc("submit_contact_message", message("token-lento")).then((result) => result);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const started = Date.now();
+    expect((await fromIp(fastIp).rpc("submit_contact_message", message("token-bueno"))).data).toBe("ok");
+    expect(Date.now() - started).toBeLessThan(900);
+    expect((await slow).data).toBe("ok");
   });
 });

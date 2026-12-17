@@ -2,6 +2,15 @@
 
 **Última actualización:** 2026-12-17 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400, 4500, 4700 y 4800)
 
+## S-02 · Anti-bots con Turnstile (2026-12-17, Claude)
+
+- Captcha gratuito de Cloudflare Turnstile. Registro, inicio de sesión, recuperación y reenvío usan el captcha nativo de Supabase Auth (`options.captchaToken`). El contacto lo valida la BD: `app.captcha_ok` llama a Cloudflare con la extensión `http` y el secreto de Vault `turnstile_secret`; falla cerrado (3 s), exige la acción `contact` y `submit_contact_message` ahora devuelve `'ok' | 'captcha'` (sin error, para que los intentos fallidos cuenten en el límite por IP).
+- 5010 corrige un problema que encontré en mi revisión de 5000: el límite previo al captcha usaba el candado global del bucket durante la llamada HTTP y ponía en fila todos los envíos. Ahora el candado es por IP. La prueba nueva falla con 5000 (esperó 1219 ms) y pasa con 5010.
+- Web: `components/Captcha.tsx` solo aparece si existe `VITE_TURNSTILE_SITE_KEY` (local y E2E siguen sin captcha). La CSP agrega `challenges.cloudflare.com` solo si el build lo trae. El botón dice «Verificando…» hasta tener token y el token se reinicia tras cada envío. La recuperación sigue sin revelar si la cuenta existe.
+- Hosted: 5000 y 5010 aplicadas y web publicada **sin** llave de sitio (funciona como antes). `scripts/hosted/setup-turnstile.mjs` no pudo crear el widget: el token de Cloudflare solo tiene lectura de Turnstile («Authentication error» al crear). Falta que el propietario agregue el permiso Account → Turnstile → Edit al token; luego: script → build → verificar widget → `--enable` (ver HOSTING).
+- GPT no revisó: se quedó sin cupo hasta las 7:14 PM. Revisión de Claude: grants, sobrecarga vieja eliminada, token vacío sin llamada, replay (Cloudflare lo rechaza), secreto nunca impreso, CSP.
+- Resultados reales: BD 301/301 (40 archivos) tras reset; `contact-captcha` 6 con verificador simulado vía red de Docker; unit 101 + 48; typecheck OK; E2E 46/46 (antes de 5010; 5010 solo cambia la ruta con captcha encendido, que el E2E no usa).
+
 ## Legal final 4900 (2026-12-17, Claude)
 
 - Pedido del propietario: quitar todo lo de «revisión» y dejar los textos listos para salir; el panel sigue en pruebas y las compras siguen simuladas.

@@ -1,5 +1,9 @@
 # Changelog
 
+## Anti-bots
+
+- Registro, inicio de sesión, recuperación de contraseña y formulario de contacto quedan listos para una verificación invisible de Cloudflare (gratis) que frena a los bots. Se enciende en la página de pruebas en cuanto se ajuste un permiso de Cloudflare.
+
 ## Textos legales finales
 
 - El aviso de privacidad, los términos y las guías ya no dicen «borrador»: son las versiones vigentes, con domicilio, RFC y tribunales de Quintana Roo.

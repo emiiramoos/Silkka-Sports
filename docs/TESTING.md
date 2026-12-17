@@ -10,6 +10,10 @@
 
 ## Resultados reales registrados
 
+**2026-12-17, Claude (S-02 Turnstile 5000 + 5010)**
+- `db reset` limpio; BD 301/301 en 40 archivos (nuevo `contact-captcha`, 6 pruebas con verificador simulado que la BD alcanza por la red de Docker). La prueba de concurrencia falla con 5000 (1219 ms en fila) y pasa con 5010.
+- `pnpm typecheck` OK; `pnpm test` 101 + 48 (nuevo `Captcha.test.tsx`); E2E 46/46 con 5000 (sin llave de sitio no hay widget).
+
 **2026-12-17, Claude (4900 legal final)**
 - `npx supabase db reset` limpio; BD 295/295 en 39 archivos; `pnpm typecheck` OK; `pnpm test` 101 + 46; E2E `smoke.mjs` 46/46 (recibo «Versión 5»).
 
