@@ -1969,7 +1969,7 @@ tournament_terms: { Args: { p_org: string }; Returns: { category_price_cents: nu
             }[]
                            },
 "submit_contact_message":
-{ Args: { "p_email": string,"p_kind": string,"p_message": string,"p_name": string,"p_phone"?: string,"p_website"?: string }; Returns: undefined
+{ Args: { "p_email": string,"p_kind": string,"p_message": string,"p_name": string,"p_phone"?: string,"p_website"?: string,"p_captcha_token"?: string }; Returns: string
                            },
 "submit_match_result":
 { Args: { "p_away": number,"p_home": number,"p_match": string,"p_note"?: string }; Returns: Database["public"]['Enums']["match_status"]

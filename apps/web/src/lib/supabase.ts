@@ -28,6 +28,8 @@ export function friendlyError(err: { code?: string; message?: string; hint?: str
   if (err.code === "email_address_invalid" || /Email address .* is invalid/i.test(err.message ?? ""))
     return "No pudimos enviar el correo de confirmación a esa dirección. Revisa que esté bien escrita o usa otra.";
   if (err.code === "over_email_send_rate_limit") return "Enviamos muchos correos en poco tiempo. Espera unos minutos e inténtalo de nuevo.";
+  if (err.code === "captcha_failed" || /captcha/i.test(err.message ?? ""))
+    return "No pudimos comprobar que eres una persona. Espera la verificación e intenta de nuevo.";
   if (err.code === "user_already_exists") return "Ya hay una cuenta con ese correo. Entra con tu contraseña.";
   if (err.code === "42501") return "No tienes permiso para realizar esta acción.";
   if (err.code === "23505") return "Ya existe un registro con esos datos.";

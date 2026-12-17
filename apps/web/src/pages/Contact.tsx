@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { ShortNoticeLink } from "./Legal.tsx";
 import { ArrowRight, Handshake, Headset, Mail } from "lucide-react";
 import { Alert, Button, Field } from "@silkka/ui";
 import { supabase } from "../lib/supabase.ts";
 import "./landing.css";
 import { EMAILS } from "../lib/contact.ts";
+import { Captcha, CAPTCHA_ERROR, captchaEnabled, type CaptchaHandle } from "../components/Captcha.tsx";
 
 const CONTACT_EMAILS = [
   ["Contacto general", EMAILS.contact, Mail],
@@ -22,10 +23,13 @@ export const CONTACT_KINDS = {
 export function Contact() {
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
+  const [captcha, setCaptcha] = useState("");
+  const captchaRef = useRef<CaptchaHandle>(null);
+  const waiting = captchaEnabled && !captcha;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (import.meta.env.VITE_PREVIEW === "1") return;
-    if (status === "sending") return;
+    if (status === "sending" || waiting) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
     const value = (key: string) => String(fields.get(key) ?? "");
@@ -34,9 +38,12 @@ export function Contact() {
     const result = await supabase.rpc("submit_contact_message", {
       p_name: value("name"), p_email: value("email"), p_phone: value("phone"),
       p_kind: value("kind"), p_message: value("message"), p_website: value("website"),
+      ...(captchaEnabled ? { p_captcha_token: captcha } : {}),
     });
-    if (result.error) {
-      setError(["22023", "P0001"].includes(result.error.code) ? result.error.message : "No pudimos enviar tu mensaje. Intenta de nuevo.");
+    captchaRef.current?.reset();
+    if (result.error || result.data === "captcha") {
+      setError(!result.error ? CAPTCHA_ERROR
+        : ["22023", "P0001"].includes(result.error.code) ? result.error.message : "No pudimos enviar tu mensaje. Intenta de nuevo.");
       setStatus("idle");
       return;
     }
@@ -75,7 +82,8 @@ export function Contact() {
         <Field label="Mensaje" htmlFor="contact-message"><textarea className="sk-input" id="contact-message" name="message" required maxLength={3000} rows={5} /></Field>
         <div hidden><input name="website" tabIndex={-1} autoComplete="off" /></div>
         {import.meta.env.VITE_PREVIEW === "1" && <Alert>Vista previa: aquí no se envía nada</Alert>}
-        <Button type="submit" variant="accent" disabled={status === "sending"}>{status === "sending" ? "Enviando…" : "Enviar mensaje"} <ArrowRight size={17} aria-hidden /></Button>
+        <Captcha ref={captchaRef} action="contact" onToken={setCaptcha} onError={() => setError(CAPTCHA_ERROR)} />
+        <Button type="submit" variant="accent" disabled={status === "sending" || waiting}>{status === "sending" ? "Enviando…" : waiting ? "Verificando…" : "Enviar mensaje"} <ArrowRight size={17} aria-hidden /></Button>
         {error && <Alert tone="danger">{error}</Alert>}
         {status === "sent" && <p role="status">Recibimos tu mensaje. Gracias por escribirnos.</p>}
       </form>

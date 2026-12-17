@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Mail } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Alert, Button, Card, Field } from "@silkka/ui";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { clearInvitation, clearPlan, clearRegistration, rememberPlan, rememberedRegistration, registrationPath } from "../lib/account-flow.ts";
 import { legalPages, rememberSignupConsent, ShortNoticeLink } from "./Legal.tsx";
+import { Captcha, CAPTCHA_ERROR, captchaEnabled, type CaptchaHandle } from "../components/Captcha.tsx";
 
 const passwordHelp = "Mínimo 10 caracteres, con letras y números.";
 const invalidPassword = (password: string) => password.length < 10 || !/[a-z]/i.test(password) || !/[0-9]/.test(password);
@@ -28,6 +29,10 @@ export function AuthForm({ initialMode, prefill = "", plan = "", invited = false
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [captcha, setCaptcha] = useState("");
+  const captchaRef = useRef<CaptchaHandle>(null);
+  const waiting = captchaEnabled && !captcha;
+  const captchaToken = captchaEnabled ? captcha : undefined;
   const nav = useNavigate();
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -36,6 +41,7 @@ export function AuthForm({ initialMode, prefill = "", plan = "", invited = false
     const f = new FormData(e.currentTarget);
     const password = String(f.get("password") ?? "");
     if (mode === "registro" && invalidPassword(password)) return setError(passwordHelp);
+    if (waiting) return;
     if (!invited && (mode === "registro" || plan || playerIntent)) {
       clearInvitation();
       clearPlan();
@@ -46,10 +52,11 @@ export function AuthForm({ initialMode, prefill = "", plan = "", invited = false
     setBusy(true);
     setError(null);
     const result = mode === "login"
-      ? await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      ? await supabase.auth.signInWithPassword({ email: email.trim(), password, options: { captchaToken } })
       : await supabase.auth.signUp({ email: email.trim(), password, options: {
-        emailRedirectTo: callbackUrl("/inicio"), data: { display_name: String(f.get("name") ?? "").trim() },
+        emailRedirectTo: callbackUrl("/inicio"), data: { display_name: String(f.get("name") ?? "").trim() }, captchaToken,
       } });
+    captchaRef.current?.reset();
     setBusy(false);
     if (result.error) {
       if (result.error.code === "email_not_confirmed") return setConfirming(true);
@@ -62,17 +69,20 @@ export function AuthForm({ initialMode, prefill = "", plan = "", invited = false
   }
 
   async function resend() {
+    if (waiting) return;
     setBusy(true);
     setMessage("");
-    await supabase.auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: callbackUrl("/inicio") } });
+    const { error: failed } = await supabase.auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: callbackUrl("/inicio"), captchaToken } });
+    captchaRef.current?.reset();
     setBusy(false);
-    setMessage("Si tu cuenta requiere confirmación, recibirás otro correo.");
+    setMessage(failed && /captcha/i.test(failed.message) ? CAPTCHA_ERROR : "Si tu cuenta requiere confirmación, recibirás otro correo.");
   }
 
   if (confirming) return <Card title="Revisa tu correo para confirmar tu cuenta">
     <div className="sk-stack">
       <p className="sk-row"><Mail size={20} aria-hidden="true" /> Abre el enlace del correo para continuar.</p>
-      <Button onClick={() => void resend()} disabled={busy}>Reenviar correo</Button>
+      <Captcha ref={captchaRef} action="auth" onToken={setCaptcha} onError={() => setMessage(CAPTCHA_ERROR)} />
+      <Button onClick={() => void resend()} disabled={busy || waiting}>{waiting ? "Verificando…" : "Reenviar correo"}</Button>
       {message && <p role="status">{message}</p>}
       <Button variant="ghost" onClick={() => { setConfirming(false); setMode("login"); }}>Volver a iniciar sesión</Button>
     </div>
@@ -101,7 +111,8 @@ export function AuthForm({ initialMode, prefill = "", plan = "", invited = false
       </div>}
       {import.meta.env.VITE_PREVIEW === "1" && <Alert>Vista previa: aquí no se envía nada</Alert>}
       {error && <Alert tone="danger">{error}</Alert>}
-      <Button type="submit" size="lg" block disabled={busy}>{busy ? "Procesando…" : mode === "login" ? "Entrar" : "Crear cuenta"}</Button>
+      <Captcha ref={captchaRef} action="auth" onToken={setCaptcha} onError={() => setError(CAPTCHA_ERROR)} />
+      <Button type="submit" size="lg" block disabled={busy || waiting}>{busy ? "Procesando…" : waiting ? "Verificando…" : mode === "login" ? "Entrar" : "Crear cuenta"}</Button>
     </form>
     <div className="account-links">
       {mode === "login" && <Link to="/recuperar">¿Olvidaste tu contraseña?</Link>}
@@ -115,19 +126,32 @@ export function AuthForm({ initialMode, prefill = "", plan = "", invited = false
 export function RecoverPassword() {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [captcha, setCaptcha] = useState("");
+  const captchaRef = useRef<CaptchaHandle>(null);
+  const waiting = captchaEnabled && !captcha;
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (waiting) return;
     const email = String(new FormData(e.currentTarget).get("email")).trim();
     setBusy(true);
-    await supabase.auth.resetPasswordForEmail(email, { redirectTo: callbackUrl("/restablecer") });
+    setError(null);
+    const { error: failed } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: callbackUrl("/restablecer"), captchaToken: captchaEnabled ? captcha : undefined,
+    });
+    captchaRef.current?.reset();
     setBusy(false);
+    // Por privacidad no se revela si la cuenta existe; solo se avisa si falló la verificación anti-bots.
+    if (failed && /captcha/i.test(failed.message)) return setError(CAPTCHA_ERROR);
     setSent(true);
   }
   return <div className="sk-container auth"><Card title="Recupera tu contraseña">
     {sent ? <p role="status">Si hay una cuenta con ese correo, recibirás un enlace para restablecer tu contraseña.</p>
       : <form className="sk-stack" onSubmit={submit}>
         <Field label="Correo electrónico" htmlFor="email"><input id="email" name="email" type="email" className="sk-input" required autoComplete="email" /></Field>
-        <Button size="lg" type="submit" disabled={busy}>Enviar enlace</Button>
+        {error && <Alert tone="danger">{error}</Alert>}
+        <Captcha ref={captchaRef} action="auth" onToken={setCaptcha} onError={() => setError(CAPTCHA_ERROR)} />
+        <Button size="lg" type="submit" disabled={busy || waiting}>{waiting ? "Verificando…" : "Enviar enlace"}</Button>
       </form>}
     <div className="account-links"><Link to="/entrar">Volver a entrar</Link></div>
   </Card></div>;

@@ -14,14 +14,17 @@ export function buildCsp(dist) {
   const supabase = [...new Set(bundle.match(/https:\/\/[a-z0-9]+\.supabase\.co/g) ?? [])];
   if (!supabase.length) throw new Error("No se encontró el origen de Supabase en el build");
   const ws = supabase.map((origin) => origin.replace("https://", "wss://"));
+  // Anti-bots (Turnstile): solo si el build trae la llave del sitio y, con ella, el script de Cloudflare.
+  const turnstile = bundle.includes("challenges.cloudflare.com/turnstile") ? " https://challenges.cloudflare.com" : "";
   return [
     "default-src 'self'",
-    `script-src 'self' ${inline.join(" ")}`.trim(),
+    `script-src 'self' ${inline.join(" ")}${turnstile}`.trim(),
     // React aplica estilos en línea (style={...}); no ejecutan código.
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${supabase.join(" ")}`,
     "font-src 'self' data:",
-    `connect-src 'self' ${supabase.join(" ")} ${ws.join(" ")}`,
+    `connect-src 'self' ${supabase.join(" ")} ${ws.join(" ")}${turnstile}`,
+    `frame-src 'self'${turnstile}`,
     `media-src 'self' blob: ${supabase.join(" ")}`,
     "worker-src 'self'",
     "manifest-src 'self'",
