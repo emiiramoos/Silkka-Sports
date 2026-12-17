@@ -2,6 +2,14 @@
 
 **Última actualización:** 2026-12-17 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400, 4500, 4700 y 4800)
 
+## D-17a · Superadmin por secciones y bandeja de contacto (2026-12-17, Claude; GPT sin cupo hasta las 19:14)
+
+- Pedido completo y plan en `docs/pedidos/D-17-SUPERADMIN.md` (D-17a…f).
+- Migración `20261231005100_contact_inbox.sql`: estados `new|answered|archived` (`read` pasa a `new`), tipos nuevos (privacidad, queja, alianzas), `app.send_email` (Resend vía extensión `http`, llave en Vault `resend_api_key`; sin llave devuelve null), `app.contact_mailbox(kind)` elige el buzón remitente, tabla `contact_replies` (RLS forzado, solo lectura del superadmin, sin escritura directa) y RPC `reply_contact_message` → `sent|manual|failed`. `platform_metrics` suma mensajes nuevos a tickets abiertos y agrega `open_by_kind` y `email_configured`.
+- Web: rutas `/admin/:section`; `AdminContact.tsx` con chips por tipo y estado, «Responder» desplegable, «Marcar como atendido» (palomita verde), Reabrir y Archivar. Sin Resend, responder abre Gmail con el texto listo.
+- **Pendiente:** D-17b (clientes por dentro), D-17c (planes y productos editables, quitar Pro/Elite), D-17d (doble verificación por correo), D-17e (buzón de avisos para ligas), D-17f (Resend: el propietario pega la llave en Vault).
+- Hosted: 5100 desplegada junto con la web (ver TESTING).
+
 ## S-02 · Anti-bots con Turnstile (2026-12-17, Claude)
 
 - Captcha gratuito de Cloudflare Turnstile. Registro, inicio de sesión, recuperación y reenvío usan el captcha nativo de Supabase Auth (`options.captchaToken`). El contacto lo valida la BD: `app.captcha_ok` llama a Cloudflare con la extensión `http` y el secreto de Vault `turnstile_secret`; falla cerrado (3 s), exige la acción `contact` y `submit_contact_message` ahora devuelve `'ok' | 'captcha'` (sin error, para que los intentos fallidos cuenten en el límite por IP).

@@ -108,6 +108,7 @@ const router = createRouter(createRoutesFromElements(
     <Route path="arbitro/partido/:matchId" element={<RequireAuth offline><MatchCapture /></RequireAuth>} />
     <Route path="admin/player-plus" element={preview ? <PreviewUnavailable /> : <RequireAuth><AdminPlayerPlus /></RequireAuth>} />
     <Route path="admin" element={preview ? <PreviewUnavailable /> : <RequireAuth><Admin /></RequireAuth>} />
+    <Route path="admin/:section" element={preview ? <PreviewUnavailable /> : <RequireAuth><Admin /></RequireAuth>} />
     <Route path="*" element={<div className="sk-container section"><h1>Página no encontrada</h1></div>} />
   </Route>
 ));

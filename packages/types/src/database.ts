@@ -237,6 +237,19 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"contact_replies": {
+                  Row: {
+                    "body": string,"created_at": string,"delivery": string,"error": string | null,"from_address": string,"id": string,"message_id": string,"provider_id": string | null,"sent_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"delivery": string,"error"?: string | null,"from_address": string,"id"?: string,"message_id": string,"provider_id"?: string | null,"sent_by": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"delivery"?: string,"error"?: string | null,"from_address"?: string,"id"?: string,"message_id"?: string,"provider_id"?: string | null,"sent_by"?: string
+                  }
+                  Relationships: [
+                  ]
                 },"credential_purchases": {
                   Row: {
                     "created_at": string,"currency": string,"id": string,"organization_id": string,"provider": string,"purchased_by": string | null,"quantity": number,"status": string,"total_cents": number,"unit_price_cents": number
@@ -1917,6 +1930,9 @@ tournament_terms: { Args: { p_org: string }; Returns: { category_price_cents: nu
                            },
 "regenerate_league_schedule":
 { Args: { "p_category"?: string,"p_bracket": Json,"p_competition": string,"p_fixtures": Json }; Returns: number
+                           },
+"reply_contact_message":
+{ Args: { "p_body": string,"p_message": string }; Returns: string
                            },
 "remove_team_member":
 { Args: { "p_id": string,"p_org": string }; Returns: undefined

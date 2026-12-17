@@ -19,14 +19,14 @@ describe("Mensajes de contacto", () => {
     expect(row.error).toBeNull();
     expect(row.data).toMatchObject({ name: input.p_name, message: input.p_message, status: "new" });
 
-    const updated = await admin.from("contact_messages").update({ status: "read" }).eq("id", row.data.id).select("status").single();
+    const updated = await admin.from("contact_messages").update({ status: "answered" }).eq("id", row.data.id).select("status").single();
     expect(updated.error).toBeNull();
-    expect(updated.data?.status).toBe("read");
+    expect(updated.data?.status).toBe("answered");
     const audit = await admin.from("audit_log").select("action,data").eq("entity", "contact_messages").eq("entity_id", row.data.id);
     expect(audit.error).toBeNull();
     expect(audit.data).toHaveLength(2);
     expect(audit.data).toEqual(expect.arrayContaining([
-      { action: "insert", data: null }, { action: "update", data: { status: "read" } },
+      { action: "insert", data: null }, { action: "update", data: { status: "answered" } },
     ]));
   });
 

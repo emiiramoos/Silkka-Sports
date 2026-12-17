@@ -524,11 +524,24 @@ await step("contacto recibe un mensaje ficticio", async () => {
   try {
     await page.goto(`${BASE}/contacto`);
     await page.getByLabel("Nombre", { exact: true }).fill("Contacto ficticio E2E");
-    await page.getByLabel("Correo", { exact: true }).fill(`contacto.${randomUUID()}@demo.silkka.test`);
+    const contactEmail = `contacto.${randomUUID()}@demo.silkka.test`;
+    await page.getByLabel("Correo", { exact: true }).fill(contactEmail);
     await page.getByLabel("Tipo de consulta").selectOption("organizer");
     await page.getByLabel("Mensaje", { exact: true }).fill("Mensaje de prueba ficticio.");
     await page.getByRole("button", { name: "Enviar mensaje" }).click();
     await page.getByRole("status").filter({ hasText: "Recibimos tu mensaje" }).waitFor();
+    await login(page, "superadmin@demo.silkka.test", /\/admin$/);
+    await page.getByRole("link", { name: /Mensajes/ }).click();
+    await page.getByRole("button", { name: /Organizador de liga/ }).click();
+    const card = page.locator(".admin-message").filter({ hasText: contactEmail });
+    await card.getByText("Abierto", { exact: true }).waitFor();
+    await card.getByText("Mensaje de prueba ficticio.").waitFor();
+    await withinViewport(page);
+    await shot(page, "d17-mensajes-360");
+    await card.getByRole("button", { name: "Marcar como atendido" }).click();
+    await card.waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Atendidos", exact: true }).click();
+    await page.locator(".admin-message").filter({ hasText: contactEmail }).getByText("Atendido", { exact: true }).waitFor();
   } finally {
     await page.close();
   }
@@ -1602,6 +1615,7 @@ await step("D-14c · Ayuda local, vigencia, alerta semanal, dos superadmins y ca
     const tournament = owner.url();
     await owner.getByRole("heading", { name, exact: true }).waitFor();
     await login(first, "superadmin@demo.silkka.test", /\/admin$/);
+    await first.goto(`${BASE}/admin/torneos`);
     const notice = first.locator(".review-entry").filter({ hasText: name });
     await notice.getByText(/Aviso 1/).waitFor();
     await notice.scrollIntoViewIfNeeded();
@@ -1617,6 +1631,7 @@ await step("D-14c · Ayuda local, vigencia, alerta semanal, dos superadmins y ca
     await own.waitFor();
     if (await own.getByText("Aprobar acta").count()) throw new Error("El autor puede aprobar");
     await login(second, "aprobacion@demo.silkka.test", /\/admin$/);
+    await second.goto(`${BASE}/admin/torneos`);
     const act = second.locator(".review-entry").filter({ hasText: proof });
     await act.getByText("Aprobar acta", { exact: true }).click();
     await withinViewport(second);

@@ -14,11 +14,15 @@ const CONTACT_EMAILS = [
 ] as const;
 
 export const CONTACT_KINDS = {
-  organizer: "Organizador",
+  organizer: "Organizador de liga",
   player: "Jugador",
-  partnership: "Alianza",
+  support: "Soporte de la app",
+  billing: "Pagos y facturación",
+  privacy: "Privacidad y datos personales",
+  complaint: "Queja",
+  partnership: "Alianzas y patrocinios",
   other: "Otro",
-};
+} as const;
 
 export function Contact() {
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");

@@ -1,5 +1,12 @@
 # Changelog
 
+## Superadmin por secciones y bandeja de contacto
+
+- El panel de Silkka se divide en apartados: Negocio, Mensajes, Clientes, Planes, Vigencia de torneos, Beneficios y tienda, y Player Plus.
+- Los mensajes de contacto se separan por tipo (organizador, jugador, soporte, pagos, privacidad, queja, alianzas, otro). Cada uno muestra tipo, fecha y hora; luego nombre y correo; luego el mensaje.
+- Se responde desde el panel. Mientras se conecta el envío automático (Resend), se abre Gmail con la respuesta lista. Al atenderse, el mensaje lleva palomita verde.
+- «Tickets abiertos» incluye los mensajes de contacto sin atender.
+
 ## Anti-bots
 
 - Registro, inicio de sesión, recuperación de contraseña y formulario de contacto quedan listos para una verificación invisible de Cloudflare (gratis) que frena a los bots. Ya está encendida en la página de pruebas.
