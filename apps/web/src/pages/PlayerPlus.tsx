@@ -8,6 +8,7 @@ import type { Database } from "@silkka/types";
 import { useSession } from "../lib/session.tsx";
 import { supabase } from "../lib/supabase.ts";
 import { maybe, must, useAsync } from "../lib/useAsync.ts";
+import { legalPages, ShortNoticeLink } from "./Legal.tsx";
 import "./player-plus.css";
 
 type Document = Database["public"]["Tables"]["wellness_documents"]["Row"];
@@ -131,7 +132,8 @@ function Activation({ terms, userId, onComplete }: { terms: Document; userId: st
 
   async function activate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (needsClearance === undefined || !new FormData(event.currentTarget).has("accepted")) return;
+    const form = new FormData(event.currentTarget);
+    if (needsClearance === undefined || !form.has("accepted") || !form.has("healthConsent")) return;
     setError(undefined);
     setBusy(true);
     try {
@@ -163,7 +165,7 @@ function Activation({ terms, userId, onComplete }: { terms: Document; userId: st
   if (step === "readiness") return (
     <Card title="Cuestionario de aptitud">
       <form className="sk-stack" onSubmit={finishQuestionnaire}>
-        <Alert tone="warning">Preguntas de aptitud pendientes de revisión médica. Tus respuestas permanecen en este dispositivo y solo se registra la fecha de tu declaración.</Alert>
+        <Alert tone="warning">Preguntas de aptitud pendientes de revisión médica. Tus respuestas permanecen en este dispositivo. Al activar se registra el tipo y la fecha de tu declaración. Consulta el <ShortNoticeLink />.</Alert>
         {QUESTIONNAIRE.map((question, index) => (
           <fieldset className="pp-question" key={question}>
             <legend>{question}</legend>
@@ -185,6 +187,8 @@ function Activation({ terms, userId, onComplete }: { terms: Document; userId: st
       <form className="sk-stack" onSubmit={(e) => void activate(e)}>
         <p>Versión {terms.version}</p>
         <div className="pp-document">{terms.body}{terms.legal_review_pending && !terms.body.includes("Borrador pendiente de revisión legal") && <p>Borrador pendiente de revisión legal</p>}</div>
+        <label className="pp-choice"><input name="healthConsent" type="checkbox" required /> Autorizo expresamente a Silkka a registrar el tipo y la fecha de mi declaración de aptitud o autorización médica, datos sensibles de salud, para habilitar Player Plus.</label>
+        <p>Es opcional. Si no autorizas, puedes usar el resto de la plataforma. Consulta cómo revocar en el <Link to={legalPages.privacy_notice.path} target="_blank" rel="noopener">aviso integral</Link>.</p>
         <label className="pp-choice"><input name="accepted" type="checkbox" required /> Acepto estos términos y declaro que decido aplicar las recomendaciones bajo mi responsabilidad.</label>
         {error && <Alert tone="danger">{error}</Alert>}
         <div><Button type="submit" variant="accent" disabled={busy}>{busy ? "Activando…" : "Confirmar activación simulada"}</Button></div>

@@ -1,6 +1,23 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-16 · **Por:** Claude · **Revisión pendiente:** ChatGPT (migraciones 3900, 4000, 4100, 4200, 4300, 4400 y 4500)
+**Última actualización:** 2026-12-17 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400, 4500, 4700 y 4800)
+
+## Seguridad 4700 + 4800 y pruebas Q-03 (2026-12-17, Claude, en paralelo al paquete legal)
+
+- **4700 (REVISION-4400 #4):** los límites del plan (ligas, equipos, jugadores) pasan a AFTER para que RLS y la FK respondan primero; el disparador de torneos no consulta cupo ni torneo extra sin permiso deportivo; un atleta compartido ya no revela el club ni la liga de otra organización. `inherited-triggers.test.ts`: 3 de sus 4 casos fallan con los disparadores anteriores (comprobado) y pasan con 4700.
+- **Q-03:** `concurrency.test.ts` abre dos conexiones reales a la vez: último lugar de equipos del plan, torneo extra pagado y límite de 5 organizaciones. Solo una confirma. Sin el candado por organización la prueba de equipos falla (comprobado).
+- **S-05/S-06:** `grants-inventory.test.ts`: RLS en las 58 tablas de `public`, anon sin escritura en `public`/`app`, lista cerrada de 6 RPC anónimas y ninguna función expuesta que encienda señales internas (`set_config` no es accesible desde la API). Con eso las ramas `auth.uid() is null` solo las alcanzan backend y RPC definer; S-06 queda como mejora de diseño, no como hueco.
+- **4800 (S-02, BD):** el contacto público ahora tiene, además del límite por correo, 5 mensajes por hora por IP y 200 por hora en total. La IP solo se confía si viene de Cloudflare (`cf-connecting-ip`; comprobado en el proyecto de pruebas que llega y que `x-forwarded-for` se puede falsificar) y se guarda solo su hash; los registros se borran a las 24 h. `contact-throttle.test.ts`.
+- **Revisión de Claude del paquete legal (4600):** textos completos revisados (sin leyendas de IVA, sin INAI, sin promesas de seguridad total). Correos directos (`privacidad@`, `soporte@`…) en vez de `admin+tema`: el propietario debe crear esos alias en Google Workspace antes de producción. El link de inscripción ya era solo para mayores de 18 (la BD rechaza menores), así que el aviso nuevo coincide.
+- **Resultados reales:** `db reset` limpio con 4600–4800, BD 295/295 (39 archivos), tipos OK, unitarias 101 + 46, E2E 46/46 con reset limpio. Capturas de `/legal/terminos`, `/legal/aviso-simplificado` y pie a 1440 y 390 px sin desbordes ni errores.
+
+## L-2026-12 · Paquete legal de México (2026-12-17, Codex)
+
+- [Entrega, fundamentos, riesgos y decisiones pendientes](pedidos/LEGAL-2026-12.md) y [estado L-01 a L-11](LEGAL.md). La única migración de este encargo es 4600. Aparecieron durante el trabajo 4800 y su prueba de contacto de otro frente, sin editar por Codex en este encargo.
+- Al aplicar 4600 se publican ocho borradores. Solo requieren nueva aceptación el integral v4, usuarios v2 y, para dueños o su alta, organizadores v2 con encargo. La API deja de admitir escritura de documentos incluso desde superadmin. La vista pública oculta foto y nombre de menores salvo iniciales aun con perfil abierto y permiso. Tipos manuales y seed regenerado.
+- Se usó el catálogo común de pie y cuenta. Registro, inscripción, contacto y Player Plus enlazan el simplificado. La autorización de salud en pantalla aún necesita evidencia independiente y control en BD. Verificar alias directos de correo antes de desplegar, antes se usaban etiquetas del buzón.
+- Pasaron tipos, 101 unitarias de dominio y 46 web, builds normal y preview y sintaxis de humo. Claude debe revisar cambios y correr reset local, BD, E2E y revisión en 360 px y escritorio. No se aplicó la migración, no hubo commit, rama nueva ni despliegue.
+- Antes del piloto se requieren dictamen profesional, datos corporativos, aviso de cada organización, mecanismos reales de autorización, ARCO, incidentes y continuidad. Los cobros siguen simulados.
 
 ## Tutoriales en video (2026-12-16, GPT + Claude)
 

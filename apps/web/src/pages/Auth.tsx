@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Alert, Button, Card, Field } from "@silkka/ui";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { clearInvitation, clearPlan, clearRegistration, rememberPlan, rememberedRegistration, registrationPath } from "../lib/account-flow.ts";
-import { legalPages, rememberSignupConsent } from "./Legal.tsx";
+import { legalPages, rememberSignupConsent, ShortNoticeLink } from "./Legal.tsx";
 
 const passwordHelp = "Mínimo 10 caracteres, con letras y números.";
 const invalidPassword = (password: string) => password.length < 10 || !/[a-z]/i.test(password) || !/[0-9]/.test(password);
@@ -80,6 +80,7 @@ export function AuthForm({ initialMode, prefill = "", plan = "", invited = false
 
   return <Card title={mode === "login" ? "Entrar a Silkka" : "Crea tu cuenta"}>
     <form className="sk-stack" onSubmit={submit}>
+      {mode === "registro" && <p className="sk-help">Antes de ingresar tus datos, consulta el <ShortNoticeLink />.</p>}
       {mode === "registro" && <Field label="Nombre" htmlFor="name">
         <input id="name" name="name" className="sk-input" required maxLength={120} autoComplete="name" />
       </Field>}

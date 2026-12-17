@@ -1,12 +1,9 @@
-/**
- * Dominios y correos oficiales. Todos los correos llegan al mismo buzón de Google Workspace
- * (admin@) con una etiqueta "+tema" para poder filtrarlos. Cambiar aquí si cambia el dominio.
- */
+// Direcciones públicas de Silkka Sports. Los alias se administran en Google Workspace.
 export const WEB_DOMAIN = "silkkasports.com";
 export const WEB_URL = `https://${WEB_DOMAIN}`;
 export const MAIL_DOMAIN = "silkkasports.com.mx";
 
-const mail = (tag: string) => `admin+${tag}@${MAIL_DOMAIN}`;
+const mail = (tag: string) => `${tag}@${MAIL_DOMAIN}`;
 
 export const EMAILS = {
   contact: mail("contacto"),

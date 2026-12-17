@@ -6,7 +6,8 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 |---|---|---|---|---|---|---|---|---|
 | P-01 | Completar el login de Codex (`codex login --device-auth`) en el entorno `silkka-sports` | P | — | — | — | `codex login status` = logged in | — | ✅ |
 | P-02 | Entregar los archivos oficiales del logotipo Silkka | P | G | `packages/ui`, `apps/web/public` | — | Logo vectorial y variantes | Visual | 🟡 diseño mostrado (rombo "S" + SILKKA); falta el archivo SVG o PNG |
-| P-03 | Decidir si los precios son +IVA o incluyen IVA | P | G | `BUSINESS_MODEL.md`, `plans` | — | Decisión registrada como ADR | — | ⏳ |
+| P-03 | Presentación de precios | P | G | `docs/LEGAL.md` | — | Mostrar solo el precio total en MXN | — | ✅ Confirmado por el propietario en L-2026-12 |
+| L-2026-12 | Paquete legal de México, aceptación y portal de menores | G | C | 4600, web, tipos, seed, pruebas y `docs/LEGAL.md` | P-03 | Ocho borradores, solo tres tipos sujetos a aceptación y [matriz de cumplimiento](pedidos/LEGAL-2026-12.md) | Tipos, unitarias, BD, E2E y visual | 🟡 Pendientes Claude, propietario y dictamen jurídico |
 | P-04 | Evaluar volver privado el repositorio | P | — | — | — | ADR-0009 actualizado | — | ⏳ |
 | R-01 | Revisión independiente de arquitectura, BD y RLS | G | C | `supabase/migrations`, `docs/ARCHITECTURE.md` | P-01 | Hallazgos registrados en HANDOFF | — | ✅ (001) |
 | F-01 | Revisión independiente del modelo financiero y de precios | G | P | `docs/BUSINESS_MODEL.md`, `billing.ts` | P-01 | Observaciones registradas | Unitarias | ✅ (001, M14) |
@@ -45,7 +46,7 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | Q-01 | Accesibilidad automatizada (axe) en E2E | G | C | `tests/e2e` | — | 0 violaciones serias | E2E | ⏳ |
 | Q-02 | Pruebas de carga con k6 (10k visitas/mes, 130 partidos/mes) | C | G | `tests/load` | Staging | Reporte con p95 | Carga | ⏳ |
 | S-01 | Headers de seguridad y CSP | C | G | `apps/web/public/_headers` | — | Calificación A en un escáner de headers | — | ✅ CSP, HSTS y COOP: Worker de pruebas y `_headers` de producción con `scripts/hosted/write-headers.mjs`; páginas públicas y con sesión sin violaciones |
-| S-02 | Rate limiting (Auth + Cloudflare + RPC) | C | G | config | Staging | Documentado y probado | — | ⏳ |
+| S-02 | Rate limiting (Auth + Cloudflare + RPC) | C | G | config | Staging | Documentado y probado | — | 🟡 4800: contacto con límite por IP (Cloudflare) y global. Auth ya trae límites por IP. Falta captcha gratis (Turnstile) en registro y contacto |
 | S-03 | Dependabot + `pnpm audit` en CI | C | — | `.github` | — | Workflow activo | CI | ✅ `pnpm audit --prod --audit-level high` en CI y `.github/dependabot.yml` (semanal, agrupado) |
 | B-07 | Facturación CFDI (PAC) para suscripciones | P | G | — | — | Proveedor elegido (solicitud de gasto) | — | ⏳ |
 | T-16 | Permisos propios de roles acotados a liga/equipo (RLS y RPC por `league_id`) | C | G | migración nueva | — | El admin de la liga A gestiona A y no ve B | BD | ⏳ |
@@ -82,12 +83,12 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | T-47 | D-16b: primero se paga la licencia y luego se agregan equipos, jugadores y links | M | C | triggers teams/players/team_registration_links | T-44 | Nada se agrega sin categoría pagada | BD + E2E | ✅ Hecho |
 | T-48 | Cierre de la revisión de seguridad D-16 (hallazgos 3–8, 10, 12) | M | C | migraciones 4300 (GPT) y 4400 (Claude) | T-47 | Ningún hallazgo medio abierto salvo #4 heredado de REVISION-4400 | BD + E2E | ✅ BD 273/273, E2E 46/46 |
 | T-49 | Tutoriales en video (5, HD, editados, mascota silueta con uniforme Silkka) | M | C | tools/tutoriales, Cómo funciona, Ayuda | — | Los 5 videos se ven en `/como-funciona#tutoriales` | Unitarias + E2E + revisión de cuadros | ✅ GPT estudio, Claude capturas, revisión y publicación |
-| Q-03 | Pruebas concurrentes de dos sesiones: último cupo, límite de organizaciones, reasignación de árbitro y aprobación contra cambio operativo | C | G | `supabase/tests` | — | Solo una transacción confirma | BD | ⏳ |
+| Q-03 | Pruebas concurrentes de dos sesiones: último cupo, límite de organizaciones, reasignación de árbitro y aprobación contra cambio operativo | C | G | `supabase/tests` | — | Solo una transacción confirma | BD | 🟡 `concurrency.test.ts`: último cupo de equipos, torneo extra y límite de organizaciones. Faltan reasignación de árbitro, aprobación contra cambio y asistencia contra regeneración |
 | S-04 | Vistas públicas también para ligas, temporadas, competiciones, equipos y comunicados | C | G | migración | — | Sin lectura anónima de tablas base | BD | ⏳ |
-| S-05 | Ejecución por función en el esquema `app`; política de retención de la auditoría | C | G | migración + docs | — | Inventario de grants revisado | Catálogo | ⏳ |
+| S-05 | Ejecución por función en el esquema `app`; política de retención de la auditoría | C | G | migración + docs | — | Inventario de grants revisado | Catálogo | 🟡 `grants-inventory.test.ts` (RLS, anon sin escritura, RPC anónimas en lista cerrada). Falta la política de retención de auditoría |
 | R-02 | Re-revisión de ChatGPT de la migración 0400 | G | C | `docs/reviews/REQUEST-002.md` | — | Hallazgos registrados | — | ✅ (`RESPONSE-002`) |
 | R-03 | Re-revisión de ChatGPT de la migración 0500 | G | C | `docs/reviews/REQUEST-003.md` | — | Hallazgos registrados | — | ⏳ |
-| S-06 | Retirar las señales GUC y `auth.uid() is null`: rol dedicado para las RPC de resultados y rol explícito de mantenimiento (002-M5) | C | G | migración | — | Un header o parámetro arbitrario no habilita cambios | BD | ⏳ |
+| S-06 | Retirar las señales GUC y `auth.uid() is null`: rol dedicado para las RPC de resultados y rol explícito de mantenimiento (002-M5) | C | G | migración | — | Un header o parámetro arbitrario no habilita cambios | BD | 🟡 Probado que un cliente no puede encender las señales ni escribir como anon. Queda como mejora de diseño |
 | S-07 | Pertenencia al equipo registrada al momento del partido (eventos históricos) y fila atómica de cupo si hay escritores con `REPEATABLE READ` (002-M7/M8) | C | G | migración | — | Traspasos sin invalidar el historial | BD | ⏳ |
 
 ## Beneficios y tienda (2026-12-04)

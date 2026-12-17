@@ -286,19 +286,36 @@ describe("Invitaciones de un solo uso", () => {
 
 describe("Documentos legales y recibos", () => {
   it("hace públicos los documentos publicados y protege borradores y versiones publicadas", async () => {
-    const draft = must(await admin.from("legal_documents").insert({
-      kind: "privacy_notice", version: 1000, title: "Borrador ficticio", body: "Contenido ficticio en revisión.",
-    }).select("id").single());
-    try {
-      const publicDocs = must(await (anon() as Client).from("legal_documents").select("id, kind, version"));
-      expect([...new Set(publicDocs.map((d) => d.kind))].sort()).toEqual(["privacy_notice", "terms_organizer", "terms_user"]);
-      expect(publicDocs.some((d) => d.id === draft.id)).toBe(false);
-      const published = publicDocs[0]!;
-      expect((await admin.from("legal_documents").update({ title: "Cambio ficticio" }).eq("id", published.id)).error?.code).toBe("42501");
-      expect((await admin.from("legal_documents").delete().eq("id", published.id)).error?.code).toBe("42501");
-    } finally {
-      expect((await admin.from("legal_documents").delete().eq("id", draft.id)).error).toBeNull();
-    }
+    // Desde 4600 solo una migración crea borradores, ni siquiera el superadmin escribe por API.
+    const draftId = randomUUID();
+    expect(psql(`begin;
+      insert into public.legal_documents(id,kind,version,title,body)
+      values ('${draftId}','privacy_notice',1000,'Borrador ficticio','Contenido ficticio en revisión.');
+      set local role anon;
+      select 'visibles=' || count(*) from public.legal_documents where id='${draftId}';
+      rollback;`).split("\n")).toContain("visibles=0");
+    const publicDocs = must(await (anon() as Client).from("legal_documents").select("id, kind, version"));
+    expect([...new Set(publicDocs.map((d) => d.kind))].sort()).toEqual([
+      "local_storage", "minors_image", "payments", "privacy_notice", "privacy_short", "security_policy", "terms_organizer", "terms_user",
+    ]);
+    const published = publicDocs[0]!;
+    expect((await admin.from("legal_documents").update({ title: "Cambio ficticio" }).eq("id", published.id)).error?.code).toBe("42501");
+    expect((await admin.from("legal_documents").delete().eq("id", published.id)).error?.code).toBe("42501");
+    // El trigger también debe proteger el texto si se escribe desde SQL con privilegios.
+    psql(`begin;
+      do $$ begin
+        begin
+          update public.legal_documents set title='Cambio ficticio' where id='${published.id}';
+          raise exception 'Se pudo editar un documento publicado';
+        exception when insufficient_privilege then null;
+        end;
+        begin
+          delete from public.legal_documents where id='${published.id}';
+          raise exception 'Se pudo borrar un documento publicado';
+        exception when insufficient_privilege then null;
+        end;
+      end $$;
+      rollback;`);
   });
 
   it("pide aceptar una versión nueva sin modificar el recibo anterior", async () => {
@@ -306,12 +323,28 @@ describe("Documentos legales y recibos", () => {
     await acceptLegal(user.client);
     expect(psql(`begin;
       insert into public.legal_documents (kind, version, title, body, published_at)
-      values ('terms_user', 2, 'Versión ficticia', 'Borrador pendiente de revisión legal', now());
+      values ('terms_user', 3, 'Versión ficticia', 'Borrador pendiente de revisión legal', now());
       set local role authenticated;
       set local "request.jwt.claim.sub" = '${user.id}';
       select kind || ':' || version from public.my_pending_legal();
-      rollback;`).split("\n")).toContain("terms_user:2");
+      rollback;`).split("\n")).toContain("terms_user:3");
     expect(must(await user.client.rpc("my_pending_legal"))).toEqual([]);
+  });
+
+  it("revalida el contrato por membresía de dueño sin pedirlo al árbitro ni bloquear por guías nuevas", async () => {
+    const userId = (await owner.auth.getUser()).data.user!.id;
+    const refereeId = (await referee.auth.getUser()).data.user!.id;
+    const rows = psql(`begin;
+      insert into public.legal_documents(kind, version, title, body, published_at) values
+        ('terms_organizer', 3, 'Contrato ficticio', 'Borrador pendiente de revisión legal', now()),
+        ('payments', 2, 'Guía ficticia', 'Borrador pendiente de revisión legal', now());
+      set local role authenticated;
+      set local "request.jwt.claim.sub" = '${userId}';
+      select 'dueño=' || kind || ':' || version from public.my_pending_legal();
+      set local "request.jwt.claim.sub" = '${refereeId}';
+      select 'árbitro=' || kind || ':' || version from public.my_pending_legal();
+      rollback;`).split("\n");
+    expect(rows.filter((row) => row.startsWith("dueño=") || row.startsWith("árbitro="))).toEqual(["dueño=terms_organizer:3"]);
   });
 
   it("pide términos del organizador y deja recibos inmutables incluso ante service_role", async () => {

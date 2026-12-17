@@ -15,7 +15,7 @@ import { Auth, RecoverPassword } from "./pages/Auth.tsx";
 import { AccountHome, Invitation, MyAccount, ResetPassword } from "./pages/Account.tsx";
 import { ProfilePage, ReceiptsPage, SecurityPage } from "./pages/AccountPages.tsx";
 import { rememberedPlan } from "./lib/account-flow.ts";
-import { LegalGate, LegalPage } from "./pages/Legal.tsx";
+import { LegalGate, LegalPage, legalPages } from "./pages/Legal.tsx";
 import { About, HowItWorks } from "./pages/Landing.tsx";
 import { Home } from "./pages/Home.tsx";
 
@@ -78,9 +78,8 @@ const router = createRouter(createRoutesFromElements(
     <Route path="invitacion" element={preview ? <PreviewUnavailable /> : <Invitation />} />
     <Route path="recuperar" element={preview ? <PreviewUnavailable /> : <RecoverPassword />} />
     <Route path="restablecer" element={preview ? <PreviewUnavailable /> : <ResetPassword />} />
-    <Route path="legal/privacidad" element={preview ? <PreviewUnavailable /> : <LegalPage kind="privacy_notice" />} />
-    <Route path="legal/terminos" element={preview ? <PreviewUnavailable /> : <LegalPage kind="terms_organizer" />} />
-    <Route path="legal/terminos-usuarios" element={preview ? <PreviewUnavailable /> : <LegalPage kind="terms_user" />} />
+    {(Object.keys(legalPages) as (keyof typeof legalPages)[]).map((kind) =>
+      <Route key={kind} path={legalPages[kind].path} element={preview ? <PreviewUnavailable /> : <LegalPage key={kind} kind={kind} />} />)}
     <Route path="ligas" element={preview ? <PreviewDirectory /> : <Directory />} />
     <Route path="player-plus" element={<LegalGate><PlayerPlus /></LegalGate>} />
     <Route path="tienda" element={<LegalGate><Store /></LegalGate>} />

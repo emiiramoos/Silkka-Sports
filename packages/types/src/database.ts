@@ -1,6 +1,9 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
+export type LegalDocumentKind = "privacy_notice" | "terms_organizer" | "terms_user"
+  | "privacy_short" | "security_policy" | "minors_image" | "local_storage" | "payments"
+
 export type RegistrationStatus = "pending" | "approved" | "rejected" | "cancelled"
 type RegistrationTeam = { organization_id: string; organization_name: string; league_name: string; team_name: string; logo_path: string | null }
 type RegistrationFields = { first_name: string; last_name: string; sport_name: string | null; birthdate: string;
@@ -423,14 +426,14 @@ isOneToOne: false
                   ]
                 },"legal_documents": {
                   Row: {
-                    "body": string,"id": string,"kind": string,"legal_review_pending": boolean,"published_at": string | null,"status": string,"title": string,"updated_at": string,"version": number
+                    "body": string,"id": string,"kind": LegalDocumentKind,"legal_review_pending": boolean,"published_at": string | null,"status": string,"title": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"id"?: string,"kind": string,"legal_review_pending"?: boolean,"published_at"?: string | null,"status"?: string,"title": string,"updated_at"?: string,"version": number
+                    "body": string,"id"?: string,"kind": LegalDocumentKind,"legal_review_pending"?: boolean,"published_at"?: string | null,"status"?: string,"title": string,"updated_at"?: string,"version": number
                   }
                   Update: {
-                    "body"?: string,"id"?: string,"kind"?: string,"legal_review_pending"?: boolean,"published_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"version"?: number
+                    "body"?: string,"id"?: string,"kind"?: LegalDocumentKind,"legal_review_pending"?: boolean,"published_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     
@@ -1845,7 +1848,7 @@ tournament_terms: { Args: { p_org: string }; Returns: { category_price_cents: nu
 { Args: { "p_organizer"?: boolean }; Returns: {
               "body": string,
 "id": string,
-"kind": string,
+"kind": LegalDocumentKind,
 "legal_review_pending": boolean,
 "published_at": string | null,
 "status": string,

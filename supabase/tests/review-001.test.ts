@@ -55,10 +55,10 @@ describe("[H1] lectura pública solo por proyecciones", () => {
 });
 
 describe("[H5] vista pública de jugadores", () => {
-  let target: { id: string; athlete_id: string; birthdate: string | null; guardian_consent_at: string | null };
+  let target: { id: string; athlete_id: string; photo_path: string | null; birthdate: string | null; guardian_consent_at: string | null };
   let originalProfile: boolean;
   beforeAll(async () => {
-    const { data } = await svc.from("players").select("id, athlete_id, birthdate, guardian_consent_at")
+    const { data } = await svc.from("players").select("id, athlete_id, photo_path, birthdate, guardian_consent_at")
       .eq("organization_id", orgId[ORG.valle] as string).lt("birthdate", "2000-01-01").limit(1).single();
     target = data as typeof target;
     const { data: a, error } = await svc.from("athletes").select("public_profile").eq("id", target.athlete_id).single();
@@ -66,7 +66,7 @@ describe("[H5] vista pública de jugadores", () => {
     originalProfile = a.public_profile as boolean;
   });
   afterAll(async () => {
-    const r1 = await svc.from("players").update({ birthdate: target.birthdate, guardian_consent_at: target.guardian_consent_at }).eq("id", target.id);
+    const r1 = await svc.from("players").update({ birthdate: target.birthdate, photo_path: target.photo_path, guardian_consent_at: target.guardian_consent_at }).eq("id", target.id);
     const r2 = await svc.from("athletes").update({ public_profile: originalProfile }).eq("id", target.athlete_id);
     expect(r1.error ?? r2.error).toBeNull();
   });
@@ -85,6 +85,14 @@ describe("[H5] vista pública de jugadores", () => {
   it("menor con consentimiento pero perfil NO público: solo iniciales", async () => {
     await svc.from("players").update({ birthdate: "2014-05-05", guardian_consent_at: new Date().toISOString() }).eq("id", target.id);
     await svc.from("athletes").update({ public_profile: false }).eq("id", target.athlete_id);
+    const { data } = await anon().from("public_players").select("display_name, photo_path").eq("id", target.id).single();
+    expect(data?.display_name).toMatch(/^.\. .\.$/u);
+    expect(data?.photo_path).toBeNull();
+  });
+  it("mantiene iniciales y oculta la foto aun con permiso del tutor y perfil público", async () => {
+    const minor = await svc.from("players").update({ birthdate: "2014-05-05", photo_path: "/foto-ficticia.jpg", guardian_consent_at: new Date().toISOString() }).eq("id", target.id);
+    const profile = await svc.from("athletes").update({ public_profile: true }).eq("id", target.athlete_id);
+    expect(minor.error ?? profile.error).toBeNull();
     const { data } = await anon().from("public_players").select("display_name, photo_path").eq("id", target.id).single();
     expect(data?.display_name).toMatch(/^.\. .\.$/u);
     expect(data?.photo_path).toBeNull();

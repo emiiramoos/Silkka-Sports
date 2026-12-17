@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { ShortNoticeLink } from "./Legal.tsx";
 import { ArrowRight, Handshake, Headset, Mail } from "lucide-react";
 import { Alert, Button, Field } from "@silkka/ui";
 import { supabase } from "../lib/supabase.ts";
@@ -64,6 +64,7 @@ export function Contact() {
         </div>
       </aside>
       <form className="sk-card sk-stack" onSubmit={(event) => void submit(event)}>
+        <p className="sk-help">Consulta el <ShortNoticeLink />. No compartas datos de jugadores ni documentos personales.</p>
         <Field label="Nombre" htmlFor="contact-name"><input className="sk-input" id="contact-name" name="name" autoComplete="name" required maxLength={100} /></Field>
         <Field label="Correo" htmlFor="contact-email"><input className="sk-input" id="contact-email" name="email" type="email" autoComplete="email" required maxLength={254} /></Field>
         <Field label="Teléfono (opcional)" htmlFor="contact-phone"><input className="sk-input" id="contact-phone" name="phone" type="tel" autoComplete="tel" maxLength={32} /></Field>
@@ -73,7 +74,6 @@ export function Contact() {
         </select></Field>
         <Field label="Mensaje" htmlFor="contact-message"><textarea className="sk-input" id="contact-message" name="message" required maxLength={3000} rows={5} /></Field>
         <div hidden><input name="website" tabIndex={-1} autoComplete="off" /></div>
-        <p className="sk-help">Consulta el <Link to="/legal/privacidad">aviso de privacidad</Link>.</p>
         {import.meta.env.VITE_PREVIEW === "1" && <Alert>Vista previa: aquí no se envía nada</Alert>}
         <Button type="submit" variant="accent" disabled={status === "sending"}>{status === "sending" ? "Enviando…" : "Enviar mensaje"} <ArrowRight size={17} aria-hidden /></Button>
         {error && <Alert tone="danger">{error}</Alert>}

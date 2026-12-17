@@ -11,6 +11,7 @@ import { must, useAsync } from "../lib/useAsync.ts";
 import { openHelp } from "../help/open.ts";
 import { ProfileAvatar } from "./AccountPages.tsx";
 import { AuthForm, PasswordForm } from "./Auth.tsx";
+import { EMAILS } from "../lib/contact.ts";
 import { LegalGate, legalPages } from "./Legal.tsx";
 
 function accountAppPath(path: string) {
@@ -216,7 +217,9 @@ export function MyAccount() {
       <h2 className="settings-group__title">Privacidad y datos</h2>
       {Object.values(legalPages).map(({ path, label }) => <Fragment key={path}>{row(path, label)}</Fragment>)}
       {row("/cuenta/documentos", "Documentos que aceptaste")}
-      {row("/contacto?tema=privacidad", "Pedir mis datos o borrarlos")}
+      <a className="settings-row" href={`mailto:${EMAILS.privacy}`}>
+        <span className="settings-row__text">Pedir mis datos o borrarlos</span><ChevronRight className="settings-row__chev" size={18} aria-hidden />
+      </a>
     </div>
 
     <div className="settings-group">

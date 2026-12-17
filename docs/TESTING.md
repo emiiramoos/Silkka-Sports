@@ -10,6 +10,16 @@
 
 ## Resultados reales registrados
 
+**2026-12-17, Claude (4600 + 4700 + 4800 + Q-03)**
+- `npx supabase db reset` limpio; `cd supabase/tests && npx vitest run`: 295/295 en 39 archivos. Nuevos: `inherited-triggers` (4), `concurrency` (3), `grants-inventory` (4), `contact-throttle` (2), `legal-package`.
+- Comprobación de que las pruebas detectan el problema: con los disparadores previos a 4700 fallan 3 casos de `inherited-triggers`; sin el candado por organización falla el caso de equipos de `concurrency`.
+- `pnpm typecheck` OK; `pnpm test` 101 + 46 OK; E2E `tests/e2e/smoke.mjs` 46/46 tras reset limpio.
+
+**2026-12-17, L-2026-12 (Codex)**
+- Pasaron `pnpm seed:generate`, `pnpm typecheck`, `pnpm test` (101 de dominio y 46 web), builds web normal y preview, `node --check tests/e2e/smoke.mjs` y `git diff --check`. Vite advierte del tamaño de un paquete en el build normal.
+- Dos pruebas web nuevas renderizan en servidor los textos de 4600, contrastan rutas y comprueban el enlace al integral y el escape de HTML. Revisión estática de los ocho encabezados, resúmenes y cinco marcadores pendientes.
+- Sin ejecución de BD ni navegador. El entorno tampoco permitió preparar un clúster temporal con usuario de PostgreSQL. Claude debe verificar reset con seed, `pnpm test:db`, `pnpm test:e2e` y presentación en 360 px y escritorio. Casos de BD en `legal-package`, `invitations-legal` y `review-001`. El humo espera el recibo v4 y la casilla de salud.
+
 **2026-12-16, Tutoriales en video (Claude)**
 - `pnpm typecheck` ✅. `pnpm test`: 101 shared + 44 web ✅. E2E `smoke.mjs` con `db reset` limpio: 46/46 ✅ (sin cambios de BD).
 - `capturar.mjs`: 5/5 guiones (15, 14, 9, 12 y 10 pasos). `render.mjs`: 5/5 videos 1920×1080 a 30 fps (68.7, 61.8, 45.6, 60.7 y 53.7 s), revisados con hojas de cuadros. Se corrigieron 2 subtítulos que no coincidían con la pantalla (tutoriales 1 y 4) y se volvieron a renderizar.

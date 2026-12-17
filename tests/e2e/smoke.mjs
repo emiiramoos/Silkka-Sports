@@ -616,6 +616,7 @@ for (const width of [360, 1366]) {
       await page.getByRole("checkbox", { name: /ya tengo autorización médica/ }).check();
       await next.click();
       await page.getByText("Versión 1", { exact: true }).waitFor();
+      await page.getByRole("checkbox", { name: /Autorizo expresamente a Silkka/ }).check();
       await page.getByRole("checkbox", { name: /Acepto estos términos/ }).check();
       await page.getByRole("button", { name: "Confirmar activación simulada" }).click();
       await page.getByRole("heading", { name: "Mi plan", exact: true }).waitFor();
@@ -719,7 +720,7 @@ for (const width of [360, 1366]) {
       await confirmation.getByRole("link", { name: /^(Mi )?[Cc]uenta$/ }).click();
       // D-12: los documentos aceptados están en Ajustes → Privacidad y datos.
       await confirmation.getByText("Documentos que aceptaste").click();
-      await confirmation.getByRole("listitem").filter({ hasText: "Aviso de privacidad integral" }).getByText(/Versión 3/).waitFor();
+      await confirmation.getByRole("listitem").filter({ hasText: "Aviso de privacidad integral" }).getByText(/Versión 4/).waitFor();
       await withinViewport(confirmation);
     } finally {
       await owner.close();
@@ -751,6 +752,7 @@ for (const width of [360, 1366]) {
       await page.getByRole("link", { name: /^(Mi )?[Cc]uenta$/ }).click();
       await page.getByRole("link", { name: "Aviso de privacidad", exact: true }).click();
       await page.getByRole("heading", { name: "Aviso de privacidad integral" }).waitFor();
+      await page.getByRole("heading", { name: "En corto", exact: true }).waitFor();
       await withinViewport(page);
     } finally {
       await page.close();

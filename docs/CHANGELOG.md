@@ -1,5 +1,18 @@
 # Changelog
 
+## Seguridad 4700 · 4800 y pruebas de dos sesiones
+
+- Quien intenta escribir en otra organización recibe un rechazo genérico: ya no se entera del cupo, de la suscripción ni de equipos y ligas ajenos.
+- El formulario de contacto limita los mensajes por conexión y en total para frenar el spam. La IP no se guarda, solo un hash.
+- Nuevas pruebas con dos sesiones simultáneas (último cupo, torneo extra, límite de organizaciones) y un inventario de permisos que avisa si algo se abre por error.
+- Los precios de torneo extra y credenciales ya no llevan leyenda de impuestos: solo el total en MXN.
+
+## L-2026-12 · Privacidad y condiciones de uso
+
+- Ocho borradores para revisión, con resúmenes y enlaces en el pie y Mi cuenta. El aviso breve acompaña el registro, la inscripción, el contacto y Player Plus.
+- La aceptación vuelve a solicitarse para el aviso integral y los contratos aplicables. Las guías son de consulta. El contrato del organizador incluye el encargo de datos y la continuidad de los torneos pagados.
+- El portal conserva solo iniciales y omite la foto de menores y personas sin edad confirmada aun con autorización y perfil público.
+
 ## Tutoriales en video
 
 - Cinco tutoriales en HD con la app real: crear torneo y licencia; equipos, jugadores y link; calendario y árbitros; el árbitro el día del partido; resultados, tabla y portal.

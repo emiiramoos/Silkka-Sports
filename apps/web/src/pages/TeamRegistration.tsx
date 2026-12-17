@@ -8,7 +8,7 @@ import { PHOTO_BUCKET, preparePhoto } from "../lib/player-photos.ts";
 import { useSession } from "../lib/session.tsx";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
-import { LegalGate } from "./Legal.tsx";
+import { LegalGate, ShortNoticeLink } from "./Legal.tsx";
 import "./players.css";
 
 type Photo = Awaited<ReturnType<typeof preparePhoto>> & { filename: string };
@@ -68,6 +68,7 @@ function RegistrationDetails({ token, signedIn }: { token: string; signedIn: boo
         <div className="sk-row"><Crest size="lg" team={{ name: team.team_name, logo_path: team.logo_path }} />
           <div><h2>{team.team_name}</h2><span>{team.league_name} · {team.organization_name}</span></div></div>
         {link && <p className="sk-help">{link.remaining} lugares disponibles · Vigente hasta el {new Date(link.expires_at).toLocaleDateString("es-MX")}</p>}
+        {(link || request?.status === "pending") && request?.status !== "approved" && <p className="sk-help">Solo para mayores de 18 años. {team.organization_name} es responsable de tu inscripción. Pide su aviso antes de enviar tus datos. Consulta el <ShortNoticeLink /> de Silkka.</p>}
         {!signedIn ? <div className="sk-row">
           <Link className="sk-btn sk-btn--primary" to="/entrar?modo=registro" onClick={() => rememberRegistration(token)}>Crear cuenta</Link>
           {login}
@@ -190,7 +191,7 @@ function RegistrationForm({ token, org, existing, onSent }: { token: string; org
         <input hidden ref={gallery} type="file" accept="image/*" onChange={e => { void choose(e.target.files?.[0]); e.target.value = ""; }} />
       </div>
     </fieldset>
-    {!registration && <label><input type="checkbox" name="consent" required /> Acepto que Silkka guarde mi CURP (solo una huella cifrada) para identificarme como persona única en todas las ligas.</label>}
+    {!registration && <label><input type="checkbox" name="consent" required /> Acepto que Silkka use mi CURP y guarde una huella criptográfica y una versión parcialmente oculta para identificarme y evitar duplicados entre ligas.</label>}
     {error && <Alert tone="danger">{error}</Alert>}
     <Button type="submit" disabled={busy || preparing}>{busy ? "Enviando…" : preparing ? "Preparando foto…" : registration ? "Enviar foto" : "Enviar solicitud"}</Button>
   </form>;

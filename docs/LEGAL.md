@@ -1,55 +1,50 @@
-# Frente legal — Términos, privacidad y tratamiento de datos
+# Frente legal de Silkka Sports · México
 
-**Fecha:** 2026-12-04 · **Por:** Claude · **Indicación del propietario:** "que estemos blindados de verdad; iremos parte por parte".
+Actualización del 17 de diciembre de 2026 por Codex. [Entrega L-2026-12, fuentes y matriz de cumplimiento](pedidos/LEGAL-2026-12.md).
 
-> **Importante:** Claude y ChatGPT redactan **borradores** y construyen la parte técnica (aceptación versionada, consentimientos y derechos de los titulares). **Ningún borrador es asesoría legal.** Antes del piloto con datos reales, un abogado mexicano especialista en protección de datos y comercio electrónico debe revisarlos y aprobarlos. Esa revisión es un **gasto** que se pedirá con el formato de `BUDGET.md` y requiere la aprobación del propietario. Todo texto se marca "Borrador pendiente de revisión legal" hasta entonces.
+**Solo para pruebas con datos ficticios.** Los ocho textos de la [migración 4600](../supabase/migrations/20261231004600_legal_package.sql) son borradores. Aplicarla los publica en el entorno de destino, sin aprobación jurídica. Falta revisión técnica de Claude y dictamen de un abogado mexicano antes de un piloto con datos reales. Los gastos requieren autorización previa conforme a [BUDGET](BUDGET.md).
 
-## 1. Quién es responsable de qué datos (base de todo)
+## 1. Quién responde por los datos
 
-| Datos | Responsable | Papel de Silkka |
+**SUBLIMADOS SILKKA S. DE R.L. DE C.V.** opera Silkka Sports en silkkasports.com. El propietario confirmó la razón social. Quedan pendientes domicilio, RFC, teléfono de atención, ciudad y estado para competencia judicial, acreditación del representante y designación de quien atiende datos personales.
+
+| Actividad | Responsable | Función de Silkka |
 |---|---|---|
-| Cuenta de quien contrata (dueño, staff), facturación, uso de la plataforma | Silkka | Responsable |
-| Jugadores, árbitros y equipos que el organizador da de alta en su liga | **El organizador** | **Encargado** (trata los datos por cuenta del organizador, según el contrato de encargo) |
-| Player Plus (membresía, consentimiento y declaración de aptitud) | Silkka | Responsable |
-| Portal público (tabla, resultados, plantillas) | El organizador decide qué es público | Encargado; aplica las reglas de menores |
+| Cuenta de cualquier rol, contacto, contratación, soporte, facturación y seguridad propia | Silkka | Recibe solicitudes en privacidad@silkkasports.com.mx |
+| Inscripciones por enlace o carga del organizador, árbitros, plantillas, actas, asistencias y credenciales | Organización que administra la liga | Encargado bajo instrucciones y términos de organizadores §6 |
+| Portal deportivo | Organización que decide publicarlo | Encargado que limita el nombre a iniciales y omite la foto de menores o de edad desconocida |
+| Cotejo común de CURP y enlace de la identidad entre organizaciones | Silkka por las decisiones que toma sobre esa finalidad común | Delimitación propuesta para dictamen, sin permitir acceso cruzado a expedientes |
+| Player Plus de adultos | Silkka | Cuenta, membresía, consentimiento y declaración de aptitud potencialmente sensible |
 
-Esta división define qué aviso de privacidad aplica, quién contesta las solicitudes de acceso, rectificación, cancelación y oposición, y quién responde ante una queja.
+Una organización puede tener varias ligas. Se evalúa la finalidad de cada tratamiento. Una persona puede tener cuenta propia y una ficha que administra otra entidad. El aviso de Silkka no sustituye el del organizador.
 
-## 2. Documentos y piezas, en orden
+## 2. Estado L-01 a L-11
 
-| # | Pieza | Para quién | Estado |
-|---|---|---|---|
-| L-01 | **Aviso de privacidad integral y simplificado** de Silkka | Todos | 🟡 Borrador v1 publicado en desarrollo. Falta revisión legal y datos de la persona moral. |
-| L-02 | **Términos y condiciones para organizadores** (contrato de suscripción B2B: planes, pagos, prueba, suspensión, límites, disponibilidad, respaldos, limitación de responsabilidad, Silkka no organiza partidos ni custodia fondos, terminación y exportación de datos, ley y tribunales aplicables) | Dueños | 🟡 Borrador v1 publicado en desarrollo. Falta revisión legal y jurisdicción. |
-| L-03 | **Contrato de encargo de tratamiento** (el organizador instruye; Silkka trata sus datos solo para el servicio, con seguridad, confidencialidad, subencargados, aviso de vulneraciones y devolución o borrado al terminar) | Dueños | ❌ |
-| L-04 | **Términos de uso para usuarios** (staff, árbitros, entrenadores y jugadores: uso correcto, cuentas personales, contenido que suben, conducta, actas) | Usuarios invitados | 🟡 Borrador v1 publicado en desarrollo. Falta revisión legal. |
-| L-05 | **Menores de edad**: consentimiento del tutor por versión y revocable, datos mínimos, iniciales y sin foto en público, sin Player Plus | Organizadores y tutores | 🟡 Regla pública aplicada en BD; falta el flujo |
-| L-06 | **Términos de Player Plus** (responsabilidad, contenido informativo, sin diagnóstico; datos de aptitud mínimos) + **condiciones de consumidor** (precio final, renovación, cancelación sencilla, reembolsos) | Jugadores adultos | 🟡 Borrador v1 de responsabilidad en BD |
-| L-07 | **Derechos de los titulares**: solicitud desde "Mi cuenta", plazos, exportar mis datos, borrar cuenta; bitácora de solicitudes | Todos | ❌ |
-| L-08 | **Uso de imagen** (fotos de jugadores y, próximamente, fotos profesionales de partidos; doble cuidado con menores) | Jugadores, tutores y organizadores | ❌ |
-| L-09 | **Seguridad y vulneraciones**: procedimiento de respuesta, aviso a afectados, registro de incidentes, retención y borrado | Interno | 🟡 Controles técnicos existentes (RLS, auditoría y redacción); falta el procedimiento escrito |
-| L-10 | **Cookies y analítica**: hoy solo hay almacenamiento esencial (sesión y borradores); si se agrega analítica, aviso y opción de rechazar | Todos | ✅ Sin rastreo de terceros hoy |
-| L-11 | **Fiscal**: precios con IVA incluido (decidido); facturación electrónica (CFDI) de suscripciones y de Player Plus | Propietario y contador | 🟡 Falta definir la facturación con su contador |
+| ID | Entrega para revisión | Falta antes del uso real |
+|---|---|---|
+| L-01 | Integral v4 y simplificado v1. Registro, inscripción, contacto y Player Plus enlazan al breve | Completar identidad, probar correos y entregar el aviso de cada organización antes de recabar datos |
+| L-02 | Organizadores v2. Pago único por categoría, continuidad, responsabilidad y salida | Ratificar plazos, límite empresarial, facultades, jurisdicción y atención durante un cambio de términos |
+| L-03 | Encargo incorporado en organizadores §6 y devolución en §10 | Formalizar instrucciones, revisar contratos de nube, países, autorizaciones, asistencia y borrado con proveedores |
+| L-04 | Usuarios v2. Personal, árbitros, entrenadores, jugadores y tutores | Revisar capacidad, representación y compatibilidad con reglamentos de cada liga |
+| L-05 | Guía de menores e imagen v1. Se cierra la excepción de perfil público y permiso del tutor en la vista pública | Comprobar parentesco o tutela, alcance, versión, prueba de permiso y retiro. La fecha de autorización por sí sola no basta |
+| L-06 | Usuarios §§5–6 y pagos v1. Casilla separada de salud en Player Plus simulado | Revisión profesional y legal del módulo y de su documento específico. Falta evidencia independiente de consentimiento autenticado, control en BD y revocación antes de datos reales |
+| L-07 | Integral §§8–9 y enlace directo de Mi cuenta a privacidad | Designar área, canal seguro de acreditación, bitácora, plazos y pruebas de acceso, corrección, bloqueo y supresión. No hay autoservicio integral |
+| L-08 | Guía de menores e imagen §§2–4 y licencia limitada de contenido | Flujo de permisos por finalidad, retiro en originales y copias, derechos de fotógrafo y revisión local antes de fotografía comercial |
+| L-09 | Seguridad v1, aviso de incidentes y obligaciones con la organización | Procedimiento interno, registro, simulacro, retención, respaldos de BD y archivos y restauración probada |
+| L-10 | Almacenamiento y cookies v1. Se explica el trabajo sin conexión, incluidas fotos | Inventario y limpieza por equipo, validación de proveedores y permiso previo si se añade analítica |
+| L-11 | Total en MXN y canal facturacion@silkkasports.com.mx | Contador, datos fiscales, emisión, correcciones, devoluciones y conciliación antes del primer pago real |
 
-## 3. Parte técnica (la construimos nosotros, sin costo)
+## 3. Publicación y aceptación
 
-1. Implementado en 1000. Tabla genérica de documentos legales versionados (generaliza `wellness_documents`), con aceptaciones por usuario y versión, inmutables y auditables.
-2. Implementado. El registro pide conformidad y la cuenta confirmada registra recibos al entrar. La invitación y la creación de organizaciones verifican las versiones requeridas en la BD. Una versión nueva vuelve a pedir aceptación.
-3. Implementado. Enlaces permanentes en el pie de página, en el registro y en Mi cuenta. Los textos publicados se sirven desde la BD.
-4. Consentimiento del tutor (L-05) ligado a la ficha del menor.
-5. "Mi cuenta": exportar datos, solicitar corrección o borrado, revocar consentimientos (L-07).
-6. Exportación de datos de la organización (prometida en el aviso de suspensión).
+- Se conservan los textos y recibos históricos. La publicación por migración queda separada de la administración web. La política de lectura expone únicamente versiones con fecha de publicación alcanzada.
+- La función privada que usan las RPC de pendientes y aceptación selecciona el aviso integral y los términos de uso para todos, más el contrato de organizadores para dueños y quienes van a asumir ese papel. Las cinco guías nunca crean pendientes. El seed solo acredita las versiones requeridas por cada demo.
+- La versión nueva del integral y ambos contratos vuelven a solicitar aceptación donde corresponda. La lectura o aceptación general no acredita autorización de uso de imagen, tutor, salud, publicidad, transferencias opcionales o cobros automáticos.
+- El encargo forma parte del texto aceptado. La guía de pagos es informativa y no modifica compras vigentes. Una nueva obligación requiere versionar el contrato correspondiente. No se modifican versiones publicadas.
+- Propuesta de cierre comercial con 60 días naturales de aviso mínimo, sin ventas o cobros recurrentes afectados desde entonces, continuidad hasta el último fin pagado y 30 días naturales para solicitar exportación. Los cambios contractuales ordinarios se anuncian con 30 días naturales. Faltan los procesos operativos para cumplirlo.
 
-## 4. Orden de trabajo
+## 4. Orden de salida
 
-1. **L-01 + L-02 + L-04** (borradores) y la **parte técnica 1–3**. Van junto con el bloque A de cuentas, porque el registro y las invitaciones deben pedir la aceptación.
-2. **L-03** (encargo) y **L-05** (menores), antes de que un organizador real capture jugadores.
-3. **L-06** (Player Plus de consumidor) antes de cobrar Player Plus.
-4. **L-07, L-08 y L-09**.
-5. **Revisión de abogado (gasto a aprobar)** de todo el paquete antes del piloto.
-
-## 5. Datos del propietario
-
-- ✅ **Silkka la opera una persona moral** (respuesta del propietario, 2026-12-04). Faltan: razón social, RFC, domicilio, representante y correo de contacto para privacidad. Los borradores llevan esos espacios marcados como `[POR DEFINIR]`.
-- ✅ **Los precios incluyen IVA** (2026-12-04). La landing dice "con IVA incluido"; las condiciones de Player Plus deben mostrar el precio total final.
-- ❓ Ciudad y estado para la jurisdicción de los términos.
+1. Confirmar datos corporativos y verificar recepción efectiva de los seis alias directos en silkkasports.com.mx. Antes el sitio usaba etiquetas de un buzón. Cambiar el código no crea direcciones de correo.
+2. Resolver las dependencias L-01, L-03, L-05, L-07 a L-10, el acceso sin aceptar cambios para periodos pagados y el procedimiento de cierre antes de admitir expedientes reales.
+3. Obtener revisión profesional de Player Plus, revisión jurídica de todo el paquete, completar los marcadores y publicar versiones aprobadas con fecha y evidencia. No retirar el aviso de borrador de una versión histórica.
+4. Mantener pagos simulados hasta validar condiciones de venta, cancelación inmediata, notificaciones, devolución, CFDI y autorización del propietario. Consultar la [lista de salida y preguntas](pedidos/LEGAL-2026-12.md).
