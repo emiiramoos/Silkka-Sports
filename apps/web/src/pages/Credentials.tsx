@@ -167,7 +167,7 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
       {balance.included_per_competition > 0 && <p className="sk-help">Tu plan incluye {balance.included_per_competition} por torneo en curso o jugado en los últimos 12 meses ({balance.competitions_counted} ahora).</p>}
     </section>}
     {balance && state.data?.finance && buying && <section id="comprar-credenciales"><Card title="Comprar paquete" className="sk-stack">
-      <p>Pago simulado. Total en MXN con IVA.</p>
+      <p>Pago simulado. Total en MXN.</p>
       <label className="sk-stack">Paquete
         <select className="sk-input" value={quantity} disabled={busy} onChange={(event) => { setPack(Number(event.target.value)); setConfirm(false); }}>
           {balance.pack_sizes.map((size) => <option key={size} value={size}>{size} credenciales</option>)}

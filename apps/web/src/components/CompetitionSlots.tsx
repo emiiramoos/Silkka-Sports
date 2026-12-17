@@ -41,7 +41,7 @@ export function BuyExtraCompetition({ orgId, price, onBought }: { orgId: string;
   }
   if (!confirming) return <Button variant="accent" onClick={() => setConfirming(true)}>Comprar torneo extra ({extraPrice(price)})</Button>;
   return <div className="sk-stack slot-confirm" role="group" aria-label="Confirmar compra de torneo extra">
-    <p>Un torneo más por <strong>{extraPrice(price)} MXN, IVA incluido</strong>. Es un pago único: se usa en el próximo torneo que crees y trae sus propias credenciales incluidas.</p>
+    <p>Un torneo más por <strong>{extraPrice(price)} MXN</strong>. Es un pago único: se usa en el próximo torneo que crees y trae sus propias credenciales incluidas.</p>
     <p className="sk-help">Pago de prueba: todavía no se cobra con tarjeta.</p>
     {error && <Alert tone="danger">{error}</Alert>}
     <div className="sk-row">
