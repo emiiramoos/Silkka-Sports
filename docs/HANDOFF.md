@@ -1,6 +1,13 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-17 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400, 4500, 4700, 4800 y 5100–5300)
+**Última actualización:** 2026-12-17 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400, 4500, 4700, 4800 y 5100–5400)
+
+## D-17d · Doble verificación por correo (2026-12-17, Claude; GPT sin cupo hasta las 19:14)
+
+- Migración `20261231005400_admin_step_up.sql`: tabla privada `app.admin_step_up` (RLS forzado, sin grants). `admin_request_step_up()` genera un código de 6 dígitos, guarda solo el hash bcrypt, lo manda con `app.send_email` desde `seguridad@silkkasports.com.mx` al correo de la cuenta y devuelve el correo enmascarado (nunca el código). Límite: uno cada 30 s y 5 por hora. `admin_verify_step_up(code)` no lanza error al fallar (el intento se perdería con el rollback): devuelve `{ok:false, reason, remaining}`; 5 intentos borran el código; 10 min de vigencia; un acierto abre 15 min y queda en `audit_log` (`admin_step_up_verified`). `admin_step_up_status()` para la web.
+- Barrera en BD: trigger por sentencia `step_up_guard` en `plans`, `benefit_programs`, `benefit_categories`, `benefit_program_categories`, `store_products`, `store_product_costs`, `partner_agreements` y `platform_settings`. Sin verificación vigente → 42501 con hint `verificacion_requerida`. Solo aplica a superadmins con usuario y **solo si Resend está configurado** (`app.email_configured()`); migraciones, seed y tareas del servidor no se afectan.
+- Web: `lib/step-up.tsx` (`StepUpProvider` en `Admin.tsx`, `useStepUp()`): «¿Estás seguro?» y, si la BD lo pide, la ventana «Confirma que eres tú» con código, reenviar y cancelar. La usan Planes, todas las listas de «Beneficios y tienda» (guardar y eliminar) y el margen mínimo.
+- ⚠️ Cuando el propietario pegue `resend_api_key`, el superadmin de demostración (correo `@demo.silkka.test`) ya no podrá guardar cambios públicos en el sitio de pruebas porque no recibe correo. Hay que crear la cuenta real del propietario (D-17f).
 
 ## D-17c · Planes, programas y productos editables (2026-12-17, Claude; GPT sin cupo hasta las 19:14)
 
@@ -20,7 +27,7 @@
 - Pedido completo y plan en `docs/pedidos/D-17-SUPERADMIN.md` (D-17a…f).
 - Migración `20261231005100_contact_inbox.sql`: estados `new|answered|archived` (`read` pasa a `new`), tipos nuevos (privacidad, queja, alianzas), `app.send_email` (Resend vía extensión `http`, llave en Vault `resend_api_key`; sin llave devuelve null), `app.contact_mailbox(kind)` elige el buzón remitente, tabla `contact_replies` (RLS forzado, solo lectura del superadmin, sin escritura directa) y RPC `reply_contact_message` → `sent|manual|failed`. `platform_metrics` suma mensajes nuevos a tickets abiertos y agrega `open_by_kind` y `email_configured`.
 - Web: rutas `/admin/:section`; `AdminContact.tsx` con chips por tipo y estado, «Responder» desplegable, «Marcar como atendido» (palomita verde), Reabrir y Archivar. Sin Resend, responder abre Gmail con el texto listo.
-- **Pendiente:** D-17b (clientes por dentro), D-17c (planes y productos editables, quitar Pro/Elite), D-17d (doble verificación por correo), D-17e (buzón de avisos para ligas), D-17f (Resend: el propietario pega la llave en Vault).
+- **Pendiente:** D-17b (clientes por dentro), D-17c (planes y productos editables, quitar Pro/Elite), D-17e (buzón de avisos para ligas), D-17f (Resend: el propietario pega la llave en Vault).
 - Hosted: 5100 desplegada junto con la web (ver TESTING).
 
 ## S-02 · Anti-bots con Turnstile (2026-12-17, Claude)

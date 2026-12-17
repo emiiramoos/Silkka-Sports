@@ -1734,11 +1734,20 @@ has_coach_pass: { Args: never; Returns: boolean },
 "admin_org_overview":
 { Args: { "p_org": string }; Returns: Json
                            },
+"admin_request_step_up":
+{ Args: never; Returns: Json
+                           },
 "admin_set_program_categories":
 { Args: { "p_categories": string[],"p_program": string }; Returns: number
                            },
 "admin_set_subscription_status":
 { Args: { "p_org": string,"p_reason": string,"p_status": Database["public"]['Enums']["subscription_status"] }; Returns: undefined
+                           },
+"admin_step_up_status":
+{ Args: never; Returns: Json
+                           },
+"admin_verify_step_up":
+{ Args: { "p_code": string }; Returns: Json
                            },
 "approve_match_result":
 { Args: { "p_match": string }; Returns: undefined

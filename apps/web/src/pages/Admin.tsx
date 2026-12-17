@@ -14,6 +14,7 @@ import { useSession } from "../lib/session.tsx";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { AdminStore } from "./AdminStore.tsx";
 import { AdminPlans } from "./AdminPlans.tsx";
+import { StepUpProvider } from "../lib/step-up.tsx";
 import "./admin.css";
 
 export interface Metrics {
@@ -62,19 +63,21 @@ export function Admin() {
   if (!isPlatformAdmin) return <div className="sk-container section"><Alert tone="danger">Acceso exclusivo para superadministradores de Silkka Sports.</Alert></div>;
   const m = state.data?.metrics;
   return (
-    <div className="sk-container section admin-shell">
-      <AdminNav openTickets={m?.open_tickets ?? 0} />
-      <div className="sk-stack admin-shell__main">
-        {state.loading && !state.data ? <Skeleton lines={8} /> : state.error || !state.data || !m ? <Alert tone="danger">{state.error}</Alert> : <>
-          {section === "negocio" && <Business metrics={m} audit={state.data.audit} />}
-          {section === "mensajes" && <AdminContact openByKind={m.open_by_kind ?? {}} emailReady={Boolean(m.email_configured)} />}
-          {section === "clientes" && (orgId ? <AdminClient orgId={orgId} /> : <Clients orgs={state.data.orgs} plans={state.data.plans} />)}
-          {section === "planes" && <AdminPlans mrrByPlan={m.mrr_by_plan} />}
-          {section === "torneos" && <AdminTournaments />}
-          {section === "tienda" && <AdminStore organizations={new Map(state.data.orgs.map((o) => [o.id, o.name]))} />}
-        </>}
+    <StepUpProvider>
+      <div className="sk-container section admin-shell">
+        <AdminNav openTickets={m?.open_tickets ?? 0} />
+        <div className="sk-stack admin-shell__main">
+          {state.loading && !state.data ? <Skeleton lines={8} /> : state.error || !state.data || !m ? <Alert tone="danger">{state.error}</Alert> : <>
+            {section === "negocio" && <Business metrics={m} audit={state.data.audit} />}
+            {section === "mensajes" && <AdminContact openByKind={m.open_by_kind ?? {}} emailReady={Boolean(m.email_configured)} />}
+            {section === "clientes" && (orgId ? <AdminClient orgId={orgId} /> : <Clients orgs={state.data.orgs} plans={state.data.plans} />)}
+            {section === "planes" && <AdminPlans mrrByPlan={m.mrr_by_plan} />}
+            {section === "torneos" && <AdminTournaments />}
+            {section === "tienda" && <AdminStore organizations={new Map(state.data.orgs.map((o) => [o.id, o.name]))} />}
+          </>}
+        </div>
       </div>
-    </div>
+    </StepUpProvider>
   );
 }
 

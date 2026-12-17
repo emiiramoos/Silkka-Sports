@@ -109,3 +109,10 @@
 .admin-tiers__row .sk-input { width: 88px; }
 .admin-tiers > .sk-btn { justify-self: start; }
 .admin-list__form > .sk-btn { justify-self: start; }
+
+/* D-17d · Ventana del código de verificación */
+.step-up { --sk-dialog-width: 26rem; }
+.step-up__title { display: flex; align-items: center; gap: var(--sk-space-2); margin: 0; font-size: 1.25rem; }
+.step-up__code { font-size: 1.5rem; letter-spacing: 0.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.step-up .sk-row { flex-wrap: wrap; }
+.step-up .sk-row > :first-child { flex: 1 0 100%; }

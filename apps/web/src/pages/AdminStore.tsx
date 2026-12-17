@@ -3,6 +3,7 @@ import { Gift, Pencil, Plus } from "lucide-react";
 import { formatMXN } from "@silkka/shared";
 import { Alert, Badge, Button, Card, Skeleton } from "@silkka/ui";
 import { PUBLIC_CHANGE_WARNING, toCents, toPesos } from "./AdminPlans.tsx";
+import { useStepUp } from "../lib/step-up.tsx";
 import { PARTNER_LABELS, TIER_LABELS } from "../lib/store-data.ts";
 import { friendlyError, supabase, type Tables } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
@@ -127,7 +128,7 @@ export function AdminStore({ organizations }: { organizations: ReadonlyMap<strin
 
           <Card title="Margen mínimo">
             <p className="sk-help">Privado. Si una cotización queda por debajo, pasa a revisión comercial antes de confirmarse.</p>
-            <SaveForm reload={state.reload} save={(form) => supabase.from("platform_settings").upsert({
+            <SaveForm reload={state.reload} confirm="¿Estás seguro? El nuevo margen se aplicará a todas las cotizaciones." save={(form) => supabase.from("platform_settings").upsert({
               key: "store.min_gross_margin_pct", value: number(form, "margin"), updated_at: new Date().toISOString(),
             })}>
               <Input name="margin" label="Margen bruto mínimo (%)" type="number" min={0} max={100} step={0.01} value={data.margin} required />
@@ -259,10 +260,11 @@ function SaveForm({ children, save, reload, label = "Guardar", confirm, onCancel
 }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ message: string; error: boolean }>();
+  const confirmChange = useStepUp();
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    if (confirm && !window.confirm(confirm)) return;
+    if (confirm && !(await confirmChange(confirm))) return;
     setBusy(true);
     const { error } = await save(form);
     setStatus({ message: friendlyError(error) ?? "Cambios guardados.", error: !!error });
@@ -290,8 +292,9 @@ function ListEditor<Row extends { id: string }>({ title, help, rows, name, meta,
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const confirmChange = useStepUp();
   async function deleteRow(id: string) {
-    if (!remove || !window.confirm("¿Quieres eliminar este registro? Si ya tiene historial, mejor ocúltalo.")) return;
+    if (!remove || !(await confirmChange("¿Quieres eliminar este registro? Si ya tiene historial, mejor ocúltalo."))) return;
     setDeleting(true);
     const result = await remove(id);
     setDeleting(false);

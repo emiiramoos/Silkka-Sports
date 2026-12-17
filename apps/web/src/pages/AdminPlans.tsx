@@ -5,6 +5,7 @@ import { Alert, Badge, Button, Card, Skeleton } from "@silkka/ui";
 import { readTiers, type VolumeTier } from "../lib/license-price.ts";
 import { friendlyError, supabase, type Tables } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { useStepUp } from "../lib/step-up.tsx";
 
 type Plan = Tables<"plans">;
 
@@ -53,6 +54,7 @@ function PlanEditor({ plan, mrr, onSaved }: { plan: Plan; mrr: number; onSaved: 
     .map((t, i) => ({ key: i, min: String(t.min_categories), percent: String(t.percent) })));
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ message: string; error: boolean }>();
+  const confirmChange = useStepUp();
 
   function setTier(key: number, field: "min" | "percent", value: string) {
     setTiers((all) => all.map((t) => (t.key === key ? { ...t, [field]: value } : t)));
@@ -68,7 +70,7 @@ function PlanEditor({ plan, mrr, onSaved }: { plan: Plan; mrr: number; onSaved: 
       setStatus({ message: "Dos escalones no pueden empezar en el mismo número de categorías.", error: true });
       return;
     }
-    if (!window.confirm(PUBLIC_CHANGE_WARNING)) return;
+    if (!(await confirmChange(PUBLIC_CHANGE_WARNING))) return;
     setBusy(true);
     const { error } = await supabase.from("plans").update({
       name: String(form.get("name")).trim(),

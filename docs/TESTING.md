@@ -10,6 +10,10 @@
 
 ## Resultados reales registrados
 
+**2026-12-17, Claude (D-17d doble verificación por correo, 5400)**
+- `db reset` limpio; BD 327/327 en 44 archivos (nuevo `admin-step-up`, 8 pruebas con Resend simulado: sin llave no se pide código; con llave la BD rechaza 8 tipos de escritura pública sin código; el código llega al correo de la cuenta y solo se guarda el hash; abre 15 min y vence la ventana; 5 fallos bloquean; vence a los 10 min; límite de envíos; Resend caído no deja código; dueño sin acceso; psql sin usuario no se bloquea). `db lint --level error`: solo el falso positivo conocido de `import_players`.
+- `pnpm typecheck` OK; `pnpm test` 101 + 48; E2E 50/50 (nuevo: con Resend simulado, guardar un precio pide «¿Estás seguro?», manda el código, rechaza uno equivocado con «Te quedan 4 intentos», guarda con el correcto y no lo vuelve a pedir dentro de 15 min). Una primera corrida falló 49 pasos porque el servidor de vista previa llegó a su límite de tiempo; se reinició y se repitió completa.
+
 **2026-12-17, Claude (D-17c planes y programas editables, 5300)**
 - `db reset` limpio; BD 319/319 en 43 archivos (nuevo `editable-plans`, 7 pruebas: el cambio de precio se lee como anónimo y queda en bitácora, escalones inválidos → 23514, plan con clientes no se oculta → 22023, dueño de liga sin acceso, programas públicos = Silkka Pro/Player Plus/Coach Pro, asignación de categorías, límite de viñetas). `db lint --level error`: solo el falso positivo conocido de `import_players`.
 - `pnpm typecheck` OK; `pnpm test` 101 + 48; E2E 49/49 (nuevos: superadmin cambia el precio a $2,600 y `/precios` lo muestra, luego lo regresa; programas vigentes y «Editar» de productos).

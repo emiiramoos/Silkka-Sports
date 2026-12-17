@@ -8,6 +8,8 @@
  * panel del organizador y superadmin. Móvil y escritorio.
  */
 import { randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { createServer } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -284,6 +286,56 @@ for (const width of [360, 1440]) {
     await page.getByRole("button", { name: "Cancelar" }).click();
     if (await page.getByText("Asignación de categorías").count()) throw new Error("Sigue el bloque viejo de asignación");
     await shot(page, "d17-tienda");
+  });
+
+  await step("D-17d: con correo activo, guardar un precio pide «¿Estás seguro?» y el código por correo", async () => {
+    // Resend simulado: la BD (Docker) le manda el correo a este servidor local. Llave ficticia.
+    const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+    const sql = (query) => execFileSync("psql", [DB, "-q", "-v", "ON_ERROR_STOP=1", "-Atc", query], { encoding: "utf8" }).trim();
+    const mails = [];
+    const mock = createServer((req, res) => {
+      let raw = "";
+      req.on("data", (chunk) => { raw += chunk; });
+      req.on("end", () => { mails.push(JSON.parse(raw)); res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ id: `simulado-${mails.length}` })); });
+    });
+    await new Promise((resolve) => mock.listen(0, "0.0.0.0", resolve));
+    const mockUrl = `http://${sql("select host(inet_client_addr())")}:${mock.address().port}/emails`;
+    const setVault = (name, value) => sql(`delete from vault.secrets where name = '${name}'; select vault.create_secret('${value}', '${name}');`);
+    try {
+      setVault("resend_api_key", "re_llave_ficticia_e2e");
+      setVault("resend_api_url", mockUrl);
+      await page.goto(`${BASE}/admin/planes`);
+      const form = page.getByRole("form", { name: "Editar Silkka Pro" });
+      await form.getByLabel("Precio por categoría (MXN)").fill("2550");
+      let asked = "";
+      page.once("dialog", (dialog) => { asked = dialog.message(); void dialog.accept(); });
+      await form.getByRole("button", { name: "Guardar cambios" }).click();
+      const modal = page.getByRole("dialog", { name: "Confirma que eres tú" });
+      await modal.getByText(/Te enviamos un código de 6 dígitos a su•••@demo\.silkka\.test/).waitFor();
+      if (!asked.startsWith("¿Estás seguro?")) throw new Error(`Faltó el «¿Estás seguro?»: ${asked}`);
+      const code = /\n\n(\d{6})\n\n/.exec(mails.at(-1)?.text ?? "")?.[1];
+      if (!code) throw new Error("No llegó el código al correo simulado");
+      await modal.getByLabel("Código de verificación").fill(code === "000000" ? "111111" : "000000");
+      await modal.getByRole("button", { name: "Verificar y guardar" }).click();
+      await modal.getByText("Código incorrecto. Te quedan 4 intentos.").waitFor();
+      await shot(page, "d17-codigo");
+      await modal.getByLabel("Código de verificación").fill(code);
+      await modal.getByRole("button", { name: "Verificar y guardar" }).click();
+      await page.getByText("Guardado. Ya se ve en la página de precios.").waitFor();
+      if (sql("select category_price_cents from public.plans where id = 'silkka_pro'") !== "255000") throw new Error("No se guardó el precio");
+      // Dentro de los 15 minutos ya no se vuelve a pedir el código.
+      await page.goto(`${BASE}/admin/planes`);
+      await form.getByLabel("Precio por categoría (MXN)").fill("2500");
+      page.once("dialog", (dialog) => void dialog.accept());
+      await form.getByRole("button", { name: "Guardar cambios" }).click();
+      await page.getByText("Guardado. Ya se ve en la página de precios.").waitFor();
+      if (await modal.isVisible()) throw new Error("Volvió a pedir el código dentro de la ventana de 15 minutos");
+      if (mails.length !== 1) throw new Error(`Se mandaron ${mails.length} correos`);
+    } finally {
+      sql("delete from vault.secrets where name in ('resend_api_key', 'resend_api_url'); delete from app.admin_step_up;"
+        + " update public.plans set category_price_cents = 250000 where id = 'silkka_pro';");
+      await new Promise((resolve) => mock.close(resolve));
+    }
   });
 
   await step("sin errores de JavaScript en escritorio", async () => {

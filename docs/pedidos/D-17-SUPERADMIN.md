@@ -29,7 +29,7 @@ Primera vez que el propietario recorre `/admin` con la cuenta de superadmin. Res
 - D-17a secciones + mensajes (categorías nuevas en el formulario, estados `new/answered/archived`, historial de respuestas).
 - D-17b vista de cliente por RPC de solo lectura para superadmin.
 - D-17c planes y programas editables; desactivar Pro/Elite sin borrar historial; Coach Pro «próximamente».
-- D-17d verificación: RPC que genera un código de 6 dígitos (solo hash en BD, 10 min, 5 intentos) y lo envía con Resend; las escrituras de planes/programas/productos/costos/margen/convenios exigen una verificación vigente (BD, no frontend). Se activa cuando exista la llave de Resend en Vault, igual que el captcha.
+- ✅ D-17d verificación (5400): RPC que genera un código de 6 dígitos (solo hash en BD, 10 min, 5 intentos) y lo envía con Resend; las escrituras de planes/programas/productos/costos/margen/convenios exigen una verificación vigente (BD, no frontend). Se activa cuando exista la llave de Resend en Vault, igual que el captcha.
 - D-17e tabla de avisos por organización con RLS y pruebas de aislamiento.
 - D-17f Resend desde la BD (extensión `http`, llave en Vault `resend_api_key` que pega el propietario en el panel de Supabase; nunca en el chat ni en el repo). También servirá como SMTP de Supabase Auth para que lleguen las confirmaciones de cuenta.
 - GPT sin cupo hasta las 7:14 PM del 17-dic: Claude implementa; revisión de GPT cuando vuelva.

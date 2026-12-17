@@ -1,5 +1,10 @@
 # Changelog
 
+## Doble verificación por correo
+
+- Antes de guardar o borrar algo que se ve en la página pública (planes, programas, productos, categorías, convenios y margen), el superadmin confirma «¿Estás seguro?» y escribe un código de 6 dígitos que le llega por correo. El código vence en 10 minutos y tiene 5 intentos. Ya verificado, puede guardar varios cambios durante 15 minutos.
+- La regla la aplica la base de datos. Se enciende sola cuando se configure el envío de correos (Resend).
+
 ## Planes y productos editables
 
 - En el superadmin, «Planes» deja editar Silkka Pro en pesos: precio por categoría, precio de la credencial, límites y descuentos por volumen. El cambio se ve en la página de precios al guardar.

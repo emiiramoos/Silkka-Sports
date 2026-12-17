@@ -31,6 +31,7 @@ export function friendlyError(err: { code?: string; message?: string; hint?: str
   if (err.code === "captcha_failed" || /captcha/i.test(err.message ?? ""))
     return "No pudimos comprobar que eres una persona. Espera la verificación e intenta de nuevo.";
   if (err.code === "user_already_exists") return "Ya hay una cuenta con ese correo. Entra con tu contraseña.";
+  if (err.hint === "verificacion_requerida") return "Por seguridad, confirma el cambio con el código que te enviamos por correo y vuelve a guardar.";
   if (err.code === "42501") return "No tienes permiso para realizar esta acción.";
   if (err.code === "23505") return "Ya existe un registro con esos datos.";
   if (err.message?.includes("Invalid login credentials")) return "Correo o contraseña incorrectos.";
