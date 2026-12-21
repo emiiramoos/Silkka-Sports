@@ -14,9 +14,12 @@ const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const sql = (query: string) => execFileSync("psql", [DB, "-q", "-v", "ON_ERROR_STOP=1", "-Atc", query], { encoding: "utf8" }).trim();
 const ADMIN = "superadmin@demo.silkka.test";
 const LEAGUE_ADMIN = "admin-liga.avisos@demo.silkka.test";
+const SCOPED_ADMIN = "admin-acotado.avisos@demo.silkka.test";
 // Otras pruebas agregan administradores a la misma liga: se calcula quién debe recibir.
+// Igual que RLS (app.has_org_role): solo membresías sin liga ni equipo (REVISION-5600 #2).
 const recipients = (org: string) => sql(`select string_agg(distinct lower(u.email), ',' order by lower(u.email)) from public.memberships m
-  join auth.users u on u.id = m.user_id where m.organization_id = '${org}' and m.role in ('owner', 'league_admin')`).split(",");
+  join auth.users u on u.id = m.user_id where m.organization_id = '${org}' and m.role in ('owner', 'league_admin')
+  and m.league_id is null and m.team_id is null`).split(",");
 const orgId = (slug: string) => sql(`select id from public.organizations where slug = '${slug}'`);
 const setVault = (name: string, value: string) => sql(`
   delete from vault.secrets where name = '${name}';
@@ -30,6 +33,7 @@ let failFor = "";
 let valle = "";
 let cumbres = "";
 let leagueAdminId = "";
+let scopedAdminId = "";
 
 beforeAll(async () => {
   server = createServer((req, res) => {
@@ -49,17 +53,22 @@ beforeAll(async () => {
   cumbres = orgId(ORG.cumbres);
   leagueAdminId = (await confirmedFixture(LEAGUE_ADMIN, "Administradora ficticia")).id;
   sql(`insert into public.memberships (organization_id, user_id, role) values ('${valle}', '${leagueAdminId}', 'league_admin')`);
+  scopedAdminId = (await confirmedFixture(SCOPED_ADMIN, "Administradora acotada ficticia")).id;
+  sql(`insert into public.memberships (organization_id, user_id, role, league_id)
+       select '${valle}', '${scopedAdminId}', 'league_admin', id from public.leagues where organization_id = '${valle}' order by created_at limit 1`);
 });
 
 afterAll(async () => {
   clearVault();
   sql("delete from public.org_notices");
-  sql(`delete from public.memberships where user_id = '${leagueAdminId}'`);
+  sql(`delete from public.memberships where user_id in ('${leagueAdminId}', '${scopedAdminId}')`);
   await service().auth.admin.deleteUser(leagueAdminId);
+  await service().auth.admin.deleteUser(scopedAdminId);
   await new Promise((resolve) => server.close(resolve));
 });
 
-beforeEach(() => { calls = []; failFor = ""; clearVault(); sql("delete from public.org_notices"); });
+beforeEach(() => { calls = []; failFor = ""; clearVault(); sql("delete from public.org_notices; delete from app.email_log"); });
+const enableEmail = () => { setVault("resend_api_key", "re_llave_ficticia_de_prueba"); setVault("resend_api_url", mockUrl); };
 
 async function send(client: SupabaseClient, org: string, kind = "billing", title = "Tu pago vence pronto", body = "Recuerda renovar antes del día 30. Mensaje ficticio.") {
   return client.rpc("admin_send_org_notice", { p_org: org, p_kind: kind, p_title: title, p_body: body });
@@ -143,6 +152,7 @@ describe("avisos de Silkka a las organizaciones", () => {
     const expected = recipients(valle);
     expect(expected).toEqual(expect.arrayContaining([LEAGUE_ADMIN, email("owner", ORG.valle)]));
     expect(expected).not.toContain(email("coordinador", ORG.valle));
+    expect(expected).not.toContain(SCOPED_ADMIN);
     const { data, error } = await send(admin, valle, "plan_ending", "Tu plan termina el 31", "Renueva para no perder tus torneos.");
     expect(error).toBeNull();
     expect(data).toMatchObject({ emailed: expected.length, email_status: "sent" });
@@ -187,6 +197,51 @@ describe("avisos de Silkka a las organizaciones", () => {
     expect(data).toMatchObject({ emailed: total - 1, email_status: "partial" });
     expect(String(calls[0]?.text)).toContain(`https://silkkasports.com/panel/${valle}/avisos`);
     expect(sql("select count(*) from public.org_notices")).toBe("1");
+  });
+
+  it("un administrador de una sola liga no recibe el correo ni lo ve en el panel (REVISION-5600 #2)", async () => {
+    enableEmail();
+    const admin = await signIn(ADMIN);
+    const { data, error } = await send(admin, valle, "conduct", "Aviso de conducta", "Mensaje ficticio solo para la dirección.");
+    expect(error).toBeNull();
+    const sentTo = calls.map((c) => (c.to as string[]).join(","));
+    expect(sentTo).toContain(email("owner", ORG.valle));
+    expect(sentTo).toContain(LEAGUE_ADMIN);
+    expect(sentTo).not.toContain(SCOPED_ADMIN);
+    const scoped = await signIn(SCOPED_ADMIN);
+    expect((await scoped.from("org_notices").select("id").eq("id", (data as { id: string }).id)).data).toEqual([]);
+  });
+
+  it("rechaza títulos con saltos de línea o caracteres de control (REVISION-5600 #8)", async () => {
+    enableEmail();
+    const admin = await signIn(ADMIN);
+    for (const title of ["Primera línea\nBcc: otro@demo.silkka.test", "Con retorno\r de carro", "Tab\tulado"]) {
+      const { error } = await send(admin, valle, "general", title);
+      expect(error?.code).toBe("22023");
+    }
+    expect(calls).toEqual([]);
+    expect(sql("select count(*) from public.org_notices")).toBe("0");
+  });
+
+  it("respeta el cupo diario de correos y el límite por destinatario (REVISION-5600 #6)", async () => {
+    enableEmail();
+    const admin = await signIn(ADMIN);
+    // Cinco correos de hoy al propietario: ya no recibe más; los demás sí.
+    const owner = email("owner", ORG.valle);
+    sql(`insert into app.email_log (kind, to_hash) select 'notice', extensions.digest('silkka-mail:${owner}', 'sha256') from generate_series(1, 5)`);
+    const total = recipients(valle).length;
+    const first = await send(admin, valle);
+    expect(first.data).toMatchObject({ emailed: total - 1, email_status: "partial" });
+    expect(calls.map((c) => (c.to as string[]).join(","))).not.toContain(owner);
+    // Con el cupo global agotado no sale ninguno; el aviso queda en el panel.
+    calls = [];
+    sql("insert into app.email_log (kind, to_hash) select 'contact_reply', extensions.digest(g::text, 'sha256') from generate_series(1, 50) g");
+    const second = await send(admin, valle);
+    expect(second.error).toBeNull();
+    expect(second.data).toMatchObject({ emailed: 0, email_status: "failed" });
+    expect(calls).toEqual([]);
+    // Los códigos de verificación no gastan ese cupo.
+    expect(sql("select app.email_reserve('step_up', 'superadmin@demo.silkka.test')")).toBe("t");
   });
 
   it("las tablas tienen RLS forzado y organization_id", () => {

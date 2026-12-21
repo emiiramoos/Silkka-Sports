@@ -13,3 +13,10 @@ export const EMAILS = {
   privacy: mail("privacidad"),
   security: mail("seguridad"),
 } as const;
+
+// Solo se enlaza `mailto:` a direcciones con caracteres seguros: una dirección con `?`, `&` o `%`
+// podría precargar asunto o copias en el cliente de correo (REVISION-5600 #8).
+const SAFE_EMAIL = /^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+export function mailtoHref(address: string | null | undefined): string | undefined {
+  return address && SAFE_EMAIL.test(address) ? `mailto:${address}` : undefined;
+}

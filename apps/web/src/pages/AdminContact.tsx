@@ -5,6 +5,7 @@ import { Alert, Badge, Button, Skeleton } from "@silkka/ui";
 import { friendlyError, supabase, type Tables } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { CONTACT_KINDS } from "./Contact.tsx";
+import { mailtoHref } from "../lib/contact.ts";
 
 type Kind = keyof typeof CONTACT_KINDS;
 type Status = "new" | "answered" | "archived";
@@ -140,7 +141,7 @@ function ContactMessage({ message, replies, reload, emailReady }: {
     </header>
     <dl className="admin-message__who">
       <div><dt>Nombre</dt><dd>{message.name}</dd></div>
-      <div><dt>Correo</dt><dd><a href={`mailto:${message.email}`}>{message.email}</a></dd></div>
+      <div><dt>Correo</dt><dd><a href={mailtoHref(message.email)}>{message.email}</a></dd></div>
       {message.phone && <div><dt>Teléfono</dt><dd>{message.phone}</dd></div>}
     </dl>
     <div className="admin-message__body">

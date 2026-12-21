@@ -1,10 +1,11 @@
 /**
- * REVISION-4400 #4 · Los disparadores heredados no revelan datos de otra organización (migración 4700).
+ * REVISION-4400 #4 y REVISION-5600 #3–4 · Disparadores heredados (4700 y 5800).
  * Quien escribe en una organización ajena recibe el rechazo de RLS o de la FK, no el cupo,
  * el estado de la suscripción ni nombres de equipos y ligas ajenos. Datos ficticios.
  */
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import type { PostgrestError } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import { activatePro, confirmedFixture, service, tournamentDates } from "./env.ts";
 
@@ -15,6 +16,14 @@ function must<T>(r: { data: T; error: { message: string } | null }): NonNullable
 }
 const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const sql = (query: string) => execFileSync("psql", [DB, "-q", "-v", "ON_ERROR_STOP=1", "-Atc", query], { encoding: "utf8" }).trim();
+
+function sameRlsRejection(errors: (PostgrestError | null)[]) {
+  for (const error of errors) {
+    expect(error).toMatchObject({ code: "42501", message: errors[0]?.message, details: null, hint: null });
+    expect(error?.message).toMatch(/row-level security/i);
+    expect(error?.message).not.toMatch(/Club Secreto Bravo|Liga secreta/i);
+  }
+}
 
 async function organization(tag: string) {
   const { client } = await confirmedFixture(`heredados.${tag}.${randomUUID()}@demo.silkka.test`);
@@ -74,6 +83,20 @@ describe("disparadores heredados sin pistas de otra organización", () => {
     expect(must(await svc.from("teams").select("id").eq("organization_id", a.org))).toHaveLength(used);
   });
 
+  it("solo el gestor de B recibe el aviso de suspensión al crear un torneo en B", async () => {
+    const a = await organization("estado-a");
+    const b = await organization("estado-b");
+    const insert = (client: typeof a.client, organization_id: string) => client.from("competitions").insert({
+      organization_id, season_id: b.season, name: "Torneo ficticio", ...tournamentDates,
+    });
+    const active = await insert(a.client, b.org);
+    must(await svc.from("subscriptions").update({ status: "suspended" }).eq("organization_id", b.org).select("organization_id").single());
+    const suspended = await insert(a.client, b.org);
+    const missing = await insert(a.client, randomUUID());
+    sameRlsRejection([active.error, suspended.error, missing.error]);
+    expect((await insert(b.client, b.org)).error).toMatchObject({ code: "P0001", hint: "subscription_not_writable" });
+  });
+
   it("un torneo en otra organización sin cupo responde como RLS; en la propia siguen el límite y el torneo extra", async () => {
     const a = await organization("torneo-a");
     const b = await organization("torneo-b");
@@ -114,6 +137,21 @@ describe("disparadores heredados sin pistas de otra organización", () => {
     sql(`select set_config('app.registration_athlete','${athlete}',false);
       insert into public.players(organization_id,team_id,athlete_id,first_name,last_name)
       values ('${b.org}','${bTeam}','${athlete}','Atleta','Compartido')`);
+
+    const onlyA = must(await a.client.from("players").insert({
+      organization_id: a.org, team_id: aTeam, first_name: "Atleta", last_name: "Ficticio",
+    }).select("athlete_id").single()).athlete_id;
+    const insertInB = (athlete_id: string, team_id: string) => a.client.from("players").insert({
+      organization_id: b.org, team_id, athlete_id, first_name: "Atleta", last_name: "Ficticio",
+    });
+    const shared = await insertInB(athlete, bTeam);
+    const unshared = await insertInB(onlyA, bTeam);
+    const missingTeam = await insertInB(athlete, randomUUID());
+    sameRlsRejection([shared.error, unshared.error, missingTeam.error]);
+
+    const movedOrg = await a.client.from("players").update({ organization_id: b.org, team_id: bTeam }).eq("id", aPlayer);
+    expect(movedOrg.error?.code).toBe("42501");
+    expect(JSON.stringify(movedOrg.error)).not.toMatch(/Secreto Bravo|Liga secreta|player_same_league/i);
 
     const moved = await a.client.from("players").update({ team_id: bTeam }).eq("id", aPlayer);
     expect(moved.error).not.toBeNull();

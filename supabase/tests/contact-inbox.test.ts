@@ -40,7 +40,7 @@ beforeAll(async () => {
     req.on("end", () => {
       calls.push({ auth: req.headers.authorization, body: JSON.parse(raw) as Record<string, unknown> });
       res.setHeader("content-type", "application/json");
-      if (failNext) { res.statusCode = 422; res.end(JSON.stringify({ message: "Dominio sin verificar (simulado)" })); return; }
+      if (failNext) { res.statusCode = 422; res.end(JSON.stringify({ message: `Dominio sin verificar (simulado) MARCADOR-REFLEJADO ${raw.slice(0, 80)}` })); return; }
       res.end(JSON.stringify({ id: `correo-simulado-${calls.length}` }));
     });
   });
@@ -53,7 +53,7 @@ afterAll(async () => {
   await new Promise((resolve) => server.close(resolve));
 });
 
-beforeEach(() => { calls = []; failNext = false; clearVault(); });
+beforeEach(() => { calls = []; failNext = false; clearVault(); sql("delete from app.email_log"); });
 
 describe("bandeja de contacto", () => {
   it("acepta los ocho tipos de consulta y rechaza uno desconocido", async () => {
@@ -113,9 +113,41 @@ describe("bandeja de contacto", () => {
     expect((await admin.rpc("reply_contact_message", { p_message: id, p_body: "Respuesta ficticia" })).data).toBe("failed");
     const reply = await admin.from("contact_replies").select("delivery, error").eq("message_id", id).single();
     expect(reply.data?.delivery).toBe("failed");
-    expect(reply.data?.error).toBe("Dominio sin verificar (simulado)");
+    // REVISION-5600 #11: mensaje propio; nunca el texto del proveedor.
+    expect(reply.data?.error).toBe("el servicio de correo rechazó los datos del mensaje");
+    expect(JSON.stringify(reply.data)).not.toContain("MARCADOR-REFLEJADO");
     expect(JSON.stringify(reply.data)).not.toContain(KEY);
     expect((await admin.from("contact_messages").select("status").eq("id", id).single()).data?.status).toBe("new");
+  });
+
+  it("cada respuesta queda en la bitácora con su resultado, sin contenido ni correo (REVISION-5600 #12)", async () => {
+    const id = await submit("support");
+    const admin = await signIn("superadmin@demo.silkka.test");
+    expect((await admin.rpc("reply_contact_message", { p_message: id, p_body: "Respuesta ficticia" })).data).toBe("manual");
+    const log = sql(`select data::text from public.audit_log where action = 'contact_reply' and data ->> 'message_id' = '${id}'`);
+    expect(JSON.parse(log)).toEqual({ message_id: id, delivery: "manual" });
+  });
+
+  it("con el cupo diario agotado no manda y avisa que conteste desde Gmail (REVISION-5600 #6)", async () => {
+    setVault("resend_api_key", KEY);
+    setVault("resend_api_url", mockUrl);
+    sql("insert into app.email_log (kind, to_hash) select 'notice', extensions.digest(g::text, 'sha256') from generate_series(1, 50) g");
+    const id = await submit("support");
+    const admin = await signIn("superadmin@demo.silkka.test");
+    expect((await admin.rpc("reply_contact_message", { p_message: id, p_body: "Respuesta ficticia" })).data).toBe("failed");
+    expect(calls).toEqual([]);
+    const reply = await admin.from("contact_replies").select("error").eq("message_id", id).single();
+    expect(reply.data?.error).toContain("límite diario");
+  });
+
+  it("rechaza correos de contacto con caracteres que alteran un mailto (REVISION-5600 #8)", async () => {
+    for (const address of ["persona?subject=Otro@demo.silkka.test", "persona@demo.silkka.test?cc=x@demo.silkka.test",
+      "per%20sona@demo.silkka.test", "persona&cc=x@demo.silkka.test"]) {
+      const { error } = await anon().rpc("submit_contact_message", {
+        p_name: "Persona Ficticia", p_email: address, p_kind: "other", p_message: "Mensaje ficticio",
+      });
+      expect(error?.code, address).toBe("22023");
+    }
   });
 
   it("solo superadmin responde y lee respuestas; nadie escribe respuestas directo", async () => {

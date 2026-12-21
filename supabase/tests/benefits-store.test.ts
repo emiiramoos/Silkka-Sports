@@ -94,6 +94,68 @@ describe("catálogo y datos privados", () => {
   });
 });
 
+describe("guardado transaccional de la tienda (SEC-5800)", () => {
+  it("un costo inválido revierte el alta o el cambio de precio y solo superadmin puede guardar", async () => {
+    const item = {
+      name: "Producto ficticio", sku: `DEMO-${randomUUID()}`, description: "Prueba ficticia", unit: "pieza",
+      category_id: product("TERMO").category_id, min_quantity: 1, benefit_eligible: true,
+      requires_quote: false, is_active: false, sort_order: 0,
+    };
+    const save = (client: SupabaseClient, id: string | null, price: number, cost: number | null) =>
+      client.rpc("admin_save_store_product", {
+        p_id: id, p_product: { ...item, public_price_cents: price }, p_direct_cost_cents: cost,
+      });
+    const read = () => admin.from("store_products").select("id, public_price_cents").eq("sku", item.sku);
+    try {
+      expect((await save(admin, null, 12000, -1)).error?.code).toBe("23514");
+      expect(must(await read())).toEqual([]);
+      const id = must<string>(await save(admin, null, 12000, 5000));
+      const costs = () => admin.from("store_product_costs").select("direct_cost_cents").eq("product_id", id);
+      expect((await save(org(ORG.valle).owner, id, 20000, 6000)).error?.code).toBe("42501");
+      expect((await save(admin, id, 15000, -1)).error?.code).toBe("23514");
+      expect(must(await read())).toEqual([{ id, public_price_cents: 12000 }]);
+      expect(must(await costs())).toEqual([{ direct_cost_cents: 5000 }]);
+
+      expect(must(await save(admin, id, 15000, 0))).toBe(id);
+      expect(must(await costs())).toEqual([{ direct_cost_cents: 0 }]);
+      expect(must(await save(admin, id, 16000, null))).toBe(id);
+      expect(must(await read())).toEqual([{ id, public_price_cents: 16000 }]);
+      expect(must(await costs())).toEqual([]);
+    } finally {
+      expect((await admin.from("store_products").delete().eq("sku", item.sku)).error).toBeNull();
+    }
+  });
+
+  it("una categoría inexistente revierte el descuento y solo superadmin puede guardar", async () => {
+    const id = `demo-${randomUUID()}`;
+    const program = {
+      name: "Programa ficticio", summary: "Prueba ficticia", highlights: ["Beneficio ficticio"],
+      membership_price_cents: null, coming_soon: false, is_active: false, valid_from: null, valid_until: null,
+    };
+    const category = product("UNIFORME").category_id;
+    const save = (client: SupabaseClient, discount_pct: number, categories: string[]) =>
+      client.rpc("admin_save_benefit_program", {
+        p_id: id, p_program: { ...program, discount_pct }, p_categories: categories,
+      });
+    must(await admin.from("benefit_programs").insert({
+      ...program, id, audience: "organization", discount_pct: 0,
+    }).select("id").single());
+    try {
+      expect(must(await save(admin, 10, [category]))).toBe(id);
+      expect((await save(org(ORG.valle).owner, 20, [])).error?.code).toBe("42501");
+      expect((await save(admin, 25, [randomUUID()])).error?.code).toBe("P0002");
+      const saved = must(await admin.from("benefit_programs").select("discount_pct").eq("id", id).single());
+      expect(saved).toEqual({ discount_pct: 10 });
+      const assignments = () => admin.from("benefit_program_categories").select("category_id").eq("program_id", id);
+      expect(must(await assignments())).toEqual([{ category_id: category }]);
+      expect(must(await save(admin, 15, []))).toBe(id);
+      expect(must(await assignments())).toEqual([]);
+    } finally {
+      expect((await admin.from("benefit_programs").delete().eq("id", id)).error).toBeNull();
+    }
+  });
+});
+
 describe("precio y elegibilidad", () => {
   it("precio público sin sesión, para una organización ajena y para una inexistente", async () => {
     const owner = org(ORG.valle).owner;

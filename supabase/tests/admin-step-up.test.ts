@@ -17,7 +17,7 @@ const ADMIN = "superadmin@demo.silkka.test";
 const setVault = (name: string, value: string) => sql(`
   delete from vault.secrets where name = '${name}';
   select vault.create_secret('${value}', '${name}');`);
-const clearVault = () => sql("delete from vault.secrets where name in ('resend_api_key', 'resend_api_url')");
+const clearVault = () => sql("delete from vault.secrets where name in ('resend_api_key', 'resend_api_url', 'security_enforced')");
 const enableEmail = () => { setVault("resend_api_key", KEY); setVault("resend_api_url", mockUrl); };
 
 let server: Server;
@@ -32,7 +32,8 @@ beforeAll(async () => {
     req.on("end", () => {
       calls.push({ auth: req.headers.authorization, body: JSON.parse(raw) as Record<string, unknown> });
       res.setHeader("content-type", "application/json");
-      if (failNext) { res.statusCode = 422; res.end(JSON.stringify({ message: "Dominio sin verificar (simulado)" })); return; }
+      // El simulador refleja datos de la petición en su error, para comprobar que no se copian (REVISION-5600 #11).
+      if (failNext) { res.statusCode = 422; res.end(JSON.stringify({ message: `Dominio sin verificar (simulado) MARCADOR-REFLEJADO ${raw.slice(0, 80)}` })); return; }
       res.end(JSON.stringify({ id: `correo-simulado-${calls.length}` }));
     });
   });
@@ -152,6 +153,45 @@ describe("doble verificación del superadmin", () => {
     expect((await verify(admin, code)).ok).toBe(false);
     expect(sql("select code_hash is null and verified_until is null from app.admin_step_up")).toBe("t");
     expect((await verify(admin, "abc")).ok).toBe(false);
+    // REVISION-5600 #12: el bloqueo queda en la bitácora, sin código ni hash.
+    const locked = sql(`select data::text from public.audit_log where action = 'admin_step_up_locked' and created_at > now() - interval '1 minute' order by created_at desc limit 1`);
+    expect(locked).toBe("{}");
+  });
+
+  it("la verificación vale solo en la sesión que pidió y confirmó el código (REVISION-5600 #1)", async () => {
+    enableEmail();
+    const a = await signIn(ADMIN);
+    const b = await signIn(ADMIN);
+    await request(a);
+    const code = lastCode();
+    // Otra sesión no puede usar el código de A, y el intento no le cuesta intentos a A.
+    expect(await verify(b, code)).toMatchObject({ ok: false, reason: "expired" });
+    expect(sql("select attempts from app.admin_step_up")).toBe("0");
+    expect((await verify(a, code)).ok).toBe(true);
+    // A puede guardar; B sigue bloqueada aunque A esté verificada.
+    expect((await b.rpc("admin_step_up_status")).data).toEqual({ required: true, verified_until: null });
+    const before = price();
+    try {
+      expect((await b.from("plans").update({ category_price_cents: 1 }).eq("id", "silkka_pro")).error?.hint).toBe("verificacion_requerida");
+      expect(price()).toBe(before);
+      expect((await a.from("plans").update({ category_price_cents: 250400 }).eq("id", "silkka_pro")).error).toBeNull();
+      expect(price()).toBe("250400");
+    } finally { sql(`update public.plans set category_price_cents = ${before} where id = 'silkka_pro'`); }
+    // Una sesión nueva tras cerrar e iniciar otra vez tampoco hereda la ventana.
+    const c = await signIn(ADMIN);
+    expect((await c.from("plans").update({ category_price_cents: 1 }).eq("id", "silkka_pro")).error?.hint).toBe("verificacion_requerida");
+  });
+
+  it("en el sitio publicado, sin llave de Resend nadie cambia precios (REVISION-5600 #5)", async () => {
+    setVault("security_enforced", "true");
+    const admin = await signIn(ADMIN);
+    expect((await admin.rpc("admin_step_up_status")).data).toEqual({ required: true, verified_until: null });
+    expect(await request(admin)).toEqual({ status: "failed", error: "sin servicio de correo" });
+    const before = price();
+    const { error } = await admin.from("plans").update({ category_price_cents: 1 }).eq("id", "silkka_pro");
+    expect(error?.hint).toBe("verificacion_requerida");
+    expect(price()).toBe(before);
+    expect(calls).toEqual([]);
   });
 
   it("el código vence a los 10 minutos", async () => {
@@ -181,8 +221,9 @@ describe("doble verificación del superadmin", () => {
     failNext = true;
     const admin = await signIn(ADMIN);
     const result = await request(admin);
-    expect(result).toEqual({ status: "failed", error: "Dominio sin verificar (simulado)" });
+    expect(result).toEqual({ status: "failed", error: "el servicio de correo rechazó los datos del mensaje" });
     expect(JSON.stringify(result)).not.toContain(KEY);
+    expect(JSON.stringify(result)).not.toContain("MARCADOR-REFLEJADO");
     expect(sql("select code_hash is null from app.admin_step_up")).toBe("t");
   });
 

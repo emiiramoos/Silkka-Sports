@@ -4,6 +4,7 @@ import { formatMXN } from "@silkka/shared";
 import { Alert, Badge, Card, Skeleton } from "@silkka/ui";
 import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { mailtoHref } from "../lib/contact.ts";
 import { AdminNoticeComposer } from "../components/OrgNotices.tsx";
 
 type Category = {
@@ -99,7 +100,7 @@ export function AdminClient({ orgId }: { orgId: string }) {
       </Card>
       <Card title="Contacto de la organización">
         <dl className="admin-facts">
-          <div><dt>Correo</dt><dd>{org.contact_email ? <a href={`mailto:${org.contact_email}`}>{org.contact_email}</a> : "—"}</dd></div>
+          <div><dt>Correo</dt><dd>{org.contact_email ? <a href={mailtoHref(org.contact_email)}>{org.contact_email}</a> : "—"}</dd></div>
           <div><dt>Teléfono</dt><dd>{org.contact_phone || "—"}</dd></div>
           <div><dt>Zona horaria</dt><dd>{org.timezone ?? "—"}</dd></div>
         </dl>
@@ -113,7 +114,7 @@ export function AdminClient({ orgId }: { orgId: string }) {
           <tbody>{staff.map((s, i) => <tr key={`${s.email}-${s.role}-${i}`}>
             <th scope="row">{s.name ?? "—"}</th>
             <td data-label="Rol">{ROLE[s.role] ?? s.role}{s.league ? ` · ${s.league}` : ""}</td>
-            <td data-label="Correo">{s.email ? <a href={`mailto:${s.email}`}>{s.email}</a> : "—"}</td>
+            <td data-label="Correo">{s.email ? <a href={mailtoHref(s.email)}>{s.email}</a> : "—"}</td>
             <td data-label="Desde">{date(s.since)}</td>
           </tr>)}</tbody>
         </table></div>}

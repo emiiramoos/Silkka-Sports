@@ -10,6 +10,25 @@
 
 ## Resultados reales registrados
 
+**2026-12-21, Claude + GPT (SEC-5600: migraciones 5700 y 5800)**
+- `pnpm typecheck` OK. `pnpm test`: 101 (shared) + 48 (web).
+- BD tras `supabase db reset`: 350/350 en 45 archivos (14 nuevas). Cubren:
+  - Dos sesiones del mismo superadmin: B no usa el código de A ni hereda su ventana; una sesión nueva tampoco.
+  - `security_enforced`: sin Resend no se guardan precios; sin Turnstile el contacto devuelve `captcha`.
+  - Bloqueo por intentos en `audit_log`.
+  - Administrador de una sola liga: ni correo ni panel.
+  - Títulos con saltos de línea rechazados.
+  - Cupo diario y por destinatario.
+  - Captcha con `success` ausente, texto o nulo.
+  - Sin IP: cubeta compartida.
+  - Error del proveedor con datos reflejados: no se copian.
+  - Bitácora de respuestas.
+  - Correos de contacto con `?`, `&` o `%` rechazados.
+  - De GPT: rechazos iguales entre organizaciones en jugadores y torneos, y reversión completa de la tienda.
+- Primera corrida de las suites afectadas: 4 fallas esperadas (mensajes de error ahora propios y destinatarios de avisos). Se actualizaron las pruebas.
+- `db lint --level error`: solo el falso positivo de `import_players`.
+- E2E completo: 51/51.
+
 **2026-12-21, Claude (D-18b correos del sistema con HTML, 5600)**
 - BD tras `db reset`: 336/336.
   - Nueva prueba en `org-notices`: el HTML escapa `<script>`, `<img onerror>`, comillas y `%%URL%%`; el enlace y el logo usan `site_url`; no queda ningún `%%…%%`.

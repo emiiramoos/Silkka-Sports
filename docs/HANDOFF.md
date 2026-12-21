@@ -1,6 +1,17 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400, 4500, 4700, 4800 y 5100–5600)
+**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; falta revisar 5700 y 5800)
+
+## SEC-5600 · Revisión de seguridad de GPT y arreglos (2026-12-21)
+
+- Pedido `docs/pedidos/SEC-5600.md`; reporte de GPT `docs/pedidos/REVISION-5600.md` (13 hallazgos: 2 altos, 7 medios, 4 bajos) con la tabla de cierre al final.
+- Claude: migración `20261231005700_review_5600_hardening.sql` (#1, 2, 5, 6, 7, 8, 10–13 y `site_url`). GPT: `20261231005800_review_5600_triggers_store.sql` (#3, 4, 9; pedido `docs/pedidos/SEC-5800.md`).
+- Cambios que importan para operar:
+  - La doble verificación vale solo en la sesión que pidió y confirmó el código (`app.admin_step_up.code_session` / `verified_session`).
+  - Vault `security_enforced` = `true` en el sitio publicado: si falta la llave de Resend nadie puede cambiar precios, y si falta la de Turnstile el contacto se rechaza. **No** ponerlo en local.
+  - Cupo de correos en `app.email_log` (`app.email_reserve`): 50/día entre respuestas y avisos, 5/día por destinatario; los códigos no cuentan para ese cupo.
+  - La tienda guarda con `admin_save_store_product` y `admin_save_benefit_program`.
+- Quedan abiertos (aceptados por ahora): #6 idempotencia si Resend acepta y la transacción falla; #7 límite antes de la BD.
 
 ## D-18 · Correos con diseño de Silkka (2026-12-21, GPT diseña; Claude revisa)
 

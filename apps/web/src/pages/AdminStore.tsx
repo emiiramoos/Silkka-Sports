@@ -59,7 +59,7 @@ export function AdminStore({ organizations }: { organizations: ReadonlyMap<strin
               {!p.is_active && <Badge tone="warning">Oculto</Badge>}</>}
             confirm={PUBLIC_CHANGE_WARNING}
             remove={(id) => supabase.from("store_products").delete().eq("id", id)}
-            save={async (form, row) => {
+            save={(form, row) => {
               const product = {
                 name: text(form, "name"), sku: text(form, "sku"), description: text(form, "description"),
                 category_id: text(form, "category_id"), unit: text(form, "unit"),
@@ -67,14 +67,10 @@ export function AdminStore({ organizations }: { organizations: ReadonlyMap<strin
                 benefit_eligible: checked(form, "benefit_eligible"), requires_quote: checked(form, "requires_quote"),
                 is_active: checked(form, "is_active"), sort_order: number(form, "sort_order"),
               };
-              const saved = row
-                ? await supabase.from("store_products").update(product).eq("id", row.id).select("id").single()
-                : await supabase.from("store_products").insert(product).select("id").single();
-              if (saved.error) return saved;
               const cost = optional(form, "direct_cost");
-              return cost === null
-                ? supabase.from("store_product_costs").delete().eq("product_id", saved.data.id)
-                : supabase.from("store_product_costs").upsert({ product_id: saved.data.id, direct_cost_cents: toCents(cost) });
+              return supabase.rpc("admin_save_store_product", {
+                p_id: row?.id ?? null, p_product: product, p_direct_cost_cents: cost === null ? null : toCents(cost),
+              });
             }}
             form={(row) => <>
               <div className="admin-form-grid">
@@ -210,17 +206,18 @@ function Programs({ programs, categories, assignments, reload }: {
         {p.audience !== "coach" && <> · {Number(p.discount_pct)}% en la tienda · {assignments.filter((a) => a.program_id === p.id).length} categorías</>}
         {p.coming_soon ? <Badge tone="info">Próximamente</Badge> : <Badge tone="success">Activo</Badge>}</>}
       confirm={PUBLIC_CHANGE_WARNING}
-      save={async (form, row) => {
+      save={(form, row) => {
         const highlights = text(form, "highlights").split("\n").map((h) => h.trim()).filter(Boolean);
-        const updated = await supabase.from("benefit_programs").update({
+        const program = {
           name: text(form, "name"), summary: text(form, "summary"), highlights,
           discount_pct: row!.audience === "coach" ? 0 : number(form, "discount_pct"),
           membership_price_cents: row!.audience === "player" ? toCents(form.get("membership_price")) : null,
           coming_soon: checked(form, "coming_soon"), is_active: checked(form, "is_active"),
           valid_from: optional(form, "valid_from"), valid_until: optional(form, "valid_until"),
-        }).eq("id", row!.id);
-        if (updated.error || row!.audience === "coach") return updated;
-        return supabase.rpc("admin_set_program_categories", { p_program: row!.id, p_categories: form.getAll("categories").map(String) });
+        };
+        return supabase.rpc("admin_save_benefit_program", {
+          p_id: row!.id, p_program: program, p_categories: form.getAll("categories").map(String),
+        });
       }}
       footer={retired.length > 0 && <p className="sk-help">Ya no se ofrecen: {retired.map((p) => p.name).join(", ")}. Se conservan apagados para el historial.</p>}
       form={(row) => row && <>

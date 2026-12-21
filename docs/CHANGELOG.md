@@ -1,5 +1,13 @@
 # Changelog
 
+## Revisión de seguridad (superadmin, contacto y correos)
+
+- El código de verificación del superadmin ahora vale solo en la sesión donde se pidió y se confirmó.
+- Los avisos por correo solo les llegan a quienes los pueden ver en su panel (dueño y administradores generales).
+- En el sitio publicado, si faltara la llave del correo o del captcha, el sistema se cierra en vez de abrirse.
+- Límite diario de correos para no agotar el plan gratis, mensajes de error propios y más registro en la bitácora.
+- La tienda del superadmin guarda cada cambio completo o nada.
+
 ## Avisos de Silkka para las ligas
 
 - Desde el superadmin, en cada cliente, Silkka puede mandar avisos a la liga: recordatorio, cobro, fin de plan, malas prácticas o aviso general.

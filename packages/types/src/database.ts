@@ -1766,6 +1766,12 @@ has_coach_pass: { Args: never; Returns: boolean },
 "admin_request_step_up":
 { Args: never; Returns: Json
                            },
+"admin_save_benefit_program":
+{ Args: { "p_categories": string[],"p_id": string,"p_program": Json }; Returns: string
+                           },
+"admin_save_store_product":
+{ Args: { "p_direct_cost_cents": number | null,"p_id": string | null,"p_product": Json }; Returns: string
+                           },
 "admin_set_program_categories":
 { Args: { "p_categories": string[],"p_program": string }; Returns: number
                            },

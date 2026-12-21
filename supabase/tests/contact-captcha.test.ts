@@ -44,6 +44,10 @@ beforeAll(async () => {
       const valid = body.secret === SECRET;
       const reply = ["token-bueno", "token-lento"].includes(String(body.response)) && valid ? { success: true, action: "contact" }
         : body.response === "token-otra-accion" && valid ? { success: true, action: "login" }
+        // Respuestas incompletas o mal tipadas del verificador (REVISION-5600 #10).
+        : body.response === "token-sin-success" && valid ? { action: "contact" }
+        : body.response === "token-success-texto" && valid ? { success: "true", action: "contact" }
+        : body.response === "token-success-nulo" && valid ? { success: null, action: "contact" }
         : { success: false, "error-codes": ["invalid-input-response"] };
       res.setHeader("content-type", "application/json");
       setTimeout(() => res.end(JSON.stringify(reply)), body.response === "token-lento" ? 1500 : 0);
@@ -87,6 +91,48 @@ describe("captcha del contacto", () => {
       expect(stored(body.p_email)).toBe("0");
     }
     expect(calls.map((c) => c.response)).toEqual(["token-falso", "token-otra-accion"]);
+  });
+
+  it("solo acepta success booleano verdadero (REVISION-5600 #10)", async () => {
+    const address = ip();
+    clearIp(address);
+    for (const token of ["token-sin-success", "token-success-texto", "token-success-nulo"]) {
+      const body = message(token);
+      const { data, error } = await fromIp(address).rpc("submit_contact_message", body);
+      expect(error, token).toBeNull();
+      expect(data, token).toBe("captcha");
+      expect(stored(body.p_email), token).toBe("0");
+    }
+  });
+
+  it("en el sitio publicado, sin llave de Turnstile el contacto se rechaza (REVISION-5600 #5)", async () => {
+    const address = ip();
+    clearIp(address);
+    sql("delete from vault.secrets where name = 'turnstile_secret'");
+    setVault("security_enforced", "true");
+    try {
+      const body = message("token-bueno");
+      const { data, error } = await fromIp(address).rpc("submit_contact_message", body);
+      expect(error).toBeNull();
+      expect(data).toBe("captcha");
+      expect(stored(body.p_email)).toBe("0");
+      expect(calls).toEqual([]);
+    } finally {
+      sql("delete from vault.secrets where name = 'security_enforced'");
+      setVault("turnstile_secret", SECRET);
+    }
+  });
+
+  it("sin IP de Cloudflare los intentos comparten un límite en vez de no limitar (REVISION-5600 #7)", async () => {
+    const shared = "extensions.digest('silkka-ip:sin-ip', 'sha256')";
+    sql(`delete from app.public_attempts where key_hash = ${shared}`);
+    try {
+      sql(`insert into app.public_attempts (bucket, key_hash) select 'captcha', ${shared} from generate_series(1, 10)`);
+      const { anon } = await import("./env.ts");
+      const { error } = await anon().rpc("submit_contact_message", message("token-bueno"));
+      expect(error?.hint).toBe("rate_limited");
+      expect(calls).toEqual([]);
+    } finally { sql(`delete from app.public_attempts where key_hash = ${shared}`); }
   });
 
   it("falla cerrado si el verificador no responde", async () => {
