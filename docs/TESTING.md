@@ -28,6 +28,7 @@
 - Primera corrida de las suites afectadas: 4 fallas esperadas (mensajes de error ahora propios y destinatarios de avisos). Se actualizaron las pruebas.
 - `db lint --level error`: solo el falso positivo de `import_players`.
 - E2E completo: 51/51.
+- Sitio de pruebas, tras desplegar 5700: el propietario pidió el código desde el superadmin (17:07 UTC). Resend lo entregó; la fila de `app.admin_step_up` quedó con `code_session` (el JWT del sitio publicado sí trae `session_id`), y el envío quedó en `app.email_log`.
 
 **2026-12-21, Claude (D-18b correos del sistema con HTML, 5600)**
 - BD tras `db reset`: 336/336.
