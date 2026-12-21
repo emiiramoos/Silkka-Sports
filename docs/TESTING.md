@@ -14,7 +14,7 @@
 - Sitio de pruebas: `app.email_configured()` = true; la llave en Vault empieza con `re_` (solo se revisó el prefijo y la longitud).
 - `app.send_email` desde `seguridad@silkkasports.com.mx` a `delivered@resend.dev` → `{ok:true, id:…}`.
 - `PATCH /config/auth` → 200: SMTP `smtp.resend.com:465`, usuario `resend`, contraseña puesta, remitente `no-responder@silkkasports.com.mx`, límite de 30 correos/hora.
-- Superadmin real: `POST /auth/v1/admin/users` → 200, insert en `platform_admins` → ok, `generate_link` (recovery) → 200, `app.send_email` a `admin@silkkasports.com.mx` → `ok:true`. Falta que el propietario confirme que le llegó.
+- Superadmin real: `POST /auth/v1/admin/users` → 200, insert en `platform_admins` → ok, `generate_link` (recovery) → 200, `app.send_email` a `admin@silkkasports.com.mx` → `ok:true`. El propietario confirmó que le llegó y entró (`last_sign_in_at` registrado, es superadmin).
 - Sin cambios de código: no se corrieron typecheck, unitarias ni E2E.
 
 **2026-12-17, Claude (D-17d doble verificación por correo, 5400)**
