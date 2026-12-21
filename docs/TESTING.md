@@ -17,7 +17,7 @@
 - Ruta HTTP del Worker contra la BD local: 200, 400 y 503, con respuestas vacías, 401, 404, 429, red caída y tiempo agotado.
 - E2E completo: 52/52. Después se amplió el paso T-11 (retomar el pago tras entrar y menú del superadmin a 390 px) y se corrió solo ese paso: 1/1.
 - Sitio de pruebas, contra el sandbox de Stripe: la sesión y los reembolsos de la orden aplicada se leen con el formato esperado. Una sesión interna de $10 MXN se creó y se venció sin pagarse, y Stripe entregó por su cuenta el aviso `checkout.session.expired` a través del Worker (queda `unknown_order`, sin orden asociada). Firma falsa o ausente: 400.
-- El propietario pagó y cerró la pestaña en el sitio publicado: el aviso de Stripe marcó la orden y se aplicó unos 3 min después. También anuló una orden pagada con código por correo (queda «Por reembolsar»). El reembolso desde Stripe sigue sin probarse.
+- El propietario pagó y cerró la pestaña en el sitio publicado: el aviso de Stripe marcó la orden y se aplicó unos 3 min después. También anuló una orden pagada con código por correo (queda «Por reembolsar»). Después reembolsó $1,250.00 MXN en el panel de Stripe (modo de prueba) y «Revisar con Stripe» lo confirmó: orden `void`, `refund_status = done`, 125000 centavos. Quedaron 4 órdenes: 3 aplicadas con 3 compras y 1 reembolsada; ninguna por atender.
 - En esa prueba el formulario de motivo seguía visible después de anular (filtro «Requieren atención»). Corregido; el paso T-11 ahora anula desde «Todas» y comprueba que el formulario desaparezca. Web 69/69 y T-11 1/1.
 
 **2026-12-21, Claude (T-11b: webhook de Stripe, migración 6100)**
