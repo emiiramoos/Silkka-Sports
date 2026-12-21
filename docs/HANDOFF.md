@@ -11,6 +11,7 @@
   - Vault `security_enforced` = `true` en el sitio publicado: si falta la llave de Resend nadie puede cambiar precios, y si falta la de Turnstile el contacto se rechaza. **No** ponerlo en local.
   - Cupo de correos en `app.email_log` (`app.email_reserve`): 50/día entre respuestas y avisos, 5/día por destinatario; los códigos no cuentan para ese cupo.
   - La tienda guarda con `admin_save_store_product` y `admin_save_benefit_program`.
+- Sitio de pruebas (2026-12-21): 5700 y 5800 aplicadas, Vault `security_enforced`=true (correo, captcha y `site_url` verificados), web publicada (79 archivos). No se probó el inicio de sesión del superadmin desde aquí porque pide captcha.
 - Quedan abiertos (aceptados por ahora): #6 idempotencia si Resend acepta y la transacción falla; #7 límite antes de la BD.
 
 ## D-18 · Correos con diseño de Silkka (2026-12-21, GPT diseña; Claude revisa)
