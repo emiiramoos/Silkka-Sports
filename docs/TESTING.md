@@ -10,6 +10,12 @@
 
 ## Resultados reales registrados
 
+**2026-12-21, Claude (D-17f Resend en el sitio de pruebas)**
+- Sitio de pruebas: `app.email_configured()` = true; la llave en Vault empieza con `re_` (solo se revisó el prefijo y la longitud).
+- `app.send_email` desde `seguridad@silkkasports.com.mx` a `delivered@resend.dev` → `{ok:true, id:…}`.
+- `PATCH /config/auth` → 200: SMTP `smtp.resend.com:465`, usuario `resend`, contraseña puesta, remitente `no-responder@silkkasports.com.mx`, límite de 30 correos/hora.
+- Sin cambios de código: no se corrieron typecheck, unitarias ni E2E.
+
 **2026-12-17, Claude (D-17d doble verificación por correo, 5400)**
 - `db reset` limpio; BD 327/327 en 44 archivos (nuevo `admin-step-up`, 8 pruebas con Resend simulado: sin llave no se pide código; con llave la BD rechaza 8 tipos de escritura pública sin código; el código llega al correo de la cuenta y solo se guarda el hash; abre 15 min y vence la ventana; 5 fallos bloquean; vence a los 10 min; límite de envíos; Resend caído no deja código; dueño sin acceso; psql sin usuario no se bloquea). `db lint --level error`: solo el falso positivo conocido de `import_players`.
 - `pnpm typecheck` OK; `pnpm test` 101 + 48; E2E 50/50 (nuevo: con Resend simulado, guardar un precio pide «¿Estás seguro?», manda el código, rechaza uno equivocado con «Te quedan 4 intentos», guarda con el correcto y no lo vuelve a pedir dentro de 15 min). Una primera corrida falló 49 pasos porque el servidor de vista previa llegó a su límite de tiempo; se reinició y se repitió completa.

@@ -1,6 +1,13 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-17 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400, 4500, 4700, 4800 y 5100–5400)
+**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400, 4500, 4700, 4800 y 5100–5400)
+
+## D-17f · Resend activo en el sitio de pruebas (2026-12-21, Claude con el propietario)
+
+- Dominio `silkkasports.com.mx` **Verified** en Resend (región us-east-1, tracking apagado, recepción apagada). DNS en Squarespace: TXT `resend._domainkey`, CNAME `rsend` → `rsend.forge.rmta.net`, CNAME `send` → `send.forge.rmta.net` y TXT `_dmarc` = `v=DMARC1; p=none;`. Los registros de Google Workspace (MX, SPF, `google._domainkey`) no se tocaron.
+- El propietario creó la llave (solo envío, dominio `silkkasports.com.mx`) y la pegó en Vault como `resend_api_key`. Nunca pasó por el chat ni por el repo. Comprobado en el sitio de pruebas: `app.email_configured()` = true y `app.send_email` a `delivered@resend.dev` → `ok:true`.
+- SMTP de Supabase Auth apuntado a Resend (`smtp.resend.com:465`, usuario `resend`, remitente «Silkka Sports» `no-responder@silkkasports.com.mx`). La contraseña se leyó de Vault dentro del script y no se imprimió. Límite de correos de Auth subido de 2 a 30 por hora (Resend gratis: 100/día).
+- Desde ahora la doble verificación está **encendida**: el superadmin demo (`@demo.silkka.test`) ya no puede guardar cambios públicos. **Pendiente:** cuenta real de superadmin del propietario (se espera su correo).
 
 ## D-17d · Doble verificación por correo (2026-12-17, Claude; GPT sin cupo hasta las 19:14)
 

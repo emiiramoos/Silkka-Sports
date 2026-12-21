@@ -1,5 +1,9 @@
 # Changelog
 
+## Correos desde silkkasports.com.mx
+
+- El sitio de pruebas ya manda correos reales desde `@silkkasports.com.mx` con Resend (plan gratis): respuestas del buzón de contacto, códigos de verificación del superadmin y los correos de inicio de sesión (confirmar cuenta, recuperar contraseña).
+
 ## Doble verificación por correo
 
 - Antes de guardar o borrar algo que se ve en la página pública (planes, programas, productos, categorías, convenios y margen), el superadmin confirma «¿Estás seguro?» y escribe un código de 6 dígitos que le llega por correo. El código vence en 10 minutos y tiene 5 intentos. Ya verificado, puede guardar varios cambios durante 15 minutos.
