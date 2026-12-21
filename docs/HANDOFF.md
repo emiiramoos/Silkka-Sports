@@ -7,6 +7,7 @@
 - Pedido en `docs/pedidos/D-18-CORREOS.md` (con «Notas de GPT»). GPT rediseñó las 5 plantillas de Supabase Auth (`supabase/templates/*.html`): franja oscura con el logo PNG, línea verde volt, cancha dibujada con bordes de tabla, botón volt grande, enlace para copiar y pie con el ícono. Además hizo 3 maquetas del sistema en `supabase/templates/system/` (`step_up_code`, `contact_reply`, `notice`, con marcadores `%%…%%`) y `supabase/templates/preview.html` (vista local de las 8).
 - Logos para correo en PNG (Gmail no muestra SVG): `apps/web/public/brand/email/` (lockup blanco, ícono blanco, ícono en cuadro). Las plantillas de Auth los cargan desde `{{ .SiteURL }}/brand/email/`.
 - Revisión de Claude: quité el recuadro con `{{ .Token }}` de `confirmation`, `recovery` y `magic_link`, porque la web no tiene dónde escribir ese código y confundía. Las copias dentro de `preview.html` todavía lo muestran.
+- Sitio de pruebas (2026-12-21): web publicada (79 archivos, logos en `/brand/email/` → 200). Plantillas de Auth aplicadas: ahora sí entraron porque ya hay SMTP propio; antes daba HTTP 400.
 - **Pendiente:** conectar las 3 maquetas del sistema al envío SQL. `app.send_email` hoy solo manda texto: hay que agregar HTML, escapar el contenido y conservar los saltos de línea.
 
 ## D-17e · Avisos de Silkka a las ligas (2026-12-21, Claude)
@@ -20,6 +21,7 @@
   - Superadmin: tarjeta «Avisos a la liga» en `/admin/clientes/:org`, con formulario e historial (correo enviado y si ya lo leyeron).
   - Liga: `/panel/:org/avisos`. Abrirla marca los avisos como leídos. En el panel aparece la franja «Tienes N avisos nuevos de Silkka», el contador en «Avisos de Silkka» y la tarea pendiente.
   - Código en `components/OrgNotices.tsx`.
+- Sitio de pruebas (2026-12-21): migración 5500 aplicada (2 políticas) y Vault `site_url` = URL del sitio de pruebas.
 
 ## D-17f · Resend activo en el sitio de pruebas (2026-12-21, Claude con el propietario)
 
