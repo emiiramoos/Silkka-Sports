@@ -23,8 +23,8 @@
     "test:e2e": "node tests/e2e/smoke.mjs"
   },
   "devDependencies": {
-    "supabase": "^3.5.0",
-    "typescript": "^7.0.2"
+    "supabase": "^3.7.0",
+    "typescript": "^7.1.2"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
