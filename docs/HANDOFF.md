@@ -1,6 +1,25 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; falta revisar 5700, 5800, 6000 y 6200; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; falta revisar 5700, 5800, 6000, 6200 y 6300; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+
+## T-11c · Pendientes de pagos antes de cobros reales (2026-12-21, Claude)
+
+- Migración `20261231006300_payments_ready.sql`. Todo sigue en modo de prueba y sin costo.
+- **Reembolsos:** `public.stripe_webhook` atiende `charge.refunded` y `refund.created|updated|failed`. El aviso solo pone la orden en la fila (`next_check_at = now()`); el importe lo consulta `app.sync_refund` fuera del webhook.
+- **Reembolso de algo ya entregado:** la orden sigue `applied` y guarda `refund_status`/`refunded_cents`. No se retira nada en automático.
+  - En Pagos sale «Retirar lo comprado» o «Dejar como está» (`admin_resolve_refund`, con motivo y código por correo).
+  - Solo se puede retirar con reembolso total y sin uso (`app.delivery_block` da la razón): credenciales sin asignar, torneo extra sin usar, categorías sin equipos ni partidos y pases sin canjear.
+  - Retirar la licencia inicial regresa la organización a «sin pagar» (`incomplete`), y su dueño puede volver a comprar. No se puede si tiene otras categorías activas.
+  - Coincide con «Pagos, reembolsos y cancelaciones» §3 (una credencial utilizada no genera por sí sola devolución). Es una regla de operación; falta que la vea el abogado.
+- **Revisión automática:** `pg_cron`, trabajo `silkka-pagos` cada 2 min → `app.reconcile_payments()`. Revisa hasta 10 órdenes por vuelta y confirma una por una.
+  - `app.payment_next_check` decide cuándo toca cada orden (10 min, 25 min, 1 h, 3 h, 6 h, diario; con tope).
+  - Si Stripe no responde, se detiene y no gasta el intento. No aplica compras: eso sigue siendo del comprador.
+  - `silkka-limpieza` borra a diario el historial de ejecuciones (7 días) y los avisos viejos (180 días).
+  - Pagos muestra la última revisión y avisa si se detiene (`admin_payment_monitor`).
+- **Webhook:** la BD solo atiende al Worker, que manda `x-silkka-worker` (Vault `stripe_worker_token` = secreto `STRIPE_WORKER_TOKEN` del Worker). Es obligatorio con `security_enforced`. El Worker limita a 300 avisos por minuto por dirección.
+  - `scripts/hosted/stripe-setup.mjs` genera la contraseña, la copia al Worker sin mostrarla y pone en Stripe la lista de avisos. Correrlo después de publicar la BD y el Worker, y otra vez al crear otro entorno.
+- **Cuentas borradas:** `payment_orders.user_id` pasa a nulo. Pagos dice «cuenta eliminada» y un colega no puede volver a pagar lo mismo hasta que se resuelva.
+- Fuera de alcance: contracargos (`charge.dispute.*`), correo al comprador cuando su pago queda por aplicar o se retira, búsqueda por referencia.
 
 ## SEC-6200 · Cierre de la revisión de GPT al webhook y a Pagos (2026-12-21, Claude)
 
@@ -10,7 +29,7 @@
   - `admin_void_payment_order(orden, motivo, estado_visto)` devuelve `void` o `paid`. `admin_check_payment_order` devuelve `{status, refund}`.
   - Para reembolsar: anular en Silkka, devolver en el panel de Stripe (la referencia `pi_…` sale en la tarjeta) y tocar «Revisar con Stripe».
   - El webhook responde 503 ante cualquier falla que no sea de firma o evento, para que Stripe reintente. El código está en `scripts/hosted/stripe-webhook.mjs`.
-- Antes de cobros reales falta: reembolso de compras ya aplicadas, identidad de servidor y límite de frecuencia del webhook, conciliación automática y conservar las órdenes al borrar una cuenta (hoy se borran en cascada).
+- Lo que faltaba antes de cobros reales se cerró en la migración 6300 (T-11c).
 
 ## T-11b · Webhook de Stripe, pagos por aplicar y pagos del superadmin (2026-12-21, Claude)
 

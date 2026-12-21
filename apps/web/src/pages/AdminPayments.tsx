@@ -7,7 +7,8 @@ import { useStepUp } from "../lib/step-up.tsx";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 
-/** T-11b · Pagos con Stripe (modo de prueba): revisar pagos y reembolsos, o anular lo que no debe aplicarse. */
+/** T-11b · Pagos con Stripe (modo de prueba): revisar pagos y reembolsos, anular lo que no debe aplicarse y
+ *  decidir qué pasa con una compra ya entregada que se reembolsó. */
 const FILTERS = [
   { key: "attention", label: "Requieren atención" },
   { key: "all", label: "Todas" },
@@ -26,12 +27,19 @@ export const STATUS: Record<PaymentOrderStatus, { label: string; tone: "success"
   error: { label: "No se abrió el pago", tone: "danger" },
   void: { label: "Anulada", tone: "danger" },
 };
-const VIA = { return: "al regresar de Stripe", webhook: "por aviso de Stripe", admin: "revisada por Silkka", system: "al abrir otro pago" } as const;
+const VIA = { return: "al regresar de Stripe", webhook: "por aviso de Stripe", admin: "revisada por Silkka", system: "en una revisión automática" } as const;
 const when = (iso: string | null) => iso ? new Date(iso).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) : "";
 const short = (id: string) => id.slice(0, 8);
 
+function refundBadge({ status, refund_status, refunded_cents }: AdminPaymentOrder) {
+  if (refund_status === "done") return <Badge tone="completed">Reembolsada</Badge>;
+  if (refund_status !== "pending") return null;
+  return <Badge tone="warning">{status !== "applied" ? "Por reembolsar" : refunded_cents ? "Reembolso parcial" : "Reembolso en proceso"}</Badge>;
+}
+
 export function reviewResult({ status, refund }: { status: PaymentOrderStatus; refund: "pending" | "done" | null }) {
   if (refund === "done") return "Stripe confirmó el reembolso completo.";
+  if (status === "applied") return refund ? "Stripe reporta un reembolso que aún no es por el total." : "Stripe no reporta reembolsos.";
   if (refund === "pending") return "Falta reembolsar: Stripe aún no confirma la devolución completa.";
   return `Estado de la orden: ${STATUS[status].label.toLowerCase()}.`;
 }
@@ -52,6 +60,7 @@ export function AdminPayments() {
   // Lo cargado recuerda su filtro: al cambiarlo no quedan en pantalla tarjetas del filtro anterior.
   const state = useAsync(async () => ({ filter, orders: await page(filter) }), [filter]);
   const unmatched = useAsync(async () => must(await supabase.rpc("admin_unmatched_payments")), []);
+  const monitor = useAsync(async () => must(await supabase.rpc("admin_payment_monitor")), []);
   const first = state.data?.filter === filter ? state.data.orders : undefined;
   const orders = first && [...first, ...(older?.orders ?? [])];
   const more = older ? older.more : first?.length === PAGE;
@@ -79,8 +88,12 @@ export function AdminPayments() {
   return <section className="sk-stack" aria-labelledby="pagos-titulo">
     <header>
       <h1 id="pagos-titulo">Pagos</h1>
-      <p className="sk-help">Pagos con tarjeta en Stripe (modo de prueba). Una orden pagada se aplica cuando su comprador vuelve a Silkka.</p>
+      <p className="sk-help">Pagos con tarjeta en Stripe (modo de prueba). Una orden pagada se aplica cuando su comprador vuelve a Silkka.
+        {monitor.data?.ok && monitor.data.last_run && <> Revisión automática al día ({when(monitor.data.last_run)}).</>}</p>
     </header>
+    {monitor.data && !monitor.data.ok && <Alert tone="warning">
+      La revisión automática de pagos está detenida o atrasada{monitor.data.last_run && ` (última: ${when(monitor.data.last_run)})`}. Mientras tanto, usa «Revisar con Stripe».
+    </Alert>}
     {!!unmatched.data?.length && <Alert tone="warning">
       Stripe avisó de {unmatched.data.length === 1 ? "un pago" : `${unmatched.data.length} pagos`} sin orden en Silkka. Búscalo en el panel de Stripe por su sesión:{" "}
       <span className="admin-payments__ref">{unmatched.data.map((e) => e.session_id ?? e.event_id).join(", ")}</span>
@@ -102,9 +115,16 @@ export function AdminPayments() {
   </section>;
 }
 
+type Action = "void" | "remove" | "keep";
+const FORM: Record<Action, { label: string; help: string; submit: string }> = {
+  void: { label: "Motivo de la anulación", help: "Anular no devuelve el dinero: el reembolso se hace en el panel de Stripe.", submit: "Anular orden" },
+  remove: { label: "Motivo para retirar la compra", help: "La organización deja de tener lo que compró. Solo Silkka ve este motivo.", submit: "Retirar compra" },
+  keep: { label: "Motivo para dejarla", help: "La organización conserva lo que compró. Solo Silkka ve este motivo.", submit: "Dejar compra" },
+};
+
 export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaymentOrder; stale?: boolean; onDone: (message: string) => void }) {
   const confirm = useStepUp();
-  const [voiding, setVoiding] = useState(false);
+  const [action, setAction] = useState<Action | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -122,8 +142,24 @@ export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaym
     onDone(`Orden ${short(order.id)} · ${reviewResult(data)}`);
   }
 
+  // Retirar y dejar solo salen mientras falte decidir; así el formulario no sobrevive a la respuesta.
+  const form = action === "void" ? canVoid && action : order.needs_decision && !(action === "remove" && order.remove_block) && action;
+  const what = `${KIND_LABEL[order.kind]}, ${formatMXN(order.amount_cents)}, ${order.organization_name ?? "organización nueva"}`;
+
+  async function resolve(choice: "remove" | "keep") {
+    if (!(await confirm(choice === "remove" ? `¿Seguro que quieres retirar la compra ${short(order.id)} (${what})? La organización dejará de tenerla.`
+      : `¿Seguro que quieres dejar la compra ${short(order.id)} (${what}) aunque se haya reembolsado?`))) return;
+    setBusy(true);
+    setError("");
+    const { data, error: rpcError } = await supabase.rpc("admin_resolve_refund",
+      { p_order: order.id, p_action: choice, p_note: reason.trim(), p_refunded: order.refunded_cents ?? 0 });
+    setBusy(false);
+    if (rpcError?.hint === "order_changed" || rpcError?.hint === "delivery_in_use") return onDone(`Orden ${short(order.id)} · ${rpcError.message}`);
+    if (rpcError) return setError(friendlyError(rpcError) ?? rpcError.message);
+    onDone(`Orden ${short(order.id)} · ${data === "removed" ? "Compra retirada." : "La organización conserva su compra."}`);
+  }
+
   async function voidOrder() {
-    const what = `${KIND_LABEL[order.kind]}, ${formatMXN(order.amount_cents)}, ${order.organization_name ?? "organización nueva"}`;
     if (!(await confirm(`¿Seguro que quieres anular la orden ${short(order.id)} (${what})? Ya no se podrá aplicar.`))) return;
     setBusy(true);
     setError("");
@@ -138,8 +174,9 @@ export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaym
   }
 
   function cancel() {
-    setVoiding(false);
-    requestAnimationFrame(() => document.getElementById(`anular-${order.id}`)?.focus());
+    const from = action;
+    setAction(null);
+    requestAnimationFrame(() => document.getElementById(`${from}-${order.id}`)?.focus());
   }
 
   return <Card className="sk-stack">
@@ -147,11 +184,11 @@ export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaym
       <h2 id={title} className="admin-payments__title">{KIND_LABEL[order.kind]} · {formatMXN(order.amount_cents)}</h2>
       <span className="sk-row">
         <Badge tone={status.tone}>{status.label}</Badge>
-        {order.refund_status && <Badge tone={order.refund_status === "done" ? "completed" : "warning"}>{order.refund_status === "done" ? "Reembolsada" : "Por reembolsar"}</Badge>}
+        {refundBadge(order)}
       </span>
     </div>
     <p className="sk-help admin-payments__detail">
-      {order.organization_name ?? "Organización nueva"} · {order.buyer_email ?? "sin correo"}<br />
+      {order.organization_name ?? "Organización nueva"} · {order.buyer_email ?? (order.buyer_deleted ? "cuenta eliminada" : "sin correo")}<br />
       Orden {short(order.id)} · creada {when(order.created_at)}
       {order.paid_at && <> · pagada {when(order.paid_at)}{order.paid_via && ` ${VIA[order.paid_via]}`}</>}
       {order.applied_at && <> · aplicada {when(order.applied_at)}</>}
@@ -164,20 +201,30 @@ export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaym
     {order.last_error && <Alert tone="warning">{order.last_error}</Alert>}
     {order.overdue && !order.last_error && <Alert tone="warning">Ya debió vencer y Stripe no avisó. Revísala.</Alert>}
     {order.void_reason && <p>Motivo: {order.void_reason}</p>}
+    {order.decided_at && <p>{order.delivery_decision === "removed" ? "Compra retirada" : "Compra conservada"} {when(order.decided_at)}. Motivo: {order.decision_note}</p>}
+    {order.needs_decision && <Alert tone="warning">{order.delivery_decision === "removed"
+      ? "Lo comprado ya se retiró, pero el reembolso no se completó. Repítelo en el panel de Stripe."
+      : <>Se devolvieron {formatMXN(order.refunded_cents ?? 0)} de una compra que ya se entregó. Decide si la organización la conserva.
+        {order.remove_block && <> No se puede retirar: {order.remove_block}</>}</>}</Alert>}
     {error && <Alert tone="danger">{error}</Alert>}
-    {canVoid && voiding ? <form className="sk-stack" onSubmit={(e) => { e.preventDefault(); void voidOrder(); }}>
-      <Field label="Motivo de la anulación" htmlFor={`motivo-${order.id}`} help="Anular no devuelve el dinero: el reembolso se hace en el panel de Stripe.">
+    {form ? <form className="sk-stack" onSubmit={(e) => { e.preventDefault(); void (form === "void" ? voidOrder() : resolve(form)); }}>
+      <Field label={FORM[form].label} htmlFor={`motivo-${order.id}`} help={FORM[form].help}>
         <input className="sk-input" id={`motivo-${order.id}`} autoFocus required minLength={3} maxLength={300} value={reason}
           onChange={(e) => setReason(e.target.value)} />
       </Field>
       <div className="sk-row">
-        <Button type="submit" variant="danger" aria-describedby={title} disabled={disabled || reason.trim().length < 3}>Anular orden</Button>
+        <Button type="submit" variant={form === "keep" ? "primary" : "danger"} aria-describedby={title} disabled={disabled || reason.trim().length < 3}>{FORM[form].submit}</Button>
         <Button type="button" variant="ghost" disabled={busy} onClick={cancel}>Cancelar</Button>
       </div>
-    </form> : (order.can_check || canVoid) && <div className="sk-row">
+    </form> : (order.can_check || canVoid || order.needs_decision) && <div className="sk-row">
       {order.can_check && <Button variant="secondary" aria-describedby={title} disabled={disabled} onClick={() => void check()}>Revisar con Stripe</Button>}
+      {order.needs_decision && !order.remove_block &&
+        <Button id={`remove-${order.id}`} variant="danger" aria-describedby={title} disabled={disabled} onClick={() => setAction("remove")}>Retirar lo comprado</Button>}
+      {order.needs_decision &&
+        <Button id={`keep-${order.id}`} variant="ghost" aria-describedby={title} disabled={disabled} onClick={() => setAction("keep")}>
+          {order.delivery_decision === "removed" ? "Marcar como visto" : "Dejar como está"}</Button>}
       {canVoid &&
-        <Button id={`anular-${order.id}`} variant="ghost" aria-describedby={title} disabled={disabled} onClick={() => setVoiding(true)}>Anular</Button>}
+        <Button id={`void-${order.id}`} variant="ghost" aria-describedby={title} disabled={disabled} onClick={() => setAction("void")}>Anular</Button>}
     </div>}
   </Card>;
 }

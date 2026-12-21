@@ -16,6 +16,8 @@ export type AdminPaymentOrder = {
   last_error: string | null; void_reason: string | null; paid_cents: number | null
   refund_status: "pending" | "done" | null; refunded_cents: number | null; refunded_at: string | null
   payment_ref: string | null; overdue: boolean; can_check: boolean
+  buyer_deleted: boolean; needs_decision: boolean; remove_block: string | null
+  delivery_decision: "removed" | "kept" | null; decision_note: string | null; decided_at: string | null
 }
 
 export type LegalDocumentKind = "privacy_notice" | "terms_organizer" | "terms_user"
@@ -1739,6 +1741,8 @@ my_paid_orders: { Args: never; Returns: { id: string; kind: CheckoutKind; amount
 admin_payment_orders: { Args: { p_status?: string; p_limit?: number; p_before?: string; p_before_id?: string }; Returns: AdminPaymentOrder[] },
 admin_unmatched_payments: { Args: never; Returns: { event_id: string; session_id: string | null; order_id: string; received_at: string }[] },
 admin_check_payment_order: { Args: { p_order: string }; Returns: { status: PaymentOrderStatus; refund: "pending" | "done" | null } },
+admin_resolve_refund: { Args: { p_order: string; p_action: "remove" | "keep"; p_note: string; p_refunded: number }; Returns: "removed" | "kept" },
+admin_payment_monitor: { Args: never; Returns: { last_run: string | null; ok: boolean } },
 admin_void_payment_order: { Args: { p_order: string; p_reason: string; p_expected: PaymentOrderStatus }; Returns: "void" | "paid" },
 panel_access: { Args: { p_org: string }; Returns: string },
 signup_progress: { Args: { p_org?: string }; Returns: Json },

@@ -13,7 +13,8 @@ const base: AdminPaymentOrder = {
   id, kind: "credentials", status: "pending", amount_cents: 125000, organization_id: null, organization_name: "Organización ficticia",
   buyer_email: "persona@demo.silkka.test", created_at: "2026-12-21T18:00:00Z", paid_at: null, applied_at: null, voided_at: null,
   paid_via: null, last_error: null, void_reason: null, paid_cents: null, refund_status: null, refunded_cents: null, refunded_at: null,
-  payment_ref: null, overdue: false, can_check: true,
+  payment_ref: null, overdue: false, can_check: true, buyer_deleted: false, needs_decision: false, remove_block: null,
+  delivery_decision: null, decision_note: null, decided_at: null,
 };
 const card = (patch: Partial<AdminPaymentOrder>, stale = false) =>
   renderToStaticMarkup(<PaymentCard order={{ ...base, ...patch }} stale={stale} onDone={vi.fn()} />);
@@ -40,8 +41,33 @@ it("una anulada con cobro muestra qué falta reembolsar y la referencia para enc
   expect(card({ overdue: true })).toContain("Ya debió vencer");
 });
 
+it("una compra entregada y reembolsada pide decidir; si ya se usó explica por qué no se retira", () => {
+  const refunded = { status: "applied" as const, refund_status: "done" as const, refunded_cents: 125000, needs_decision: true };
+  const free = card(refunded);
+  expect(free).toContain("Reembolsada");
+  expect(free).toContain("Retirar lo comprado");
+  expect(free).toContain("Dejar como está");
+  expect(free).not.toContain(">Anular<");
+  const used = card({ ...refunded, remove_block: "El torneo extra ya se usó." });
+  expect(used).toContain("No se puede retirar: El torneo extra ya se usó.");
+  expect(used).not.toContain("Retirar lo comprado");
+  const decided = card({ ...refunded, needs_decision: false, delivery_decision: "removed", decided_at: "2026-12-21T18:00:00Z", decision_note: "Motivo ficticio" });
+  expect(decided).toContain("Compra retirada");
+  expect(decided).not.toContain("Dejar como está");
+  const failed = card({ ...refunded, refunded_cents: 0, refund_status: null, delivery_decision: "removed" });
+  expect(failed).toContain("el reembolso no se completó");
+  expect(failed).toContain("Marcar como visto");
+  expect(card({ status: "applied", refund_status: "pending", refunded_cents: 100 })).toContain("Reembolso parcial");
+  expect(card({ status: "applied", refund_status: "pending", refunded_cents: 0 })).toContain("Reembolso en proceso");
+});
+
+it("sin la cuenta del comprador la orden sigue a la vista", () => {
+  expect(card({ buyer_email: null, buyer_deleted: true })).toContain("cuenta eliminada");
+});
+
 it("el resultado de revisar distingue el pago del reembolso", () => {
   expect(reviewResult({ status: "paid", refund: null })).toBe("Estado de la orden: pagada, sin aplicar.");
+  expect(reviewResult({ status: "applied", refund: null })).toBe("Stripe no reporta reembolsos.");
   expect(reviewResult({ status: "void", refund: "pending" })).toContain("Falta reembolsar");
   expect(reviewResult({ status: "void", refund: "done" })).toContain("reembolso completo");
 });

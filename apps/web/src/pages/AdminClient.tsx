@@ -49,6 +49,9 @@ function activity(action: string, entity: string) {
   if (VERB[action]) return `${VERB[action]} ${what}`;
   const special: Record<string, string> = {
     "competition.finish": "Torneo terminado", "player.archive": "Jugador archivado", "coach.redeemed": "Pase de Coach Pro canjeado",
+    "payment.paid": "Pago confirmado", "payment.void": "Pago anulado", "payment.late": "Pago recibido fuera de tiempo",
+    "payment.refunded": "Pago reembolsado", "payment.refund_partial": "Reembolso parcial", "payment.refund_failed": "Reembolso no completado",
+    "payment.delivery_removed": "Compra retirada por reembolso", "payment.delivery_kept": "Compra conservada tras un reembolso",
     admin_set_subscription_status: "Silkka cambió el estado de la suscripción",
   };
   return special[action] ?? `${action} · ${what}`;

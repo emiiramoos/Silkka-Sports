@@ -8,7 +8,8 @@
  * panel del organizador y superadmin. Móvil y escritorio.
  */
 import { createHmac, randomUUID } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
+import { promisify } from "node:util";
 import { createServer } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -2227,6 +2228,33 @@ await step("T-11 · Stripe en modo de prueba: salir del pago, volver a pagar, pa
       await admin.getByRole("button", { name: "Anuladas" }).click();
       await admin.getByText("Reembolsada", { exact: true }).waitFor();
       await shot(admin, "t11b-pagos-superadmin-390");
+      // T-11c · Se reembolsa en Stripe algo que ya se entregó: llega el aviso, la revisión automática lo registra y el superadmin decide.
+      await admin.setViewportSize({ width: 1366, height: 860 });
+      const delivered = [...sessions.values()].find((x) => x.status === "complete" && x.payment_intent !== "pi_test_tardio");
+      const pack = sql(`select result_id from public.payment_orders where stripe_session_id = '${delivered.id}'`);
+      refunds.push({ payment_intent: delivered.payment_intent, amount: delivered.amount_total, status: "succeeded" });
+      const notice = JSON.stringify({ id: `evt_${randomUUID().replace(/-/g, "")}`, object: "event", livemode: false, type: "charge.refunded",
+        data: { object: { payment_intent: delivered.payment_intent } } });
+      const at = Math.floor(Date.now() / 1000);
+      sql(`select public.stripe_webhook($p$${notice}$p$, 't=${at},v1=${createHmac("sha256", WHSEC).update(`${at}.${notice}`).digest("hex")}')`);
+      // Asíncrono: el Stripe simulado responde desde este mismo proceso.
+      await promisify(execFile)("psql", [DB, "-q", "-v", "ON_ERROR_STOP=1", "-c", "call app.reconcile_payments()"]);
+      await admin.reload();
+      const refunded = admin.getByRole("listitem").filter({ hasText: delivered.payment_intent });
+      await refunded.getByText(/de una compra que ya se entregó/).waitFor();
+      await shot(admin, "t11c-reembolso-entregada");
+      await admin.setViewportSize({ width: 390, height: 844 });
+      await withinViewport(admin);
+      await shot(admin, "t11c-reembolso-entregada-390");
+      await refunded.getByRole("button", { name: "Retirar lo comprado" }).click();
+      await refunded.getByLabel("Motivo para retirar la compra").fill("Prueba E2E: reembolso completo sin uso");
+      admin.once("dialog", (dialog) => void dialog.accept());
+      await refunded.getByRole("button", { name: "Retirar compra" }).click();
+      await admin.getByText(/Compra retirada\./).first().waitFor();
+      await refunded.waitFor({ state: "detached" });
+      if (sql(`select status from public.credential_purchases where id = '${pack}'`) !== "cancelled") throw new Error("Las credenciales siguen activas");
+      await admin.getByRole("button", { name: "Aplicadas" }).click();
+      await refunded.getByText(/Motivo: Prueba E2E: reembolso completo sin uso/).waitFor();
     } finally { await admin.close(); }
     if (sql(`select count(*) from public.payment_orders where organization_id = '${org}' and status = 'void'`) !== "1") throw new Error("No quedó anulada");
   } finally {

@@ -73,9 +73,9 @@ const BASE = {
 const SUPABASE_URL = ${JSON.stringify(supabaseUrl)};
 const PUBLISHABLE_KEY = ${JSON.stringify(publishableKey)};
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
-    if (request.method === "POST" && url.pathname === "/api/stripe/webhook") return stripeWebhook(request, { url: SUPABASE_URL, key: PUBLISHABLE_KEY, headers: BASE });
+    if (request.method === "POST" && url.pathname === "/api/stripe/webhook") return stripeWebhook(request, { url: SUPABASE_URL, key: PUBLISHABLE_KEY, token: env.STRIPE_WORKER_TOKEN, limiter: env.STRIPE_LIMIT, headers: BASE });
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Método no permitido", { status: 405, headers: BASE });
     let path = decodeURIComponent(url.pathname);
     let file = FILES[path] ?? (path.endsWith("/") ? FILES[path + "index.html"] : undefined);
@@ -93,7 +93,12 @@ export default {
 `;
 form.append("stripe-webhook.mjs", new Blob([readFileSync(new URL("./stripe-webhook.mjs", import.meta.url))], { type: "application/javascript+module" }), "stripe-webhook.mjs");
 form.append("worker.js", new Blob([worker], { type: "application/javascript+module" }), "worker.js");
-form.append("metadata", new Blob([JSON.stringify({ main_module: "worker.js", compatibility_date: "2026-11-01" })], { type: "application/json" }));
+form.append("metadata", new Blob([JSON.stringify({
+  main_module: "worker.js", compatibility_date: "2026-11-01",
+  // Avisos de Stripe por dirección: 300 por minuto. El token (secreto) lo pone stripe-setup.mjs y se conserva al subir.
+  bindings: [{ type: "ratelimit", name: "STRIPE_LIMIT", namespace_id: "6300", simple: { limit: 300, period: 60 } }],
+  keep_bindings: ["secret_text"],
+})], { type: "application/json" }));
 
 async function call(method, path, body, json = false) {
   const response = await fetch(`${api}${path}`, {

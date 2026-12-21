@@ -3,10 +3,11 @@
  * Un servidor simulado sustituye a la API de Stripe; la BD lo alcanza por la red de Docker.
  * Llaves, cuentas, organizaciones e importes ficticios. Nunca se llama a Stripe real.
  */
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { createHmac, randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { promisify } from "node:util";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { stripeWebhook } from "../../scripts/hosted/stripe-webhook.mjs";
@@ -72,11 +73,14 @@ beforeAll(async () => {
   });
   await new Promise<void>((resolve) => server.listen(0, "0.0.0.0", resolve));
   mockUrl = `http://${sql("select host(inet_client_addr())")}:${(server.address() as AddressInfo).port}`;
+  // La revisión automática se llama a mano para que el resultado no dependa del reloj.
+  sql("select cron.alter_job(jobid, active := false) from cron.job where jobname = 'silkka-pagos'");
 });
 
 afterAll(async () => {
   setMode("simulated");
-  sql("delete from vault.secrets where name in ('stripe_secret_key', 'stripe_api_url', 'stripe_webhook_secret')");
+  sql("delete from vault.secrets where name in ('stripe_secret_key', 'stripe_api_url', 'stripe_webhook_secret', 'stripe_worker_token')");
+  sql("select cron.alter_job(jobid, active := true) from cron.job where jobname = 'silkka-pagos'");
   await new Promise((resolve) => server.close(resolve));
 });
 
@@ -695,6 +699,341 @@ describe("Cierre de la revisión 6100", () => {
   });
 });
 
+// ── T-11c · Pendientes de pagos (migración 6300) ─────────────────────────────────────────
+const intentOf = (order: string) => sessions.get(sessionOf(order))!.payment_intent!;
+const giveBack = (order: string, amount = PRICE, status = "succeeded") => refunds.push({ payment_intent: intentOf(order), amount, status });
+const refundEvent = (order: string, type = "charge.refunded") => event(type, { payment_intent: intentOf(order) });
+// Asíncrona: el Stripe simulado vive en este mismo proceso y tiene que poder responder.
+const reconcile = () => promisify(execFile)("psql", [DB, "-q", "-v", "ON_ERROR_STOP=1", "-c", "call app.reconcile_payments(50)"]);
+const due = (order: string) => sql(`update public.payment_orders set next_check_at = now() - interval '1 minute' where id = '${order}'`);
+/** Stripe avisa del reembolso y la revisión automática lo registra. */
+const refunded = async (order: string, amount = PRICE) => {
+  giveBack(order, amount);
+  expect((await hook(refundEvent(order))).data).toEqual({ ok: true });
+  await reconcile();
+};
+type AdminRow = { id: string; status: string; needs_decision: boolean; remove_block: string | null; delivery_decision: string | null; buyer_deleted: boolean; buyer_email: string | null };
+
+describe("Pendientes de pagos (6300)", () => {
+  let admin: SupabaseClient;
+  beforeAll(async () => { admin = await signIn("superadmin@demo.silkka.test"); });
+  beforeEach(() => setVault("stripe_webhook_secret", WHSEC));
+  const listed = async (order: string, status: string | undefined = "attention") =>
+    (must(await admin.rpc("admin_payment_orders", { ...(status ? { p_status: status } : {}), p_limit: 200 })) as AdminRow[]).find((o) => o.id === order);
+  const resolve = (order: string, action: "remove" | "keep", cents: number, client = admin) =>
+    client.rpc("admin_resolve_refund", { p_order: order, p_action: action, p_note: "Motivo ficticio", p_refunded: cents });
+  const buy = async (owner: { client: SupabaseClient; org: string }, kind: string, params: Record<string, unknown> = {}) => {
+    const started = await checkout(owner.client, kind, { p_org: owner.org, ...params });
+    pay(sessionOf(started.order!));
+    const applied = await apply(owner.client, started.order!);
+    expect(applied.status).toBe("applied");
+    return { order: started.order!, id: applied.result!.id };
+  };
+
+  it("1 · Stripe avisa del reembolso: el aviso no llama a Stripe y la revisión automática lo cierra", async () => {
+    const owner = await account("avisoreembolso");
+    const a = await start(owner.client, "Org ficticia aviso");
+    pay(sessionOf(a.order!));
+    await hook(completed(a.order!));
+    await voidOrder(admin, a.order!, "paid");
+    expect(row(a.order!, "refund_status, next_check_at > now() + interval '50 minutes'")).toBe("pending|t");
+    giveBack(a.order!);
+    calls = [];
+    for (const type of ["refund.created", "charge.refunded", "refund.updated"]) expect((await hook(refundEvent(a.order!, type))).data).toEqual({ ok: true });
+    expect(calls).toEqual([]);
+    await reconcile();
+    // Tres avisos, una sola consulta.
+    expect(calls.filter((c) => c.path.endsWith(intentOf(a.order!)))).toHaveLength(1);
+    expect(row(a.order!, "status, refund_status, refunded_cents, next_check_at is null")).toBe(`void|done|${PRICE}|t`);
+    expect(sql(`select (actor_id is null) || '|' || (data ->> 'via') from public.audit_log where action = 'payment.refunded' and entity_id = '${a.order}'`)).toBe("true|system");
+    // El banco lo devuelve días después: vuelve a quedar por reembolsar.
+    refunds = [];
+    giveBack(a.order!, PRICE, "failed");
+    await hook(refundEvent(a.order!, "refund.failed"));
+    await reconcile();
+    expect(row(a.order!, "status, refund_status, refunded_cents, refunded_at is null, last_error is not null")).toBe("void|pending|0|t|t");
+    expect(sql(`select count(*) from public.audit_log where action = 'payment.refund_failed' and entity_id = '${a.order}'`)).toBe("1");
+    // Un reembolso ajeno a Silkka se anota y no pide reintentos.
+    expect((await hook(event("charge.refunded", { payment_intent: "pi_test_ajeno" }))).data).toEqual({ ok: true });
+    expect((await hook(event("charge.refunded", { payment_intent: { raro: 1 } }))).data).toEqual({ ok: true });
+    expect(sql("select count(*) from app.stripe_events where result = 'unknown_refund'")).toBe("2");
+  });
+
+  it("1 · una pagada sin aplicar que se reembolsa se anula sola", async () => {
+    const owner = await account("reembolsosolo");
+    const a = await start(owner.client, "Org ficticia reembolso solo");
+    pay(sessionOf(a.order!));
+    await hook(completed(a.order!));
+    await refunded(a.order!);
+    expect(row(a.order!, "status, refund_status")).toBe("void|done");
+    expect(must(await owner.client.rpc("my_paid_orders"))).toEqual([]);
+  });
+
+  it("1 · un pago que nadie avisó y ya se reembolsó no se entrega al volver más tarde", async () => {
+    const owner = await account("tardereembolso");
+    const a = await start(owner.client, "Org ficticia tarde");
+    pay(sessionOf(a.order!));
+    giveBack(a.order!);
+    sql(`update public.payment_orders set created_at = now() - interval '20 minutes' where id = '${a.order}'`);
+    expect(await apply(owner.client, a.order!)).toMatchObject({ status: "void" });
+    expect(must(await owner.client.rpc("signup_progress"))).toEqual({});
+  });
+
+  it("2 · credenciales sin usar: se retiran solo si el superadmin lo decide, y una sola vez", async () => {
+    const owner = await licensed("retirar");
+    const first = await buy(owner, "credentials", { p_quantity: 25 });
+    expect(await listed(first.order)).toBeUndefined();
+    await refunded(first.order, 125000);
+    const total = () => sql(`select purchased_total from app.credential_counts('${owner.org}')`);
+    // Nada se quita solo.
+    expect([row(first.order, "status, refund_status"), total()]).toEqual(["applied|done", "25"]);
+    expect(await listed(first.order)).toMatchObject({ status: "applied", needs_decision: true, remove_block: null });
+    expect(await apply(owner.client, first.order)).toMatchObject({ status: "applied" });
+
+    expect((await resolve(first.order, "remove", 125000, owner.client)).error?.code).toBe("42501");
+    expect((await resolve(first.order, "remove", 100)).error?.hint).toBe("order_changed");
+    expect((await resolve(first.order, "borrar" as "keep", 125000)).error?.code).toBe("22023");
+    expect((await admin.rpc("admin_resolve_refund", { p_order: first.order, p_action: "keep", p_note: " ", p_refunded: 125000 })).error?.code).toBe("22023");
+    const both = await Promise.all([resolve(first.order, "remove", 125000), resolve(first.order, "keep", 125000)]);
+    expect(both.filter((x) => x.error?.hint === "order_changed")).toHaveLength(1);
+    if (row(first.order, "delivery_decision") === "removed") {
+      expect(total()).toBe("0");
+      expect(await apply(owner.client, first.order)).toEqual({ status: "void", kind: "credentials", result: null });
+    } else expect(total()).toBe("25");
+    expect(await listed(first.order)).toBeUndefined();
+    // El motivo se queda en Silkka.
+    expect(sql(`select count(*) from public.audit_log where entity_id = '${first.order}' and action like 'payment.delivery%' and data::text not like '%Motivo%'`)).toBe("1");
+  });
+
+  it("2 · retirada y luego el reembolso falla: vuelve a pedir atención sin devolver la compra sola", async () => {
+    const owner = await licensed("retiradafalla");
+    const pack = await buy(owner, "credentials", { p_quantity: 25 });
+    await refunded(pack.order, 125000);
+    expect((await resolve(pack.order, "remove", 125000)).data).toBe("removed");
+    expect(sql(`select status from public.credential_purchases where id = '${pack.id}'`)).toBe("cancelled");
+    refunds = [];
+    await hook(refundEvent(pack.order, "refund.failed"));
+    await reconcile();
+    expect(await listed(pack.order)).toMatchObject({ needs_decision: true, delivery_decision: "removed" });
+    expect((await resolve(pack.order, "keep", 0)).data).toBe("removed");
+    expect(await listed(pack.order)).toBeUndefined();
+  });
+
+  it("2 · usadas o reembolso parcial: no se retiran; al dejarla se cierra y otro reembolso la reabre", async () => {
+    const owner = await licensed("usadas");
+    const pack = await buy(owner, "credentials", { p_quantity: 25 });
+    await refunded(pack.order, 25000);
+    expect(row(pack.order, "status, refund_status, refunded_cents")).toBe("applied|pending|25000");
+    expect(await listed(pack.order)).toMatchObject({ needs_decision: true, remove_block: "El reembolso no es por el total." });
+    expect((await resolve(pack.order, "remove", 25000)).error?.hint).toBe("delivery_in_use");
+    expect((await resolve(pack.order, "keep", 25000)).data).toBe("kept");
+    expect(await listed(pack.order)).toBeUndefined();
+    // Una credencial usada (dato mínimo ficticio, directo en la BD).
+    sql(`set session_replication_role = replica; insert into public.player_credentials (organization_id, player_id, source, expires_at)
+      values ('${owner.org}', gen_random_uuid(), 'purchased', now() + interval '1 year');`);
+    await refunded(pack.order, 100000);
+    expect(await listed(pack.order)).toMatchObject({ needs_decision: true, delivery_decision: "kept",
+      remove_block: "Ya se usaron credenciales de este paquete: quedan 24 de 25 sin asignar." });
+    expect((await resolve(pack.order, "remove", 125000)).error?.hint).toBe("delivery_in_use");
+    expect(sql(`select purchased_total from app.credential_counts('${owner.org}')`)).toBe("25");
+    expect((await resolve(pack.order, "keep", 125000)).data).toBe("kept");
+  });
+
+  it("2 · torneo extra: se retira sin usar; usado, no", async () => {
+    const owner = await licensed("extra");
+    sql(`update public.subscriptions set plan_id = (select id from public.plans where max_active_competitions is not null and extra_competition_price_cents > 0 limit 1) where organization_id = '${owner.org}'`);
+    const price = Number(sql(`select p.extra_competition_price_cents from public.subscriptions s join public.plans p on p.id = s.plan_id where s.organization_id = '${owner.org}'`));
+    const extra = await buy(owner, "extra_competition");
+    await refunded(extra.order, price);
+    const used = (set: string) => sql(`set session_replication_role = replica; update public.competition_extras set ${set} where id = '${extra.id}'`);
+    used("used_at = now(), competition_id = gen_random_uuid()");
+    expect(await listed(extra.order)).toMatchObject({ remove_block: "El torneo extra ya se usó." });
+    used("used_at = null, competition_id = null");
+    expect((await resolve(extra.order, "remove", price)).data).toBe("removed");
+    expect(sql(`select extras_available from app.competition_slot_usage('${owner.org}')`)).toBe("0");
+  });
+
+  it("2 · licencia de categoría: con equipos no se retira; vacía vuelve a quedar sin pagar y se puede comprar otra vez", async () => {
+    const owner = await licensed("categoria");
+    const competition = must(await owner.client.rpc("create_tournament", { p_starts_on: tournamentDates.starts_on, p_ends_on: tournamentDates.ends_on,
+      p_org: owner.org, p_name: "Apertura ficticia", p_league_name: "Liga ficticia" })) as string;
+    const draft = async (name: string) => must(await owner.client.rpc("draft_category", { p_org: owner.org, p_competition: competition, p_name: name })) as string;
+    // La licencia inicial se usa en la primera; la segunda se paga aparte.
+    const [free, paid] = [await draft("Libre ficticia"), await draft("Veteranos ficticia")];
+    expect((await owner.client.rpc("license_category", { p_org: owner.org, p_competition: competition, p_category: free, p_expected_cents: 0 })).error).toBeNull();
+    const params = { p_competition: competition, p_category: paid, p_expected_cents: PRICE };
+    const bought = await buy(owner, "license_category", params);
+    await refunded(bought.order);
+    const team = randomUUID();
+    sql(`set session_replication_role = replica; insert into public.tournament_category_teams (organization_id, competition_id, category_id, team_id) values ('${owner.org}', '${competition}', '${paid}', '${team}')`);
+    expect((await listed(bought.order))?.remove_block).toContain("ya tiene equipos o partidos");
+    sql(`set session_replication_role = replica; delete from public.tournament_category_teams where team_id = '${team}'`);
+    expect((await resolve(bought.order, "remove", PRICE)).data).toBe("removed");
+    expect(sql(`select string_agg(name || ':' || (paid_at is not null), ',' order by name) from public.tournament_categories where competition_id = '${competition}'`))
+      .toBe("Libre ficticia:true,Veteranos ficticia:false");
+    expect(sql(`select count(*) filter (where voided_at is null) || '|' || count(*) from public.category_licenses where organization_id = '${owner.org}'`)).toBe("1|2");
+    const again = await buy(owner, "license_category", params);
+    expect(again.order).not.toBe(bought.order);
+  });
+
+  it("2 · categorías del alta y licencia inicial: primero las adicionales; la organización queda lista para volver a comprar", async () => {
+    const owner = await licensed("alta");
+    const initial = sql(`select id from public.payment_orders where organization_id = '${owner.org}' and kind = 'start_license'`);
+    for (const [step, data] of [[1, { fullName: "Persona ficticia", phone: "55 1234 5678" }],
+      [2, { name: "Liga ficticia alta", city: "Ciudad ficticia", country: "México" }],
+      [3, { modality: "rapido", gender: "mixto", days: ["Dom"], grounds: "Cancha ficticia", social: "" }], [4, { quantity: 3 }]] as const) {
+      expect((await owner.client.rpc("save_signup", { p_step: step, p_org: owner.org, p_data: data })).error).toBeNull();
+    }
+    const cents = Number(sql(`select 2 * (category_price_cents::bigint * (100 - app.volume_discount(id, 3)) / 100) from public.plans where id = 'silkka_pro'`));
+    const extras = await buy(owner, "finish_signup", { p_quantity: 3, p_total_cents: cents });
+    await refunded(initial);
+    expect((await listed(initial))?.remove_block).toContain("tiene otras categorías activas");
+    await refunded(extras.order, cents);
+    sql(`update public.category_licenses set redeemed_at = now() where id = (select id from public.category_licenses where organization_id = '${owner.org}' and price_cents <> ${PRICE} or organization_id = '${owner.org}' order by purchased_at desc, id limit 1)`);
+    expect((await listed(extras.order))?.remove_block).toContain("código para regalar");
+    sql(`update public.category_licenses set redeemed_at = null where organization_id = '${owner.org}'`);
+    expect((await resolve(extras.order, "remove", cents)).data).toBe("removed");
+    expect(must(await owner.client.rpc("panel_access", { p_org: owner.org }))).toBe("ready");
+    expect((await resolve(initial, "remove", PRICE)).data).toBe("removed");
+    expect(sql(`select status from public.subscriptions where organization_id = '${owner.org}'`)).toBe("incomplete");
+    expect(must(await owner.client.rpc("panel_access", { p_org: owner.org }))).toBe("setup");
+    const again = await checkout(owner.client, "start_license", { p_organization: "Org ficticia alta", p_total_cents: PRICE, p_org: owner.org });
+    pay(sessionOf(again.order!));
+    expect(await apply(owner.client, again.order!)).toMatchObject({ status: "applied", result: { id: owner.org } });
+  });
+
+  it("3 · la revisión automática cierra lo atorado, espacia los intentos y se detiene si Stripe no responde", async () => {
+    const owner = await account("atorada");
+    const a = await start(owner.client, "Org ficticia atorada");
+    expect(row(a.order!, "checks, next_check_at between now() + interval '9 minutes' and now() + interval '10 minutes'")).toBe("0|t");
+    calls = [];
+    await reconcile();
+    expect(calls).toEqual([]);
+    due(a.order!);
+    await reconcile();
+    expect(row(a.order!, "status, checks, next_check_at > now() + interval '20 minutes'")).toBe("pending|1|t");
+    // Stripe caído: no gasta el intento, no molesta con un error y no sigue con las demás.
+    const b = await checkout((await account("atoradab")).client, "start_license", { p_organization: "Org ficticia atorada B", p_total_cents: PRICE });
+    due(a.order!);
+    due(b.order!);
+    setVault("stripe_api_url", "http://127.0.0.1:9");
+    await reconcile();
+    expect(sql(`select count(*) filter (where next_check_at > now()) || '|' || max(checks) || '|' || count(last_error) from public.payment_orders where id in ('${a.order}', '${b.order}')`)).toBe("1|1|0");
+    setVault("stripe_api_url", mockUrl);
+    // Pagó, cerró la pestaña y el aviso se perdió: queda pagada y le aparece por aplicar.
+    pay(sessionOf(a.order!));
+    due(a.order!);
+    // Otra venció y nadie avisó; una más ya no existe en Stripe.
+    sessions.set(sessionOf(b.order!), { ...sessions.get(sessionOf(b.order!))!, status: "expired" });
+    due(b.order!);
+    const c = await start((await account("atoradac")).client, "Org ficticia atorada C");
+    sessions.delete(sessionOf(c.order!));
+    sql(`update public.payment_orders set expires_at = now() - interval '1 minute' where id = '${c.order}'`);
+    due(c.order!);
+    await reconcile();
+    expect([statusOf(a.order!), statusOf(b.order!), statusOf(c.order!)]).toEqual(["paid|system", "expired|-", "expired|-"]);
+    expect(must(await owner.client.rpc("my_paid_orders"))).toMatchObject([{ id: a.order }]);
+    // Tope de intentos: deja de preguntar.
+    const d = await start((await account("atoradad")).client, "Org ficticia atorada D");
+    sql(`update public.payment_orders set checks = 11, next_check_at = now() - interval '1 minute' where id = '${d.order}'`);
+    await reconcile();
+    expect(row(d.order!, "status, checks, next_check_at is null")).toBe("pending|12|t");
+  });
+
+  it("3 · corre a la vez que el regreso y el webhook sin duplicar nada", async () => {
+    for (let round = 0; round < 4; round += 1) {
+      const owner = await account(`cron${round}`);
+      const a = await start(owner.client, `Org ficticia cron ${round}`);
+      pay(sessionOf(a.order!));
+      due(a.order!);
+      await Promise.all([reconcile(),
+        owner.client.rpc("apply_paid_order", { p_order: a.order! }), hook(completed(a.order!))]);
+      const final = await apply(owner.client, a.order!);
+      expect(final.status).toBe("applied");
+      expect(sql(`select count(*) from public.category_licenses where organization_id = '${final.result!.id}'`)).toBe("1");
+      expect(sql(`select count(*) from public.audit_log where action = 'payment.paid' and entity_id = '${a.order}'`)).toBe("1");
+    }
+  });
+
+  it("3 · está programada, nadie la llama desde la API y el superadmin ve si se detiene", async () => {
+    expect(sql("select string_agg(jobname || ' ' || schedule, ',' order by jobname) from cron.job where jobname like 'silkka-%'")).toBe("silkka-limpieza 17 9 * * *,silkka-pagos */2 * * * *");
+    expect(sql(`select bool_or(has_function_privilege(r, p.oid, 'execute')) from unnest(array['anon', 'authenticated', 'service_role']) r, pg_proc p
+      where p.pronamespace = 'app'::regnamespace and p.proname in ('reconcile_payments', 'reconcile_order', 'sync_refund', 'remove_delivery', 'delivery_block', 'stripe_worker_ok')`)).toBe("f");
+    expect(sql("select bool_or(has_schema_privilege(r, 'cron', 'usage')) from unnest(array['anon', 'authenticated']) r")).toBe("f");
+    expect((await anon().rpc("admin_payment_monitor")).error).not.toBeNull();
+    expect((await (await account("monitor")).client.rpc("admin_payment_monitor")).error?.code).toBe("42501");
+    const job = sql("select jobid from cron.job where jobname = 'silkka-pagos'");
+    const ran = (ago: string) => sql(`delete from cron.job_run_details where jobid = ${job};
+      insert into cron.job_run_details (jobid, runid, status, start_time, end_time) values (${job}, 900000001, 'succeeded', now() - interval '${ago}', now() - interval '${ago}')`);
+    sql("update public.payment_orders set next_check_at = null where next_check_at < now()");
+    ran("1 minute");
+    expect(must(await admin.rpc("admin_payment_monitor"))).toMatchObject({ ok: true });
+    ran("20 minutes");
+    expect(must(await admin.rpc("admin_payment_monitor"))).toMatchObject({ ok: false });
+    ran("1 minute");
+    const late = await start((await account("monitorb")).client, "Org ficticia monitor");
+    sql(`update public.payment_orders set next_check_at = now() - interval '2 hours' where id = '${late.order}'`);
+    expect(must(await admin.rpc("admin_payment_monitor"))).toMatchObject({ ok: false });
+  });
+
+  it("4 · el aviso solo entra por el Worker: con contraseña puesta, llamar directo a la BD no sirve ni con firma válida", async () => {
+    const token = "ficticia".repeat(8);
+    const payload = event("customer.created", { id: "cus_ficticio" });
+    const post = (options: { token?: string }) => stripeWebhook(new Request("https://demo.test/api/stripe/webhook", { method: "POST", body: payload,
+      headers: { "stripe-signature": sign(payload) } }), { url: API_URL, key: ANON_KEY, ...options });
+    setVault("stripe_worker_token", token);
+    try {
+      expect((await hook(payload)).error?.hint).toBe("bad_origin");
+      // 503 y no 400: si la contraseña se descompone, Stripe reintenta y no se pierde el aviso.
+      expect((await post({})).status).toBe(503);
+      expect((await post({ token: `${token}x` })).status).toBe(503);
+      expect(sql(`select count(*) from app.stripe_events where id = '${JSON.parse(payload).id}'`)).toBe("0");
+      expect((await post({ token })).status).toBe(200);
+      // En el sitio alojado (security_enforced) faltar la contraseña cierra la puerta.
+      sql("delete from vault.secrets where name = 'stripe_worker_token'");
+      setVault("security_enforced", "true");
+      expect((await post({ token })).status).toBe(503);
+    } finally { sql("delete from vault.secrets where name in ('stripe_worker_token', 'security_enforced')"); }
+  });
+
+  it("5 · al borrar la cuenta, sus órdenes se conservan y nadie más puede aplicarlas", async () => {
+    const [owner, buyer] = [await licensed("conserva"), await account("seva")];
+    sql(`insert into public.memberships (organization_id, user_id, role) values ('${owner.org}', '${buyer.id}', 'owner')`);
+    const pack = await buy({ client: buyer.client, org: owner.org }, "credentials", { p_quantity: 25 });
+    const open = await checkout(buyer.client, "credentials", { p_org: owner.org, p_quantity: 50 });
+    const competition = must(await owner.client.rpc("create_tournament", { p_starts_on: tournamentDates.starts_on, p_ends_on: tournamentDates.ends_on,
+      p_org: owner.org, p_name: "Apertura ficticia", p_league_name: "Liga ficticia" })) as string;
+    const category = must(await owner.client.rpc("draft_category", { p_org: owner.org, p_competition: competition, p_name: "Libre ficticia" })) as string;
+    sql(`update public.category_licenses set voided_at = now() where organization_id = '${owner.org}'`);
+    const params = { p_org: owner.org, p_competition: competition, p_category: category, p_expected_cents: PRICE };
+    const shared = await checkout(buyer.client, "license_category", params);
+    pay(sessionOf(shared.order!));
+    await hook(completed(shared.order!));
+    sql(`delete from public.memberships where user_id = '${buyer.id}'; set session_replication_role = replica; delete from public.legal_acceptances where user_id = '${buyer.id}';
+      set session_replication_role = origin; delete from auth.users where id = '${buyer.id}'`);
+    expect(row(pack.order, "status, user_id is null, amount_cents, stripe_payment_intent is not null")).toBe("applied|t|125000|t");
+    expect(await listed(shared.order!)).toMatchObject({ status: "paid", buyer_deleted: true, buyer_email: null });
+    expect((await checkout(owner.client, "license_category", params)).error).toContain("cuenta que se eliminó");
+    expect((await owner.client.rpc("apply_paid_order", { p_order: shared.order! })).error?.code).toBe("P0002");
+    expect(must(await owner.client.rpc("my_paid_orders"))).toEqual([]);
+    // El superadmin puede anularla y entonces la organización vuelve a poder pagar.
+    expect((await voidOrder(admin, shared.order!, "paid")).data).toBe("void");
+    expect((await checkout(owner.client, "license_category", params)).status).toBe("checkout");
+    expect((await voidOrder(admin, open.order!, "pending")).data).toBe("void");
+    expect(closed(open.order!)).toBe("expired");
+  });
+
+  it("la decisión sobre una compra entregada pide el código por correo", async () => {
+    const owner = await licensed("codigo");
+    const pack = await buy(owner, "credentials", { p_quantity: 25 });
+    await refunded(pack.order, 125000);
+    setVault("security_enforced", "true");
+    try {
+      expect((await resolve(pack.order, "remove", 125000)).error?.hint).toBe("verificacion_requerida");
+    } finally { sql("delete from vault.secrets where name = 'security_enforced'"); }
+  });
+});
+
 describe("Ruta HTTP del Worker", () => {
   const post = (body: BodyInit | null, signature?: string, url = API_URL) => stripeWebhook(new Request("https://demo.test/api/stripe/webhook", {
     method: "POST", body, headers: signature ? { "stripe-signature": signature } : {} }), { url, key: ANON_KEY, headers: { "x-demo": "1" }, timeout: 3000 });
@@ -717,6 +1056,16 @@ describe("Ruta HTTP del Worker", () => {
     const later = event("customer.created", {});
     expect((await post(later, sign(later))).status).toBe(503);
     expect((await post(later, sign(later), "http://127.0.0.1:9")).status).toBe(503);
+  });
+
+  it("429 si una dirección manda demasiados avisos; si el límite falla, deja pasar", async () => {
+    const payload = event("customer.created", { id: "cus_ficticio" });
+    const send = (limit: (options: { key: string }) => Promise<{ success: boolean }>) => stripeWebhook(new Request("https://demo.test/api/stripe/webhook", { method: "POST", body: payload,
+      headers: { "stripe-signature": sign(payload), "cf-connecting-ip": "203.0.113.9" } }), { url: API_URL, key: ANON_KEY, limiter: { limit } });
+    const keys: string[] = [];
+    expect((await send(async ({ key }) => { keys.push(key); return { success: false }; })).status).toBe(429);
+    expect(keys).toEqual(["203.0.113.9"]);
+    expect((await send(async () => { throw new Error("sin servicio"); })).status).toBe(200);
   });
 
   it("503 con respuestas inesperadas: 2xx vacío, 401, 404, 429 y tiempo agotado", async () => {

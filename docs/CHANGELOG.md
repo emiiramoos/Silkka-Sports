@@ -1,5 +1,13 @@
 # Changelog
 
+## Pagos: reembolsos automáticos y revisión sola
+
+- Cuando se reembolsa un pago en Stripe, Silkka se entera sola. Ya no hace falta tocar «Revisar con Stripe».
+- Si se reembolsa algo que ya se entregó, Pagos lo muestra y deja elegir: retirar lo comprado (solo si no se ha usado) o dejarlo como está. Nada se quita sin que el superadmin lo decida.
+- Cada 2 minutos Silkka revisa los pagos atorados: los que se pagaron y no avisaron, los vencidos y los reembolsos en proceso. Pagos avisa si esa revisión se detiene.
+- La entrada de avisos de Stripe solo acepta los que pasan por nuestro servidor, con un límite por minuto.
+- Los pagos se conservan aunque se elimine la cuenta de quien pagó.
+
 ## Pagos más seguros (revisión de GPT)
 
 - Una categoría no se puede pagar dos veces: si ya hay un pago abierto o hecho, Silkka lo retoma o avisa que otra persona de la organización lo está pagando.

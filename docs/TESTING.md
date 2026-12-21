@@ -10,6 +10,14 @@
 
 ## Resultados reales registrados
 
+**2026-12-21, Claude (T-11c: pendientes de pagos, migración 6300)**
+- `pnpm typecheck` OK. `pnpm test`: 101 + 71. BD tras reset: 403/403 (`stripe-test` tiene 53, 16 nuevas). Lint: solo `import_players`. E2E completo tras reset: 52/52; el paso T-11 ahora incluye un reembolso de algo entregado.
+- Reembolsos: tres avisos seguidos hacen una sola consulta; reembolso que falla después de darse por hecho; reembolso ajeno; pagada sin aplicar; pago nunca avisado que ya se había reembolsado.
+- Compras entregadas: las cinco clases se retiran solo sin uso y con reembolso total. Se probó el bloqueo por credenciales asignadas, torneo usado, categoría con equipos, pase canjeado y otras categorías activas. Tras retirar la licencia inicial, la organización pudo volver a comprar. Dos decisiones a la vez: gana una.
+- Revisión automática: espaciado, tope, Stripe caído, sesión vencida o inexistente, y 4 rondas en paralelo con el regreso y el webhook (una sola licencia).
+- Webhook: directo a la BD con firma válida y sin contraseña se rechaza; el Worker con contraseña mala recibe 503; límite de frecuencia 429.
+- Cuenta borrada: las órdenes se conservan, nadie más las aplica y la organización puede pagar otra vez cuando se anula.
+
 **2026-12-21, Claude (SEC-6200: cierre de REVISION-6100, migración 6200)**
 - `pnpm typecheck` OK. `pnpm test`: 101 + 69. BD tras reset: 387/387 (`stripe-test` tiene 37, 20 nuevas). Lint: solo `import_players`.
 - Pruebas nuevas de BD: pago tardío tras anular o vencer, anular cuando el pago ya entró, Stripe caído o sesión inexistente, reembolso antes de aplicar, parcial y completo, minuto 26, cambio de compra, dos personas pagando la misma categoría, aviso sin orden y su reproceso, páginas, privacidad del motivo, varias firmas, fecha futura y tamaño en bytes.

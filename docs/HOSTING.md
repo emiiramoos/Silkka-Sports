@@ -25,6 +25,19 @@ CLOUDFLARE_ACCOUNT_ID=77aa67203dcdaba738d276fdc9938394 node scripts/hosted/deplo
 
 `apps/web/.env.hosted` (no versionado) lleva `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (llave publicable) y `VITE_BILLING_MODE=simulated`.
 
+## Avisos de Stripe (modo de prueba) · T-11c
+
+Después de publicar la base de datos y el Worker, una sola vez por entorno (se puede repetir sin problema):
+
+```bash
+SUPABASE_PROJECT_REF=xqvyzcrqjkiaiwgtolco CLOUDFLARE_ACCOUNT_ID=77aa67203dcdaba738d276fdc9938394 SITE_URL=https://silkka-pruebas.emiliorp-srch-uni.workers.dev node scripts/hosted/stripe-setup.mjs
+```
+
+- Genera la contraseña entre el Worker y la base de datos (nunca se imprime) y le dice a Stripe qué avisos mandar. `--renovar` la cambia.
+- Requiere en el Vault `stripe_secret_key` (de prueba) y `stripe_webhook_secret`, y el destino ya creado en Stripe.
+- `deploy-worker.mjs` conserva ese secreto en cada publicación.
+- La revisión automática corre dentro de la base de datos (`pg_cron`): `select * from cron.job_run_details order by start_time desc limit 5`. Si Supabase pausa el proyecto por falta de uso, también se detiene.
+
 ## Anti-bots (Turnstile, gratis) · S-02
 
 Protege registro, inicio de sesión, recuperación, reenvío de correo (captcha nativo de Supabase Auth) y el formulario de contacto (la BD valida el token, migraciones 5000 y 5010).
