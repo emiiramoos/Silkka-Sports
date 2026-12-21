@@ -17,6 +17,7 @@
 - Revisión automática: espaciado, tope, Stripe caído, sesión vencida o inexistente, y 4 rondas en paralelo con el regreso y el webhook (una sola licencia).
 - Webhook: directo a la BD con firma válida y sin contraseña se rechaza; el Worker con contraseña mala recibe 503; límite de frecuencia 429.
 - Cuenta borrada: las órdenes se conservan, nadie más las aplica y la organización puede pagar otra vez cuando se anula.
+- Sitio de pruebas: migración, Worker y `stripe-setup.mjs` aplicados. `silkka-pagos` corrió (`succeeded`). Firma falsa por el Worker: 400; directo a la BD: `bad_origin`. Un pago interno de $10 MXN en modo de prueba (sin orden de Silkka) se reembolsó, y Stripe entregó solo `refund.created`, `charge.refunded` y `refund.updated` en segundos (`unknown_refund`). Falta que el propietario reembolse una orden real de Silkka ya aplicada y decida en Pagos.
 
 **2026-12-21, Claude (SEC-6200: cierre de REVISION-6100, migración 6200)**
 - `pnpm typecheck` OK. `pnpm test`: 101 + 69. BD tras reset: 387/387 (`stripe-test` tiene 37, 20 nuevas). Lint: solo `import_players`.
