@@ -32,7 +32,8 @@
   - Fallaron 3 pasos del árbitro: «captura sin conexión», «panel y captura arbitral 360/768/1366» y «Resumen de partidos terminados». Timeouts y un resumen sin jugadas, en pantallas que este cambio no toca.
   - Al repetirlos tras `db reset` con `STEP`: 3/3 OK.
   - El paso nuevo «D-17e» pasa: el superadmin envía, el dueño a 390 px ve la franja y el contador, abre los avisos, el contador baja y el superadmin ve «Ya lo leyeron».
-- Plantillas de correo: revisadas en Chromium a 375 y 640 px con datos ficticios. No se probaron en Gmail, Outlook ni en modo oscuro reales.
+- Plantillas de correo: revisadas en Chromium a 375 y 640 px con datos ficticios.
+- 2026-12-21, sitio de pruebas: el propietario pidió el código de doble verificación desde `/admin/planes`. `app.admin_step_up` registró el envío aceptado por Resend (16:28 UTC) y el propietario confirmó que llegó a la bandeja de `admin@silkkasports.com.mx` (Google Workspace) y se ve bien. No se metió el código, así que los precios no cambiaron. Falta Outlook y modo oscuro.
 
 **2026-12-21, Claude (D-17f Resend en el sitio de pruebas)**
 - Sitio de pruebas: `app.email_configured()` = true; la llave en Vault empieza con `re_` (solo se revisó el prefijo y la longitud).
