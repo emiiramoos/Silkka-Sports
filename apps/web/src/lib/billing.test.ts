@@ -143,6 +143,12 @@ it("con una consulta que no responde, a los 30 s devuelve el control; en cancela
   await vi.advanceTimersByTimeAsync(10_000);
   expect(done).toHaveBeenLastCalledWith(pending.data);
   expect(rpc).toHaveBeenCalledTimes(2);
+  // Si la consulta única no responde, a los 15 s también hay salida.
+  rpc.mockReturnValueOnce(new Promise(() => {}));
+  watchOrder(order, done, { once: true });
+  await vi.advanceTimersByTimeAsync(15_000);
+  expect(done).toHaveBeenLastCalledWith(null);
+  expect(vi.getTimerCount()).toBe(0);
 });
 
 it("muestra el motivo si Stripe no pudo abrir el pago y rechaza ligas que no son de una sesión de prueba", async () => {
@@ -160,4 +166,17 @@ it("un error de consulta no se interpreta como pago fallido ni como cancelación
   watchOrder(order, done);
   await vi.advanceTimersByTimeAsync(0);
   expect(done).toHaveBeenCalledExactlyOnceWith(null);
+});
+
+it("una compra ya pagada va a aplicarse sin abrir otro pago; el ID de prueba debe ir en la ruta", async () => {
+  const assign = vi.fn();
+  vi.stubGlobal("window", { location: { origin: "https://demo.test", pathname: "/", search: "", hash: "", assign } });
+  rpc.mockResolvedValueOnce(stripe).mockResolvedValueOnce({ data: { status: "paid", order }, error: null });
+  await payOrRun("credentials", params, vi.fn());
+  expect(assign).toHaveBeenCalledExactlyOnceWith(`/pago/listo?orden=${order}`);
+  for (const url of ["https://checkout.stripe.com/c/pay/cs_live_x#cs_test_y", "https://checkout.stripe.com.externo.test/c/pay/cs_test_y", "https://checkout.stripe.com/?x=/pay/cs_test_y"]) {
+    rpc.mockResolvedValueOnce(stripe).mockResolvedValueOnce({ data: { status: "checkout", order, url }, error: null });
+    await expect(payOrRun("credentials", params, vi.fn())).rejects.toThrow(unavailable);
+  }
+  expect(assign).toHaveBeenCalledOnce();
 });

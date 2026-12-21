@@ -11,17 +11,21 @@ const passwordHelp = "Mínimo 10 caracteres, con letras y números.";
 const invalidPassword = (password: string) => password.length < 10 || !/[a-z]/i.test(password) || !/[0-9]/.test(password);
 const callbackUrl = (path: string) => new URL(path, window.location.origin).href;
 
+// Solo el regreso de un pago propio se retoma después de entrar.
+const PAYMENT_RETURN = /^\/pago\/(?:listo|cancelado)\?orden=[0-9a-f-]{36}$/i;
+
 export function Auth() {
   const [params] = useSearchParams();
   const { state } = useLocation();
   return <div className="sk-container auth sk-stack">
     {state?.passwordReset && <p role="status">Contraseña actualizada. Entra con tu nueva contraseña.</p>}
-    <AuthForm key={params.toString()} initialMode={params.get("modo") === "registro" ? "registro" : "login"} plan={params.get("plan") ?? ""} playerIntent={params.get("destino") === "player-plus"} />
+    <AuthForm key={params.toString()} initialMode={params.get("modo") === "registro" ? "registro" : "login"} plan={params.get("plan") ?? ""} playerIntent={params.get("destino") === "player-plus"}
+      payment={PAYMENT_RETURN.test(state?.payment ?? "") ? state.payment : undefined} />
   </div>;
 }
 
-export function AuthForm({ initialMode, prefill = "", plan = "", invited = false, organizer = false, playerIntent = false }: {
-  initialMode: "login" | "registro"; prefill?: string; plan?: string; invited?: boolean; organizer?: boolean; playerIntent?: boolean;
+export function AuthForm({ initialMode, prefill = "", plan = "", invited = false, organizer = false, playerIntent = false, payment }: {
+  initialMode: "login" | "registro"; prefill?: string; plan?: string; invited?: boolean; organizer?: boolean; playerIntent?: boolean; payment?: string;
 }) {
   const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState(prefill);
@@ -64,7 +68,8 @@ export function AuthForm({ initialMode, prefill = "", plan = "", invited = false
     }
     if (!result.data.session) return setConfirming(true);
     const registration = rememberedRegistration();
-    if (!invited && registration) nav(registrationPath(registration), { replace: true });
+    if (payment && mode === "login") nav(payment, { replace: true });
+    else if (!invited && registration) nav(registrationPath(registration), { replace: true });
     else if (!invited) nav(playerIntent ? "/inicio?destino=player-plus" : "/inicio", { replace: true });
   }
 

@@ -120,3 +120,7 @@
 /* T-11b · Pagos */
 .admin-payments { list-style: none; margin: 0; padding: 0; }
 .admin-payments__head { justify-content: space-between; flex-wrap: wrap; gap: var(--sk-space-2); }
+.admin-payments__title { margin: 0; font-size: 1rem; }
+.admin-payments__detail, .admin-payments__ref { overflow-wrap: anywhere; }
+.admin-payments__result { margin: 0; }
+.admin-payments__result:empty { position: absolute; }

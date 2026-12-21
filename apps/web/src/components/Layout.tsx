@@ -410,7 +410,7 @@ export function RequireAuth({ children, organizer = false, offline = false }: { 
   const { session, loading } = useSession();
   const location = useLocation();
   if (loading) return <div className="sk-container"><p className="sk-muted">Cargando…</p></div>;
-  if (!session) return <div className="sk-container sk-stack"><p>Necesitas iniciar sesión.</p><PageLink className="sk-btn sk-btn--primary" to="/entrar">Entrar</PageLink></div>;
+  if (!session) return <div className="sk-container sk-stack"><p>Necesitas iniciar sesión.</p><PageLink className="sk-btn sk-btn--primary" to="/entrar" state={{ payment: location.pathname + location.search }}>Entrar</PageLink></div>;
   const org = location.pathname.match(/^\/panel\/([0-9a-f-]{36})(?:\/|$)/)?.[1];
   return <LegalGate key={location.pathname} organizer={organizer} offline={offline}>
     {org && !preview && !offline ? <PanelGate org={org}>{children}</PanelGate> : children}</LegalGate>;

@@ -31,3 +31,4 @@
 .paid-order-banner { flex-wrap: wrap; }
 .paid-order-banner > span:nth-child(2) { flex: 1 1 14rem; }
 .paid-order-banner__cta { display: inline-flex; align-items: center; gap: 6px; color: var(--sk-volt-400, #8bfb1b); white-space: nowrap; }
+.paid-order-banner small { display: block; margin-top: 2px; font-weight: 400; opacity: .8; overflow-wrap: anywhere; }

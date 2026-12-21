@@ -10,6 +10,13 @@
 
 ## Resultados reales registrados
 
+**2026-12-21, Claude (SEC-6200: cierre de REVISION-6100, migración 6200)**
+- `pnpm typecheck` OK. `pnpm test`: 101 + 69. BD tras reset: 387/387 (`stripe-test` tiene 37, 20 nuevas). Lint: solo `import_players`.
+- Pruebas nuevas de BD: pago tardío tras anular o vencer, anular cuando el pago ya entró, Stripe caído o sesión inexistente, reembolso antes de aplicar, parcial y completo, minuto 26, cambio de compra, dos personas pagando la misma categoría, aviso sin orden y su reproceso, páginas, privacidad del motivo, varias firmas, fecha futura y tamaño en bytes.
+- Carreras con conexiones simultáneas: webhook, regreso y anulación (6 rondas), y aplicar contra anular (6 rondas). Siempre un solo resultado y como mucho una licencia.
+- Ruta HTTP del Worker contra la BD local: 200, 400 y 503, con respuestas vacías, 401, 404, 429, red caída y tiempo agotado.
+- E2E completo: 52/52. Después se amplió el paso T-11 (retomar el pago tras entrar y menú del superadmin a 390 px) y se corrió solo ese paso: 1/1.
+
 **2026-12-21, Claude (T-11b: webhook de Stripe, migración 6100)**
 - `pnpm typecheck` OK. `pnpm test`: 101 + 64.
 - BD tras reset: 367/367. `stripe-test` tiene 17 pruebas (5 nuevas):

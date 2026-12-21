@@ -12,8 +12,10 @@ export type PaymentOrderStatus = "pending" | "paid" | "applied" | "expired" | "e
 export type AdminPaymentOrder = {
   id: string; kind: CheckoutKind; status: PaymentOrderStatus; amount_cents: number; organization_id: string | null
   organization_name: string | null; buyer_email: string | null; created_at: string; paid_at: string | null
-  applied_at: string | null; voided_at: string | null; paid_via: "return" | "webhook" | "admin" | null
-  last_error: string | null; void_reason: string | null; stripe_session_id: string | null
+  applied_at: string | null; voided_at: string | null; paid_via: "return" | "webhook" | "admin" | "system" | null
+  last_error: string | null; void_reason: string | null; paid_cents: number | null
+  refund_status: "pending" | "done" | null; refunded_cents: number | null; refunded_at: string | null
+  payment_ref: string | null; overdue: boolean; can_check: boolean
 }
 
 export type LegalDocumentKind = "privacy_notice" | "terms_organizer" | "terms_user"
@@ -1731,12 +1733,13 @@ isOneToOne: false
           }
           Functions: {
 billing_info: { Args: never; Returns: { mode: "simulated" | "stripe_test"; ready: boolean } },
-create_checkout: { Args: { p_kind: CheckoutKind; p_params: Json }; Returns: { status: "free" } | { status: "checkout"; order: string; url: string } | { status: "unavailable"; error?: string } },
+create_checkout: { Args: { p_kind: CheckoutKind; p_params: Json }; Returns: { status: "free" } | { status: "checkout"; order: string; url: string } | { status: "paid"; order: string } | { status: "unavailable"; error?: string } },
 apply_paid_order: { Args: { p_order: string }; Returns: PaidOrder },
-my_paid_orders: { Args: never; Returns: { id: string; kind: CheckoutKind; amount_cents: number; organization_id: string | null; paid_at: string }[] },
-admin_payment_orders: { Args: { p_status?: string; p_limit?: number }; Returns: AdminPaymentOrder[] },
-admin_check_payment_order: { Args: { p_order: string }; Returns: string },
-admin_void_payment_order: { Args: { p_order: string; p_reason: string }; Returns: undefined },
+my_paid_orders: { Args: never; Returns: { id: string; kind: CheckoutKind; amount_cents: number; organization_id: string | null; organization_name: string | null; paid_at: string }[] },
+admin_payment_orders: { Args: { p_status?: string; p_limit?: number; p_before?: string; p_before_id?: string }; Returns: AdminPaymentOrder[] },
+admin_unmatched_payments: { Args: never; Returns: { event_id: string; session_id: string | null; order_id: string; received_at: string }[] },
+admin_check_payment_order: { Args: { p_order: string }; Returns: { status: PaymentOrderStatus; refund: "pending" | "done" | null } },
+admin_void_payment_order: { Args: { p_order: string; p_reason: string; p_expected: PaymentOrderStatus }; Returns: "void" | "paid" },
 panel_access: { Args: { p_org: string }; Returns: string },
 signup_progress: { Args: { p_org?: string }; Returns: Json },
 save_signup: { Args: { p_step: number; p_data: Json; p_org?: string }; Returns: string },

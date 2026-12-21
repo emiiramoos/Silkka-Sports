@@ -2,7 +2,7 @@ import { AdminTournaments } from "./AdminTournaments.tsx";
 import { AdminContact } from "./AdminContact.tsx";
 import { AdminPayments } from "./AdminPayments.tsx";
 import { AdminClient, SUBSCRIPTION, subscriptionTone } from "./AdminClient.tsx";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useParams } from "react-router";
 import {
   BarChart3, Building2, ChevronRight, Search, CalendarClock, CircleDollarSign, Gift, Inbox, LifeBuoy, PauseCircle, Shield, Tags, TrendingUp, Trophy,
@@ -67,7 +67,7 @@ export function Admin() {
   return (
     <StepUpProvider>
       <div className="sk-container section admin-shell">
-        <AdminNav openTickets={m?.open_tickets ?? 0} />
+        <AdminNav openTickets={m?.open_tickets ?? 0} section={section} />
         <div className="sk-stack admin-shell__main">
           {state.loading && !state.data ? <Skeleton lines={8} /> : state.error || !state.data || !m ? <Alert tone="danger">{state.error}</Alert> : <>
             {section === "negocio" && <Business metrics={m} audit={state.data.audit} />}
@@ -84,8 +84,14 @@ export function Admin() {
   );
 }
 
-function AdminNav({ openTickets }: { openTickets: number }) {
-  return <nav className="admin-nav" aria-label="Secciones de superadmin">
+function AdminNav({ openTickets, section }: { openTickets: number; section: Section }) {
+  const nav = useRef<HTMLElement>(null);
+  // En el celular el menú se desliza: que la sección abierta quede a la vista.
+  useEffect(() => {
+    const active = nav.current?.querySelector<HTMLElement>(".admin-nav__link.active");
+    if (nav.current && active) nav.current.scrollLeft = active.offsetLeft - nav.current.offsetLeft - 24;
+  }, [section]);
+  return <nav ref={nav} className="admin-nav" aria-label="Secciones de superadmin">
     <p className="admin-nav__title"><Shield size={16} aria-hidden /> Superadmin</p>
     {ADMIN_SECTIONS.map(({ key, label, Icon }) =>
       <NavLink key={key} to={sectionPath(key)} end={key === "negocio"} className="admin-nav__link">

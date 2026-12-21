@@ -13,7 +13,11 @@ export default function PaymentReturn({ canceled = false }: { canceled?: boolean
   const order = params.get("orden") ?? "";
   return <div className="sk-container auth">
     <Card className="sk-stack">
-      {uuid.test(order) ? <Confirmation key={order} order={order} canceled={canceled} /> : canceled ? <Left order={order} /> : <>
+      {uuid.test(order) ? <Confirmation key={order} order={order} canceled={canceled} /> : canceled ? <>
+        <h1>Saliste de la página de pago</h1>
+        <p>No pudimos identificar tu orden, así que no sabemos si se pagó. Si pagaste, no vuelvas a pagar y escríbenos.</p>
+        <div className="sk-row"><Back order={order} /><Link to="/contacto">Contactar a Silkka</Link></div>
+      </> : <>
         <h1>No encontramos la orden</h1>
         <Alert tone="warning">Revisa el enlace de tu pago. Si ya pagaste, no vuelvas a pagar.</Alert>
         <ContactSupport />
@@ -26,8 +30,8 @@ function ContactSupport() {
   return <Link className="sk-btn sk-btn--primary" to="/contacto">Contactar a Silkka</Link>;
 }
 
-function Back({ order }: { order: string }) {
-  return <Link className="sk-btn sk-btn--primary" to={savedReturn(order) ?? "/inicio"} replace>Volver</Link>;
+function Back({ order, secondary = false }: { order: string; secondary?: boolean }) {
+  return <Link className={`sk-btn sk-btn--${secondary ? "secondary" : "primary"}`} to={savedReturn(order) ?? "/inicio"} replace>Volver</Link>;
 }
 
 // «Sin cargo» solo cuando Stripe confirmó que la sesión venció sin pago.
@@ -39,13 +43,13 @@ function NoCharge({ order }: { order: string }) {
   </>;
 }
 
-function Left({ order, onCheck }: { order: string; onCheck?: () => void }) {
+function Left({ order, onCheck }: { order: string; onCheck: () => void }) {
   return <>
     <h1>Saliste de la página de pago</h1>
     <p>Esta orden no aparece pagada. Si pagaste en otra pestaña, revisa otra vez antes de volver a comprar.</p>
     <div className="sk-row">
-      <Back order={order} />
-      {onCheck && <Button variant="ghost" onClick={onCheck}>Revisar otra vez</Button>}
+      <Button onClick={onCheck}>Revisar otra vez</Button>
+      <Back order={order} secondary />
     </div>
   </>;
 }

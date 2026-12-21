@@ -1,5 +1,12 @@
 # Changelog
 
+## Pagos más seguros (revisión de GPT)
+
+- Una categoría no se puede pagar dos veces: si ya hay un pago abierto o hecho, Silkka lo retoma o avisa que otra persona de la organización lo está pagando.
+- Al anular una orden pendiente, su enlace de pago se cierra también en Stripe. Si el pago entró justo antes, no se anula.
+- Nueva marca «Por reembolsar»: Silkka comprueba con Stripe si ya se devolvió el importe completo. Un pago reembolsado ya no se puede aplicar.
+- El aviso «Pago confirmado» ahora dice importe, compra, organización y fecha, y también sale en «Mis organizaciones».
+
 ## Pagos que no se pierden
 
 - Si alguien paga en Stripe y cierra la página antes de volver, Stripe le avisa a Silkka. Al entrar de nuevo, la persona ve «Tu pago ya está confirmado» y lo aplica con un clic.

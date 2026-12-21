@@ -1,6 +1,16 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; falta revisar 5700, 5800 y 6000; 5900 revisada en REVISION-5900)
+**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; falta revisar 5700, 5800, 6000 y 6200; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+
+## SEC-6200 · Cierre de la revisión de GPT al webhook y a Pagos (2026-12-21, Claude)
+
+- Pedido `docs/pedidos/SEC-6100.md`; reporte `docs/pedidos/REVISION-6100.md` (14 hallazgos: 0 críticos, 3 altos, 8 medios, 3 bajos), con la tabla de cierre al final. Migración `20261231006200_stripe_review_6100.sql`.
+- Cambios que importan para operar:
+  - `create_checkout` puede responder `paid` (hay un pago sin aplicar para lo mismo): la web abre `/pago/listo`.
+  - `admin_void_payment_order(orden, motivo, estado_visto)` devuelve `void` o `paid`. `admin_check_payment_order` devuelve `{status, refund}`.
+  - Para reembolsar: anular en Silkka, devolver en el panel de Stripe (la referencia `pi_…` sale en la tarjeta) y tocar «Revisar con Stripe».
+  - El webhook responde 503 ante cualquier falla que no sea de firma o evento, para que Stripe reintente. El código está en `scripts/hosted/stripe-webhook.mjs`.
+- Antes de cobros reales falta: reembolso de compras ya aplicadas, identidad de servidor y límite de frecuencia del webhook, conciliación automática y conservar las órdenes al borrar una cuenta (hoy se borran en cascada).
 
 ## T-11b · Webhook de Stripe, pagos por aplicar y pagos del superadmin (2026-12-21, Claude)
 
@@ -15,7 +25,7 @@
 - En el sitio de pruebas:
   - Claude registró el endpoint `we_1UpBEBQcMTK8bpEu7c5Xr1s7` en el sandbox del propietario con su llave de prueba, desde la BD. El secreto pasó directo de la respuesta de Stripe al Vault sin mostrarse.
   - Prueba real a través del Worker: un evento firmado se aceptó (200, `ignored`) y una firma falsa se rechazó (400).
-- Las pantallas las hizo Claude porque GPT no tenía uso disponible. Queda pendiente la revisión de GPT (`docs/pedidos/T-11B-PAGOS.md`).
+- Las pantallas las hizo Claude porque GPT no tenía uso disponible. GPT las revisó después (REVISION-6100).
 
 ## T-11 · Stripe en modo de prueba (2026-12-21, Claude BD + GPT pantallas)
 

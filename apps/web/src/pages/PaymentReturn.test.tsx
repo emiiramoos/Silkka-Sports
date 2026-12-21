@@ -21,6 +21,8 @@ it("al cancelar ofrece una salida aun sin almacenamiento de sesión, sin afirmar
   const html = renderToStaticMarkup(<MemoryRouter initialEntries={["/pago/cancelado"]}><PaymentReturn canceled /></MemoryRouter>);
   expect(html).toContain("Saliste de la página de pago");
   expect(html).not.toContain("No se hizo ningún cargo");
+  expect(html).not.toContain("no aparece pagada");
+  expect(html).toContain('href="/contacto"');
   expect(html).toContain('href="/inicio"');
   expect(html).toContain("Volver");
 });

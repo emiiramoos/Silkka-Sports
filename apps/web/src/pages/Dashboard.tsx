@@ -28,6 +28,7 @@ export function DashboardIndex() {
   return (
     <div className="sk-container section sk-stack">
       <h1>Mis organizaciones</h1>
+      <PaidOrdersBanner />
       {memberships.length === 0 ? (
         <EmptyState icon={<Building2 size={28} aria-hidden />} title="Aún no perteneces a ninguna organización"><Link to="/onboarding" className="sk-btn sk-btn--primary">Crear organización</Link></EmptyState>
       ) : (

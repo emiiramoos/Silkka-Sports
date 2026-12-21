@@ -31,7 +31,7 @@ function walk(dir) {
 
 const csp = buildCsp(dist);
 // Webhook de Stripe: el Worker reenvía el cuerpo tal cual y la firma a la BD, que la verifica con el
-// secreto del Vault. Aquí solo van la URL y la llave publicable (públicas, ya están en la app).
+// secreto del Vault (ver stripe-webhook.mjs). Aquí solo van la URL y la llave publicable (públicas, ya están en la app).
 const envFile = readFileSync(new URL("../../apps/web/.env.hosted", import.meta.url), "utf8");
 const envVar = (key) => new RegExp(`^${key}=(.+)$`, "m").exec(envFile)?.[1]?.trim();
 const supabaseUrl = envVar("VITE_SUPABASE_URL");
@@ -58,6 +58,7 @@ files.forEach((path, index) => {
 });
 
 const worker = `${imports.join("\n")}
+import { stripeWebhook } from "./stripe-webhook.mjs";
 const FILES = {${table.join(",\n")}};
 const BASE = {
   "x-robots-tag": "noindex, nofollow",
@@ -71,25 +72,10 @@ const BASE = {
 };
 const SUPABASE_URL = ${JSON.stringify(supabaseUrl)};
 const PUBLISHABLE_KEY = ${JSON.stringify(publishableKey)};
-async function stripeWebhook(request) {
-  const signature = request.headers.get("stripe-signature");
-  const length = Number(request.headers.get("content-length") ?? "0");
-  if (!signature || signature.length > 2000 || length > 262144) return new Response("Solicitud no válida", { status: 400, headers: BASE });
-  const payload = await request.text();
-  if (payload.length > 262144) return new Response("Solicitud no válida", { status: 400, headers: BASE });
-  const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/stripe_webhook", {
-    method: "POST",
-    headers: { apikey: PUBLISHABLE_KEY, "content-type": "application/json" },
-    body: JSON.stringify({ p_payload: payload, p_signature: signature }),
-  });
-  // 2xx: recibido. 4xx: firma o evento no válidos (Stripe no debe insistir). 5xx: reintentar.
-  const status = response.ok ? 200 : response.status >= 500 ? 503 : 400;
-  return new Response(response.ok ? "ok" : "rechazado", { status, headers: BASE });
-}
 export default {
   async fetch(request) {
     const url = new URL(request.url);
-    if (request.method === "POST" && url.pathname === "/api/stripe/webhook") return stripeWebhook(request);
+    if (request.method === "POST" && url.pathname === "/api/stripe/webhook") return stripeWebhook(request, { url: SUPABASE_URL, key: PUBLISHABLE_KEY, headers: BASE });
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Método no permitido", { status: 405, headers: BASE });
     let path = decodeURIComponent(url.pathname);
     let file = FILES[path] ?? (path.endsWith("/") ? FILES[path + "index.html"] : undefined);
@@ -105,6 +91,7 @@ export default {
   },
 };
 `;
+form.append("stripe-webhook.mjs", new Blob([readFileSync(new URL("./stripe-webhook.mjs", import.meta.url))], { type: "application/javascript+module" }), "stripe-webhook.mjs");
 form.append("worker.js", new Blob([worker], { type: "application/javascript+module" }), "worker.js");
 form.append("metadata", new Blob([JSON.stringify({ main_module: "worker.js", compatibility_date: "2026-11-01" })], { type: "application/json" }));
 

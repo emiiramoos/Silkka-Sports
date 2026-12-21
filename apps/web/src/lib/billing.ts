@@ -12,6 +12,8 @@ export const KIND_LABEL: Record<CheckoutKind, string> = {
   credentials: "Paquete de credenciales",
   extra_competition: "Torneo extra",
 };
+// El ID de la sesión de prueba va en la ruta, no en el fragmento ni en los parámetros.
+const CHECKOUT_URL = /^https:\/\/checkout\.stripe\.com\/(?:[a-z]+\/)+cs_test_[A-Za-z0-9]+(?:[?#]|$)/;
 const returnKey = (order: string) => `silkka.checkout.${order}`;
 
 async function billingInfo(): Promise<Functions["billing_info"]["Returns"]> {
@@ -36,17 +38,17 @@ export async function payOrRun<K extends CheckoutKind, T>(kind: K, params: Param
   const checkout = must(await supabase.rpc("create_checkout", args));
   if (checkout.status === "free") return run();
   if (checkout.status === "unavailable") throw new Error(checkout.error ?? unavailable);
-  if (checkout.status !== "checkout" || !checkout.order || !checkout.url?.startsWith("https://checkout.stripe.com/")
-      || !checkout.url.includes("cs_test_")) {
-    throw new Error(unavailable);
-  }
+  const url = checkout.status === "paid" && checkout.order ? `/pago/listo?orden=${checkout.order}`
+    : checkout.status === "checkout" && checkout.order && CHECKOUT_URL.test(checkout.url ?? "") ? checkout.url : undefined;
+  if (!url) throw new Error(unavailable);
   const { pathname, search, hash } = window.location;
   try {
     sessionStorage.setItem(returnKey(checkout.order), pathname + search + hash);
   } catch {
     // Si el navegador bloquea el almacenamiento, el regreso usa el destino de la compra.
   }
-  window.location.assign(checkout.url);
+  // `paid`: esta compra ya se pagó y faltaba aplicarla; no se abre otro pago.
+  window.location.assign(url);
 }
 
 export function savedReturn(order: string) {
@@ -78,12 +80,12 @@ export function paymentDestination(order: string, { kind, result }: Extract<Paid
 
 // Una consulta a la vez. El plazo de 30 s corre aparte: una respuesta que nunca llega no deja
 // la pantalla en «Confirmando». Al salir de la página se descartan también las respuestas en vuelo.
-// `once`: una sola consulta (regreso por cancelar).
+// `once`: una sola consulta con 15 s de plazo (regreso por cancelar).
 export function watchOrder(order: string, done: (payment: PaidOrder | null) => void, { once = false } = {}) {
   let active = true;
   let last: PaidOrder | null = null;
   let timer = setTimeout(check, 0);
-  const deadline = once ? undefined : setTimeout(() => finish(last), 30_000);
+  const deadline = setTimeout(() => finish(last), once ? 15_000 : 30_000);
   function stop() {
     active = false;
     clearTimeout(timer);
