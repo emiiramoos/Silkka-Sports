@@ -1,0 +1,32 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
+import { expect, it, vi } from "vitest";
+import { BillingNotice } from "../components/BillingNotice.tsx";
+import PaymentReturn from "./PaymentReturn.tsx";
+
+vi.mock("../lib/session.tsx", () => ({ useSession: () => ({ refresh: vi.fn() }) }));
+
+it("muestra la confirmación solo si la orden tiene un identificador válido", () => {
+  const render = (order: string) => renderToStaticMarkup(
+    <MemoryRouter initialEntries={[`/pago/listo?orden=${order}`]}><PaymentReturn /></MemoryRouter>,
+  );
+  expect(render("00000000-0000-4000-8000-000000000001")).toContain("Confirmando tu pago…");
+  expect(render("orden-ficticia")).toContain('href="/contacto"');
+});
+
+it("al cancelar ofrece una salida aun sin almacenamiento de sesión", () => {
+  const html = renderToStaticMarkup(<MemoryRouter initialEntries={["/pago/cancelado"]}><PaymentReturn canceled /></MemoryRouter>);
+  expect(html).toContain("No se hizo ningún cargo");
+  expect(html).toContain('href="/inicio"');
+  expect(html).toContain("Volver");
+});
+
+it("conserva el aviso simulado y distingue Stripe de prueba, operaciones gratuitas y falta de disponibilidad", () => {
+  const render = (mode: "simulated" | "stripe_test", ready: boolean, free = false) => renderToStaticMarkup(
+    <BillingNotice billing={{ mode, ready, loading: false, reload: vi.fn() }} free={free}>Pago simulado.</BillingNotice>,
+  );
+  expect(render("simulated", true)).toBe("Pago simulado.");
+  expect(render("stripe_test", true)).toContain("Pagarás con tarjeta en Stripe (modo de prueba: no se cobra dinero real)");
+  expect(render("stripe_test", true, true)).toBe("");
+  expect(render("stripe_test", false)).toContain("Los pagos con tarjeta no están disponibles por ahora");
+});

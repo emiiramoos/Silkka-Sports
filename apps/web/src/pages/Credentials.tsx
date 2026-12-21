@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ChevronDown, Search } from "lucide-react";
 import { Alert, Button, Card, Skeleton } from "@silkka/ui";
+import { payOrRun, useBillingInfo } from "../lib/billing.ts";
+import { BillingNotice } from "../components/BillingNotice.tsx";
 import { formatMXN } from "@silkka/shared";
 import { PlayerPhoto, SilkkaPass } from "../components/CredentialCard.tsx";
 import { MyHistory } from "../components/MyHistory.tsx";
@@ -101,6 +103,7 @@ export function OrganizerCredentials() {
 
 function CredentialDirectory({ orgId }: { orgId: string }) {
   const state = useAsync(() => loadCredentials(orgId), [orgId]);
+  const billing = useBillingInfo();
   const [selected, select] = useState<string[]>([]);
   const [pack, setPack] = useState<number>();
   const [confirm, setConfirm] = useState(false);
@@ -118,12 +121,13 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
   const unit = balance && (balance.purchased_last_year + quantity >= balance.bulk_threshold ? balance.bulk_price_cents : balance.unit_price_cents);
   const shortfall = balance ? Math.max(0, selected.length - balance.available) : 0;
 
-  async function run(request: () => PromiseLike<{ data: unknown; error: { message: string; hint?: string } | null }>, success: (data: unknown) => string) {
+  async function run(request: () => PromiseLike<{ data: unknown; error: { message: string; hint?: string } | null } | undefined>, success: (data: unknown) => string) {
     setBusy(true);
     setMessage("");
     setError("");
     try {
       const response = await request();
+      if (!response) return;
       if (response.error) throw new Error(response.error.hint === "credentials_insufficient" ? response.error.message : (friendlyError(response.error) ?? response.error.message));
       setMessage(success(response.data));
       state.reload();
@@ -167,7 +171,7 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
       {balance.included_per_competition > 0 && <p className="sk-help">Tu plan incluye {balance.included_per_competition} por torneo en curso o jugado en los últimos 12 meses ({balance.competitions_counted} ahora).</p>}
     </section>}
     {balance && state.data?.finance && buying && <section id="comprar-credenciales"><Card title="Comprar paquete" className="sk-stack">
-      <p>Pago simulado. Total en MXN.</p>
+      <BillingNotice billing={billing}><p>Pago simulado. Total en MXN.</p></BillingNotice>
       <label className="sk-stack">Paquete
         <select className="sk-input" value={quantity} disabled={busy} onChange={(event) => { setPack(Number(event.target.value)); setConfirm(false); }}>
           {balance.pack_sizes.map((size) => <option key={size} value={size}>{size} credenciales</option>)}
@@ -175,12 +179,15 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
       </label>
       {unit !== undefined && <p>{formatMXN(unit)} por credencial · Total {formatMXN(unit * quantity)}</p>}
       {confirm ? <div className="sk-row">
-        <Button disabled={preview || busy || state.loading} onClick={() => void run(
-          () => supabase.rpc("purchase_credentials", { p_org: orgId, p_quantity: quantity }),
+        <Button disabled={preview || busy || state.loading || !billing.ready} onClick={() => void run(
+          () => {
+            const params = { p_org: orgId, p_quantity: quantity };
+            return payOrRun("credentials", params, () => supabase.rpc("purchase_credentials", params));
+          },
           () => { setConfirm(false); setBuying(false); return "Compra simulada confirmada."; },
-        )}>Confirmar compra simulada</Button>
+        )}>{billing.mode === "stripe_test" ? "Ir a pagar" : "Confirmar compra simulada"}</Button>
         <Button disabled={busy} onClick={() => setConfirm(false)}>Cancelar</Button>
-      </div> : <Button disabled={preview || busy || !quantity} onClick={() => setConfirm(true)}>Comprar paquete</Button>}
+      </div> : <Button disabled={preview || busy || !quantity || !billing.ready} onClick={() => setConfirm(true)}>Comprar paquete</Button>}
     </Card></section>}
     {state.data?.manage && directory && directory.competitions.length > 0 && <div className="sk-stack">{scope.filters}
       {scope.tournament && !scope.category && <p className="sk-help">Elige una categoría para ver sus equipos y credenciales.</p>}</div>}

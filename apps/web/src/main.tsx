@@ -29,6 +29,7 @@ const Directory = lazy(() => import("./pages/LeaguePortal.tsx").then((m) => ({ d
 const LeaguePortal = lazy(() => import("./pages/LeaguePortal.tsx").then((m) => ({ default: m.LeaguePortal })));
 const Contact = lazy(() => import("./pages/Contact.tsx").then((m) => ({ default: m.Contact })));
 const Admin = preview ? () => null : lazy(() => import("./pages/Admin.tsx").then((m) => ({ default: m.Admin })));
+const PaymentReturn = preview ? () => null : lazy(() => import("./pages/PaymentReturn.tsx"));
 const PlayerPlus = lazy(() => import("./pages/PlayerPlus.tsx").then((m) => ({ default: m.PlayerPlus })));
 const AdminPlayerPlus = preview ? () => null : lazy(() => import("./pages/AdminPlayerPlus.tsx").then((m) => ({ default: m.AdminPlayerPlus })));
 const Store = lazy(() => import("./pages/Store.tsx").then((m) => ({ default: m.Store })));
@@ -85,6 +86,8 @@ const router = createRouter(createRoutesFromElements(
     <Route path="tienda" element={<LegalGate><Store /></LegalGate>} />
     <Route path="l/:org/:league" element={preview ? <PreviewUnavailable /> : <LeaguePortal />} />
     <Route path="onboarding" element={preview ? <PreviewUnavailable /> : <RequireAuth organizer><Onboarding /></RequireAuth>} />
+    <Route path="pago/listo" element={preview ? <PreviewUnavailable /> : <RequireAuth><PaymentReturn /></RequireAuth>} />
+    <Route path="pago/cancelado" element={preview ? <PreviewUnavailable /> : <RequireAuth><PaymentReturn canceled /></RequireAuth>} />
     <Route path="panel" element={<RequireAuth><DashboardIndex /></RequireAuth>} />
     <Route path="panel/:orgId" element={<RequireAuth><OrgDashboard /></RequireAuth>} />
     <Route path="panel/:orgId/equipo-de-trabajo" element={<RequireAuth><OrgDashboard view="team" /></RequireAuth>} />

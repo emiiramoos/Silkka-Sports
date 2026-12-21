@@ -57,7 +57,7 @@ describe("[0900] periodo de prueba por plan", () => {
     const stranger = await newOwner("ajeno");
     expect((await stranger.rpc("simulate_first_payment", { p_org: org })).error?.code).toBe("42501");
 
-    await svc.from("platform_settings").update({ value: "live" }).eq("key", "billing.mode");
+    expect((await svc.from("platform_settings").update({ value: "stripe_test" }).eq("key", "billing.mode")).error).toBeNull();
     try {
       expect((await owner.rpc("simulate_first_payment", { p_org: org })).error?.code).toBe("42501");
     } finally {

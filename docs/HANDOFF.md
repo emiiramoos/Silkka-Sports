@@ -1,6 +1,27 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; falta revisar 5700 y 5800)
+**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; falta revisar 5700, 5800 y 5900)
+
+## T-11 · Stripe en modo de prueba (2026-12-21, Claude BD + GPT pantallas)
+
+- Contrato en `docs/pedidos/T-11-STRIPE.md`. La migración `20261231005900_stripe_test.sql` (Claude) agrega:
+  - `billing.mode`: `simulated` o `stripe_test`. «live» no existe todavía.
+  - Llave de Vault `stripe_secret_key`, aceptada solo si empieza con `sk_test_`/`rk_test_`.
+  - Tabla `payment_orders` y las RPC `billing_info`, `create_checkout` y `apply_paid_order`.
+- Las 5 compras se cobran con `app.charge`. En modo Stripe solo pasan con una orden pagada y aplicada por `apply_paid_order`.
+- Sin webhook en v1: al regresar de Stripe, la BD consulta la sesión directo a Stripe. Siguiente etapa: webhook en el Worker y una vista en el superadmin de las órdenes pagadas sin aplicar.
+- Claude revisó las pantallas de GPT y corrigió dos cosas:
+  - Los botones decían «simulado» también en modo Stripe.
+  - `role="status"` en los `h1` de `PaymentReturn` les quitaba el rol de encabezado.
+- Pendiente para GPT: la página de regreso usa el diseño del sitio público y no el de la app.
+- Para activar: el propietario guarda la llave de prueba en Vault. Claude cambia `billing.mode` a `stripe_test` en el sitio de pruebas.
+- Falta la revisión cruzada de GPT de la migración 5900, porque los cobros son un cambio crítico.
+
+### Notas de GPT (pantallas)
+
+- Las cinco compras de `docs/pedidos/T-11-STRIPE.md` usan `payOrRun`. Se agregaron los tipos de las tres RPC a mano, los avisos y las rutas protegidas de regreso. El alta inicial retoma `signup_progress` con la organización de la orden. El alta terminada abre su panel.
+- Pasaron `pnpm typecheck`, `pnpm test` (101 compartidas y 62 web) y las compilaciones web normal y de vista previa. Las 14 pruebas nuevas usan datos ficticios. No se hicieron cobros.
+- Pendiente de revisión de Claude con la migración 5900. Comprobar el ciclo completo de Checkout en modo de prueba, el humo y la vista a 360 px y escritorio. Chromium no arrancó por permisos del entorno y Docker denegó el acceso. Sin commit. El entorno impidió crear la rama de Codex. Más detalles en «Notas de GPT» del pedido.
 
 ## SEC-5600 · Revisión de seguridad de GPT y arreglos (2026-12-21)
 

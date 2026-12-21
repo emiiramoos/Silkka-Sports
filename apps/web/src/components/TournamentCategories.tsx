@@ -3,6 +3,8 @@ import { useState } from "react";
 import { normalizeText } from "@silkka/shared";
 import { Link, useSearchParams } from "react-router";
 import { Alert, Badge, Button, Card, Field, Skeleton } from "@silkka/ui";
+import { payOrRun, useBillingInfo } from "../lib/billing.ts";
+import { BillingNotice } from "./BillingNotice.tsx";
 import { readAll } from "../lib/league-data.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
@@ -44,6 +46,7 @@ export function CategoryActions({ org, id }: { org: string; id: string }) {
 }
 
 export function TournamentCategories({ org, competition, league, open, expired, blocked, embedded, onChanged }: Props) {
+  const billing = useBillingInfo();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
   const [params, setParams] = useSearchParams();
@@ -80,9 +83,10 @@ export function TournamentCategories({ org, competition, league, open, expired, 
     setBusy(true);
     setError("");
     try {
-      const key = { ...base, p_category: id };
+      const params = { ...base, p_category: id, p_expected_cents: price };
       const result = action === "draft" ? await supabase.rpc("open_category", { ...base, p_use_credit: useCredit, p_name: name.trim() })
-        : await supabase.rpc("license_category", { ...key, p_expected_cents: price });
+        : await payOrRun("license_category", params, () => supabase.rpc("license_category", params));
+      if (!result) return;
       if (result.error) {
         setError(result.error.code === "23505" ? "La categoría o la inscripción ya existe." : friendlyError(result.error) ?? result.error.message);
         return;
@@ -92,6 +96,8 @@ export function TournamentCategories({ org, competition, league, open, expired, 
       setName("");
       setEditing(false);
       state.reload();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo guardar la categoría.");
     } finally { setBusy(false); }
   }
   // Aparece en cuanto hay una categoría pagada (la primera ya viene en el paquete).
@@ -114,12 +120,15 @@ export function TournamentCategories({ org, competition, league, open, expired, 
           {expanded === c.id && <>
             {writable && !suspended && !embedded && !!c.paid_at && <CategoryActions org={org} id={c.id} />}
             {ids.length > 0 && <Members org={org} ids={ids} />}
-            {!!c.paid_at && <><span className="sk-help">Pago simulado · {extraPrice(c.price_cents)} MXN</span>
+            {!!c.paid_at && <><span className="sk-help">{billing.mode === "simulated" ? "Pago simulado" : "Licencia pagada"} · {extraPrice(c.price_cents)} MXN</span>
               {teams.filter((t) => c.ids.has(t.id)).map((t) => <span className="team-label" key={t.id}><Crest team={t} size="sm" />{t.name}</span>)}</>}
             {writable && !suspended && (!c.paid_at ? <>
-              <p>Primero activa la licencia: después podrás agregar equipos y jugadores a esta categoría. Pago único simulado, sin cargo real.</p>
+              <p>Primero activa la licencia: después podrás agregar equipos y jugadores a esta categoría.{billing.mode === "simulated" && " Pago único simulado, sin cargo real."}</p>
               {price && !terms.can_buy ? <p>Se requieren permisos de Deporte y Finanzas para activar la licencia.</p> :
-                <Button disabled={disabled} onClick={() => void save("license", c.id)}>{useCredit ? "Usar licencia ya pagada" : `Simular pago de licencia · ${extraPrice(price)} MXN`}</Button>}
+                <>
+                  <BillingNotice billing={billing} free={!price} />
+                  <Button disabled={disabled || !billing.ready} onClick={() => void save("license", c.id)}>{useCredit ? "Usar licencia ya pagada" : `${billing.mode === "stripe_test" ? "Pagar licencia" : "Simular pago de licencia"} · ${extraPrice(price)} MXN`}</Button>
+                </>}
             </> : <EnrollTeams org={org} competition={competition} category={c.id} count={c.ids.size}
               max={terms.max_category_teams} available={available} onSaved={() => { state.reload(); onChanged?.(); }} />)}
           </>}

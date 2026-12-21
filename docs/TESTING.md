@@ -10,6 +10,21 @@
 
 ## Resultados reales registrados
 
+**2026-12-21, Claude + GPT (T-11: Stripe en modo de prueba, migración 5900)**
+- `pnpm typecheck` OK. `pnpm test`: 101 (shared) + 62 (web; 14 nuevas de GPT para `billing.ts` y `PaymentReturn`).
+- BD tras `supabase db reset`: 360/360 en 46 archivos. `stripe-test.test.ts` (10 nuevas) usa un Stripe simulado local y cubre:
+  - Llaves `sk_live`/`rk_live` y el modo `stripe_live` se rechazan.
+  - Comprar directo en modo Stripe da `checkout_required`.
+  - Ciclo completo de `start_license` y credenciales. Monto, moneda o referencia distintos se quedan pendientes. Sesión vencida. Otro usuario no ve ni aplica la orden.
+  - Si falla al aplicar, la orden queda pagada y se reintenta. Un alta gratis no pasa por Stripe. Una sesión `cs_live` se rechaza.
+  - RLS forzado y solo lectura.
+- `trial-starter` se ajustó: usaba `billing.mode = 'live'`, que ahora rechaza la restricción, así que la prueba no cambiaba de modo.
+- Lint: solo el falso positivo conocido de `import_players`.
+- E2E completo: 52/52. Paso nuevo «T-11» a 390 px con Stripe simulado (la página de pago la hace Playwright):
+  - Cancelar deja «Pago cancelado · No se hizo ningún cargo» y ninguna compra.
+  - Pagar muestra «¡Pago aplicado!» y regresa a Credenciales. Queda una compra `stripe|25` y las órdenes `pending,applied`.
+- No se hizo ningún cobro ni se llamó al Stripe real.
+
 **2026-12-21, Claude + GPT (SEC-5600: migraciones 5700 y 5800)**
 - `pnpm typecheck` OK. `pnpm test`: 101 (shared) + 48 (web).
 - BD tras `supabase db reset`: 350/350 en 45 archivos (14 nuevas). Cubren:

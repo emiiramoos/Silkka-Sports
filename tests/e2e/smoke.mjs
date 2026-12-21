@@ -2045,6 +2045,90 @@ await step("D-14d: el pase de Coach Pro se regala con un código de 12 números 
   }
 });
 
+await step("T-11 · Stripe en modo de prueba: cancelar sin cargo y pagar credenciales con regreso a Silkka", async () => {
+  // Stripe simulado: la BD (Docker) consulta este servidor local y Playwright hace de la página de pago de Stripe.
+  const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+  const sql = (query) => execFileSync("psql", [DB, "-q", "-v", "ON_ERROR_STOP=1", "-Atc", query], { encoding: "utf8" }).trim();
+  const sessions = new Map();
+  const mock = createServer((req, res) => {
+    let raw = "";
+    req.on("data", (chunk) => { raw += chunk; });
+    req.on("end", () => {
+      res.setHeader("content-type", "application/json");
+      if (req.method === "POST" && req.url === "/v1/checkout/sessions") {
+        const form = new URLSearchParams(raw);
+        const id = `cs_test_${randomUUID().replace(/-/g, "")}`;
+        sessions.set(id, { id, amount_total: Number(form.get("line_items[0][price_data][unit_amount]")), currency: form.get("line_items[0][price_data][currency]"),
+          client_reference_id: form.get("client_reference_id"), status: "open", payment_status: "unpaid", payment_intent: null,
+          success: form.get("success_url"), cancel: form.get("cancel_url") });
+        res.end(JSON.stringify({ id, url: `https://checkout.stripe.com/c/pay/${id}` }));
+        return;
+      }
+      const session = sessions.get(/^\/v1\/checkout\/sessions\/(cs_test_\w+)$/.exec(req.url ?? "")?.[1]);
+      if (req.method === "GET" && session) { res.end(JSON.stringify(session)); return; }
+      res.statusCode = 404;
+      res.end(JSON.stringify({ error: { message: "No such session" } }));
+    });
+  });
+  await new Promise((resolve) => mock.listen(0, "0.0.0.0", resolve));
+  const mockUrl = `http://${sql("select host(inet_client_addr())")}:${mock.address().port}`;
+  const setVault = (name, value) => sql(`delete from vault.secrets where name = '${name}'; select vault.create_secret('${value}', '${name}');`);
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  let pay = false;
+  // «Página de Stripe»: paga o cancela y regresa a la URL que la BD le dio a Stripe.
+  await page.route("https://checkout.stripe.com/**", (route) => {
+    const session = sessions.get(/cs_test_\w+/.exec(route.request().url())?.[0]);
+    if (!session) return route.fulfill({ status: 404, body: "sin sesión" });
+    if (pay) Object.assign(session, { status: "complete", payment_status: "paid", payment_intent: `pi_test_${randomUUID().slice(0, 8)}` });
+    const back = (pay ? session.success : session.cancel).replace("https://silkkasports.com", BASE).replace(/^http:\/\/(localhost|127\.0\.0\.1):\d+/, BASE);
+    return route.fulfill({ contentType: "text/html", body: `<script>location.replace(${JSON.stringify(back)})</script>` });
+  });
+  try {
+    sql(`update public.platform_settings set value = '"stripe_test"' where key = 'billing.mode'`);
+    setVault("stripe_secret_key", ["sk", "test", "llaveFicticiaE2E0123456789"].join("_"));
+    setVault("stripe_api_url", mockUrl);
+    await login(page, "owner.academia-cumbres@demo.silkka.test", /\/panel\//);
+    const org = /\/panel\/([0-9a-f-]{36})/.exec(page.url())[1];
+    const before = Number(sql(`select count(*) from public.credential_purchases where organization_id = '${org}'`));
+    const since = sql("select now()");
+    const open = async () => {
+      await page.goto(`${BASE}/panel/${org}/credenciales`);
+      await page.getByRole("button", { name: "Comprar más" }).click();
+      await page.getByRole("button", { name: "Comprar paquete", exact: true }).click();
+      await page.getByText("Pagarás con tarjeta en Stripe (modo de prueba: no se cobra dinero real)").waitFor();
+    };
+
+    await open();
+    await shot(page, "t11-stripe-confirmar-390");
+    await page.getByRole("button", { name: "Ir a pagar" }).click();
+    await page.getByRole("heading", { name: "Pago cancelado" }).waitFor();
+    await page.getByText("No se hizo ningún cargo").waitFor();
+    await withinViewport(page);
+    await shot(page, "t11-stripe-cancelado-390");
+    await page.getByRole("link", { name: "Volver" }).click();
+    await page.waitForURL(`${BASE}/panel/${org}/credenciales`);
+    if (Number(sql(`select count(*) from public.credential_purchases where organization_id = '${org}'`)) !== before) throw new Error("Se aplicó una compra cancelada");
+
+    pay = true;
+    await open();
+    await page.getByRole("button", { name: "Ir a pagar" }).click();
+    await page.getByRole("heading", { name: "¡Pago aplicado!" }).waitFor();
+    await withinViewport(page);
+    await shot(page, "t11-stripe-aplicado-390");
+    await page.waitForURL(`${BASE}/panel/${org}/credenciales`);
+    await page.getByText(/compradas disponibles/).waitFor();
+    const bought = sql(`select provider || '|' || quantity from public.credential_purchases where organization_id = '${org}' order by created_at desc limit 1`);
+    if (bought !== "stripe|25") throw new Error(`Compra inesperada: ${bought}`);
+    const orders = sql(`select string_agg(status, ',' order by created_at) from public.payment_orders where organization_id = '${org}' and created_at >= '${since}'`);
+    if (orders !== "pending,applied") throw new Error(`Órdenes inesperadas: ${orders}`);
+  } finally {
+    sql(`update public.platform_settings set value = '"simulated"' where key = 'billing.mode';`
+      + " delete from vault.secrets where name in ('stripe_secret_key', 'stripe_api_url');");
+    await page.close();
+    await new Promise((resolve) => mock.close(resolve));
+  }
+});
+
 await browser.close();
 for (const r of results) console.log(r.join("  "));
 const failed = results.filter((r) => r[0] === "✘").length;

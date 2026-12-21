@@ -1,5 +1,11 @@
 # Changelog
 
+## Pagos con tarjeta en modo de prueba (Stripe)
+
+- Las compras (licencia inicial, categorías del alta, licencia de categoría, credenciales y torneo extra) ya pueden pagarse con tarjeta en la página de Stripe, en modo de prueba: no se cobra dinero real.
+- Al pagar, Silkka confirma el pago con Stripe y aplica la compra sola. Si se cancela, no se hace ningún cargo.
+- Mientras no se configure la llave de prueba, todo sigue con el pago simulado.
+
 ## Revisión de seguridad (superadmin, contacto y correos)
 
 - El código de verificación del superadmin ahora vale solo en la sesión donde se pidió y se confirmó.

@@ -1,6 +1,13 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
+export type CheckoutKind = "start_license" | "finish_signup" | "license_category" | "credentials" | "extra_competition"
+export type PaidOrder = { kind: CheckoutKind } & (
+  | { status: "applied"; result: { id: string; org: string } }
+  | { status: "pending" | "canceled" | "expired"; result?: null }
+  | { status: "failed"; result?: null; error?: string }
+)
+
 export type LegalDocumentKind = "privacy_notice" | "terms_organizer" | "terms_user"
   | "privacy_short" | "security_policy" | "minors_image" | "local_storage" | "payments"
 
@@ -1715,6 +1722,9 @@ isOneToOne: false
                 }
           }
           Functions: {
+billing_info: { Args: never; Returns: { mode: "simulated" | "stripe_test"; ready: boolean } },
+create_checkout: { Args: { p_kind: CheckoutKind; p_params: Json }; Returns: { status: "free" } | { status: "checkout"; order: string; url: string } },
+apply_paid_order: { Args: { p_order: string }; Returns: PaidOrder },
 panel_access: { Args: { p_org: string }; Returns: string },
 signup_progress: { Args: { p_org?: string }; Returns: Json },
 save_signup: { Args: { p_step: number; p_data: Json; p_org?: string }; Returns: string },

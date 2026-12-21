@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { BadgeCheck, CalendarDays, Gift, MailCheck, Minus, Plus, Shirt, ShoppingBag, Sparkles, Trophy, Users } from "lucide-react";
 import { Alert, BrandMark, Button, Field } from "@silkka/ui";
+import { payOrRun, useBillingInfo } from "../lib/billing.ts";
+import { BillingNotice } from "../components/BillingNotice.tsx";
 import { clearPlan } from "../lib/account-flow.ts";
 import { licensePrice, readTiers } from "../lib/license-price.ts";
 import { useSession } from "../lib/session.tsx";
@@ -50,6 +52,7 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
   const { progress: saved, plan, discount } = initial;
   const { session, memberships, refresh } = useSession();
   const nav = useNavigate();
+  const billing = useBillingInfo();
   const [step, setStep] = useState(saved.step ?? 0);
   // Tras pagar se muestra la bienvenida, también si se recarga antes de llenar el paso 1.
   const [intro, setIntro] = useState(saved.step === 1 && !saved.fullName);
@@ -92,10 +95,13 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
   const advance = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     void run(async () => {
+      if ((step === 0 || step === 5) && !billing.ready) return;
       if (step === 0) {
-        const id = must(await supabase.rpc("start_license", {
+        const params = {
           p_organization: organization.trim(), p_total_cents: plan.category_price_cents, p_org: known ? org : undefined,
-        }));
+        };
+        const id = await payOrRun("start_license", params, () => supabase.rpc("start_license", params).then(must));
+        if (!id) return;
         const progress = must(await supabase.rpc("signup_progress", { p_org: id })) as Progress;
         setOrg(id);
         setLeague(progress.league);
@@ -106,7 +112,9 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
       }
       if (step === 5) {
         if (!org || !quote) throw new Error("Revisa la cantidad de categorías.");
-        must(await supabase.rpc("finish_signup", { p_org: org, p_quantity: quote.count, p_total_cents: quote.totalCents }));
+        const params = { p_org: org, p_quantity: quote.count, p_total_cents: quote.totalCents };
+        const id = await payOrRun("finish_signup", params, () => supabase.rpc("finish_signup", params).then(must));
+        if (!id) return;
         setStep(6);
         await refresh();
         return;
@@ -154,7 +162,7 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
           <Field label="Nombre de la organización" htmlFor="org" help="Es quien contrata Silkka. La liga puede llamarse distinto.">
             <input className="sk-input" id="org" required readOnly={!!known} minLength={2} maxLength={120}
               value={organization} onChange={(e) => setOrganization(e.target.value)} /></Field>
-          <Alert>Pago simulado. No se hará ningún cargo real.</Alert>
+          <BillingNotice billing={billing}><Alert>Pago simulado. No se hará ningún cargo real.</Alert></BillingNotice>
         </>}
         {step === 1 && <>
           <Field label="Nombre completo" htmlFor="creator"><input className="sk-input" id="creator" autoComplete="name"
@@ -214,15 +222,17 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
           </dl>
           <p className="receipt__total"><span>Total de hoy</span><strong>{quote.total} MXN</strong></p>
           <p className="sk-help">Tendrás {quote.count} {quote.count === 1 ? "licencia" : "licencias"} y {quote.count} {quote.count === 1 ? "pase" : "pases"} de Coach Pro. Cada licencia se usa al crear una categoría y dura hasta el final de ese torneo.</p>
-          {quote.extra > 0 && <Alert>Pago simulado. No se hará ningún cargo real.</Alert>}
+          <BillingNotice billing={billing} free={!quote.extra}>
+            {quote.extra > 0 && <Alert>Pago simulado. No se hará ningún cargo real.</Alert>}
+          </BillingNotice>
         </div>}
       </div>
       {error && <Alert tone="danger">{error}</Alert>}
       <div className="signup-actions">
         {step > 1 && <Button type="button" variant="ghost" disabled={busy} onClick={() => { setError(""); setStep(step - 1); }}>Atrás</Button>}
-        <Button type="submit" disabled={busy || (step === 0 && !confirmed) || (step >= 4 && !quote)}>{busy ? "Guardando…"
-          : step === 0 ? `Pagar ${price.amount} MXN (simulado)`
-          : step === 5 ? (quote?.extra ? `Pagar ${quote.total} MXN (simulado)` : "Terminar alta")
+        <Button type="submit" disabled={busy || ((step === 0 || step === 5) && !billing.ready) || (step === 0 && !confirmed) || (step >= 4 && !quote)}>{busy ? "Guardando…"
+          : step === 0 ? `Pagar ${price.amount} MXN${billing.mode === "stripe_test" ? "" : " (simulado)"}`
+          : step === 5 ? (quote?.extra ? `Pagar ${quote.total} MXN${billing.mode === "stripe_test" ? "" : " (simulado)"}` : "Terminar alta")
           : step === 4 ? "Revisar" : "Continuar"}</Button>
       </div>
       {step > 0 && <small>Guardamos cada paso al continuar.</small>}

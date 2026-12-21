@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { formatMXN } from "@silkka/shared";
 import { Alert, Button, Card } from "@silkka/ui";
+import { payOrRun, useBillingInfo } from "../lib/billing.ts";
+import { BillingNotice } from "./BillingNotice.tsx";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 
 export interface CompetitionSlotsData {
@@ -25,27 +27,33 @@ export function extraPrice(cents: number) {
   return formatMXN(cents).replace(/\.00$/, "");
 }
 
-/** Torneo extra: pago único simulado hasta que se active Stripe. */
 export function BuyExtraCompetition({ orgId, price, onBought }: { orgId: string; price: number; onBought: () => void }) {
+  const billing = useBillingInfo();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function buy() {
     setBusy(true);
     setError(null);
-    const { error } = preview ? { error: null } : await supabase.rpc("purchase_extra_competition", { p_org: orgId });
-    setBusy(false);
-    if (error) return setError(friendlyError(error));
-    setConfirming(false);
-    onBought();
+    try {
+      const params = { p_org: orgId };
+      const result = preview ? { error: null } : await payOrRun("extra_competition", params,
+        () => supabase.rpc("purchase_extra_competition", params));
+      if (!result) return;
+      if (result.error) return setError(friendlyError(result.error));
+      setConfirming(false);
+      onBought();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo completar la compra.");
+    } finally { setBusy(false); }
   }
   if (!confirming) return <Button variant="accent" onClick={() => setConfirming(true)}>Comprar torneo extra ({extraPrice(price)})</Button>;
   return <div className="sk-stack slot-confirm" role="group" aria-label="Confirmar compra de torneo extra">
     <p>Un torneo más por <strong>{extraPrice(price)} MXN</strong>. Es un pago único: se usa en el próximo torneo que crees y trae sus propias credenciales incluidas.</p>
-    <p className="sk-help">Pago de prueba: todavía no se cobra con tarjeta.</p>
+    <BillingNotice billing={billing}><p className="sk-help">Pago de prueba: todavía no se cobra con tarjeta.</p></BillingNotice>
     {error && <Alert tone="danger">{error}</Alert>}
     <div className="sk-row">
-      <Button variant="accent" disabled={busy} onClick={() => void buy()}>{busy ? "Comprando…" : "Confirmar compra"}</Button>
+      <Button variant="accent" disabled={busy || !billing.ready} onClick={() => void buy()}>{busy ? "Comprando…" : "Confirmar compra"}</Button>
       <Button variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>Cancelar</Button>
     </div>
   </div>;
