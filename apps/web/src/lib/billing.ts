@@ -5,6 +5,13 @@ import { must, useAsync } from "./useAsync.ts";
 type Functions = Database["public"]["Functions"];
 type Params<K extends CheckoutKind> = Functions[K extends "credentials" | "extra_competition" ? `purchase_${K}` : K]["Args"];
 export const unavailable = "Los pagos con tarjeta no están disponibles por ahora";
+export const KIND_LABEL: Record<CheckoutKind, string> = {
+  start_license: "Licencia inicial de Silkka Pro",
+  finish_signup: "Categorías del alta",
+  license_category: "Licencia de categoría",
+  credentials: "Paquete de credenciales",
+  extra_competition: "Torneo extra",
+};
 const returnKey = (order: string) => `silkka.checkout.${order}`;
 
 async function billingInfo(): Promise<Functions["billing_info"]["Returns"]> {

@@ -2,6 +2,21 @@
 
 **Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; falta revisar 5700, 5800 y 6000; 5900 revisada en REVISION-5900)
 
+## T-11b · Webhook de Stripe, pagos por aplicar y pagos del superadmin (2026-12-21, Claude)
+
+- Migración `20261231006100_stripe_webhook.sql`. Flujo: Stripe → Worker `POST /api/stripe/webhook` → `public.stripe_webhook(payload, firma)`.
+  - La BD verifica el HMAC con el secreto `stripe_webhook_secret` del Vault, acepta 5 min de diferencia y solo eventos `livemode=false`.
+  - Cada evento se guarda una vez en `app.stripe_events`.
+- El webhook solo marca la orden `paid` (`paid_via = webhook`). La compra se aplica cuando el comprador vuelve: el aviso «pago por aplicar» (`my_paid_orders`) lo lleva a `/pago/listo`, así que la compra corre con sus propios permisos.
+- Superadmin → **Pagos** (`/admin/pagos`):
+  - Filtros por estado.
+  - «Revisar con Stripe» (`admin_check_payment_order`).
+  - «Anular» (`admin_void_payment_order`), con código por correo y motivo. Anular no reembolsa; el reembolso se hace en el panel de Stripe.
+- En el sitio de pruebas:
+  - Claude registró el endpoint `we_1UpBEBQcMTK8bpEu7c5Xr1s7` en el sandbox del propietario con su llave de prueba, desde la BD. El secreto pasó directo de la respuesta de Stripe al Vault sin mostrarse.
+  - Prueba real a través del Worker: un evento firmado se aceptó (200, `ignored`) y una firma falsa se rechazó (400).
+- Las pantallas las hizo Claude porque GPT no tenía uso disponible. Queda pendiente la revisión de GPT (`docs/pedidos/T-11B-PAGOS.md`).
+
 ## T-11 · Stripe en modo de prueba (2026-12-21, Claude BD + GPT pantallas)
 
 - Contrato en `docs/pedidos/T-11-STRIPE.md`. La migración `20261231005900_stripe_test.sql` (Claude) agrega:

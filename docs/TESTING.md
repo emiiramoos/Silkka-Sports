@@ -10,6 +10,19 @@
 
 ## Resultados reales registrados
 
+**2026-12-21, Claude (T-11b: webhook de Stripe, migración 6100)**
+- `pnpm typecheck` OK. `pnpm test`: 101 + 64.
+- BD tras reset: 367/367. `stripe-test` tiene 17 pruebas (5 nuevas):
+  - Sin secreto el webhook no está disponible; firma de otra llave, vieja, alterada o vacía se rechaza; un evento `livemode` se rechaza.
+  - Pagar sin regresar: el webhook marca la orden una sola vez (un reenvío no hace nada) y al volver se aplica sin consultar a Stripe.
+  - Eventos vencidos, con importe distinto, de otra sesión, de orden desconocida o de otro tipo.
+  - Superadmin: lista, revisa con Stripe, anula (motivo obligatorio) y una orden anulada no se aplica. Lo aplicado no se anula, y no-superadmin recibe 42501.
+- `grants-inventory` ahora incluye `stripe_webhook` entre las RPC sin sesión. Lint: solo `import_players`.
+- E2E completo: 52/52. El paso T-11 ahora incluye:
+  - Pagar y quedarse en Stripe → webhook firmado → aviso en el panel (390 px) → aplicar → Credenciales.
+  - El superadmin revisa con Stripe una orden abierta, la anula con motivo y la ve en «Anuladas» (1366 y 390 px).
+- Sitio de pruebas: el endpoint de Stripe está registrado. Un evento firmado pasó por el Worker con 200 y una firma falsa recibió 400.
+
 **2026-12-21, propietario (sitio de pruebas, Stripe sandbox)**
 - Compra de 25 credenciales con la cuenta demo de Academia Cumbres y la tarjeta de prueba 4242.
 - En la BD publicada quedó una orden `credentials` `applied` por $1,250.00 MXN (18:15 a 18:16 UTC) y una compra `stripe|25|125000`.

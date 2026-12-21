@@ -5,6 +5,7 @@ import { BadgeCheck, CalendarDays, Gift, MailCheck, Minus, Plus, Shirt, Shopping
 import { Alert, BrandMark, Button, Field } from "@silkka/ui";
 import { payOrRun, useBillingInfo } from "../lib/billing.ts";
 import { BillingNotice } from "../components/BillingNotice.tsx";
+import { PaidOrdersBanner } from "../components/PaidOrdersBanner.tsx";
 import { clearPlan } from "../lib/account-flow.ts";
 import { licensePrice, readTiers } from "../lib/license-price.ts";
 import { useSession } from "../lib/session.tsx";
@@ -145,6 +146,7 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
   return createPortal(<section className="signup" data-step={step}>
     <header><BrandMark /><Link to="/cuenta">Mi cuenta</Link></header>
     <form className="signup-form sk-stack" onSubmit={advance}>
+      <PaidOrdersBanner />
       {step > 0 && <div className="signup-progress"><span>Paso {step} de 5</span>
         <div role="progressbar" aria-label="Avance del alta" aria-valuemin={0} aria-valuemax={5} aria-valuenow={step}>
           <i style={{ transform: `scaleX(${step / 5})` }} /></div></div>}

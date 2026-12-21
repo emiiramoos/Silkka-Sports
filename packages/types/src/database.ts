@@ -6,7 +6,15 @@ export type PaidOrder = { kind: CheckoutKind } & (
   | { status: "applied"; result: { id: string; org: string } }
   | { status: "pending" | "canceled" | "expired"; result?: null }
   | { status: "failed"; result?: null; error?: string }
+  | { status: "void"; result?: null }
 )
+export type PaymentOrderStatus = "pending" | "paid" | "applied" | "expired" | "error" | "void"
+export type AdminPaymentOrder = {
+  id: string; kind: CheckoutKind; status: PaymentOrderStatus; amount_cents: number; organization_id: string | null
+  organization_name: string | null; buyer_email: string | null; created_at: string; paid_at: string | null
+  applied_at: string | null; voided_at: string | null; paid_via: "return" | "webhook" | "admin" | null
+  last_error: string | null; void_reason: string | null; stripe_session_id: string | null
+}
 
 export type LegalDocumentKind = "privacy_notice" | "terms_organizer" | "terms_user"
   | "privacy_short" | "security_policy" | "minors_image" | "local_storage" | "payments"
@@ -1725,6 +1733,10 @@ isOneToOne: false
 billing_info: { Args: never; Returns: { mode: "simulated" | "stripe_test"; ready: boolean } },
 create_checkout: { Args: { p_kind: CheckoutKind; p_params: Json }; Returns: { status: "free" } | { status: "checkout"; order: string; url: string } | { status: "unavailable"; error?: string } },
 apply_paid_order: { Args: { p_order: string }; Returns: PaidOrder },
+my_paid_orders: { Args: never; Returns: { id: string; kind: CheckoutKind; amount_cents: number; organization_id: string | null; paid_at: string }[] },
+admin_payment_orders: { Args: { p_status?: string; p_limit?: number }; Returns: AdminPaymentOrder[] },
+admin_check_payment_order: { Args: { p_order: string }; Returns: string },
+admin_void_payment_order: { Args: { p_order: string; p_reason: string }; Returns: undefined },
 panel_access: { Args: { p_org: string }; Returns: string },
 signup_progress: { Args: { p_org?: string }; Returns: Json },
 save_signup: { Args: { p_step: number; p_data: Json; p_org?: string }; Returns: string },

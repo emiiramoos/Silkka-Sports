@@ -1,5 +1,10 @@
 # Changelog
 
+## Pagos que no se pierden
+
+- Si alguien paga en Stripe y cierra la página antes de volver, Stripe le avisa a Silkka. Al entrar de nuevo, la persona ve «Tu pago ya está confirmado» y lo aplica con un clic.
+- Nueva sección **Pagos** en el superadmin: ver todas las órdenes, revisarlas con Stripe y anular las que no se deben aplicar (con motivo y código por correo).
+
 ## Pagos con tarjeta en modo de prueba (Stripe)
 
 - Las compras (licencia inicial, categorías del alta, licencia de categoría, credenciales y torneo extra) ya pueden pagarse con tarjeta en la página de Stripe, en modo de prueba: no se cobra dinero real.

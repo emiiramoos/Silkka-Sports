@@ -23,6 +23,8 @@ const ANON_RPC = [
   "public_player_history",
   "registration_full_message",
   "store_price_quote",
+  // T-11b: la llama el Worker con el aviso de Stripe; sin firma HMAC válida no hace nada (stripe-test).
+  "stripe_webhook",
   "submit_contact_message",
 ];
 

@@ -76,6 +76,11 @@ function Confirmation({ order, canceled }: { order: string; canceled: boolean })
     <div role="status"><h1 className="sk-row"><BadgeCheck aria-hidden />¡Pago aplicado!</h1></div>
     <Link className="sk-btn sk-btn--primary" to={destination} replace>Continuar</Link>
   </>;
+  if (payment?.status === "void") return <>
+    <h1>Esta orden fue anulada</h1>
+    <Alert tone="warning">No vuelvas a pagar. Si tienes dudas sobre un reembolso, escríbenos.</Alert>
+    <ContactSupport />
+  </>;
   if (payment?.status === "canceled" || payment?.status === "expired") return <NoCharge order={order} />;
   if (canceled && payment?.status === "pending") return <Left order={order} onCheck={check} />;
   if (payment?.status === "failed") return <>

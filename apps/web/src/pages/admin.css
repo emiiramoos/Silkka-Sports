@@ -116,3 +116,7 @@
 .step-up__code { font-size: 1.5rem; letter-spacing: 0.4em; text-align: center; font-variant-numeric: tabular-nums; }
 .step-up .sk-row { flex-wrap: wrap; }
 .step-up .sk-row > :first-child { flex: 1 0 100%; }
+
+/* T-11b · Pagos */
+.admin-payments { list-style: none; margin: 0; padding: 0; }
+.admin-payments__head { justify-content: space-between; flex-wrap: wrap; gap: var(--sk-space-2); }

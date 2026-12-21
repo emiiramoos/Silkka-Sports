@@ -1,4 +1,5 @@
 import { BackLink } from "../components/BackLink.tsx";
+import { PaidOrdersBanner } from "../components/PaidOrdersBanner.tsx";
 import { expiredOn } from "../lib/tournament-term.ts";
 import { LetterView, loadLetters } from "../components/TournamentLetters.tsx";
 import { useEffect, useState } from "react";
@@ -195,6 +196,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
         {status && <Badge tone={isWritable(status) ? (status === "active" ? "success" : "warning") : "danger"}>{plan?.name} · {STATUS_LABEL[status]}</Badge>}</div>
         {canBuild && <Link className="sk-btn sk-btn--accent" to={`/panel/${orgId}/torneos/nuevo`}>Armar torneo <ArrowRight size={17} aria-hidden /></Link>}
       </header>
+      <PaidOrdersBanner />
       <StatPills items={[
         { icon: Trophy, value: d.leagues.length, label: d.leagues.length === 1 ? "Liga" : "Ligas" },
         { icon: Users, value: d.teams, label: "Equipos", ...usage(d.teams, plan?.max_teams) },

@@ -1,11 +1,12 @@
 import { AdminTournaments } from "./AdminTournaments.tsx";
 import { AdminContact } from "./AdminContact.tsx";
+import { AdminPayments } from "./AdminPayments.tsx";
 import { AdminClient, SUBSCRIPTION, subscriptionTone } from "./AdminClient.tsx";
 import { useState } from "react";
 import { Link, NavLink, useParams } from "react-router";
 import {
   BarChart3, Building2, ChevronRight, Search, CalendarClock, CircleDollarSign, Gift, Inbox, LifeBuoy, PauseCircle, Shield, Tags, TrendingUp, Trophy,
-  UserRound, Zap, type LucideIcon,
+  CreditCard, UserRound, Zap, type LucideIcon,
 } from "lucide-react";
 import { formatMXN } from "@silkka/shared";
 import { Alert, Badge, Card, Skeleton } from "@silkka/ui";
@@ -39,6 +40,7 @@ export const ADMIN_SECTIONS = [
   { key: "mensajes", label: "Mensajes", Icon: Inbox },
   { key: "clientes", label: "Clientes", Icon: Building2 },
   { key: "planes", label: "Planes", Icon: Tags },
+  { key: "pagos", label: "Pagos", Icon: CreditCard },
   { key: "torneos", label: "Vigencia de torneos", Icon: CalendarClock },
   { key: "tienda", label: "Beneficios y tienda", Icon: Gift },
 ] as const;
@@ -72,6 +74,7 @@ export function Admin() {
             {section === "mensajes" && <AdminContact openByKind={m.open_by_kind ?? {}} emailReady={Boolean(m.email_configured)} />}
             {section === "clientes" && (orgId ? <AdminClient orgId={orgId} /> : <Clients orgs={state.data.orgs} plans={state.data.plans} />)}
             {section === "planes" && <AdminPlans mrrByPlan={m.mrr_by_plan} />}
+            {section === "pagos" && <AdminPayments />}
             {section === "torneos" && <AdminTournaments />}
             {section === "tienda" && <AdminStore organizations={new Map(state.data.orgs.map((o) => [o.id, o.name]))} />}
           </>}

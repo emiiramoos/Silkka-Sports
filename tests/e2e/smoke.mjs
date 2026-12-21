@@ -7,7 +7,7 @@
  * panel arbitral con captura OFFLINE y resincronización idempotente,
  * panel del organizador y superadmin. Móvil y escritorio.
  */
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
@@ -2045,7 +2045,7 @@ await step("D-14d: el pase de Coach Pro se regala con un código de 12 números 
   }
 });
 
-await step("T-11 · Stripe en modo de prueba: salir del pago, volver a pagar la misma orden y regresar a Silkka", async () => {
+await step("T-11 · Stripe en modo de prueba: salir del pago, volver a pagar, pagar sin regresar (webhook) y pagos del superadmin", async () => {
   // Stripe simulado: la BD (Docker) consulta este servidor local y Playwright hace de la página de pago de Stripe.
   const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
   const sql = (query) => execFileSync("psql", [DB, "-q", "-v", "ON_ERROR_STOP=1", "-Atc", query], { encoding: "utf8" }).trim();
@@ -2075,11 +2075,13 @@ await step("T-11 · Stripe en modo de prueba: salir del pago, volver a pagar la 
   const setVault = (name, value) => sql(`delete from vault.secrets where name = '${name}'; select vault.create_secret('${value}', '${name}');`);
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   let pay = false;
-  // «Página de Stripe»: paga o cancela y regresa a la URL que la BD le dio a Stripe.
+  let stay = false;
+  // «Página de Stripe»: paga o cancela y regresa a la URL que la BD le dio a Stripe (o se queda ahí, como quien cierra la pestaña).
   await page.route("https://checkout.stripe.com/**", (route) => {
     const session = sessions.get(/cs_test_\w+/.exec(route.request().url())?.[0]);
     if (!session) return route.fulfill({ status: 404, body: "sin sesión" });
     if (pay) Object.assign(session, { status: "complete", payment_status: "paid", payment_intent: `pi_test_${randomUUID().slice(0, 8)}` });
+    if (stay) return route.fulfill({ contentType: "text/html", body: "<h1>Pago recibido (Stripe simulado)</h1>" });
     const back = (pay ? session.success : session.cancel).replace("https://silkkasports.com", BASE).replace(/^http:\/\/(localhost|127\.0\.0\.1):\d+/, BASE);
     return route.fulfill({ contentType: "text/html", body: `<script>location.replace(${JSON.stringify(back)})</script>` });
   });
@@ -2121,9 +2123,70 @@ await step("T-11 · Stripe en modo de prueba: salir del pago, volver a pagar la 
     const orders = sql(`select string_agg(status, ',' order by created_at) from public.payment_orders where organization_id = '${org}' and created_at >= '${since}'`);
     // Pagar después de cancelar reutiliza la misma orden y sesión: no quedan dos pagos abiertos.
     if (orders !== "applied") throw new Error(`Órdenes inesperadas: ${orders}`);
+
+    // T-11b · Paga y cierra la pestaña: Stripe avisa por webhook firmado y Silkka le pide aplicar el pago.
+    const WHSEC = ["whsec", "llaveFicticiaE2E0123456789"].join("_");
+    setVault("stripe_webhook_secret", WHSEC);
+    stay = true;
+    await open();
+    await page.getByRole("button", { name: "Ir a pagar" }).click();
+    await page.getByRole("heading", { name: "Pago recibido (Stripe simulado)" }).waitFor();
+    const order = sql(`select id from public.payment_orders where organization_id = '${org}' and status = 'pending' order by created_at desc limit 1`);
+    const session = [...sessions.values()].find((x) => x.client_reference_id === order);
+    const payload = JSON.stringify({ id: `evt_${randomUUID().replace(/-/g, "")}`, object: "event", livemode: false, type: "checkout.session.completed",
+      data: { object: { id: session.id, mode: "payment", status: "complete", payment_status: "paid", amount_total: session.amount_total,
+        currency: "mxn", client_reference_id: order, payment_intent: "pi_test_e2e" } } });
+    const t = Math.floor(Date.now() / 1000);
+    const signature = `t=${t},v1=${createHmac("sha256", WHSEC).update(`${t}.${payload}`).digest("hex")}`;
+    sql(`select public.stripe_webhook($p$${payload}$p$, '${signature}')`);
+    if (sql(`select status || '|' || paid_via from public.payment_orders where id = '${order}'`) !== "paid|webhook") throw new Error("El webhook no marcó la orden");
+    await page.goto(`${BASE}/panel/${org}`);
+    const banner = page.getByRole("link", { name: /ya está confirmado/ });
+    await banner.waitFor();
+    await withinViewport(page);
+    await shot(page, "t11b-pago-por-aplicar-390");
+    await banner.click();
+    await page.getByRole("heading", { name: "¡Pago aplicado!" }).waitFor();
+    await page.waitForURL(`${BASE}/panel/${org}/credenciales`);
+    if (sql(`select status from public.payment_orders where id = '${order}'`) !== "applied") throw new Error("No se aplicó el pago del webhook");
+    await page.goto(`${BASE}/panel/${org}`);
+    await page.getByRole("link", { name: "Partidos" }).first().waitFor();
+    if (await banner.count()) throw new Error("El aviso sigue después de aplicar");
+
+    // Una orden que quedó abierta: el superadmin la revisa con Stripe y la anula.
+    stay = false;
+    pay = false;
+    await page.goto(`${BASE}/panel/${org}/credenciales`);
+    await page.getByRole("button", { name: "Comprar más" }).click();
+    await page.getByLabel("Paquete").selectOption({ index: 1 });
+    await page.getByRole("button", { name: "Comprar paquete", exact: true }).click();
+    await page.getByRole("button", { name: "Ir a pagar" }).click();
+    await page.getByRole("heading", { name: "Saliste de la página de pago" }).waitFor();
+    const admin = await browser.newPage({ viewport: { width: 1366, height: 860 } });
+    try {
+      await login(admin, "superadmin@demo.silkka.test", /\/admin$/);
+      await admin.goto(`${BASE}/admin/pagos`);
+      await admin.getByRole("heading", { name: "Pagos" }).waitFor();
+      await admin.getByRole("button", { name: "Pendientes" }).click();
+      const card = admin.getByRole("listitem").filter({ hasText: "Paquete de credenciales" }).first();
+      await card.getByRole("button", { name: "Revisar con Stripe" }).click();
+      await admin.getByText("Stripe dice: pendiente de pago.").waitFor();
+      await card.getByRole("button", { name: "Anular" }).click();
+      await card.getByLabel("Motivo de la anulación").fill("Prueba E2E: compra abandonada");
+      admin.once("dialog", (dialog) => void dialog.accept());
+      await card.getByRole("button", { name: "Anular orden" }).click();
+      await admin.getByText("Orden anulada. Si ya se cobró, haz el reembolso en el panel de Stripe.").waitFor();
+      await admin.getByRole("button", { name: "Anuladas" }).click();
+      await admin.getByText("Motivo: Prueba E2E: compra abandonada").waitFor();
+      await shot(admin, "t11b-pagos-superadmin");
+      await admin.setViewportSize({ width: 390, height: 844 });
+      await withinViewport(admin);
+      await shot(admin, "t11b-pagos-superadmin-390");
+    } finally { await admin.close(); }
+    if (sql(`select count(*) from public.payment_orders where organization_id = '${org}' and status = 'void'`) !== "1") throw new Error("No quedó anulada");
   } finally {
     sql(`update public.platform_settings set value = '"simulated"' where key = 'billing.mode';`
-      + " delete from vault.secrets where name in ('stripe_secret_key', 'stripe_api_url');");
+      + " delete from vault.secrets where name in ('stripe_secret_key', 'stripe_api_url', 'stripe_webhook_secret');");
     await page.close();
     await new Promise((resolve) => mock.close(resolve));
   }
