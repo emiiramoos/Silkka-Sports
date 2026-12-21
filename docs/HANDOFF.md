@@ -1,6 +1,6 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; falta revisar 5700, 5800 y 5900)
+**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; falta revisar 5700, 5800 y 6000; 5900 revisada en REVISION-5900)
 
 ## T-11 · Stripe en modo de prueba (2026-12-21, Claude BD + GPT pantallas)
 
@@ -15,7 +15,7 @@
   - `role="status"` en los `h1` de `PaymentReturn` les quitaba el rol de encabezado.
 - Pendiente para GPT: la página de regreso usa el diseño del sitio público y no el de la app.
 - Para activar: el propietario guarda la llave de prueba en Vault. Claude cambia `billing.mode` a `stripe_test` en el sitio de pruebas.
-- Falta la revisión cruzada de GPT de la migración 5900, porque los cobros son un cambio crítico.
+- Revisión cruzada de GPT: `docs/pedidos/REVISION-5900.md`, con 11 hallazgos (0 críticos, 3 altos, 6 medios, 2 bajos). Claude cerró 9 en la migración 6000 y en la web. #1 (recuperar pagos sin regreso) y #4 (reembolsos) pasan a la etapa del webhook. La tabla de cierre está al final del reporte.
 
 ### Notas de GPT (pantallas)
 

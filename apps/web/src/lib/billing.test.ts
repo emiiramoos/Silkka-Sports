@@ -130,6 +130,29 @@ it.each(["canceled", "expired"])("deja de consultar sin aplicar una orden %s", a
   expect(vi.getTimerCount()).toBe(0);
 });
 
+it("con una consulta que no responde, a los 30 s devuelve el control; en cancelar consulta una sola vez", async () => {
+  vi.useFakeTimers();
+  const done = vi.fn();
+  rpc.mockReturnValueOnce(new Promise(() => {}));
+  watchOrder(order, done);
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(done).toHaveBeenCalledExactlyOnceWith(null);
+  expect(vi.getTimerCount()).toBe(0);
+  rpc.mockResolvedValueOnce(pending);
+  watchOrder(order, done, { once: true });
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(done).toHaveBeenLastCalledWith(pending.data);
+  expect(rpc).toHaveBeenCalledTimes(2);
+});
+
+it("muestra el motivo si Stripe no pudo abrir el pago y rechaza ligas que no son de una sesión de prueba", async () => {
+  vi.stubGlobal("window", { location: { origin: "https://demo.test", pathname: "/", search: "", hash: "", assign: vi.fn() } });
+  rpc.mockResolvedValueOnce(stripe).mockResolvedValueOnce({ data: { status: "unavailable", error: "Stripe está ocupado. Intenta en un momento." }, error: null });
+  await expect(payOrRun("credentials", params, vi.fn())).rejects.toThrow("Stripe está ocupado. Intenta en un momento.");
+  rpc.mockResolvedValueOnce(stripe).mockResolvedValueOnce({ data: { status: "checkout", order, url: "https://checkout.stripe.com/c/pay/cs_live_ficticio" }, error: null });
+  await expect(payOrRun("credentials", params, vi.fn())).rejects.toThrow(unavailable);
+});
+
 it("un error de consulta no se interpreta como pago fallido ni como cancelación", async () => {
   vi.useFakeTimers();
   const done = vi.fn();

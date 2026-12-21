@@ -28,7 +28,9 @@ export async function payOrRun<K extends CheckoutKind, T>(kind: K, params: Param
   const args: Functions["create_checkout"]["Args"] = { p_kind: kind, p_params: params };
   const checkout = must(await supabase.rpc("create_checkout", args));
   if (checkout.status === "free") return run();
-  if (checkout.status !== "checkout" || !checkout.order || !checkout.url?.startsWith("https://checkout.stripe.com/")) {
+  if (checkout.status === "unavailable") throw new Error(checkout.error ?? unavailable);
+  if (checkout.status !== "checkout" || !checkout.order || !checkout.url?.startsWith("https://checkout.stripe.com/")
+      || !checkout.url.includes("cs_test_")) {
     throw new Error(unavailable);
   }
   const { pathname, search, hash } = window.location;
@@ -67,23 +69,34 @@ export function paymentDestination(order: string, { kind, result }: Extract<Paid
   }
 }
 
-// Una consulta a la vez. Al salir de la página se descartan también las respuestas en vuelo.
-export function watchOrder(order: string, done: (payment: PaidOrder | null) => void) {
+// Una consulta a la vez. El plazo de 30 s corre aparte: una respuesta que nunca llega no deja
+// la pantalla en «Confirmando». Al salir de la página se descartan también las respuestas en vuelo.
+// `once`: una sola consulta (regreso por cancelar).
+export function watchOrder(order: string, done: (payment: PaidOrder | null) => void, { once = false } = {}) {
   let active = true;
-  const deadline = Date.now() + 30_000;
+  let last: PaidOrder | null = null;
   let timer = setTimeout(check, 0);
+  const deadline = once ? undefined : setTimeout(() => finish(last), 30_000);
+  function stop() {
+    active = false;
+    clearTimeout(timer);
+    clearTimeout(deadline);
+  }
+  function finish(payment: PaidOrder | null) {
+    if (!active) return;
+    stop();
+    done(payment);
+  }
   async function check() {
     try {
       const payment = must(await supabase.rpc("apply_paid_order", { p_order: order }));
       if (!active) return;
-      if (payment.status === "pending" && Date.now() < deadline) {
-        timer = setTimeout(check, 2_000);
-      } else {
-        done(payment);
-      }
+      last = payment;
+      if (payment.status === "pending" && !once) timer = setTimeout(check, 2_000);
+      else finish(payment);
     } catch {
-      if (active) done(null);
+      finish(null);
     }
   }
-  return () => { active = false; clearTimeout(timer); };
+  return stop;
 }

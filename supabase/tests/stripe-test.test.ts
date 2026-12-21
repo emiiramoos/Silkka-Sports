@@ -20,7 +20,7 @@ const setVault = (name: string, value: string) => sql(`
   select vault.create_secret('${value}', '${name}');`);
 const setMode = (mode: string) => sql(`update public.platform_settings set value = '"${mode}"' where key = 'billing.mode'`);
 
-type Session = { id: string; amount_total: number; currency: string; client_reference_id: string; status: string; payment_status: string; payment_intent: string | null };
+type Session = { id: string; mode: string; amount_total: number; currency: string; client_reference_id: string; status: string; payment_status: string; payment_intent: string | null };
 type Call = { method: string; path: string; auth?: string; idempotency?: string; form?: URLSearchParams };
 let server: Server;
 let mockUrl = "";
@@ -41,7 +41,7 @@ beforeAll(async () => {
         call.form = form;
         const id = nextId || `cs_test_${randomUUID().replace(/-/g, "")}`;
         nextId = "";
-        sessions.set(id, { id, amount_total: Number(form.get("line_items[0][price_data][unit_amount]")),
+        sessions.set(id, { id, mode: "payment", amount_total: Number(form.get("line_items[0][price_data][unit_amount]")),
           currency: form.get("line_items[0][price_data][currency]") ?? "", client_reference_id: form.get("client_reference_id") ?? "",
           status: "open", payment_status: "unpaid", payment_intent: null });
         calls.push(call);
@@ -90,7 +90,11 @@ type Checkout = { status: string; order?: string; url?: string };
 type Applied = { status: string; kind: string; result?: { id: string; org: string }; error?: string };
 const checkout = async (client: SupabaseClient, kind: string, params: Record<string, unknown>) =>
   must(await client.rpc("create_checkout", { p_kind: kind, p_params: params })) as Checkout;
-const apply = async (client: SupabaseClient, order: string) => must(await client.rpc("apply_paid_order", { p_order: order })) as Applied;
+// Cada orden se consulta en Stripe como mucho cada 3 s; en las pruebas se libera antes de consultar.
+const apply = async (client: SupabaseClient, order: string) => {
+  sql(`update public.payment_orders set checked_at = null where id = '${order}'`);
+  return must(await client.rpc("apply_paid_order", { p_order: order })) as Applied;
+};
 
 describe("Stripe en modo de prueba", () => {
   it("billing_info refleja el modo y solo acepta llaves de prueba", async () => {
@@ -128,7 +132,11 @@ describe("Stripe en modo de prueba", () => {
     expect(post.form?.get("line_items[0][price_data][currency]")).toBe("mxn");
     expect(post.form?.get("line_items[0][price_data][unit_amount]")).toBe(String(PRICE));
     expect(post.form?.get("client_reference_id")).toBe(started.order);
-    expect(post.form?.get("customer_email")).toBe(owner.address);
+    expect(post.form?.get("customer_email")).toBeNull();
+    // Otra pestaña con la misma compra reutiliza la misma sesión: no hay dos pagos posibles.
+    expect(await checkout(owner.client, "start_license", { p_organization: " Org ficticia Stripe ", p_total_cents: String(PRICE) }))
+      .toEqual(started);
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
     expect(post.form?.get("success_url")).toBe(`https://silkkasports.com/pago/listo?orden=${started.order}`);
 
     // Antes de pagar, Stripe dice que no: sigue pendiente.
@@ -149,8 +157,11 @@ describe("Stripe en modo de prueba", () => {
     expect(sql(`select count(*) from public.category_licenses where organization_id = '${org}'`)).toBe("1");
 
     // Credenciales de esa organización, también por Stripe.
-    const creds = await checkout(owner.client, "credentials", { p_org: org, p_quantity: 25 });
-    expect(calls.find((c) => c.method === "POST")?.form?.get("line_items[0][price_data][unit_amount]")).toBe(String(25 * 5000));
+    const creds = await checkout(owner.client, "credentials", { p_org: org, p_quantity: " 25", ajeno: "no se guarda" });
+    const credPost = calls.find((c) => c.method === "POST")?.form;
+    expect(credPost?.get("line_items[0][price_data][unit_amount]")).toBe(String(25 * 5000));
+    expect(credPost?.get("line_items[0][price_data][product_data][name]")).toBe("Credenciales de jugador (25)");
+    expect(sql(`select params::text from public.payment_orders where id = '${creds.order}'`)).toBe(`{"p_org": "${org}", "p_quantity": 25}`);
     pay(sessionOf(creds.order!));
     const bought = await apply(owner.client, creds.order!);
     expect(bought.status).toBe("applied");
@@ -175,6 +186,8 @@ describe("Stripe en modo de prueba", () => {
       const started = await checkout(client, "start_license", { p_organization: "Org ficticia importe", p_total_cents: PRICE });
       pay(sessionOf(started.order!), patch);
       expect(await apply(client, started.order!)).toMatchObject({ status: "pending" });
+      if (!("payment_status" in patch)) expect(sql(`select last_error is not null from public.payment_orders where id = '${started.order}'`)).toBe("t");
+      sql(`update public.payment_orders set status = 'expired' where id = '${started.order}'`);
     }
     expect(must(await client.rpc("signup_progress"))).toEqual({});
   });
@@ -184,10 +197,14 @@ describe("Stripe en modo de prueba", () => {
     const other = await account("ajena");
     const started = await checkout(owner.client, "start_license", { p_organization: "Org ficticia vencida", p_total_cents: PRICE });
     expect((await other.client.rpc("apply_paid_order", { p_order: started.order! })).error?.code).toBe("P0002");
-    expect(must(await other.client.from("payment_orders").select("id").eq("id", started.order!))).toEqual([]);
-    expect(must(await owner.client.from("payment_orders").select("status").eq("id", started.order!))).toEqual([{ status: "pending" }]);
+    // La tabla no se lee ni se escribe directo: el estado sale solo por apply_paid_order.
+    expect((await owner.client.from("payment_orders").select("status").eq("id", started.order!)).error?.code).toBe("42501");
     expect((await owner.client.from("payment_orders").update({ status: "paid" }).eq("id", started.order!)).error).not.toBeNull();
-    sessions.set(sessionOf(started.order!), { ...sessions.get(sessionOf(started.order!))!, status: "expired" });
+    // Una respuesta vencida de otra sesión no cierra esta orden.
+    const id = sessionOf(started.order!);
+    sessions.set(id, { ...sessions.get(id)!, status: "expired", id: "cs_test_otraSesionFicticia" });
+    expect(await apply(owner.client, started.order!)).toMatchObject({ status: "pending" });
+    sessions.set(id, { ...sessions.get(id)!, status: "expired", id });
     expect(await apply(owner.client, started.order!)).toMatchObject({ status: "expired" });
   });
 
@@ -226,17 +243,40 @@ describe("Stripe en modo de prueba", () => {
     expect(sql(`select step from app.organizer_signup where organization_id = '${org}'`)).toBe("6");
   });
 
-  it("rechaza una sesión que no sea de prueba y no deja la orden", async () => {
-    const { client } = await account("live");
+  it("rechaza una sesión que no sea de prueba: la orden queda en error y cuenta para el límite", async () => {
+    const { client, id } = await account("live");
     nextId = "cs_live_sesionRealNoPermitida";
-    const res = await client.rpc("create_checkout", { p_kind: "start_license", p_params: { p_organization: "Org ficticia live", p_total_cents: PRICE } });
-    expect(res.error?.hint).toBe("stripe_error");
-    expect(sql(`select count(*) from public.payment_orders where params ->> 'p_organization' = 'Org ficticia live'`)).toBe("0");
+    const res = await checkout(client, "start_license", { p_organization: "Org ficticia live", p_total_cents: PRICE });
+    expect(res).toEqual({ status: "unavailable", error: "Stripe respondió algo inesperado. No se hizo ningún cargo." });
+    expect(sql(`select status || '|' || (stripe_session_id is null) from public.payment_orders where user_id = '${id}'`)).toBe("error|true");
+  });
+
+  it("dos confirmaciones a la vez aplican una sola compra; las consultas a Stripe se espacian", async () => {
+    const owner = await account("carrera");
+    const started = await checkout(owner.client, "start_license", { p_organization: "Org ficticia carrera", p_total_cents: PRICE });
+    calls = [];
+    expect(await apply(owner.client, started.order!)).toMatchObject({ status: "pending" });
+    expect(must(await owner.client.rpc("apply_paid_order", { p_order: started.order! }))).toMatchObject({ status: "pending" });
+    expect(calls.filter((c) => c.method === "GET")).toHaveLength(1);
+    pay(sessionOf(started.order!));
+    sql(`update public.payment_orders set checked_at = null where id = '${started.order}'`);
+    const both = await Promise.all([1, 2].map(async () => must(await owner.client.rpc("apply_paid_order", { p_order: started.order! })) as Applied));
+    const org = both.find((b) => b.status === "applied")!.result!.id;
+    expect(both.every((b) => b.status === "applied" || b.status === "pending")).toBe(true);
+    expect((await apply(owner.client, started.order!)).result?.id).toBe(org);
+    expect(sql(`select count(*) from public.category_licenses where organization_id = '${org}'`)).toBe("1");
+    expect(sql(`select count(*) from public.audit_log where action = 'payment.paid' and entity_id = '${started.order}'`)).toBe("1");
+  });
+
+  it("sin la fila billing.mode las compras se cierran, y la fila no se puede borrar", async () => {
+    expect(() => sql(`delete from public.platform_settings where key = 'billing.mode'`)).toThrow();
+    expect(sql(`begin; alter table public.platform_settings disable trigger platform_settings_keep_billing_mode;
+      delete from public.platform_settings where key = 'billing.mode'; select app.billing_open()::text; rollback;`)).toBe("false");
   });
 
   it("la tabla de órdenes tiene RLS forzado y sin escritura directa", async () => {
     expect(sql(`select relrowsecurity::text || relforcerowsecurity::text from pg_class where oid = 'public.payment_orders'::regclass`)).toBe("truetrue");
     expect(sql(`select string_agg(privilege_type, ',' order by privilege_type) from information_schema.role_table_grants
-      where table_schema = 'public' and table_name = 'payment_orders' and grantee in ('authenticated', 'anon')`)).toBe("SELECT");
+      where table_schema = 'public' and table_name = 'payment_orders' and grantee in ('authenticated', 'anon')`)).toBe("");
   });
 });

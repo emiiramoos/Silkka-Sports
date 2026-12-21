@@ -12,11 +12,15 @@ it("muestra la confirmación solo si la orden tiene un identificador válido", (
   );
   expect(render("00000000-0000-4000-8000-000000000001")).toContain("Confirmando tu pago…");
   expect(render("orden-ficticia")).toContain('href="/contacto"');
+  const left = renderToStaticMarkup(<MemoryRouter initialEntries={["/pago/cancelado?orden=00000000-0000-4000-8000-000000000001"]}>
+    <PaymentReturn canceled /></MemoryRouter>);
+  expect(left).toContain("Revisando tu orden…");
 });
 
-it("al cancelar ofrece una salida aun sin almacenamiento de sesión", () => {
+it("al cancelar ofrece una salida aun sin almacenamiento de sesión, sin afirmar que no hubo cargo", () => {
   const html = renderToStaticMarkup(<MemoryRouter initialEntries={["/pago/cancelado"]}><PaymentReturn canceled /></MemoryRouter>);
-  expect(html).toContain("No se hizo ningún cargo");
+  expect(html).toContain("Saliste de la página de pago");
+  expect(html).not.toContain("No se hizo ningún cargo");
   expect(html).toContain('href="/inicio"');
   expect(html).toContain("Volver");
 });

@@ -13,7 +13,7 @@ export default function PaymentReturn({ canceled = false }: { canceled?: boolean
   const order = params.get("orden") ?? "";
   return <div className="sk-container auth">
     <Card className="sk-stack">
-      {canceled ? <NoCharge order={order} /> : uuid.test(order) ? <Confirmation key={order} order={order} /> : <>
+      {uuid.test(order) ? <Confirmation key={order} order={order} canceled={canceled} /> : canceled ? <Left order={order} /> : <>
         <h1>No encontramos la orden</h1>
         <Alert tone="warning">Revisa el enlace de tu pago. Si ya pagaste, no vuelvas a pagar.</Alert>
         <ContactSupport />
@@ -26,22 +26,39 @@ function ContactSupport() {
   return <Link className="sk-btn sk-btn--primary" to="/contacto">Contactar a Silkka</Link>;
 }
 
-function NoCharge({ order, expired }: { order: string; expired?: boolean }) {
+function Back({ order }: { order: string }) {
+  return <Link className="sk-btn sk-btn--primary" to={savedReturn(order) ?? "/inicio"} replace>Volver</Link>;
+}
+
+// «Sin cargo» solo cuando Stripe confirmó que la sesión venció sin pago.
+function NoCharge({ order }: { order: string }) {
   return <>
-    <h1>{expired ? "El enlace de pago venció" : "Pago cancelado"}</h1>
+    <h1>El enlace de pago venció</h1>
     <p>No se hizo ningún cargo</p>
-    <Link className="sk-btn sk-btn--primary" to={savedReturn(order) ?? "/inicio"} replace>Volver</Link>
+    <Back order={order} />
   </>;
 }
 
-function Confirmation({ order }: { order: string }) {
+function Left({ order, onCheck }: { order: string; onCheck?: () => void }) {
+  return <>
+    <h1>Saliste de la página de pago</h1>
+    <p>Esta orden no aparece pagada. Si pagaste en otra pestaña, revisa otra vez antes de volver a comprar.</p>
+    <div className="sk-row">
+      <Back order={order} />
+      {onCheck && <Button variant="ghost" onClick={onCheck}>Revisar otra vez</Button>}
+    </div>
+  </>;
+}
+
+function Confirmation({ order, canceled }: { order: string; canceled: boolean }) {
   const [payment, setPayment] = useState<PaidOrder | null>();
   const [attempt, setAttempt] = useState(0);
   const navigate = useNavigate();
   const { refresh } = useSession();
   const refreshProfile = useEffectEvent(refresh);
 
-  useEffect(() => watchOrder(order, setPayment), [order, attempt]);
+  useEffect(() => watchOrder(order, setPayment, { once: canceled }), [order, attempt, canceled]);
+  const check = () => { setPayment(undefined); setAttempt((n) => n + 1); };
 
   const destination = payment?.status === "applied" ? paymentDestination(order, payment) : undefined;
   useEffect(() => {
@@ -52,16 +69,15 @@ function Confirmation({ order }: { order: string }) {
   }, [destination, navigate, payment?.kind]);
 
   if (payment === undefined) return <>
-    <div role="status"><h1>Confirmando tu pago…</h1></div>
+    <div role="status"><h1>{canceled ? "Revisando tu orden…" : "Confirmando tu pago…"}</h1></div>
     <Skeleton lines={2} />
   </>;
   if (destination) return <>
     <div role="status"><h1 className="sk-row"><BadgeCheck aria-hidden />¡Pago aplicado!</h1></div>
     <Link className="sk-btn sk-btn--primary" to={destination} replace>Continuar</Link>
   </>;
-  if (payment?.status === "canceled" || payment?.status === "expired") {
-    return <NoCharge order={order} expired={payment.status === "expired"} />;
-  }
+  if (payment?.status === "canceled" || payment?.status === "expired") return <NoCharge order={order} />;
+  if (canceled && payment?.status === "pending") return <Left order={order} onCheck={check} />;
   if (payment?.status === "failed") return <>
     <h1>No pudimos aplicar tu pago</h1>
     <Alert tone="danger">Stripe confirmó el pago de prueba. Silkka lo revisará. No vuelvas a pagar.</Alert>
@@ -71,7 +87,7 @@ function Confirmation({ order }: { order: string }) {
   return <>
     <h1>{payment?.status === "pending" ? "Tu pago sigue pendiente" : "No pudimos confirmar tu pago"}</h1>
     <Alert tone="warning">No vuelvas a pagar. Puedes revisar el estado de esta orden otra vez.</Alert>
-    <Button onClick={() => { setPayment(undefined); setAttempt((n) => n + 1); }}>Revisar otra vez</Button>
+    <Button onClick={check}>Revisar otra vez</Button>
     <Link to="/contacto">Contactar a Silkka</Link>
   </>;
 }

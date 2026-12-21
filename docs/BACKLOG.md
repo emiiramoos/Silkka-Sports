@@ -38,7 +38,7 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | T-22 | Transferencia de propiedad con verificación | C | G | RPC, Equipo de trabajo y soporte | T-21 | Verificar identidad de las partes, conservar al menos un propietario y auditar la transferencia | BD + E2E | ⏳ |
 | T-09 | Storage: logos y fotos con políticas por org y validación MIME/tamaño | C | G | migración + UI | — | Rechaza tipos y tamaños inválidos | BD | 🟡 Fotos de jugadores hechas (migración 1500, 9 pruebas BD, E2E). Faltan logos de organización/equipo |
 | T-10 | Exportación de datos de la organización (CSV/JSON) | C | G | RPC/Edge Function | — | Disponible incluso suspendida | BD | ⏳ |
-| T-11 | Stripe en modo test: Checkout de las 5 compras (✅ mig 5900 + pantallas); falta webhook en Worker, vista de órdenes pagadas sin aplicar y revisión cruzada GPT | C | G | mig 5900, `lib/billing.ts` | Cuenta Stripe test (gratis, P) + llave en Vault | Ciclo completo en test | BD 10 + E2E | 🔄 |
+| T-11 | Stripe en modo test: Checkout de las 5 compras (✅ mig 5900 + pantallas); revisión GPT cerrada en mig 6000; falta webhook en Worker, conciliación de pagos sin regreso y anulación/reembolso desde superadmin (REVISION-5900 #1, #4) | C | G | mig 5900, `lib/billing.ts` | Cuenta Stripe test (gratis, P) + llave en Vault | Ciclo completo en test | BD 10 + E2E | 🔄 |
 | T-12 | Materializar la tabla de posiciones en la BD | C | G | migración | T-03 | Coincide con `computeStandings` | BD | ⏳ |
 | T-13 | Job diario del ciclo de suscripción (`nextStatus`) | C | G | Edge Function/cron | T-11 | Transiciones probadas | Unitarias + BD | ⏳ |
 | T-14 | Edición de planes y precios desde el superadmin | C | G | `Admin.tsx` | — | Cambios auditados | E2E | ⏳ |

@@ -10,6 +10,11 @@
 
 ## Resultados reales registrados
 
+**2026-12-21, Claude (SEC-5900: arreglos de la revisión de GPT, migración 6000)**
+- `pnpm typecheck` OK. `pnpm test`: 101 + 64 (web: plazo de 30 s con una consulta que no responde, una sola consulta al cancelar, error de Stripe con motivo y rechazo de ligas `cs_live`).
+- BD tras reset: 362/362. `stripe-test` tiene 12 pruebas: dos confirmaciones simultáneas aplican una sola compra, las consultas se espacian a una cada 3 s, otra pestaña reutiliza la sesión, se guardan solo los parámetros previstos y no se manda el correo. Una sesión ajena vencida no cierra la orden, y sin la fila de modo las compras se cierran.
+- Lint: solo `import_players`. E2E completo: 52/52. El paso T-11 ahora sale del pago, vuelve a pagar y reutiliza la misma orden (queda una sola orden `applied`).
+
 **2026-12-21, Claude + GPT (T-11: Stripe en modo de prueba, migración 5900)**
 - `pnpm typecheck` OK. `pnpm test`: 101 (shared) + 62 (web; 14 nuevas de GPT para `billing.ts` y `PaymentReturn`).
 - BD tras `supabase db reset`: 360/360 en 46 archivos. `stripe-test.test.ts` (10 nuevas) usa un Stripe simulado local y cubre:

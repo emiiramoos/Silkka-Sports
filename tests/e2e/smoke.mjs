@@ -2045,7 +2045,7 @@ await step("D-14d: el pase de Coach Pro se regala con un código de 12 números 
   }
 });
 
-await step("T-11 · Stripe en modo de prueba: cancelar sin cargo y pagar credenciales con regreso a Silkka", async () => {
+await step("T-11 · Stripe en modo de prueba: salir del pago, volver a pagar la misma orden y regresar a Silkka", async () => {
   // Stripe simulado: la BD (Docker) consulta este servidor local y Playwright hace de la página de pago de Stripe.
   const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
   const sql = (query) => execFileSync("psql", [DB, "-q", "-v", "ON_ERROR_STOP=1", "-Atc", query], { encoding: "utf8" }).trim();
@@ -2058,7 +2058,7 @@ await step("T-11 · Stripe en modo de prueba: cancelar sin cargo y pagar credenc
       if (req.method === "POST" && req.url === "/v1/checkout/sessions") {
         const form = new URLSearchParams(raw);
         const id = `cs_test_${randomUUID().replace(/-/g, "")}`;
-        sessions.set(id, { id, amount_total: Number(form.get("line_items[0][price_data][unit_amount]")), currency: form.get("line_items[0][price_data][currency]"),
+        sessions.set(id, { id, mode: "payment", amount_total: Number(form.get("line_items[0][price_data][unit_amount]")), currency: form.get("line_items[0][price_data][currency]"),
           client_reference_id: form.get("client_reference_id"), status: "open", payment_status: "unpaid", payment_intent: null,
           success: form.get("success_url"), cancel: form.get("cancel_url") });
         res.end(JSON.stringify({ id, url: `https://checkout.stripe.com/c/pay/${id}` }));
@@ -2101,8 +2101,7 @@ await step("T-11 · Stripe en modo de prueba: cancelar sin cargo y pagar credenc
     await open();
     await shot(page, "t11-stripe-confirmar-390");
     await page.getByRole("button", { name: "Ir a pagar" }).click();
-    await page.getByRole("heading", { name: "Pago cancelado" }).waitFor();
-    await page.getByText("No se hizo ningún cargo").waitFor();
+    await page.getByRole("heading", { name: "Saliste de la página de pago" }).waitFor();
     await withinViewport(page);
     await shot(page, "t11-stripe-cancelado-390");
     await page.getByRole("link", { name: "Volver" }).click();
@@ -2120,7 +2119,8 @@ await step("T-11 · Stripe en modo de prueba: cancelar sin cargo y pagar credenc
     const bought = sql(`select provider || '|' || quantity from public.credential_purchases where organization_id = '${org}' order by created_at desc limit 1`);
     if (bought !== "stripe|25") throw new Error(`Compra inesperada: ${bought}`);
     const orders = sql(`select string_agg(status, ',' order by created_at) from public.payment_orders where organization_id = '${org}' and created_at >= '${since}'`);
-    if (orders !== "pending,applied") throw new Error(`Órdenes inesperadas: ${orders}`);
+    // Pagar después de cancelar reutiliza la misma orden y sesión: no quedan dos pagos abiertos.
+    if (orders !== "applied") throw new Error(`Órdenes inesperadas: ${orders}`);
   } finally {
     sql(`update public.platform_settings set value = '"simulated"' where key = 'billing.mode';`
       + " delete from vault.secrets where name in ('stripe_secret_key', 'stripe_api_url');");

@@ -1723,7 +1723,7 @@ isOneToOne: false
           }
           Functions: {
 billing_info: { Args: never; Returns: { mode: "simulated" | "stripe_test"; ready: boolean } },
-create_checkout: { Args: { p_kind: CheckoutKind; p_params: Json }; Returns: { status: "free" } | { status: "checkout"; order: string; url: string } },
+create_checkout: { Args: { p_kind: CheckoutKind; p_params: Json }; Returns: { status: "free" } | { status: "checkout"; order: string; url: string } | { status: "unavailable"; error?: string } },
 apply_paid_order: { Args: { p_order: string }; Returns: PaidOrder },
 panel_access: { Args: { p_org: string }; Returns: string },
 signup_progress: { Args: { p_org?: string }; Returns: Json },
