@@ -10,6 +10,11 @@
 
 ## Resultados reales registrados
 
+**2026-12-21, propietario (sitio de pruebas, Stripe sandbox)**
+- Compra de 25 credenciales con la cuenta demo de Academia Cumbres y la tarjeta de prueba 4242.
+- En la BD publicada quedó una orden `credentials` `applied` por $1,250.00 MXN (18:15 a 18:16 UTC) y una compra `stripe|25|125000`.
+- Sin errores y sin dinero real. La salida del pago (cancelar) no se probó en el sitio publicado; está cubierta en el E2E local.
+
 **2026-12-21, Claude (SEC-5900: arreglos de la revisión de GPT, migración 6000)**
 - `pnpm typecheck` OK. `pnpm test`: 101 + 64 (web: plazo de 30 s con una consulta que no responde, una sola consulta al cancelar, error de Stripe con motivo y rechazo de ligas `cs_live`).
 - BD tras reset: 362/362. `stripe-test` tiene 12 pruebas: dos confirmaciones simultáneas aplican una sola compra, las consultas se espacian a una cada 3 s, otra pestaña reutiliza la sesión, se guardan solo los parámetros previstos y no se manda el correo. Una sesión ajena vencida no cierra la orden, y sin la fila de modo las compras se cierran.
