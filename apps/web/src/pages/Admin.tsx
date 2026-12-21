@@ -88,8 +88,13 @@ function AdminNav({ openTickets, section }: { openTickets: number; section: Sect
   const nav = useRef<HTMLElement>(null);
   // En el celular el menú se desliza: que la sección abierta quede a la vista.
   useEffect(() => {
-    const active = nav.current?.querySelector<HTMLElement>(".admin-nav__link.active");
-    if (nav.current && active) nav.current.scrollLeft = active.offsetLeft - nav.current.offsetLeft - 24;
+    const show = () => {
+      const active = nav.current?.querySelector<HTMLElement>(".admin-nav__link.active");
+      if (nav.current && active) nav.current.scrollLeft = active.offsetLeft - nav.current.offsetLeft - 24;
+    };
+    show();
+    window.addEventListener("resize", show);
+    return () => window.removeEventListener("resize", show);
   }, [section]);
   return <nav ref={nav} className="admin-nav" aria-label="Secciones de superadmin">
     <p className="admin-nav__title"><Shield size={16} aria-hidden /> Superadmin</p>

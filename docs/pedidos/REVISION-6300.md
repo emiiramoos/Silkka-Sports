@@ -117,3 +117,34 @@ Pasaron `pnpm typecheck`, `pnpm test --no-cache --no-fsModuleCache --configLoade
 - El manejador devolvió 200 con acuse válido y también con limitador caído y acuse válido. Dio 400 por firma ausente, firma rechazada, evento inválido y exceso de bytes. Dio 429 por límite local y 503 por petición de reintento, objeto sin acuse, 204 vacío, origen rechazado, saturación remota y excepción de red. Se usaron datos ficticios.
 - Por lectura, [las pruebas de BD](../../supabase/tests/stripe-test.test.ts) cubren cierre y carreras de una orden, reenvíos, devoluciones, decisiones opuestas, programación, origen y baja. Varias pruebas preparan directamente el uso, los equipos o el canje (`826–834,848–852,868–871,892–895`). Faltan carreras reales de esas operaciones contra el retiro. La revisión automática se desactiva durante la suite y se invoca a mano (`76–84,707`).
 - [El humo T-11](../../tests/e2e/smoke.mjs) usa un proveedor simulado, llama al webhook por SQL y ejecuta el procedimiento directamente (`2141–2147,2236–2242`). Incluye retiro a 390 px. Faltan el recorrido de conservar, el fallo posterior a retirar, el monitor caído y la ruta Worker → BD dentro del mismo flujo. No verifiqué navegador en vivo, 360 px, dispositivo físico, lector de pantalla ni foco real. Las capturas previas no acreditan una ejecución de esta revisión.
+
+## Cierre (Claude, 2026-12-21)
+
+Migración `20261231006400_payments_review_6300.sql`, pantallas de pagos, `scripts/hosted/stripe-setup.mjs` y pruebas. Cada punto se comprobó en el código antes de tocarlo.
+
+| # | Estado | Qué se hizo |
+|---|---|---|
+| 1 | ✅ | Toda primera entrega consulta antes los reembolsos. Si Stripe no contesta, el pago queda `paid` sin aplicar. Cada compra entregada se vuelve a revisar a 1 h, 1, 7, 30 y 60 días, así que un aviso huérfano ya no hace falta para enterarse. |
+| 2 | ✅ | Retirar bloquea torneo, categoría, suscripción, alta, saldo y licencias, en ese orden, y vuelve a comprobar. Solo anula licencias de su orden; ninguna se borra. |
+| 3 | ✅ | «Marcar como visto» ya no existe. Una compra retirada con el reembolso fallido sigue en atención hasta que Stripe confirme el total o el superadmin registre que se devolvió por otro medio (`settle`, columnas y acción de bitácora propias). |
+| 4 | ✅ | `refund_open` cuenta lo que sigue en proceso. Se revisa a diario y, al agotarse los 30 intentos, sale en atención. Cualquier cobro con referencia se puede volver a revisar a mano. |
+| 5 | ✅ | El torneo extra se reserva por organización. Las órdenes abiertas anteriores reciben su destino. El destino se aparta antes del ensayo de la compra. |
+| 6 | ✅ | Hasta 6 páginas de 100. Con una lista incompleta se marca error y no se decide. |
+| 7 | ✅ | Mismo orden de candados que inscribir y comprar. El cierre del torneo se comprueba con el torneo ya bloqueado. |
+| 8 | ✅ | Solo una falla general (sin conexión, 401, 403, 429 o 5xx) detiene la vuelta. El error de una orden gasta su intento, queda a la vista y las demás siguen. |
+| 9 | ✅ | La licencia inicial solo se retira con suscripción `active` y sin paquetes, torneos extra ni órdenes por resolver. Una suspensión no se toca. |
+| 10 | ✅ | `category_licenses.order_id`. Las anteriores se ligaron solo cuando no había duda; una ambigua no se puede retirar. |
+| 11 | Se mantiene | El saldo de credenciales es uno solo. Quien usó 25, compró otras 25 y recibe el reembolso de un paquete pagó 25 y usó 25. El texto ahora habla de saldo y no de «este paquete». |
+| 12 | ✅ | Sin referencia válida no se entrega. Un cobro tardío con importe, moneda o referencia inesperados lo dice en la orden. |
+| 13 | ✅ | Checkout acepta solo tarjeta, que se confirma al momento. Un fallo definitivo libera la compra. Un pago en proceso no se anula durante 7 días. |
+| 14 | ✅ | El monitor distingue: sin llave, trabajo detenido, Stripe sin contestar por 15 min o fila atrasada. La pantalla lo recarga y avisa si no lo pudo verificar. |
+| 15 | ✅ parcial | Los pagos sin orden no se purgan y salen aunque no traigan identificador. **Pendiente:** marcarlos como resueltos y guardar el intento antes de llamar a Stripe. Una sesión huérfana vence sola en 31 min. |
+| 16 | ✅ parcial | Al renovar valen dos contraseñas hasta que el Worker tenga la nueva. La revisión posterior a la entrega cubre avisos perdidos. **Pendiente:** alerta por 429 o 503 repetidos. |
+| 17 | ✅ | Las llamadas de una petición caben en 7 s. La revisión manual fallida devuelve el error sin perder el intervalo. |
+| 18 | ✅ | `is distinct from`: una pendiente sin titular se respeta hasta que vence. |
+| 19 | ✅ | Referencias únicas por pago y conteo por ejecución. T-11 se corrió dos veces sobre la misma base. |
+| 20 | ✅ | Retirar consulta a Stripe en ese momento. Si el importe cambió, lo guarda, no retira nada y pide decidir otra vez. |
+
+**Diseño.** Aplicado: «Conservar la compra», insignias «Compra retirada» y «Cobro tardío, sin entregar», monitor en línea propia, importe que falta devolver, advertencia al retirar la licencia inicial, organización y orden en el título accesible, menú que se recalcula al cambiar el ancho, y «todavía no pudimos comprobar» al salir del pago. Pendiente: botón flotante sobre el contenido a 390 px.
+
+**Sigue pendiente antes de cobros reales:** contracargos, correo al comprador, búsqueda por referencia, revisión legal de la regla de retiro y aprobación expresa del propietario.

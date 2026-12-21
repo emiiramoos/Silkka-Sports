@@ -4,7 +4,8 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type CheckoutKind = "start_license" | "finish_signup" | "license_category" | "credentials" | "extra_competition"
 export type PaidOrder = { kind: CheckoutKind } & (
   | { status: "applied"; result: { id: string; org: string } }
-  | { status: "pending" | "canceled" | "expired"; result?: null }
+  | { status: "pending"; result?: null; checked?: boolean }
+  | { status: "canceled" | "expired"; result?: null }
   | { status: "failed"; result?: null; error?: string }
   | { status: "void"; result?: null }
 )
@@ -18,6 +19,7 @@ export type AdminPaymentOrder = {
   payment_ref: string | null; overdue: boolean; can_check: boolean
   buyer_deleted: boolean; needs_decision: boolean; remove_block: string | null
   delivery_decision: "removed" | "kept" | null; decision_note: string | null; decided_at: string | null
+  refund_open: number; settled_at: string | null; settled_note: string | null
 }
 
 export type LegalDocumentKind = "privacy_notice" | "terms_organizer" | "terms_user"
@@ -1739,10 +1741,10 @@ create_checkout: { Args: { p_kind: CheckoutKind; p_params: Json }; Returns: { st
 apply_paid_order: { Args: { p_order: string }; Returns: PaidOrder },
 my_paid_orders: { Args: never; Returns: { id: string; kind: CheckoutKind; amount_cents: number; organization_id: string | null; organization_name: string | null; paid_at: string }[] },
 admin_payment_orders: { Args: { p_status?: string; p_limit?: number; p_before?: string; p_before_id?: string }; Returns: AdminPaymentOrder[] },
-admin_unmatched_payments: { Args: never; Returns: { event_id: string; session_id: string | null; order_id: string; received_at: string }[] },
-admin_check_payment_order: { Args: { p_order: string }; Returns: { status: PaymentOrderStatus; refund: "pending" | "done" | null } },
-admin_resolve_refund: { Args: { p_order: string; p_action: "remove" | "keep"; p_note: string; p_refunded: number }; Returns: "removed" | "kept" },
-admin_payment_monitor: { Args: never; Returns: { last_run: string | null; ok: boolean } },
+admin_unmatched_payments: { Args: never; Returns: { event_id: string; session_id: string | null; order_id: string | null; received_at: string }[] },
+admin_check_payment_order: { Args: { p_order: string }; Returns: { status: PaymentOrderStatus; refund: "pending" | "done" | null; error?: string } },
+admin_resolve_refund: { Args: { p_order: string; p_action: "remove" | "keep" | "settle"; p_note: string; p_refunded: number }; Returns: "removed" | "kept" | "settled" | "changed" },
+admin_payment_monitor: { Args: never; Returns: { last_run: string | null; last_stripe: string | null; ok: boolean; problem: "key" | "stopped" | "stripe" | "late" | null } },
 admin_void_payment_order: { Args: { p_order: string; p_reason: string; p_expected: PaymentOrderStatus }; Returns: "void" | "paid" },
 panel_access: { Args: { p_org: string }; Returns: string },
 signup_progress: { Args: { p_org?: string }; Returns: Json },

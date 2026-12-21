@@ -23,7 +23,7 @@ const setVault = (name: string, value: string) => sql(`
 const setMode = (mode: string) => sql(`update public.platform_settings set value = '"${mode}"' where key = 'billing.mode'`);
 
 type Session = { id: string; mode: string; amount_total: number; currency: string; client_reference_id: string; status: string; payment_status: string; payment_intent: string | null; livemode: boolean; expires_at: number };
-type Refund = { payment_intent: string; amount: number; status: string };
+type Refund = { id?: string; payment_intent: string; amount: number; status: string };
 type Call = { method: string; path: string; auth?: string; idempotency?: string; form?: URLSearchParams };
 let server: Server;
 let mockUrl = "";
@@ -32,6 +32,7 @@ const sessions = new Map<string, Session>();
 let nextId = "";
 let nextUrl = "";
 let refunds: Refund[] = [];
+let rejected = ""; // referencia que Stripe rechaza con HTTP 400
 
 beforeAll(async () => {
   server = createServer((req, res) => {
@@ -64,8 +65,14 @@ beforeAll(async () => {
         return;
       }
       if (expire) { res.statusCode = 400; res.end(JSON.stringify({ error: { message: "No abierta" } })); return; }
-      const refund = /^\/v1\/refunds\?limit=100&payment_intent=(\w+)$/.exec(req.url ?? "");
-      if (refund) { res.end(JSON.stringify({ data: refunds.filter((x) => x.payment_intent === refund[1]) })); return; }
+      if (rejected && req.url?.includes(rejected)) { res.statusCode = 400; res.end(JSON.stringify({ error: { message: "Rechazada" } })); return; }
+      const refund = /^\/v1\/refunds\?limit=100&payment_intent=(\w+?)(?:&starting_after=re_(\d+))?$/.exec(req.url ?? "");
+      if (refund) {
+        const from = refund[2] ? Number(refund[2]) + 1 : 0;
+        const all = refunds.filter((x) => x.payment_intent === refund[1]).map((x, i) => ({ ...x, id: `re_${i}` }));
+        res.end(JSON.stringify({ data: all.slice(from, from + 100), has_more: all.length > from + 100 }));
+        return;
+      }
       if (req.method === "GET" && match && sessions.has(match[1]!)) { res.end(JSON.stringify(sessions.get(match[1]!))); return; }
       res.statusCode = 404;
       res.end(JSON.stringify({ error: { message: `No such session ${raw}` } }));
@@ -87,6 +94,7 @@ afterAll(async () => {
 beforeEach(() => {
   calls = [];
   refunds = [];
+  rejected = "";
   setMode("stripe_test");
   setVault("stripe_secret_key", KEY);
   setVault("stripe_api_url", mockUrl);
@@ -712,7 +720,7 @@ const refunded = async (order: string, amount = PRICE) => {
   expect((await hook(refundEvent(order))).data).toEqual({ ok: true });
   await reconcile();
 };
-type AdminRow = { id: string; status: string; needs_decision: boolean; remove_block: string | null; delivery_decision: string | null; buyer_deleted: boolean; buyer_email: string | null };
+type AdminRow = { id: string; status: string; needs_decision: boolean; remove_block: string | null; delivery_decision: string | null; buyer_deleted: boolean; buyer_email: string | null; refund_open: number; last_error: string | null };
 
 describe("Pendientes de pagos (6300)", () => {
   let admin: SupabaseClient;
@@ -720,7 +728,7 @@ describe("Pendientes de pagos (6300)", () => {
   beforeEach(() => setVault("stripe_webhook_secret", WHSEC));
   const listed = async (order: string, status: string | undefined = "attention") =>
     (must(await admin.rpc("admin_payment_orders", { ...(status ? { p_status: status } : {}), p_limit: 200 })) as AdminRow[]).find((o) => o.id === order);
-  const resolve = (order: string, action: "remove" | "keep", cents: number, client = admin) =>
+  const resolve = (order: string, action: "remove" | "keep" | "settle", cents: number, client = admin) =>
     client.rpc("admin_resolve_refund", { p_order: order, p_action: action, p_note: "Motivo ficticio", p_refunded: cents });
   const buy = async (owner: { client: SupabaseClient; org: string }, kind: string, params: Record<string, unknown> = {}) => {
     const started = await checkout(owner.client, kind, { p_org: owner.org, ...params });
@@ -744,7 +752,7 @@ describe("Pendientes de pagos (6300)", () => {
     await reconcile();
     // Tres avisos, una sola consulta.
     expect(calls.filter((c) => c.path.endsWith(intentOf(a.order!)))).toHaveLength(1);
-    expect(row(a.order!, "status, refund_status, refunded_cents, next_check_at is null")).toBe(`void|done|${PRICE}|t`);
+    expect(row(a.order!, "status, refund_status, refunded_cents, next_check_at is null")).toBe(`void|done|${PRICE}|f`);
     expect(sql(`select (actor_id is null) || '|' || (data ->> 'via') from public.audit_log where action = 'payment.refunded' and entity_id = '${a.order}'`)).toBe("true|system");
     // El banco lo devuelve días después: vuelve a quedar por reembolsar.
     refunds = [];
@@ -769,12 +777,17 @@ describe("Pendientes de pagos (6300)", () => {
     expect(must(await owner.client.rpc("my_paid_orders"))).toEqual([]);
   });
 
-  it("1 · un pago que nadie avisó y ya se reembolsó no se entrega al volver más tarde", async () => {
+  it("1 · un pago ya reembolsado no se entrega, ni al volver enseguida; sin respuesta de Stripe queda por aplicar", async () => {
     const owner = await account("tardereembolso");
     const a = await start(owner.client, "Org ficticia tarde");
     pay(sessionOf(a.order!));
     giveBack(a.order!);
-    sql(`update public.payment_orders set created_at = now() - interval '20 minutes' where id = '${a.order}'`);
+    // El aviso del reembolso llegó antes de conocer el pago.
+    expect((await hook(refundEvent(a.order!))).data).toEqual({ ok: true });
+    rejected = "/v1/refunds";
+    expect(await apply(owner.client, a.order!)).toEqual({ status: "pending", kind: "start_license", checked: false });
+    expect(statusOf(a.order!)).toBe("paid|return");
+    rejected = "";
     expect(await apply(owner.client, a.order!)).toMatchObject({ status: "void" });
     expect(must(await owner.client.rpc("signup_progress"))).toEqual({});
   });
@@ -805,7 +818,7 @@ describe("Pendientes de pagos (6300)", () => {
     expect(sql(`select count(*) from public.audit_log where entity_id = '${first.order}' and action like 'payment.delivery%' and data::text not like '%Motivo%'`)).toBe("1");
   });
 
-  it("2 · retirada y luego el reembolso falla: vuelve a pedir atención sin devolver la compra sola", async () => {
+  it("2 · retirada y luego el reembolso falla: sigue en atención hasta que se devuelva el dinero", async () => {
     const owner = await licensed("retiradafalla");
     const pack = await buy(owner, "credentials", { p_quantity: 25 });
     await refunded(pack.order, 125000);
@@ -815,8 +828,20 @@ describe("Pendientes de pagos (6300)", () => {
     await hook(refundEvent(pack.order, "refund.failed"));
     await reconcile();
     expect(await listed(pack.order)).toMatchObject({ needs_decision: true, delivery_decision: "removed" });
-    expect((await resolve(pack.order, "keep", 0)).data).toBe("removed");
+    // Ya no hay nada que conservar ni que retirar: solo falta el dinero.
+    for (const action of ["keep", "remove"] as const) expect((await resolve(pack.order, action, 0)).error?.hint).toBe("order_changed");
+    expect(row(pack.order, "next_check_at is not null")).toBe("t");
+    await refunded(pack.order, 125000);
     expect(await listed(pack.order)).toBeUndefined();
+    // Falla otra vez y se devuelve por otro medio: se registra aparte y la decisión original se conserva.
+    refunds = [];
+    await hook(refundEvent(pack.order, "refund.failed"));
+    await reconcile();
+    expect((await resolve(pack.order, "settle", 0, owner.client)).error?.code).toBe("42501");
+    expect((await resolve(pack.order, "settle", 0)).data).toBe("settled");
+    expect(await listed(pack.order)).toBeUndefined();
+    expect(row(pack.order, "delivery_decision, decided_cents, settled_note")).toBe("removed|125000|Motivo ficticio");
+    expect(sql(`select string_agg(action, ',' order by id) from public.audit_log where entity_id = '${pack.order}' and (action like '%delivery%' or action like '%settled')`)).toBe("payment.delivery_removed,payment.debt_settled");
   });
 
   it("2 · usadas o reembolso parcial: no se retiran; al dejarla se cierra y otro reembolso la reabre", async () => {
@@ -833,7 +858,7 @@ describe("Pendientes de pagos (6300)", () => {
       values ('${owner.org}', gen_random_uuid(), 'purchased', now() + interval '1 year');`);
     await refunded(pack.order, 100000);
     expect(await listed(pack.order)).toMatchObject({ needs_decision: true, delivery_decision: "kept",
-      remove_block: "Ya se usaron credenciales de este paquete: quedan 24 de 25 sin asignar." });
+      remove_block: "El paquete es de 25 credenciales y solo quedan 24 sin asignar." });
     expect((await resolve(pack.order, "remove", 125000)).error?.hint).toBe("delivery_in_use");
     expect(sql(`select purchased_total from app.credential_counts('${owner.org}')`)).toBe("25");
     expect((await resolve(pack.order, "keep", 125000)).data).toBe("kept");
@@ -872,6 +897,7 @@ describe("Pendientes de pagos (6300)", () => {
     expect(sql(`select string_agg(name || ':' || (paid_at is not null), ',' order by name) from public.tournament_categories where competition_id = '${competition}'`))
       .toBe("Libre ficticia:true,Veteranos ficticia:false");
     expect(sql(`select count(*) filter (where voided_at is null) || '|' || count(*) from public.category_licenses where organization_id = '${owner.org}'`)).toBe("1|2");
+    expect(sql(`select count(*) from public.category_licenses where order_id = '${bought.order}'`)).toBe("1");
     const again = await buy(owner, "license_category", params);
     expect(again.order).not.toBe(bought.order);
   });
@@ -897,6 +923,8 @@ describe("Pendientes de pagos (6300)", () => {
     expect((await resolve(initial, "remove", PRICE)).data).toBe("removed");
     expect(sql(`select status from public.subscriptions where organization_id = '${owner.org}'`)).toBe("incomplete");
     expect(must(await owner.client.rpc("panel_access", { p_org: owner.org }))).toBe("setup");
+    // Las licencias retiradas quedan como historial.
+    expect(sql(`select count(*) || '|' || count(voided_at) from public.category_licenses where organization_id = '${owner.org}'`)).toBe("3|3");
     const again = await checkout(owner.client, "start_license", { p_organization: "Org ficticia alta", p_total_cents: PRICE, p_org: owner.org });
     pay(sessionOf(again.order!));
     expect(await apply(owner.client, again.order!)).toMatchObject({ status: "applied", result: { id: owner.org } });
@@ -963,17 +991,175 @@ describe("Pendientes de pagos (6300)", () => {
     expect((await anon().rpc("admin_payment_monitor")).error).not.toBeNull();
     expect((await (await account("monitor")).client.rpc("admin_payment_monitor")).error?.code).toBe("42501");
     const job = sql("select jobid from cron.job where jobname = 'silkka-pagos'");
+    // La revisión se apaga durante la suite: aquí se enciende un momento para probar el monitor.
+    const active = (on: boolean) => sql(`select cron.alter_job(${job}, active := ${on})`);
+    const failing = (since: string) => sql(`update app.payment_runs set failing_since = ${since}`);
+    const problem = async () => (must(await admin.rpc("admin_payment_monitor")) as { problem: string | null }).problem;
+    failing("null");
     const ran = (ago: string) => sql(`delete from cron.job_run_details where jobid = ${job};
       insert into cron.job_run_details (jobid, runid, status, start_time, end_time) values (${job}, 900000001, 'succeeded', now() - interval '${ago}', now() - interval '${ago}')`);
     sql("update public.payment_orders set next_check_at = null where next_check_at < now()");
     ran("1 minute");
+    expect(await problem()).toBe("stopped");
+    active(true);
+    try {
     expect(must(await admin.rpc("admin_payment_monitor"))).toMatchObject({ ok: true });
     ran("20 minutes");
     expect(must(await admin.rpc("admin_payment_monitor"))).toMatchObject({ ok: false });
     ran("1 minute");
     const late = await start((await account("monitorb")).client, "Org ficticia monitor");
+    failing("now() - interval '20 minutes'");
+    expect(await problem()).toBe("stripe");
+    failing("null");
+    sql("delete from vault.secrets where name = 'stripe_secret_key'");
+    expect(await problem()).toBe("key");
+    setVault("stripe_secret_key", KEY);
     sql(`update public.payment_orders set next_check_at = now() - interval '2 hours' where id = '${late.order}'`);
-    expect(must(await admin.rpc("admin_payment_monitor"))).toMatchObject({ ok: false });
+    expect(must(await admin.rpc("admin_payment_monitor"))).toMatchObject({ ok: false, problem: "late" });
+    } finally { active(false); }
+  });
+
+  it("6400 · si el aviso se pierde, la compra entregada se revisa sola y encuentra el reembolso", async () => {
+    const owner = await licensed("perdido");
+    const pack = await buy(owner, "credentials", { p_quantity: 25 });
+    expect(row(pack.order, "next_check_at between now() + interval '59 minutes' and now() + interval '1 hour'")).toBe("t");
+    // Más de una página de reembolsos: el más antiguo está en la segunda.
+    refunds = Array.from({ length: 124 }, () => ({ payment_intent: intentOf(pack.order), amount: 1000, status: "succeeded" }));
+    giveBack(pack.order, 1000);
+    due(pack.order);
+    calls = [];
+    await reconcile();
+    expect(calls.filter((c) => c.path.includes(intentOf(pack.order)))).toHaveLength(2);
+    expect(row(pack.order, "refund_status, refunded_cents")).toBe("done|125000");
+    expect(await listed(pack.order)).toMatchObject({ needs_decision: true, remove_block: null });
+  });
+
+  it("6400 · un parcial confirmado no esconde otro reembolso en proceso", async () => {
+    const owner = await licensed("parcial");
+    const pack = await buy(owner, "credentials", { p_quantity: 25 });
+    giveBack(pack.order, 100000, "pending");
+    await refunded(pack.order, 25000);
+    expect((await resolve(pack.order, "keep", 25000)).data).toBe("kept");
+    expect(await listed(pack.order)).toBeUndefined();
+    expect(row(pack.order, "refund_open, next_check_at is not null")).toBe("1|t");
+    refunds[0]!.status = "succeeded";
+    due(pack.order);
+    await reconcile();
+    expect(await listed(pack.order)).toMatchObject({ needs_decision: true, delivery_decision: "kept" });
+    // Agotadas las revisiones con algo en proceso, queda a la vista.
+    refunds[0]!.status = "pending";
+    due(pack.order);
+    await reconcile();
+    sql(`update public.payment_orders set next_check_at = null, decided_cents = 125000 where id = '${pack.order}'`);
+    expect(await listed(pack.order)).toMatchObject({ needs_decision: false, refund_open: 1 });
+  });
+
+  it("6400 · retirar le pregunta a Stripe en ese momento: si el reembolso ya no está completo, no se retira", async () => {
+    const owner = await licensed("enduda");
+    const pack = await buy(owner, "credentials", { p_quantity: 25 });
+    await refunded(pack.order, 125000);
+    refunds[0]!.status = "failed";
+    expect((await resolve(pack.order, "remove", 125000)).data).toBe("changed");
+    expect(row(pack.order, "status, refunded_cents, delivery_decision is null")).toBe("applied|0|t");
+    expect(sql(`select status from public.credential_purchases where id = '${pack.id}'`)).toBe("paid");
+    refunds[0]!.status = "succeeded";
+    due(pack.order);
+    await reconcile();
+    rejected = "/v1/refunds";
+    expect((await resolve(pack.order, "remove", 125000)).error?.hint).toBe("stripe_error");
+    rejected = "";
+    expect((await resolve(pack.order, "remove", 125000)).data).toBe("removed");
+  });
+
+  it("6400 · la licencia inicial no se retira con la suscripción suspendida ni con otras compras por resolver", async () => {
+    const owner = await licensed("inicial");
+    const initial = sql(`select id from public.payment_orders where organization_id = '${owner.org}' and kind = 'start_license'`);
+    await refunded(initial);
+    const status = (value: string) => sql(`update public.subscriptions set status = '${value}' where organization_id = '${owner.org}'`);
+    status("suspended");
+    expect((await resolve(initial, "remove", PRICE)).error?.message).toContain("no está activa");
+    expect(sql(`select status from public.subscriptions where organization_id = '${owner.org}'`)).toBe("suspended");
+    status("active");
+    const pack = await buy(owner, "credentials", { p_quantity: 25 });
+    expect((await resolve(initial, "remove", PRICE)).error?.message).toContain("tiene otras compras");
+    await refunded(pack.order, 125000);
+    expect((await resolve(pack.order, "remove", 125000)).data).toBe("removed");
+    expect((await resolve(initial, "remove", PRICE)).data).toBe("removed");
+  });
+
+  it("6400 · retirar la inicial y terminar el alta a la vez: nunca se pierde una licencia de otra orden", async () => {
+    for (let round = 0; round < 4; round += 1) {
+      const owner = await licensed(`carrera${round}`);
+      const initial = sql(`select id from public.payment_orders where organization_id = '${owner.org}' and kind = 'start_license'`);
+      for (const [step, data] of [[1, { fullName: "Persona ficticia", phone: "55 1234 5678" }],
+        [2, { name: `Liga ficticia carrera ${round}`, city: "Ciudad ficticia", country: "México" }],
+        [3, { modality: "rapido", gender: "mixto", days: ["Dom"], grounds: "Cancha ficticia", social: "" }], [4, { quantity: 3 }]] as const) {
+        expect((await owner.client.rpc("save_signup", { p_step: step, p_org: owner.org, p_data: data })).error).toBeNull();
+      }
+      const cents = Number(sql(`select 2 * (category_price_cents::bigint * (100 - app.volume_discount(id, 3)) / 100) from public.plans where id = 'silkka_pro'`));
+      const extras = await checkout(owner.client, "finish_signup", { p_org: owner.org, p_quantity: 3, p_total_cents: cents });
+      pay(sessionOf(extras.order!));
+      await refunded(initial);
+      // La orden de las adicionales todavía no está pagada para Silkka cuando empieza el retiro.
+      sql(`update public.payment_orders set checked_at = null where id = '${extras.order}'`);
+      const [removed] = await Promise.all([resolve(initial, "remove", PRICE), owner.client.rpc("apply_paid_order", { p_order: extras.order! })]);
+      const applied = row(extras.order!, "status") === "applied";
+      const live = Number(sql(`select count(*) from public.category_licenses where order_id = '${extras.order}' and voided_at is null`));
+      expect([applied, live]).toEqual(applied ? [true, 2] : [false, 0]);
+      if (applied) expect(removed.error?.hint).toBe("delivery_in_use");
+    }
+  });
+
+  it("6400 · un error de una sola orden no detiene a las demás y queda a la vista", async () => {
+    sql("update public.payment_orders set next_check_at = null where next_check_at < now()");
+    const [bad, good] = [await start((await account("mala")).client, "Org ficticia mala"), await start((await account("buena")).client, "Org ficticia buena")];
+    pay(sessionOf(good.order!));
+    due(bad.order!);
+    sql(`update public.payment_orders set next_check_at = now() - interval '30 seconds' where id = '${good.order}'`);
+    rejected = sessionOf(bad.order!);
+    await reconcile();
+    expect([row(bad.order!, "status, checks"), statusOf(good.order!)]).toEqual(["pending|1", "paid|system"]);
+    expect(await listed(bad.order!)).toBeDefined();
+    expect(sql("select failing_since is null from app.payment_runs")).toBe("t");
+    // Llave rechazada o sin conexión: es general y el monitor lo sabe.
+    due(bad.order!);
+    setVault("stripe_api_url", "http://127.0.0.1:9");
+    await reconcile();
+    expect(sql("select failing_since is not null from app.payment_runs")).toBe("t");
+    // La revisión a mano devuelve el error y cuenta para el intervalo.
+    sql(`update public.payment_orders set checked_at = null where id = '${bad.order}'`);
+    expect((await admin.rpc("admin_check_payment_order", { p_order: bad.order! })).data).toMatchObject({ status: "pending", error: "No hubo conexión con Stripe. Intenta de nuevo." });
+    expect((await admin.rpc("admin_check_payment_order", { p_order: bad.order! })).error?.hint).toBe("rate_limited");
+    setVault("stripe_api_url", mockUrl);
+    due(bad.order!);
+    await reconcile();
+    expect(sql("select failing_since is null from app.payment_runs")).toBe("t");
+  });
+
+  it("6400 · solo tarjeta; un pago en proceso no se anula, uno rechazado libera la compra y sin referencia no se entrega", async () => {
+    const owner = await account("proceso");
+    const a = await start(owner.client, "Org ficticia proceso");
+    expect(calls.find((c) => c.form)!.form!.get("payment_method_types[0]")).toBe("card");
+    sessions.set(sessionOf(a.order!), { ...sessions.get(sessionOf(a.order!))!, status: "complete" });
+    expect((await voidOrder(admin, a.order!, "pending")).error?.hint).toBe("stripe_processing");
+    expect(row(a.order!, "status")).toBe("pending");
+    await hook(event("checkout.session.async_payment_failed", { ...sessions.get(sessionOf(a.order!)) }));
+    expect(row(a.order!, "status")).toBe("expired");
+    const b = await start(owner.client, "Org ficticia proceso");
+    expect(b.order).not.toBe(a.order);
+    pay(sessionOf(b.order!), { payment_intent: null });
+    expect(await apply(owner.client, b.order!)).toMatchObject({ status: "pending" });
+    expect(await listed(b.order!)).toMatchObject({ last_error: "Stripe confirmó el pago sin su referencia: revisar." });
+  });
+
+  it("6400 · el torneo extra se reserva por organización, no por persona", async () => {
+    const owner = await licensed("extradoble");
+    sql(`update public.subscriptions set plan_id = (select id from public.plans where max_active_competitions is not null and extra_competition_price_cents > 0 limit 1) where organization_id = '${owner.org}'`);
+    const partner = await account("extrasocio");
+    sql(`insert into public.memberships (organization_id, user_id, role) values ('${owner.org}', '${partner.id}', 'owner')`);
+    const first = await checkout(owner.client, "extra_competition", { p_org: owner.org });
+    expect(first.status).toBe("checkout");
+    expect(await checkout(partner.client, "extra_competition", { p_org: owner.org })).toMatchObject({ status: "unavailable" });
   });
 
   it("4 · el aviso solo entra por el Worker: con contraseña puesta, llamar directo a la BD no sirve ni con firma válida", async () => {
@@ -989,6 +1175,14 @@ describe("Pendientes de pagos (6300)", () => {
       expect((await post({ token: `${token}x` })).status).toBe(503);
       expect(sql(`select count(*) from app.stripe_events where id = '${JSON.parse(payload).id}'`)).toBe("0");
       expect((await post({ token })).status).toBe(200);
+      // Al renovarla, la anterior sirve hasta que el Worker tenga la nueva.
+      setVault("stripe_worker_token_anterior", token);
+      setVault("stripe_worker_token", "nuevafic".repeat(8));
+      expect((await post({ token })).status).toBe(200);
+      expect((await post({ token: "nuevafic".repeat(8) })).status).toBe(200);
+      expect((await post({ token: "otraficc".repeat(8) })).status).toBe(503);
+      sql("delete from vault.secrets where name = 'stripe_worker_token_anterior'");
+      expect((await post({ token })).status).toBe(503);
       // En el sitio alojado (security_enforced) faltar la contraseña cierra la puerta.
       sql("delete from vault.secrets where name = 'stripe_worker_token'");
       setVault("security_enforced", "true");

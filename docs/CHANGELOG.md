@@ -1,5 +1,13 @@
 # Changelog
 
+## Pagos: segunda revisión de GPT
+
+- Silkka le pregunta a Stripe si hubo un reembolso antes de entregar cualquier compra, y otra vez justo antes de retirarla.
+- Si se retiró una compra y el reembolso falla, sigue en «Requieren atención» hasta que el dinero se devuelva. También se puede registrar que se devolvió por otro medio.
+- El pago acepta solo tarjeta. Dos personas de la misma organización ya no pueden pagar el mismo torneo extra.
+- Un pago con problemas ya no frena la revisión de los demás, y Pagos avisa si Stripe no contesta.
+- Mi perfil: si escribías el teléfono antes de que la página terminara de cargar, se guardaba vacío. Corregido.
+
 ## Pagos: reembolsos automáticos y revisión sola
 
 - Cuando se reembolsa un pago en Stripe, Silkka se entera sola. Ya no hace falta tocar «Revisar con Stripe».

@@ -118,15 +118,16 @@ export function ProfilePage() {
       </div>
       <small className="sk-help">Solo tú ves tu foto. Usa una imagen tuya; se recorta en cuadrado.</small>
     </div>
+    {/* Sin el perfil cargado no se escribe: los campos se reinician al llegar los datos y se perdería lo escrito. */}
     <form className="settings-group settings-panel sk-stack" onSubmit={save}>
       <Field label="Nombre" htmlFor="account-name">
-        <input key={name} id="account-name" name="name" className="sk-input" required maxLength={120} defaultValue={name} autoComplete="name" />
+        <input key={name} id="account-name" name="name" className="sk-input" disabled={!data} required maxLength={120} defaultValue={name} autoComplete="name" />
       </Field>
       <Field label="Correo electrónico" htmlFor="account-email" help="Es el correo con el que entras; no se puede cambiar aquí.">
         <input id="account-email" className="sk-input" readOnly value={session?.user.email ?? ""} />
       </Field>
       <Field label="Teléfono" htmlFor="account-phone" help="Opcional. Solo tú lo ves.">
-        <input key={data?.phone} id="account-phone" name="phone" className="sk-input" type="tel" inputMode="tel" maxLength={20}
+        <input key={data?.phone} id="account-phone" name="phone" className="sk-input" disabled={!data} type="tel" inputMode="tel" maxLength={20}
           autoComplete="tel" placeholder="55 1234 5678" defaultValue={data?.phone ?? ""} />
       </Field>
       <Button type="submit" disabled={busy || profile.loading}>Guardar perfil</Button>

@@ -2138,9 +2138,10 @@ await step("T-11 · Stripe en modo de prueba: salir del pago, volver a pagar, pa
     await page.getByRole("heading", { name: "Pago recibido (Stripe simulado)" }).waitFor();
     const order = sql(`select id from public.payment_orders where organization_id = '${org}' and status = 'pending' order by created_at desc limit 1`);
     const session = [...sessions.values()].find((x) => x.client_reference_id === order);
+    if (!session.payment_intent) throw new Error("El pago simulado no tiene referencia");
     const payload = JSON.stringify({ id: `evt_${randomUUID().replace(/-/g, "")}`, object: "event", livemode: false, type: "checkout.session.completed",
       data: { object: { id: session.id, mode: "payment", status: "complete", payment_status: "paid", amount_total: session.amount_total,
-        currency: "mxn", client_reference_id: order, payment_intent: "pi_test_e2e", livemode: false } } });
+        currency: "mxn", client_reference_id: order, payment_intent: session.payment_intent, livemode: false } } });
     const t = Math.floor(Date.now() / 1000);
     const signature = `t=${t},v1=${createHmac("sha256", WHSEC).update(`${t}.${payload}`).digest("hex")}`;
     sql(`select public.stripe_webhook($p$${payload}$p$, '${signature}')`);
@@ -2189,7 +2190,7 @@ await step("T-11 · Stripe en modo de prueba: salir del pago, volver a pagar, pa
       await card.getByRole("button", { name: "Revisar con Stripe" }).click();
       await admin.getByText(/Orden [0-9a-f]{8} · Estado de la orden: pendiente de pago\./).waitFor();
       await card.getByRole("button", { name: "Anular" }).click();
-      await card.getByLabel("Motivo de la anulación").fill("Prueba E2E: compra abandonada");
+      await card.getByLabel("Motivo de la anulación").fill(`Prueba E2E: compra abandonada ${order.slice(0, 8)}`);
       admin.once("dialog", (dialog) => void dialog.accept());
       await card.getByRole("button", { name: "Anular orden" }).click();
       await admin.getByText("El enlace de pago quedó cerrado en Stripe.").waitFor();
@@ -2198,24 +2199,25 @@ await step("T-11 · Stripe en modo de prueba: salir del pago, volver a pagar, pa
       if (await card.getByLabel("Motivo de la anulación").count()) throw new Error("El formulario sigue después de anular");
       if ([...sessions.values()].at(-1).status !== "expired") throw new Error("La sesión siguió abierta en Stripe");
       await admin.getByRole("button", { name: "Anuladas" }).click();
-      await admin.getByText("Motivo: Prueba E2E: compra abandonada").waitFor();
+      await admin.getByText(`Motivo: Prueba E2E: compra abandonada ${order.slice(0, 8)}`).waitFor();
       // Un pago que entró cuando la orden ya estaba anulada: queda por reembolsar hasta que Stripe lo confirme.
       const late = [...sessions.values()].at(-1);
-      Object.assign(late, { status: "complete", payment_status: "paid", payment_intent: "pi_test_tardio" });
+      const lateRef = `pi_test_tardio${randomUUID().slice(0, 8)}`; // única: el paso se puede repetir sin reiniciar la BD
+      Object.assign(late, { status: "complete", payment_status: "paid", payment_intent: lateRef });
       sql(`update public.payment_orders set checked_at = null where stripe_session_id = '${late.id}'`);
       await admin.getByRole("button", { name: "Revisar con Stripe" }).first().click();
       await admin.getByText("Falta reembolsar: Stripe aún no confirma la devolución completa.").waitFor();
       await admin.getByRole("button", { name: "Requieren atención" }).click();
-      const owed = admin.getByRole("listitem").filter({ hasText: "pi_test_tardio" });
+      const owed = admin.getByRole("listitem").filter({ hasText: lateRef });
       await owed.getByText("Por reembolsar").waitFor();
       await shot(admin, "t11b-pagos-por-reembolsar");
-      refunds.push({ payment_intent: "pi_test_tardio", amount: late.amount_total, status: "succeeded" });
+      refunds.push({ payment_intent: lateRef, amount: late.amount_total, status: "succeeded" });
       sql(`update public.payment_orders set checked_at = null where stripe_session_id = '${late.id}'`);
       await owed.getByRole("button", { name: "Revisar con Stripe" }).click();
       await admin.getByText("Stripe confirmó el reembolso completo.").waitFor();
       await owed.waitFor({ state: "detached" });
       await admin.getByRole("button", { name: "Anuladas" }).click();
-      await admin.getByText("Reembolsada", { exact: true }).waitFor();
+      await admin.getByText("Reembolsada", { exact: true }).first().waitFor();
       await shot(admin, "t11b-pagos-superadmin");
       await admin.setViewportSize({ width: 390, height: 844 });
       await admin.reload();
@@ -2226,11 +2228,11 @@ await step("T-11 · Stripe en modo de prueba: salir del pago, volver a pagar, pa
       if (box.x < 0 || box.x + box.width > 390) throw new Error("«Pagos» quedó fuera de la vista en el menú");
       await withinViewport(admin);
       await admin.getByRole("button", { name: "Anuladas" }).click();
-      await admin.getByText("Reembolsada", { exact: true }).waitFor();
+      await admin.getByText("Reembolsada", { exact: true }).first().waitFor();
       await shot(admin, "t11b-pagos-superadmin-390");
       // T-11c · Se reembolsa en Stripe algo que ya se entregó: llega el aviso, la revisión automática lo registra y el superadmin decide.
       await admin.setViewportSize({ width: 1366, height: 860 });
-      const delivered = [...sessions.values()].find((x) => x.status === "complete" && x.payment_intent !== "pi_test_tardio");
+      const delivered = [...sessions.values()].find((x) => x.status === "complete" && x.payment_intent !== lateRef);
       const pack = sql(`select result_id from public.payment_orders where stripe_session_id = '${delivered.id}'`);
       refunds.push({ payment_intent: delivered.payment_intent, amount: delivered.amount_total, status: "succeeded" });
       const notice = JSON.stringify({ id: `evt_${randomUUID().replace(/-/g, "")}`, object: "event", livemode: false, type: "charge.refunded",
@@ -2256,7 +2258,7 @@ await step("T-11 · Stripe en modo de prueba: salir del pago, volver a pagar, pa
       await admin.getByRole("button", { name: "Aplicadas" }).click();
       await refunded.getByText(/Motivo: Prueba E2E: reembolso completo sin uso/).waitFor();
     } finally { await admin.close(); }
-    if (sql(`select count(*) from public.payment_orders where organization_id = '${org}' and status = 'void'`) !== "1") throw new Error("No quedó anulada");
+    if (sql(`select count(*) from public.payment_orders where organization_id = '${org}' and status = 'void' and created_at >= '${since}'`) !== "1") throw new Error("No quedó anulada");
   } finally {
     sql(`update public.platform_settings set value = '"simulated"' where key = 'billing.mode';`
       + " delete from vault.secrets where name in ('stripe_secret_key', 'stripe_api_url', 'stripe_webhook_secret');");

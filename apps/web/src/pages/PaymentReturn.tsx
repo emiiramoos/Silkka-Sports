@@ -43,10 +43,11 @@ function NoCharge({ order }: { order: string }) {
   </>;
 }
 
-function Left({ order, onCheck }: { order: string; onCheck: () => void }) {
+function Left({ order, checked, onCheck }: { order: string; checked: boolean; onCheck: () => void }) {
   return <>
     <h1>Saliste de la página de pago</h1>
-    <p>Esta orden no aparece pagada. Si pagaste en otra pestaña, revisa otra vez antes de volver a comprar.</p>
+    <p>{checked ? "Esta orden no aparece pagada. Si pagaste en otra pestaña, revisa otra vez antes de volver a comprar."
+      : "Todavía no pudimos comprobar tu orden con Stripe. Revisa otra vez antes de volver a comprar."}</p>
     <div className="sk-row">
       <Button onClick={onCheck}>Revisar otra vez</Button>
       <Back order={order} secondary />
@@ -86,7 +87,7 @@ function Confirmation({ order, canceled }: { order: string; canceled: boolean })
     <ContactSupport />
   </>;
   if (payment?.status === "canceled" || payment?.status === "expired") return <NoCharge order={order} />;
-  if (canceled && payment?.status === "pending") return <Left order={order} onCheck={check} />;
+  if (canceled && payment?.status === "pending") return <Left order={order} checked={payment.checked !== false} onCheck={check} />;
   if (payment?.status === "failed") return <>
     <h1>No pudimos aplicar tu pago</h1>
     <Alert tone="danger">Stripe confirmó el pago de prueba. Silkka lo revisará. No vuelvas a pagar.</Alert>

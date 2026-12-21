@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // T-11c · Deja listo el webhook de Stripe (modo de prueba) del sitio alojado:
 //  1. Contraseña entre el Worker y la BD: la BD la genera en el Vault y se copia a los secretos del Worker.
-//     Nunca se imprime. Con --renovar se cambia por una nueva.
+//     Nunca se imprime. Con --renovar se cambia por una nueva; la anterior sigue valiendo hasta que el Worker
+//     tenga la nueva, y si algo falla a la mitad basta con volver a correrlo.
 //  2. Avisos que Stripe manda: los que atiende `public.stripe_webhook`. Usa la llave de prueba del Vault desde la BD.
 // Uso: SUPABASE_PROJECT_REF=... CLOUDFLARE_ACCOUNT_ID=... SITE_URL=https://... node scripts/hosted/stripe-setup.mjs [--renovar]
 const { SUPABASE_PROJECT_REF: ref, CLOUDFLARE_ACCOUNT_ID: account, SITE_URL: site } = process.env;
@@ -21,7 +22,8 @@ async function query(sql) {
 }
 
 const renew = process.argv.includes("--renovar");
-await query(`${renew ? "delete from vault.secrets where name = 'stripe_worker_token';" : ""}
+await query(`${renew ? `select vault.update_secret(id, new_name := 'stripe_worker_token_anterior') from vault.secrets
+    where name = 'stripe_worker_token' and not exists (select from vault.secrets where name = 'stripe_worker_token_anterior');` : ""}
   select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'stripe_worker_token')
   where not exists (select from vault.secrets where name = 'stripe_worker_token');`);
 const [{ token }] = await query("select decrypted_secret as token from vault.decrypted_secrets where name = 'stripe_worker_token'");
@@ -33,6 +35,12 @@ const saved = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accou
 });
 const result = await saved.json();
 if (!result.success) throw new Error(`Cloudflare: ${JSON.stringify(result.errors)}`);
+const [{ previous }] = await query("select exists (select from vault.secrets where name = 'stripe_worker_token_anterior') as previous");
+if (previous) {
+  // El cambio tarda unos segundos en llegar a todo Cloudflare.
+  await new Promise((resolve) => setTimeout(resolve, 45_000));
+  await query("delete from vault.secrets where name = 'stripe_worker_token_anterior'");
+}
 console.log("Contraseña Worker ↔ BD: lista");
 
 const endpoint = `${site.replace(/\/$/, "")}/api/stripe/webhook`;

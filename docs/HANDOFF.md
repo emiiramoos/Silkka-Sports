@@ -1,6 +1,15 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; falta revisar 5700, 5800, 6000, 6200 y 6300; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; falta revisar 5700, 5800, 6000 y 6400; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+
+## SEC-6400 · Cierre de la revisión de GPT a 6200 y 6300 (2026-12-21, Claude)
+
+- Reporte y tabla de cierre: `docs/pedidos/REVISION-6300.md` (20 hallazgos: 6 altos, 12 medios, 2 bajos). Migración `20261231006400_payments_review_6300.sql`. Reemplaza lo que diga distinto la sección T-11c.
+- `admin_resolve_refund` acepta `remove`, `keep` y `settle`. Con `remove` consulta a Stripe antes y puede devolver `changed` (no retiró nada).
+- Una licencia conoce su orden (`category_licenses.order_id`). Orden de candados al retirar: torneo, categoría, suscripción, alta, `credit:`, licencias. Respetarlo en funciones nuevas.
+- `app.stripe_request` distingue `stripe_unavailable` (general) de `stripe_error` (de esa petición) y limita a 7 s el total por petición de la API.
+- `app.payment_runs` guarda si la última vuelta logró hablar con Stripe.
+- Pendiente: alerta por avisos rechazados, resolver pagos sin orden desde Pagos, botón flotante a 390 px.
 
 ## T-11c · Pendientes de pagos antes de cobros reales (2026-12-21, Claude)
 

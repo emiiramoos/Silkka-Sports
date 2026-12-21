@@ -10,6 +10,13 @@
 
 ## Resultados reales registrados
 
+**2026-12-21, Claude (SEC-6400: cierre de REVISION-6300, migración 6400)**
+- `pnpm typecheck` OK. `pnpm test`: 101 + 71. BD tras reset: 411/411 (`stripe-test` tiene 61, 8 nuevas). Lint: solo `import_players`. E2E completo tras reset: 52/52.
+- Pruebas nuevas: aviso perdido con 125 reembolsos en dos páginas, parcial con otro en proceso, reembolso que falla justo antes de retirar, licencia inicial con suscripción suspendida u otras compras, retiro a la vez que se termina el alta (4 rondas), error de una sola orden, pago en proceso y torneo extra pagado por dos personas.
+- La prueba nueva atrapó un error de la propia migración: una licencia sin asignar impedía retirar. Corregido antes de publicar.
+- T-11 se corrió dos veces sobre la misma base. La primera repetición falló porque la prueba buscaba un texto repetido; ajustada, pasa.
+- En la primera vuelta del E2E falló D-15b («El teléfono no quedó guardado»). Era un defecto real de Mi perfil: lo escrito antes de cargar se perdía. Corregido y repetido 3 veces; la vuelta completa siguiente dio 52/52.
+
 **2026-12-21, Claude (T-11c: pendientes de pagos, migración 6300)**
 - `pnpm typecheck` OK. `pnpm test`: 101 + 71. BD tras reset: 403/403 (`stripe-test` tiene 53, 16 nuevas). Lint: solo `import_players`. E2E completo tras reset: 52/52; el paso T-11 ahora incluye un reembolso de algo entregado.
 - Reembolsos: tres avisos seguidos hacen una sola consulta; reembolso que falla después de darse por hecho; reembolso ajeno; pagada sin aplicar; pago nunca avisado que ya se había reembolsado.
