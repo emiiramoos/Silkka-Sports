@@ -4,12 +4,12 @@
  * Llaves, cuentas, organizaciones e importes ficticios. Nunca se llama a Stripe real.
  */
 import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { confirmedFixture } from "./env.ts";
+import { anon, confirmedFixture, signIn } from "./env.ts";
 
 const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const sql = (query: string) => execFileSync("psql", [DB, "-q", "-v", "ON_ERROR_STOP=1", "-Atc", query], { encoding: "utf8" }).trim();
@@ -61,7 +61,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   setMode("simulated");
-  sql("delete from vault.secrets where name in ('stripe_secret_key', 'stripe_api_url')");
+  sql("delete from vault.secrets where name in ('stripe_secret_key', 'stripe_api_url', 'stripe_webhook_secret')");
   await new Promise((resolve) => server.close(resolve));
 });
 
@@ -278,5 +278,112 @@ describe("Stripe en modo de prueba", () => {
     expect(sql(`select relrowsecurity::text || relforcerowsecurity::text from pg_class where oid = 'public.payment_orders'::regclass`)).toBe("truetrue");
     expect(sql(`select string_agg(privilege_type, ',' order by privilege_type) from information_schema.role_table_grants
       where table_schema = 'public' and table_name = 'payment_orders' and grantee in ('authenticated', 'anon')`)).toBe("");
+  });
+});
+
+// ── T-11b · Webhook (migración 6100) ────────────────────────────────────────────────────
+const WHSEC = ["whsec", "llaveFicticiaWebhook0123456789"].join("_"); // ficticia, armada en partes
+const event = (type: string, object: unknown, extra: Record<string, unknown> = {}) =>
+  JSON.stringify({ id: `evt_${randomUUID().replace(/-/g, "")}`, object: "event", livemode: false, type, data: { object }, ...extra });
+const sign = (payload: string, t = Math.floor(Date.now() / 1000), secret = WHSEC) =>
+  `t=${t},v1=${createHmac("sha256", secret).update(`${t}.${payload}`).digest("hex")}`;
+const hook = (payload: string, signature = sign(payload)) => anon().rpc("stripe_webhook", { p_payload: payload, p_signature: signature });
+const statusOf = (order: string) => sql(`select status || '|' || coalesce(paid_via, '-') from public.payment_orders where id = '${order}'`);
+
+describe("Webhook de Stripe", () => {
+  beforeEach(() => setVault("stripe_webhook_secret", WHSEC));
+
+  it("sin secreto no está disponible; firmas falsas, viejas o de otra llave se rechazan sin tocar nada", async () => {
+    const owner = await account("firma");
+    const started = await checkout(owner.client, "start_license", { p_organization: "Org ficticia firma", p_total_cents: PRICE });
+    pay(sessionOf(started.order!));
+    const payload = event("checkout.session.completed", sessions.get(sessionOf(started.order!)));
+    sql("delete from vault.secrets where name = 'stripe_webhook_secret'");
+    expect((await hook(payload)).error?.hint).toBe("webhook_not_ready");
+    setVault("stripe_webhook_secret", WHSEC);
+    for (const signature of [sign(payload, undefined, ["whsec", "otraLlaveFicticia0123456789"].join("_")),
+      sign(payload, Math.floor(Date.now() / 1000) - 600), sign(payload + " "), "t=1,v1=00", ""]) {
+      expect((await hook(payload, signature)).error?.hint).toBe("bad_signature");
+    }
+    expect(statusOf(started.order!)).toBe("pending|-");
+    const live = event("checkout.session.completed", sessions.get(sessionOf(started.order!)), { livemode: true });
+    expect((await hook(live)).error?.code).toBe("22023");
+    expect(statusOf(started.order!)).toBe("pending|-");
+  });
+
+  it("si paga y no regresa, el webhook la marca pagada una sola vez y se aplica cuando vuelve", async () => {
+    const owner = await account("sinregreso");
+    const started = await checkout(owner.client, "start_license", { p_organization: "Org ficticia sin regreso", p_total_cents: PRICE });
+    pay(sessionOf(started.order!));
+    const payload = event("checkout.session.completed", sessions.get(sessionOf(started.order!)));
+    expect((await hook(payload)).data).toEqual({ ok: true });
+    expect((await hook(payload)).data).toEqual({ ok: true, duplicate: true });
+    expect(statusOf(started.order!)).toBe("paid|webhook");
+    expect(sql(`select count(*) from public.audit_log where action = 'payment.paid' and entity_id = '${started.order}'`)).toBe("1");
+    // Al volver a la app ve su pago por aplicar; aplicarlo ya no pregunta a Stripe.
+    expect(must(await owner.client.rpc("my_paid_orders"))).toMatchObject([{ id: started.order, kind: "start_license", amount_cents: PRICE }]);
+    calls = [];
+    const applied = await apply(owner.client, started.order!);
+    expect(applied.status).toBe("applied");
+    expect(calls).toEqual([]);
+    expect(must(await owner.client.rpc("my_paid_orders"))).toEqual([]);
+    // Un evento tardío de la misma sesión no cambia nada.
+    expect((await hook(event("checkout.session.completed", sessions.get(sessionOf(started.order!))))).data).toEqual({ ok: true });
+    expect(sql(`select result from app.stripe_events order by received_at desc limit 1`)).toBe("already_applied");
+    expect(sql(`select count(*) from public.category_licenses where organization_id = '${applied.result!.id}'`)).toBe("1");
+  });
+
+  it("vencida, importe distinto, orden desconocida y eventos ajenos", async () => {
+    const owner = await account("eventos");
+    const a = await checkout(owner.client, "start_license", { p_organization: "Org ficticia eventos A", p_total_cents: PRICE });
+    expect((await hook(event("checkout.session.expired", { ...sessions.get(sessionOf(a.order!)), status: "expired" }))).error).toBeNull();
+    expect(statusOf(a.order!)).toBe("expired|-");
+    const b = await checkout(owner.client, "start_license", { p_organization: "Org ficticia eventos B", p_total_cents: PRICE });
+    pay(sessionOf(b.order!), { amount_total: 100 });
+    await hook(event("checkout.session.completed", sessions.get(sessionOf(b.order!))));
+    expect(sql(`select status || '|' || (last_error is not null) from public.payment_orders where id = '${b.order}'`)).toBe("pending|true");
+    // Otra sesión que dice ser de esta orden tampoco la paga.
+    await hook(event("checkout.session.completed", { ...sessions.get(sessionOf(b.order!)), id: "cs_test_otraSesionFicticia", amount_total: PRICE, payment_status: "paid", status: "complete" }));
+    expect(statusOf(b.order!)).toBe("pending|-");
+    await hook(event("checkout.session.completed", { client_reference_id: randomUUID() }));
+    expect(sql(`select result from app.stripe_events order by received_at desc limit 1`)).toBe("unknown_order");
+    await hook(event("customer.created", { id: "cus_ficticio" }));
+    expect(sql(`select result from app.stripe_events order by received_at desc limit 1`)).toBe("ignored");
+    expect(sql(`select count(*) from public.audit_log where action = 'payment.paid' and entity_id in ('${a.order}', '${b.order}')`)).toBe("0");
+  });
+
+  it("el superadmin ve los pagos, revisa con Stripe y anula una orden pagada sin aplicar", async () => {
+    const admin = await signIn("superadmin@demo.silkka.test");
+    const owner = await account("admin");
+    expect((await owner.client.rpc("admin_payment_orders", {})).error?.code).toBe("42501");
+    expect((await owner.client.rpc("admin_void_payment_order", { p_order: randomUUID(), p_reason: "Prueba" })).error?.code).toBe("42501");
+
+    const a = await checkout(owner.client, "start_license", { p_organization: "Org ficticia admin A", p_total_cents: PRICE });
+    pay(sessionOf(a.order!));
+    // Sin webhook: el superadmin la revisa con Stripe.
+    expect(must(await admin.rpc("admin_check_payment_order", { p_order: a.order! }))).toBe("paid");
+    expect(statusOf(a.order!)).toBe("paid|admin");
+    const list = must(await admin.rpc("admin_payment_orders", { p_status: "attention" })) as { id: string; buyer_email: string; status: string }[];
+    expect(list.find((o) => o.id === a.order)).toMatchObject({ status: "paid", buyer_email: owner.address });
+
+    expect((await admin.rpc("admin_void_payment_order", { p_order: a.order!, p_reason: " " })).error?.code).toBe("22023");
+    expect((await admin.rpc("admin_void_payment_order", { p_order: a.order!, p_reason: "Reembolsada en Stripe (prueba)" })).error).toBeNull();
+    expect(await apply(owner.client, a.order!)).toMatchObject({ status: "void" });
+    expect(must(await owner.client.rpc("signup_progress"))).toEqual({});
+    expect(must(await owner.client.rpc("my_paid_orders"))).toEqual([]);
+    expect(sql(`select count(*) from public.audit_log where action = 'payment.void' and entity_id = '${a.order}'`)).toBe("1");
+    // Lo ya aplicado no se anula.
+    const b = await checkout(owner.client, "start_license", { p_organization: "Org ficticia admin B", p_total_cents: PRICE });
+    pay(sessionOf(b.order!));
+    expect((await apply(owner.client, b.order!)).status).toBe("applied");
+    expect((await admin.rpc("admin_void_payment_order", { p_order: b.order!, p_reason: "No debe pasar" })).error?.code).toBe("22023");
+  });
+
+  it("los eventos no se leen desde la API y el webhook solo admite la firma", async () => {
+    expect(sql(`select count(*) from information_schema.role_table_grants where table_schema = 'app' and table_name = 'stripe_events'
+      and grantee in ('anon', 'authenticated', 'service_role')`)).toBe("0");
+    expect(sql(`select has_function_privilege('anon', 'public.stripe_webhook(text, text)', 'execute')::text
+      || has_function_privilege('anon', 'public.admin_payment_orders(text, integer)', 'execute')::text
+      || has_function_privilege('anon', 'public.my_paid_orders()', 'execute')::text`)).toBe("truefalsefalse");
   });
 });

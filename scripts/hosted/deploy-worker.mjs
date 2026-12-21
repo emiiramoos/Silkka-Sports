@@ -30,6 +30,15 @@ function walk(dir) {
 }
 
 const csp = buildCsp(dist);
+// Webhook de Stripe: el Worker reenvía el cuerpo tal cual y la firma a la BD, que la verifica con el
+// secreto del Vault. Aquí solo van la URL y la llave publicable (públicas, ya están en la app).
+const envFile = readFileSync(new URL("../../apps/web/.env.hosted", import.meta.url), "utf8");
+const envVar = (key) => new RegExp(`^${key}=(.+)$`, "m").exec(envFile)?.[1]?.trim();
+const supabaseUrl = envVar("VITE_SUPABASE_URL");
+const publishableKey = envVar("VITE_SUPABASE_ANON_KEY");
+if (!supabaseUrl?.startsWith("https://") || !publishableKey?.startsWith("sb_publishable_")) {
+  throw new Error("Falta la URL o la llave publicable de Supabase en apps/web/.env.hosted");
+}
 // Los tutoriales en video pesan demasiado para un Worker gratuito: se sirven desde el bucket
 // público site-media (scripts/hosted/upload-media.mjs).
 const files = walk(dist).filter((path) => !path.endsWith(".map") && !path.endsWith("_headers") && !path.endsWith("_redirects")
@@ -60,10 +69,28 @@ const BASE = {
   "cross-origin-opener-policy": "same-origin",
   "content-security-policy": ${JSON.stringify(csp)},
 };
+const SUPABASE_URL = ${JSON.stringify(supabaseUrl)};
+const PUBLISHABLE_KEY = ${JSON.stringify(publishableKey)};
+async function stripeWebhook(request) {
+  const signature = request.headers.get("stripe-signature");
+  const length = Number(request.headers.get("content-length") ?? "0");
+  if (!signature || signature.length > 2000 || length > 262144) return new Response("Solicitud no válida", { status: 400, headers: BASE });
+  const payload = await request.text();
+  if (payload.length > 262144) return new Response("Solicitud no válida", { status: 400, headers: BASE });
+  const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/stripe_webhook", {
+    method: "POST",
+    headers: { apikey: PUBLISHABLE_KEY, "content-type": "application/json" },
+    body: JSON.stringify({ p_payload: payload, p_signature: signature }),
+  });
+  // 2xx: recibido. 4xx: firma o evento no válidos (Stripe no debe insistir). 5xx: reintentar.
+  const status = response.ok ? 200 : response.status >= 500 ? 503 : 400;
+  return new Response(response.ok ? "ok" : "rechazado", { status, headers: BASE });
+}
 export default {
   async fetch(request) {
-    if (request.method !== "GET" && request.method !== "HEAD") return new Response("Método no permitido", { status: 405, headers: BASE });
     const url = new URL(request.url);
+    if (request.method === "POST" && url.pathname === "/api/stripe/webhook") return stripeWebhook(request);
+    if (request.method !== "GET" && request.method !== "HEAD") return new Response("Método no permitido", { status: 405, headers: BASE });
     let path = decodeURIComponent(url.pathname);
     let file = FILES[path] ?? (path.endsWith("/") ? FILES[path + "index.html"] : undefined);
     if (!file) {
