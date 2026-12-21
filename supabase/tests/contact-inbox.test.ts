@@ -93,6 +93,13 @@ describe("bandeja de contacto", () => {
     });
     expect(calls[0]?.body.text).toContain("Hola Persona Ficticia:\n\nAtendemos tu solicitud ficticia.");
     expect(calls[0]?.body.text).toContain("> Primera línea ficticia\n> Segunda línea ficticia");
+    // D-18b: también va la versión con el diseño de Silkka, con saltos de línea como <br>.
+    const html = String(calls[0]?.body.html);
+    expect(html).toContain("Respuesta a tu mensaje");
+    expect(html).toContain("Hola Persona Ficticia:<br><br>Atendemos tu solicitud ficticia.");
+    expect(html).toContain("Primera línea ficticia<br>Segunda línea ficticia");
+    expect(html).toContain("/brand/email/silkka-lockup-white.png");
+    expect(html).not.toMatch(/%%[A-Z_]+%%/);
     const reply = await admin.from("contact_replies").select("delivery, provider_id").eq("message_id", id).single();
     expect(reply.data).toEqual({ delivery: "sent", provider_id: "correo-simulado-1" });
   });

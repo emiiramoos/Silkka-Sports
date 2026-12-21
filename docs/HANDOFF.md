@@ -1,6 +1,6 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400, 4500, 4700, 4800 y 5100–5500)
+**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400, 4500, 4700, 4800 y 5100–5600)
 
 ## D-18 · Correos con diseño de Silkka (2026-12-21, GPT diseña; Claude revisa)
 
@@ -8,7 +8,11 @@
 - Logos para correo en PNG (Gmail no muestra SVG): `apps/web/public/brand/email/` (lockup blanco, ícono blanco, ícono en cuadro). Las plantillas de Auth los cargan desde `{{ .SiteURL }}/brand/email/`.
 - Revisión de Claude: quité el recuadro con `{{ .Token }}` de `confirmation`, `recovery` y `magic_link`, porque la web no tiene dónde escribir ese código y confundía. Las copias dentro de `preview.html` todavía lo muestran.
 - Sitio de pruebas (2026-12-21): web publicada (79 archivos, logos en `/brand/email/` → 200). Plantillas de Auth aplicadas: ahora sí entraron porque ya hay SMTP propio; antes daba HTTP 400.
-- **Pendiente:** conectar las 3 maquetas del sistema al envío SQL. `app.send_email` hoy solo manda texto: hay que agregar HTML, escapar el contenido y conservar los saltos de línea.
+- ✅ D-18b, migración `20261231005600_email_html.sql`, generada con `scripts/build-email-migration.py` desde `supabase/templates/system/`:
+  - `app.send_email` acepta `p_html` opcional; Resend recibe html y text.
+  - `app.html_text` escapa `& < > " ' %` y convierte los saltos de línea en `<br>`. `app.email_template(kind, vars)` llena las 3 maquetas.
+  - El código de verificación, las respuestas del buzón y los avisos salen ya con el diseño.
+  - Para cambiar una maqueta: edítala, vuelve a correr el script con las definiciones actuales (`pg_get_functiondef`) a una migración NUEVA y no toques la 5600.
 
 ## D-17e · Avisos de Silkka a las ligas (2026-12-21, Claude)
 

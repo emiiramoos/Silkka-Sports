@@ -109,6 +109,9 @@ describe("doble verificación del superadmin", () => {
     expect(calls[0]?.body).toMatchObject({ from: "Silkka Sports <seguridad@silkkasports.com.mx>", to: [ADMIN] });
     const code = lastCode();
     expect(code).toMatch(/^\d{6}$/);
+    // D-18b: el correo lleva el diseño de Silkka con el mismo código.
+    expect(String(calls[0]?.body.html)).toContain(`>${code}</`);
+    expect(String(calls[0]?.body.html)).not.toMatch(/%%[A-Z_]+%%/);
     const stored = sql("select code_hash from app.admin_step_up");
     expect(stored).toMatch(/^\$2[abxy]?\$/);
     expect(stored).not.toContain(code);

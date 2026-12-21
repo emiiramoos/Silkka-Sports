@@ -10,6 +10,14 @@
 
 ## Resultados reales registrados
 
+**2026-12-21, Claude (D-18b correos del sistema con HTML, 5600)**
+- BD tras `db reset`: 336/336.
+  - Nueva prueba en `org-notices`: el HTML escapa `<script>`, `<img onerror>`, comillas y `%%URL%%`; el enlace y el logo usan `site_url`; no queda ningún `%%…%%`.
+  - Más aserciones de HTML en `contact-inbox` (saltos de línea a `<br>`, logo) y en `admin-step-up` (el código va en el HTML).
+- `db lint`: solo el falso positivo de `import_players`. `pnpm typecheck` OK.
+- E2E: pasos del superadmin, D-17c, D-17d (código por correo con Resend simulado) y D-17e: 6/6.
+- Revisé en Chromium el HTML que genera la BD para una respuesta del buzón.
+
 **2026-12-21, Claude (D-17e avisos a las ligas, 5500; D-18 plantillas de correo)**
 - `pnpm typecheck` OK. `pnpm test`: 101 (shared) + 48 (web).
 - BD tras `supabase db reset`: 335/335 en 45 archivos, con el nuevo `org-notices.test.ts` (8). Cubre:

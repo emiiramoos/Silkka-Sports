@@ -8,6 +8,7 @@
 ## Correos con la marca de Silkka
 
 - Los correos de la cuenta (confirmar correo, recuperar contraseña, invitación, acceso y cambio de correo) ahora llevan el logo de Silkka, una franja oscura con verde y un botón grande.
+- El código de verificación del superadmin, las respuestas del buzón de contacto y los avisos a las ligas también llegan con ese diseño.
 
 ## Correos desde silkkasports.com.mx
 

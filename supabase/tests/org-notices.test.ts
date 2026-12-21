@@ -158,6 +158,25 @@ describe("avisos de Silkka a las organizaciones", () => {
     expect(sql(`select emailed_count || '|' || email_status from public.org_notices where id = '${(data as { id: string }).id}'`)).toBe(`${expected.length}|sent`);
   });
 
+  it("el correo lleva el diseño de Silkka y escapa lo que escribe el superadmin", async () => {
+    setVault("resend_api_key", "re_llave_ficticia_de_prueba");
+    setVault("resend_api_url", mockUrl);
+    setVault("site_url", "https://pruebas.silkka.test");
+    const admin = await signIn(ADMIN);
+    const { error } = await send(admin, valle, "general", "<script>alert(1)</script> & %%URL%%", "Línea 1\n<img src=x onerror=alert(1)>\n\"comillas\"");
+    expect(error).toBeNull();
+    const html = String(calls[0]?.html);
+    expect(html).toContain("Aviso de Silkka para tu liga");
+    expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt; &amp; &#37;&#37;URL&#37;&#37;");
+    expect(html).toContain("Línea 1<br>&lt;img src=x onerror=alert(1)&gt;<br>&quot;comillas&quot;");
+    expect(html).not.toContain("<script>");
+    expect(html).not.toContain("<img src=x");
+    expect(html).toContain(`href="https://pruebas.silkka.test/panel/${valle}/avisos"`);
+    expect(html).toContain('src="https://pruebas.silkka.test/brand/email/silkka-lockup-white.png"');
+    expect(html).not.toMatch(/%%[A-Z_]+%%/);
+    expect(String(calls[0]?.text)).toContain("<script>alert(1)</script>");
+  });
+
   it("si un correo falla queda como parcial y el aviso se guarda igual", async () => {
     setVault("resend_api_key", "re_llave_ficticia_de_prueba");
     setVault("resend_api_url", mockUrl);
