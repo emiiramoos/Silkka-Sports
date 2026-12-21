@@ -111,6 +111,7 @@ export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaym
   const status = STATUS[order.status];
   const title = `orden-${order.id}`;
   const disabled = busy || stale;
+  const canVoid = order.status === "pending" || order.status === "paid";
 
   async function check() {
     setBusy(true);
@@ -164,7 +165,7 @@ export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaym
     {order.overdue && !order.last_error && <Alert tone="warning">Ya debió vencer y Stripe no avisó. Revísala.</Alert>}
     {order.void_reason && <p>Motivo: {order.void_reason}</p>}
     {error && <Alert tone="danger">{error}</Alert>}
-    {voiding ? <form className="sk-stack" onSubmit={(e) => { e.preventDefault(); void voidOrder(); }}>
+    {canVoid && voiding ? <form className="sk-stack" onSubmit={(e) => { e.preventDefault(); void voidOrder(); }}>
       <Field label="Motivo de la anulación" htmlFor={`motivo-${order.id}`} help="Anular no devuelve el dinero: el reembolso se hace en el panel de Stripe.">
         <input className="sk-input" id={`motivo-${order.id}`} autoFocus required minLength={3} maxLength={300} value={reason}
           onChange={(e) => setReason(e.target.value)} />
@@ -173,9 +174,9 @@ export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaym
         <Button type="submit" variant="danger" aria-describedby={title} disabled={disabled || reason.trim().length < 3}>Anular orden</Button>
         <Button type="button" variant="ghost" disabled={busy} onClick={cancel}>Cancelar</Button>
       </div>
-    </form> : (order.can_check || order.status === "pending" || order.status === "paid") && <div className="sk-row">
+    </form> : (order.can_check || canVoid) && <div className="sk-row">
       {order.can_check && <Button variant="secondary" aria-describedby={title} disabled={disabled} onClick={() => void check()}>Revisar con Stripe</Button>}
-      {(order.status === "pending" || order.status === "paid") &&
+      {canVoid &&
         <Button id={`anular-${order.id}`} variant="ghost" aria-describedby={title} disabled={disabled} onClick={() => setVoiding(true)}>Anular</Button>}
     </div>}
   </Card>;

@@ -2181,7 +2181,7 @@ await step("T-11 · Stripe en modo de prueba: salir del pago, volver a pagar, pa
       await login(admin, "superadmin@demo.silkka.test", /\/admin$/);
       await admin.goto(`${BASE}/admin/pagos`);
       await admin.getByRole("heading", { name: "Pagos" }).waitFor();
-      await admin.getByRole("button", { name: "Pendientes" }).click();
+      await admin.getByRole("button", { name: "Todas" }).click();
       const card = admin.getByRole("listitem").filter({ hasText: "Paquete de credenciales" }).first();
       // El comprador la acaba de consultar: cada orden se pregunta a Stripe como mucho cada 3 s.
       sql(`update public.payment_orders set checked_at = null where organization_id = '${org}' and status = 'pending'`);
@@ -2192,6 +2192,9 @@ await step("T-11 · Stripe en modo de prueba: salir del pago, volver a pagar, pa
       admin.once("dialog", (dialog) => void dialog.accept());
       await card.getByRole("button", { name: "Anular orden" }).click();
       await admin.getByText("El enlace de pago quedó cerrado en Stripe.").waitFor();
+      // En «Todas» la tarjeta sigue a la vista: ya anulada, sin el formulario.
+      await card.getByText("Anulada", { exact: true }).waitFor();
+      if (await card.getByLabel("Motivo de la anulación").count()) throw new Error("El formulario sigue después de anular");
       if ([...sessions.values()].at(-1).status !== "expired") throw new Error("La sesión siguió abierta en Stripe");
       await admin.getByRole("button", { name: "Anuladas" }).click();
       await admin.getByText("Motivo: Prueba E2E: compra abandonada").waitFor();
