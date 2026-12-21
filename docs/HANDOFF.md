@@ -14,7 +14,7 @@
   - Los botones decían «simulado» también en modo Stripe.
   - `role="status"` en los `h1` de `PaymentReturn` les quitaba el rol de encabezado.
 - Pendiente para GPT: la página de regreso usa el diseño del sitio público y no el de la app.
-- Para activar: el propietario guarda la llave de prueba en Vault. Claude cambia `billing.mode` a `stripe_test` en el sitio de pruebas.
+- **Activado en el sitio de pruebas (2026-12-21):** el propietario guardó `stripe_secret_key` (sandbox, `sk_test_`) en el Vault. Claude comprobó, sin leer la llave, que es de prueba y sin espacios, y que Stripe la acepta (GET de sesiones devuelve `list`). Después cambió `billing.mode` a `stripe_test`. Para volver a simulado: `update public.platform_settings set value = '"simulated"' where key = 'billing.mode'`.
 - Revisión cruzada de GPT: `docs/pedidos/REVISION-5900.md`, con 11 hallazgos (0 críticos, 3 altos, 6 medios, 2 bajos). Claude cerró 9 en la migración 6000 y en la web. #1 (recuperar pagos sin regreso) y #4 (reembolsos) pasan a la etapa del webhook. La tabla de cierre está al final del reporte.
 
 ### Notas de GPT (pantallas)
