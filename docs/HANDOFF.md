@@ -12,6 +12,7 @@
   - `app.send_email` acepta `p_html` opcional; Resend recibe html y text.
   - `app.html_text` escapa `& < > " ' %` y convierte los saltos de línea en `<br>`. `app.email_template(kind, vars)` llena las 3 maquetas.
   - El código de verificación, las respuestas del buzón y los avisos salen ya con el diseño.
+  - Sitio de pruebas: migración 5600 aplicada; un correo de prueba con HTML a `delivered@resend.dev` → `ok:true`.
   - Para cambiar una maqueta: edítala, vuelve a correr el script con las definiciones actuales (`pg_get_functiondef`) a una migración NUEVA y no toques la 5600.
 
 ## D-17e · Avisos de Silkka a las ligas (2026-12-21, Claude)
