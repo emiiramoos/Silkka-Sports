@@ -1,0 +1,28 @@
+/* D-17e · Avisos de Silkka (panel de la liga y superadmin). */
+.org-notices { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sk-space-3); }
+.org-notice {
+  background: var(--sk-surface, #fff); border: 1px solid var(--sk-border); border-radius: 16px;
+  padding: var(--sk-space-4); display: grid; gap: var(--sk-space-2);
+}
+.org-notice--unread { border-color: color-mix(in srgb, var(--sk-accent) 55%, transparent); box-shadow: inset 4px 0 0 var(--sk-accent); }
+.org-notice__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sk-space-2); }
+.org-notice__head .sk-meta { margin-left: auto; }
+.org-notice__dot {
+  font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  background: var(--sk-accent); color: var(--sk-accent-contrast, #0e1116);
+}
+.org-notice__title { margin: 0; font-size: 1.05rem; }
+.org-notice__body { margin: 0; white-space: pre-wrap; line-height: 1.55; overflow-wrap: anywhere; }
+.org-notice__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; }
+.admin-notice-form__row { display: grid; grid-template-columns: minmax(10rem, 14rem) 1fr; gap: var(--sk-space-3); }
+@media (max-width: 640px) { .admin-notice-form__row { grid-template-columns: 1fr; } .org-notice__head .sk-meta { margin-left: 0; width: 100%; } }
+.org-notice-banner {
+  display: flex; align-items: center; gap: var(--sk-space-3); padding: 12px 16px; border-radius: 16px;
+  background: var(--sk-ink-900, #0e1116); color: #fff; font-weight: 600; text-decoration: none;
+}
+.org-notice-banner span:nth-child(2) { flex: 1; }
+.org-notice-banner__icon {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px;
+  background: var(--sk-volt-400, #8bfb1b); color: #0e1116;
+}
+.org-notice-banner:hover, .org-notice-banner:focus-visible { color: #fff; outline-offset: 3px; }

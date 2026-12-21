@@ -10,6 +10,22 @@
 
 ## Resultados reales registrados
 
+**2026-12-21, Claude (D-17e avisos a las ligas, 5500; D-18 plantillas de correo)**
+- `pnpm typecheck` OK. `pnpm test`: 101 (shared) + 48 (web).
+- BD tras `supabase db reset`: 335/335 en 45 archivos, con el nuevo `org-notices.test.ts` (8). Cubre:
+  - Lectura solo para propietario y `league_admin` de la organización; coordinador, entrenador, árbitro, otra organización y anónimo no ven nada.
+  - Sin escritura directa. Validaciones.
+  - Lectura por persona.
+  - Un correo por destinatario con Resend simulado (`site_url` de Vault en el enlace) y estado `partial` si uno falla.
+  - RLS forzado.
+- Primera corrida: 2 pruebas fallaron porque otras pruebas agregan administradores a la misma liga. Ahora los destinatarios esperados se calculan desde la BD.
+- `db lint --level error`: solo el falso positivo conocido de `import_players`.
+- E2E completo: 48/51.
+  - Fallaron 3 pasos del árbitro: «captura sin conexión», «panel y captura arbitral 360/768/1366» y «Resumen de partidos terminados». Timeouts y un resumen sin jugadas, en pantallas que este cambio no toca.
+  - Al repetirlos tras `db reset` con `STEP`: 3/3 OK.
+  - El paso nuevo «D-17e» pasa: el superadmin envía, el dueño a 390 px ve la franja y el contador, abre los avisos, el contador baja y el superadmin ve «Ya lo leyeron».
+- Plantillas de correo: revisadas en Chromium a 375 y 640 px con datos ficticios. No se probaron en Gmail, Outlook ni en modo oscuro reales.
+
 **2026-12-21, Claude (D-17f Resend en el sitio de pruebas)**
 - Sitio de pruebas: `app.email_configured()` = true; la llave en Vault empieza con `re_` (solo se revisó el prefijo y la longitud).
 - `app.send_email` desde `seguridad@silkkasports.com.mx` a `delivered@resend.dev` → `{ok:true, id:…}`.

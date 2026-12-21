@@ -4,6 +4,7 @@ import { formatMXN } from "@silkka/shared";
 import { Alert, Badge, Card, Skeleton } from "@silkka/ui";
 import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { AdminNoticeComposer } from "../components/OrgNotices.tsx";
 
 type Category = {
   id: string; name: string; paid_at: string | null; finished_at: string | null; price_cents: number | null;
@@ -76,7 +77,7 @@ export function AdminClient({ orgId }: { orgId: string }) {
         <span className="admin-readonly"><Eye size={15} aria-hidden /> Solo lectura</span>
       </div>
     </header>
-    <p className="sk-help" style={{ margin: 0 }}>Ves lo mismo que la liga, sin poder cambiar nada. Cada vez que abres esta vista queda registrada. De los jugadores solo se muestran cantidades.</p>
+    <p className="sk-help" style={{ margin: 0 }}>Ves lo mismo que la liga, sin poder cambiar nada (solo puedes mandarle avisos). Cada vez que abres esta vista queda registrada. De los jugadores solo se muestran cantidades.</p>
 
     <div className="kpis">
       <Stat icon={Trophy} label="Ligas" value={totals.leagues} />
@@ -117,6 +118,8 @@ export function AdminClient({ orgId }: { orgId: string }) {
           </tr>)}</tbody>
         </table></div>}
     </Card>
+
+    <AdminNoticeComposer orgId={org.id} orgName={org.name} />
 
     {leagues.length === 0 && <Card title="Ligas"><p className="sk-muted">Todavía no ha creado ligas.</p></Card>}
     {leagues.map((league) => <section key={league.id} className="sk-card admin-league" aria-labelledby={`liga-${league.id}`}>

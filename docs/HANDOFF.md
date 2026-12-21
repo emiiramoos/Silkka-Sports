@@ -1,6 +1,25 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400, 4500, 4700, 4800 y 5100–5400)
+**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400, 4500, 4700, 4800 y 5100–5500)
+
+## D-18 · Correos con diseño de Silkka (2026-12-21, GPT diseña; Claude revisa)
+
+- Pedido en `docs/pedidos/D-18-CORREOS.md` (con «Notas de GPT»). GPT rediseñó las 5 plantillas de Supabase Auth (`supabase/templates/*.html`): franja oscura con el logo PNG, línea verde volt, cancha dibujada con bordes de tabla, botón volt grande, enlace para copiar y pie con el ícono. Además hizo 3 maquetas del sistema en `supabase/templates/system/` (`step_up_code`, `contact_reply`, `notice`, con marcadores `%%…%%`) y `supabase/templates/preview.html` (vista local de las 8).
+- Logos para correo en PNG (Gmail no muestra SVG): `apps/web/public/brand/email/` (lockup blanco, ícono blanco, ícono en cuadro). Las plantillas de Auth los cargan desde `{{ .SiteURL }}/brand/email/`.
+- Revisión de Claude: quité el recuadro con `{{ .Token }}` de `confirmation`, `recovery` y `magic_link`, porque la web no tiene dónde escribir ese código y confundía. Las copias dentro de `preview.html` todavía lo muestran.
+- **Pendiente:** conectar las 3 maquetas del sistema al envío SQL. `app.send_email` hoy solo manda texto: hay que agregar HTML, escapar el contenido y conservar los saltos de línea.
+
+## D-17e · Avisos de Silkka a las ligas (2026-12-21, Claude)
+
+- Migración `20261231005500_org_notices.sql`. Tablas `org_notices` y `org_notice_reads` (ambas con `organization_id` y RLS forzado; sin escritura directa).
+  - Lectura: propietario y `league_admin` de esa organización (`app.is_notice_reader`) y superadmin.
+  - `admin_send_org_notice(org, kind, title, body)`: solo superadmin. Tipos: recordatorio, cobro, fin de plan, malas prácticas, general. Guarda el aviso y, si hay Resend, manda un correo por persona (máximo 10, sin mostrar los demás correos) desde `avisos@silkkasports.com.mx` con respuesta a `soporte@`. Registra `email_status` y `audit_log` `org_notice_sent`.
+  - `mark_org_notice_read(id)`: lectura por persona.
+  - `app.site_url()` lee Vault `site_url` (por omisión `https://silkkasports.com`) para el enlace del correo.
+- Web:
+  - Superadmin: tarjeta «Avisos a la liga» en `/admin/clientes/:org`, con formulario e historial (correo enviado y si ya lo leyeron).
+  - Liga: `/panel/:org/avisos`. Abrirla marca los avisos como leídos. En el panel aparece la franja «Tienes N avisos nuevos de Silkka», el contador en «Avisos de Silkka» y la tarea pendiente.
+  - Código en `components/OrgNotices.tsx`.
 
 ## D-17f · Resend activo en el sitio de pruebas (2026-12-21, Claude con el propietario)
 

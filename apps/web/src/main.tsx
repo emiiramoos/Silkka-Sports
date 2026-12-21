@@ -88,6 +88,7 @@ const router = createRouter(createRoutesFromElements(
     <Route path="panel" element={<RequireAuth><DashboardIndex /></RequireAuth>} />
     <Route path="panel/:orgId" element={<RequireAuth><OrgDashboard /></RequireAuth>} />
     <Route path="panel/:orgId/equipo-de-trabajo" element={<RequireAuth><OrgDashboard view="team" /></RequireAuth>} />
+    <Route path="panel/:orgId/avisos" element={preview ? <PreviewUnavailable /> : <RequireAuth><OrgDashboard view="notices" /></RequireAuth>} />
     <Route path="panel/:orgId/equipos" element={preview ? <PreviewUnavailable /> : <RequireAuth><OrgDashboard view="teams" /></RequireAuth>} />
     <Route path="panel/:orgId/armar-liga" element={preview ? <PreviewUnavailable /> : <RequireAuth><LeagueBuilder /></RequireAuth>} />
     <Route path="panel/:orgId/ligas/:leagueId" element={preview ? <PreviewUnavailable /> : <RequireAuth><LeagueEditor /></RequireAuth>} />

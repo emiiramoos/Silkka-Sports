@@ -719,6 +719,32 @@ isOneToOne: false
       referencedColumns: ["organization_id","id"]
     }
                   ]
+                },"org_notice_reads": {
+                  Row: {
+                    "notice_id": string,"organization_id": string,"read_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "notice_id": string,"organization_id": string,"read_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "notice_id"?: string,"organization_id"?: string,"read_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                  ]
+                },"org_notices": {
+                  Row: {
+                    "body": string,"created_at": string,"created_by": string | null,"email_status": string,"emailed_count": number,"id": string,"kind": string,"organization_id": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"created_by"?: string | null,"email_status"?: string,"emailed_count"?: number,"id"?: string,"kind": string,"organization_id": string,"title": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"email_status"?: string,"emailed_count"?: number,"id"?: string,"kind"?: string,"organization_id"?: string,"title"?: string
+                  }
+                  Relationships: [
+                  ]
                 },"organizations": {
                   Row: {
                     "city": string | null,"contact_email": string | null,"contact_phone": string | null,"created_at": string,"created_by": string | null,"id": string,"logo_path": string | null,"name": string,"primary_color": string,"secondary_color": string,"slug": string,"status": Database["public"]['Enums']["org_status"],"timezone": string,"updated_at": string
@@ -1731,6 +1757,9 @@ has_coach_pass: { Args: never; Returns: boolean },
 "add_sanction":
 { Args: { "p_matches": number,"p_org": string,"p_player": string,"p_reason": string }; Returns: string
                            },
+"admin_send_org_notice":
+{ Args: { "p_body": string,"p_kind": string,"p_org": string,"p_title": string }; Returns: Json
+                           },
 "admin_org_overview":
 { Args: { "p_org": string }; Returns: Json
                            },
@@ -1890,6 +1919,9 @@ tournament_terms: { Args: { p_org: string }; Returns: { category_price_cents: nu
         isOneToOne: false
         isSetofReturn: true
       } },
+"mark_org_notice_read":
+{ Args: { "p_notice": string }; Returns: undefined
+                           },
 "my_permissions":
 { Args: { "p_org": string }; Returns: (string)[]
                            },

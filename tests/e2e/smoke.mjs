@@ -338,6 +338,49 @@ for (const width of [360, 1440]) {
     }
   });
 
+  await step("D-17e: el superadmin manda un aviso y el dueño lo ve en su panel con contador", async () => {
+    const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+    const sql = (query) => execFileSync("psql", [DB, "-q", "-v", "ON_ERROR_STOP=1", "-Atc", query], { encoding: "utf8" }).trim();
+    const title = `Tu plan termina pronto ${Date.now()}`;
+    const owner = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    try {
+      await page.goto(`${BASE}/admin/clientes`);
+      await page.getByPlaceholder("Buscar por nombre o ciudad").fill("valle");
+      await page.locator(".admin-org").filter({ hasText: "Liga del Valle (DEMO)" }).click();
+      await page.getByRole("heading", { name: "Avisos a la liga" }).waitFor();
+      await page.getByLabel("Tipo").selectOption("plan_ending");
+      await page.getByLabel("Título").fill(title);
+      await page.getByLabel("Mensaje").fill("Renueva antes del día 31 para no perder tus torneos. Aviso ficticio de prueba.");
+      await page.getByRole("button", { name: "Enviar aviso" }).click();
+      await page.getByText(/Aviso enviado/).waitFor();
+      await page.locator(".org-notice").filter({ hasText: title }).getByText("Sin leer en el panel").waitFor();
+      await shot(page, "d17e-superadmin-aviso");
+
+      await login(owner, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
+      const link = owner.getByRole("link", { name: /Avisos de Silkka \(1 sin leer\)/ });
+      await link.waitFor();
+      await owner.getByRole("link", { name: "Tienes 1 aviso nuevo de Silkka" }).waitFor();
+      await shot(owner, "d17e-panel-contador-390");
+      await link.click();
+      await owner.getByRole("heading", { name: "Avisos de Silkka" }).waitFor();
+      const item = owner.locator(".org-notice").filter({ hasText: title });
+      await item.getByText("Fin de plan").waitFor();
+      await item.getByText("Nuevo").waitFor();
+      await withinViewport(owner);
+      await shot(owner, "d17e-avisos-390");
+      // Al volver al panel ya no hay pendientes.
+      await owner.goto(owner.url().replace(/\/avisos$/, ""));
+      await owner.getByRole("link", { name: "Avisos de Silkka" }).waitFor();
+      if (await owner.getByRole("link", { name: /sin leer|aviso nuevo/ }).count()) throw new Error("El contador no bajó tras leer el aviso");
+
+      await page.reload();
+      await page.locator(".org-notice").filter({ hasText: title }).getByText("Ya lo leyeron en el panel").waitFor();
+    } finally {
+      await owner.close();
+      sql("delete from public.org_notices where title like 'Tu plan termina pronto %'");
+    }
+  });
+
   await step("sin errores de JavaScript en escritorio", async () => {
     if (errors.length) throw new Error(errors.join(" | "));
   });

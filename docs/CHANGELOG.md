@@ -1,5 +1,14 @@
 # Changelog
 
+## Avisos de Silkka para las ligas
+
+- Desde el superadmin, en cada cliente, Silkka puede mandar avisos a la liga: recordatorio, cobro, fin de plan, malas prácticas o aviso general.
+- El dueño y los administradores de la liga los ven en su panel, con una franja de «avisos nuevos» y contador. También les llegan por correo.
+
+## Correos con la marca de Silkka
+
+- Los correos de la cuenta (confirmar correo, recuperar contraseña, invitación, acceso y cambio de correo) ahora llevan el logo de Silkka, una franja oscura con verde y un botón grande.
+
 ## Correos desde silkkasports.com.mx
 
 - El sitio de pruebas ya manda correos reales desde `@silkkasports.com.mx` con Resend (plan gratis): respuestas del buzón de contacto, códigos de verificación del superadmin y los correos de inicio de sesión (confirmar cuenta, recuperar contraseña).

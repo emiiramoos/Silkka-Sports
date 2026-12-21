@@ -3,13 +3,14 @@ import { expiredOn } from "../lib/tournament-term.ts";
 import { LetterView, loadLetters } from "../components/TournamentLetters.tsx";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
-import { ArrowRight, BadgeCheck, Building2, CalendarCheck, ClipboardCheck, FileCheck2, Award, IdCard, Shield, ShieldAlert, Trophy, UserRound, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bell, Building2, CalendarCheck, ClipboardCheck, FileCheck2, Award, IdCard, Shield, ShieldAlert, Trophy, UserRound, Users, type LucideIcon } from "lucide-react";
 import { ROLE_LABELS, formatMXN, isWritable, type SubscriptionStatus } from "@silkka/shared";
 import { Alert, Badge, Button, Card, EmptyState, GradientMeter, Skeleton, meterStatusFor } from "@silkka/ui";
 import { CompetitionSlots, loadCompetitionSlots } from "../components/CompetitionSlots.tsx";
 import { LeagueOverviewCard, ResultsCard, StatPills, TasksCard, TeamsCard, UpcomingCard, useOrgOverview } from "../components/OrgOverview.tsx";
 import { OrganizationTeams } from "../components/OrganizationTeams.tsx";
 import { WorkTeam } from "../components/WorkTeam.tsx";
+import { OrgNoticesInbox, useUnreadNotices } from "../components/OrgNotices.tsx";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { useSession } from "../lib/session.tsx";
 import { readAll } from "../lib/league-data.ts";
@@ -44,7 +45,7 @@ export function DashboardIndex() {
   );
 }
 
-export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "teams" }) {
+export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "teams" | "notices" }) {
   const { orgId = "" } = useParams();
   const { memberships, session } = useSession();
   const membership = memberships.find((m) => m.organizationId === orgId);
@@ -83,6 +84,9 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
   const scopedTeam = administrator && !owner && !orgAccess?.organizationAdmin.includes("members.manage")
     && (manageTeam || !orgRoles.length);
   const canReadFinance = owner || orgAccess?.organizationAdmin.includes("finance.view") === true;
+
+  const noticeReader = owner || roles.includes("league_admin");
+  const unreadNotices = useUnreadNotices(orgId, noticeReader && view === "panel");
 
   const managesPlayers = permissions.includes("sports.manage");
   const applications = useAsync(async () => {
@@ -165,13 +169,16 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
   if (view !== "panel") return <div className="sk-container section sk-stack org-dash org-subpage">
     <BackLink fallback={`/panel/${orgId}`} />
     <header className="org-subpage__head">
-      <h1>{view === "team" ? "Equipo de trabajo" : "Equipos"}</h1>
-      <p className="sk-muted">{view === "team" ? `Quién ayuda a organizar ${d.org.name} y qué puede hacer cada quien.` : `Los ${d.teams} equipos de ${d.org.name}.`}</p>
+      <h1>{view === "team" ? "Equipo de trabajo" : view === "notices" ? "Avisos de Silkka" : "Equipos"}</h1>
+      <p className="sk-muted">{view === "team" ? `Quién ayuda a organizar ${d.org.name} y qué puede hacer cada quien.`
+        : view === "notices" ? `Recordatorios y avisos del equipo de Silkka para ${d.org.name}.` : `Los ${d.teams} equipos de ${d.org.name}.`}</p>
     </header>
     {view === "team" && (manageTeam || administrator) && <WorkTeam key={orgId} orgId={orgId}
       owner={owner} maxAdmins={plan?.max_admins} scoped={scopedTeam} writable={orgAccess.writable}
       administrator={administrator} canManage={manageTeam}
       permissions={permissions.filter((key) => key !== "finance.view" || canReadFinance)} heading={false} />}
+    {view === "notices" && (noticeReader ? <OrgNoticesInbox orgId={orgId} />
+      : <Alert tone="warning">Los avisos de Silkka solo los ven el dueño y los administradores de liga.</Alert>)}
     {view === "teams" && <OrganizationTeams key={orgId} orgId={orgId} editable={orgAccess.editTeams} canBuild={canBuild} onChanged={state.reload}
       leagues={d.leagues} competitions={d.competitions} blocked={new Set("letters" in d ? d.letters.flatMap(l => l.category_id ? [l.category_id] : []) : [])} />}
   </div>;
@@ -200,6 +207,12 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
       {status === "incomplete" && <ActivateSubscription orgId={orgId as string} planName={plan?.name ?? ""} isOwner={roles.includes("owner")} onPaid={() => location.reload()} />}
       {status && status !== "incomplete" && !isWritable(status) && <Alert tone="danger">Tu suscripción está {STATUS_LABEL[status].toLowerCase()}. Tus datos están a salvo: puedes consultarlos y exportarlos.</Alert>}
 
+      {unreadNotices.data ? <Link className="org-notice-banner" to={`/panel/${orgId}/avisos`}>
+        <span className="org-notice-banner__icon" aria-hidden><Bell size={18} /></span>
+        <span>{unreadNotices.data === 1 ? "Tienes 1 aviso nuevo de Silkka" : `Tienes ${unreadNotices.data} avisos nuevos de Silkka`}</span>
+        <ArrowRight size={17} aria-hidden />
+      </Link> : null}
+
       <nav className="org-actions" aria-label="Acciones de la organización">
         {(permissions.includes("results.manage") || import.meta.env.VITE_PREVIEW === "1") && <Link to={`/panel/${orgId}/partidos`} aria-label={d.pending > 0 ? `Partidos (${d.pending} por aprobar)` : undefined}>
           <span className="org-actions__icon"><CalendarCheck size={19} aria-hidden /></span>
@@ -214,6 +227,10 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
           <span>Registros por revisar{checkins.data != null && !checkins.loading && <span className="org-actions__count"><span className="sk-visually-hidden"> (</span>{checkins.data}<span className="sk-visually-hidden">)</span></span>}</span>
         </Link>}
         {(manageTeam || administrator) && <Link to={teamPage}><span className="org-actions__icon"><BadgeCheck size={19} aria-hidden /></span><span>Equipo de trabajo</span></Link>}
+        {noticeReader && import.meta.env.VITE_PREVIEW !== "1" && <Link to={`/panel/${orgId}/avisos`} aria-label={unreadNotices.data ? `Avisos de Silkka (${unreadNotices.data} sin leer)` : undefined}>
+          <span className="org-actions__icon"><Bell size={19} aria-hidden /></span>
+          <span>Avisos de Silkka{unreadNotices.data ? <span className="org-actions__count"><span className="sk-visually-hidden"> (</span>{unreadNotices.data}<span className="sk-visually-hidden"> sin leer)</span></span> : null}</span>
+        </Link>}
         {tournaments && <Link to={`/panel/${orgId}/torneos`}><span className="org-actions__icon"><Trophy size={19} aria-hidden /></span><span>Torneos</span></Link>}
         {tournaments && <Link to={`/panel/${orgId}/rankings`}><span className="org-actions__icon"><Award size={19} aria-hidden /></span><span>Rankings</span></Link>}
       </nav>
@@ -222,6 +239,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
       <div className="org-bento-grid">
         <LeagueOverviewCard competition={current} data={overview.data ?? null} league={d.leagues.find((l) => l.id === current?.league)?.name} />
         <TasksCard tasks={[
+          ...(unreadNotices.data ? [{ label: "Avisos de Silkka sin leer", count: unreadNotices.data, to: `/panel/${orgId}/avisos` }] : []),
           ...(managesPlayers && !applications.loading && applications.data ? [{ label: "Solicitudes de inscripción", count: applications.data, to: `/panel/${orgId}/jugadores` }] : []),
           ...(permissions.includes("results.manage") ? [{ label: "Aprobar actas", count: d.pending, to: `/panel/${orgId}/partidos` }] : []),
           ...(reviewRegistrations ? [{ label: "Revisar registros", count: checkins.data ?? 0, to: `/panel/${orgId}/registros-por-revisar` }] : []),
