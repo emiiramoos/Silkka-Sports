@@ -121,7 +121,7 @@ describe("Ayuda local", () => {
   it("pide aclaración ante un empate", () => {
     for (const query of ["vigencia", "arbitro", "liga o torneo"]) {
       const reply = ask(query);
-      expect(reply.message, query).toBe("¿Te refieres a…?");
+      expect(reply.message, query).toBe("Quizá te sirva:");
       expect(reply.choices!.length).toBeGreaterThan(1);
       expect(reply.choices!.length).toBeLessThanOrEqual(3);
     }
@@ -239,5 +239,162 @@ describe("Chat sin conexión con datos ficticios", () => {
     const html = exchange("ficticio@example.invalid");
     expect(html).toContain("Dato oculto");
     expect(html).not.toContain("example.invalid");
+  });
+});
+
+// Segunda vuelta. Un acierto requiere respuesta directa, no basta incluirla entre las opciones.
+const revision = [
+  ["que pasa si un jugador juega en dos equipos", "variasLigas"],
+  ["como le hago para que mis arbitros entren", "invitar"],
+  ["puedo cambiar las reglas de la fifa", "reglas"],
+  ["un jugador expulsado cuantos partidos", "roja"],
+  ["puedo tener 2 ligas", "plan"],
+  ["puedo cobrar inscripcion a los equipos", "cobros"],
+  ["como cobro a mis equipos", "cobros"],
+  ["como doy de baja un equipo", "bajaEquipo"],
+  ["como cambio el logo de un equipo", "escudo"],
+  ["como termino el torneo", "terminar"],
+  ["aceptan oxxo", "pago"],
+  ["se fue el internet en el partido", "offline"],
+  ["como meto a los niños de la sub 12", "menores"],
+  ["quien ve la curp", "datosCurp"],
+  ["como cancelo mi plan", "cancelacion"],
+  ["me equivoque en el marcador", "correccion"],
+  ["como corrijo un acta aprobada", "correccion"],
+  ["como borro un gol", "quitarGol"],
+  ["que es silkka", "silkka"],
+  ["quien eres", "bot"],
+  ["eres un robot", "bot"],
+  ["el portero puede agarrar el balon con la mano", "portero"],
+  ["que es la tarjeta azul", "azul"],
+  ["donde veo mis ingresos", "finanzas"],
+  ["quiero hablar con una persona", "contacto"],
+  ["no me llego el correo", "confirmacion"],
+  ["la camara no lee el qr", "lector"],
+  ["como cambio los puntos por victoria", "puntos"],
+  ["se puede jugar en domingo", "dias"],
+  ["que necesito para empezar", "empezar"],
+  ["como pongo patrocinadores", "patrocinio"],
+  ["hay limite de edad", "edad"],
+] as const;
+
+const adicionales = [
+  // Acceso y Mi cuenta
+  ["quiero abrir mi cuenta de organizador", "cuenta"],
+  ["me reenvian el email de confirmación?", "confirmacion"],
+  ["se me olvido como entrar a mi cuenta", "recuperar"],
+  ["editar mi numero de telefono", "perfil"],
+  ["cerrar la sesion en todos mis dispositivos", "seguridad"],
+  ["donde veo los documentos que firme", "documentos"],
+  ["como canjeo el codigo de coach pro", "codigos"],
+  ["en que parte acepto una invitacion", "aceptarInvitacion"],
+  ["donde encuentro mis espacios", "espacios"],
+  ["puedo modificar el correo con el que entro", "correo"],
+  // Organización y ligas
+  ["quiero dar de alta otra organizacion", "alta"],
+  ["por donde empiezo si soy nuevo", "empezar"],
+  ["me ayudan a montar una liguita de fut 7", "liga"],
+  ["quiero renombrar mi liga de futbol", "editarLiga"],
+  ["cambiar de zona horaria", "zona"],
+  ["como agrego una temporada nueva", "temporada"],
+  ["queremos jugar los sabados y domingos", "dias"],
+  ["en donde añado otra sede", "sedes"],
+  ["puedo hacer privada mi liga", "ocultar"],
+  ["como hago publica la liga para compartirla", "portal"],
+  // Equipos y jugadores
+  ["quiero inscribir a un club nuevo", "equipo"],
+  ["como edito el nombre del club", "nombreEquipo"],
+  ["se puede quitar el escudo del equipo", "escudo"],
+  ["quiero retirar un equipo de la liga", "bajaEquipo"],
+  ["puede la misma jugadora estar en dos ligas al mismo tiempo", "variasLigas"],
+  ["como se hace un traspaso de futbolista", "transferir"],
+  ["quiero reactivar a una jugadora dada de baja", "baja"],
+  ["cargar todos mis jugadores desde un archivo xlsx", "importar"],
+  ["se puede agregar futbolistas uno por uno", "jugador"],
+  ["necesito el historial por torneo de un jugador", "historial"],
+  // Inscripción, privacidad y menores
+  ["enviar por whats el enlace de registro del equipo", "link"],
+  ["como rechazo la solicitud de un jugador", "solicitud"],
+  ["se guarda completa mi curp?", "datosCurp"],
+  ["es opcional la curp en la ficha", "curp"],
+  ["puedo registrar niños sin el permiso de los padres", "menores"],
+  ["sale la foto de mi hija en el portal", "imagenMenor"],
+  ["donde consulto el aviso integral de privacidad", "privacidad"],
+  ["quiero ejercer mis derechos de acceso y rectificacion", "arco"],
+  ["como solicito que eliminen mi cuenta", "borrar"],
+  ["donde leo los terminos para organizadores", "terminos"],
+  // Torneos y calendario
+  ["como organizo un torneito relampago", "torneo"],
+  ["quiero crear otra division en el torneo", "categoria"],
+  ["se puede cerrar el campeonato antes de tiempo", "terminar"],
+  ["mi campeonato caduco y solo puedo leer", "vencido"],
+  ["generar de nuevo el calendario de partidos", "calendario"],
+  ["como le muevo la hora a un encuentro", "reprogramar"],
+  ["que hago si se suspende el partido por lluvia", "suspender"],
+  ["quien puede marcar un juego por default", "incomparecencia"],
+  ["asignar el mismo arbitro a toda la fecha", "asignar"],
+  ["como se programan las semifinales de liguilla", "liguilla"],
+  // Árbitro y actas
+  ["como le doy acceso a un silbante", "invitar"],
+  ["soy arbitro y no puedo arrancar el juego", "inicio"],
+  ["donde registro los goles durante el encuentro", "captura"],
+  ["se me perdio la señal a medio juego", "offline"],
+  ["no funciona la camara para escanear", "lector"],
+  ["como hago el registro manual de jugadores", "qr"],
+  ["donde reviso los registros sin qr", "revisionQr"],
+  ["anote un gol de mas como lo quito", "quitarGol"],
+  ["devolver al arbitro la cedula para que la arregle", "acta"],
+  ["se puede anular un resultado ya aprobado", "correccion"],
+  // Reglas del partido
+  ["cuantas sustituciones permite el reglamento", "cambios"],
+  ["puede reingresar alguien que ya salio", "reingreso"],
+  ["se marca offside en fut siete", "fuera"],
+  ["de cuantos minutos es cada tiempo", "duracion"],
+  ["cuanto dura el receso entre tiempos", "descanso"],
+  ["minimo de futbolistas en el campo para jugar", "cancha"],
+  ["cuantos minutos de tolerancia si llega tarde el rival", "default"],
+  ["cuanto puede tener la pelota el arquero", "portero"],
+  ["cuantos segundos hay para el saque de meta", "saques"],
+  ["que tamaño de pelota se necesita", "balon"],
+  // Disciplina, tabla y estadísticas
+  ["cuantos juegos me suspenden por roja directa", "roja"],
+  ["que pasa si me sacan dos amarillas", "doble"],
+  ["suspension por acumulacion de tarjetas amarillas", "amarillas"],
+  ["como funciona la expulsion temporal", "temporal"],
+  ["donde veo que jugadores estan suspendidos", "sanciones"],
+  ["quiero editar los puntos por empate", "puntos"],
+  ["si empatan en puntos como se desempata", "tabla"],
+  ["en donde anoto la tanda de penaltis", "penales"],
+  ["quien es el lider de goleo del torneo", "goleadores"],
+  ["como personalizo el reglamento de un torneo", "reglas"],
+  // Credenciales, equipo de trabajo y portal
+  ["como habilito los carnets de mis jugadores", "credencial"],
+  ["cuanto cuesta un paquete de gafetes", "paquete"],
+  ["quiero la credencial en pdf para imprimirla", "imprimir"],
+  ["como saber si ya caduco el carnet", "vigencia"],
+  ["quiero reemitir el qr de la credencial", "reemitir"],
+  ["como cambio la fotografia del futbolista", "foto"],
+  ["como agrego a otro administrador con permisos", "permisos"],
+  ["como revoco una invitacion pendiente", "revocar"],
+  ["donde estan las notificaciones de silkka", "avisos"],
+  ["quiero bajar la imagen con los resultados de la jornada", "imagenes"],
+  // Compras y soporte
+  ["cuantos clubes admite mi plan", "plan"],
+  ["cuanto vale una licencia por categoria", "precio"],
+  ["hay rebaja si compro varias categorias", "descuento"],
+  ["como activo la licencia pendiente", "licencia"],
+  ["pague con tarjeta y sigue pendiente", "pago"],
+  ["necesito un recibo de mi compra", "recibo"],
+  ["me hicieron un cargo duplicado", "reembolso"],
+  ["que trae la membresia player plus", "plus"],
+  ["como solicito cotizacion de jerseys", "tienda"],
+  ["me pueden comunicar con soporte tecnico", "contacto"],
+] as const;
+
+describe("Segunda vuelta", () => {
+  it.each(revision)("revisión · %s", (text, id) => expect(ask(text).id, JSON.stringify(ask(text))).toBe(id));
+  it.each(adicionales)("adicional · %s", (text, id) => expect(ask(text).id, JSON.stringify(ask(text))).toBe(id));
+  it.each(["quien gano el mundial", "astronomía", "asesoría legal"])("fuera de alcance · %s", text => {
+    expect(ask(text).message).toMatch(/^Eso no lo sé todavía/);
   });
 });

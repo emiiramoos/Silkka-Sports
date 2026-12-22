@@ -30,9 +30,9 @@ export const guides = [
     "Confirma la licencia cuando se solicite y pulsa Publicar liga o Crear liga privada.",
   ], "Configurar mi primera liga", "@org/armar-liga", "alta torneo reglas"),
 
-  guide("editarLiga", "¿Cómo cambio el nombre de mi liga?", "cambiar nombre liga|editar liga|nombre liga|renombrar liga", [
+  guide("editarLiga", "¿Cómo cambio el nombre de mi liga?", "modalidad|rama|mixta|femenil|varonil|cambiar nombre liga|editar liga|nombre liga|renombrar liga", [
     "En el panel, pulsa Editar liga junto a la liga correspondiente.",
-    "Abre Datos y reglas de la liga, edita Nombre de la liga y pulsa Guardar cambios.",
+    "Abre Datos y reglas de la liga, revisa Nombre de la liga, Modalidad y Rama. Pulsa Guardar cambios.",
   ], "Abrir el panel", "@org", "portal reglas sedes"),
 
   guide("torneo", "¿Cómo armo un torneo?", "torneo|crear torneo|nuevo torneo|organizar torneo|duracion torneo|dura torneo|meses torneo|cuantos meses torneo|fechas torneo", [
@@ -61,7 +61,8 @@ export const guides = [
     "Pulsa Crear link. Esto desactiva el anterior y conserva las solicitudes.",
     "Toca Copiar o Compartir por WhatsApp. El link completo se muestra una sola vez.",
     "Solo los mayores de edad pueden inscribirse por su cuenta.",
-  ], "Abrir Equipos", "@org/equipos", "solicitud curp menores"),
+    "Para cerrar el registro, toca Desactivar junto al link.",
+  ], "Abrir Equipos", "@org/equipos", "solicitud inscribirme menores"),
 
   guide("solicitud", "¿Cómo apruebo una inscripción?", "solicitud|aprobar solicitud|aprobar inscripcion|aceptar jugador|rechazar inscripcion|aprobar jugador", [
     "Abre Jugadores y busca Solicitudes por aprobar.",
@@ -84,16 +85,17 @@ export const guides = [
     "Pulsa Importar con el número de jugadores listos. Los ya registrados se omiten.",
   ], "Importar jugadores", "@org/jugadores", "jugador equipo curp"),
 
-  guide("transferir", "¿Cómo cambio a un jugador de equipo?", "transferir|fichaje|traspaso|cambiar equipo jugador|mover jugador|pasar jugador|jugador otro equipo|cambiar equipo", [
+  guide("transferir", "¿Cómo cambio a un jugador de equipo?", "transferir|fichaje|traspaso|cambiar equipo jugador|mover jugador|pasar jugador|transferencia jugador", [
     "En Jugadores, busca al jugador en su plantilla y abre la edición.",
     "Cambia el campo Equipo y revisa el número en el equipo de destino.",
-    "Pulsa Transferir y guardar.",
+    "Pulsa Transferir y guardar. Conserva la credencial y sus suspensiones. Los goles y tarjetas anteriores se quedan con el equipo de origen.",
   ], "Ver plantillas", "@org/jugadores", "baja jugador equipo"),
 
   guide("baja", "¿Cómo doy de baja a un jugador?", "baja jugador|baja|borrar jugador|quitar jugador|reactivar|eliminar jugador|sacar jugador", [
     "En Jugadores, abre la edición del jugador.",
     "Pulsa Dar de baja y luego Sí, dar de baja. Se conservan partidos, goles y tarjetas.",
     "Para recuperarlo, abre Dados de baja y pulsa Reactivar.",
+    "Borrar es definitivo y solo se permite si no tiene partidos, tarjetas, credencial ni pagos.",
   ], "Ver jugadores", "@org/jugadores", "transferir borrar sanciones"),
 
   guide("curp", "¿Cómo registro la CURP de un jugador?", "curp|registro curp|curp opcional|curp jugador|identidad deportiva", [
@@ -102,15 +104,16 @@ export const guides = [
     "En la inscripción por link, el adulto debe confirmar su cuenta, ingresar su CURP, aceptar su uso, subir foto y pulsar Enviar solicitud.",
   ], "Abrir Jugadores", "@org/jugadores", "menores datosCurp link"),
 
-  guide("datosCurp", "¿Para qué se usa la CURP?", "crear liga curp|curp organizador|uso curp|guardan curp|publica curp|para que sirve curp|renapo|protegen curp|tratamiento curp", [
+  guide("datosCurp", "¿Para qué se usa la CURP?", "ver curp|visible curp|consulta curp|curp completa|acceso curp|crear liga curp|curp organizador|uso curp|guardan curp|publica curp|para que sirve curp|renapo|protegen curp|tratamiento curp", [
     "No necesitas CURP para crear una liga. La de los jugadores se usa con autorización para identificar duplicados.",
-    "Se guardan una huella y una versión parcialmente oculta. La ficha no conserva la CURP completa ni se publica en el portal.",
+    "El personal autorizado solo ve una versión parcialmente oculta. La CURP completa no se guarda en la ficha ni se publica en el portal.",
     "Silkka no consulta a RENAPO.",
   ], "Leer aviso de privacidad", "/legal/privacidad", "curp privacidad menores"),
 
   guide("menores", "¿Puedo inscribir a menores de edad?", "menor|menor edad|tutor|tutora|nino|nina|adolescente|hijo|hija|menor jugador|inscribir menor|datos menor|curp menor|consentimiento tutor|permiso tutor|chavo|chamaco", [
-    "La organización gestiona el alta directamente. El menor no puede usar el link de autoinscripción.",
+    "El menor no puede usar el link de autoinscripción. La organización gestiona el alta con su representante.",
     "Antes de registrarlo, explica el aviso, comprueba la representación y obtén autorización verificable de quien ejerza la patria potestad o tutela.",
+    "En Jugadores, pulsa Nuevo jugador, completa sus datos, elige el equipo y toca Agregar jugador.",
     "En el portal se muestran iniciales y se omite la foto.",
   ], "Leer Menores e imagen", "/legal/menores", "imagenMenor jugador privacidad"),
 
@@ -163,21 +166,21 @@ export const guides = [
     "Revisa Solo partidos sin árbitro y confirma con Asignar a. Se omiten los cruces de horario.",
   ], "Asignar árbitro", "@org/partidos", "invitar captura calendario"),
 
-  guide("invitar", "¿Cómo invito a un árbitro?", "invitar arbitro|alta arbitro|registrar arbitro|agregar arbitro|nuevo arbitro|invitar|invitacion arbitro", [
+  guide("invitar", "¿Cómo invito a un árbitro?", "acceso arbitro|entrar arbitro|invitar arbitro|alta arbitro|registrar arbitro|agregar arbitro|nuevo arbitro|invitar|invitacion arbitro|alta silbante", [
     "En Equipo de trabajo, pulsa Invitar a alguien.",
     "Escribe su correo, elige el rol Árbitro y revisa la liga.",
-    "Pulsa Crear enlace de invitación y compártelo solo con la persona invitada.",
+    "Pulsa Crear enlace de invitación y compártelo solo con la persona invitada. Debe entrar con ese correo confirmado y pulsar Aceptar invitación.",
   ], "Equipo de trabajo", "@org/equipo-de-trabajo", "asignar permisos captura"),
 
   guide("captura", "¿Cómo captura el árbitro un partido?", "capturar|capturar arbitro|anotar gol|registrar gol|meter gol|llenar acta|enviar acta|capturar partido|pitar|arbitro", [
-    "En Mis partidos, abre el encuentro en Por capturar.",
+    "En Mis partidos, abre el encuentro en Hoy o Próximos.",
     "A la hora programada, pulsa Iniciar partido y Sí, iniciar.",
     "Registra los goles y tarjetas del jugador correspondiente.",
     "Usa Terminar 1er tiempo, Iniciar 2º tiempo y Finalizar partido. Confirma cada cambio.",
     "Revisa las jugadas y pulsa Enviar acta con conexión.",
   ], "Mis partidos", "/arbitro", "inicio qr offline"),
 
-  guide("offline", "¿Puedo capturar sin señal?", "sin senal|sin conexion|sin internet|capturar sin internet|capturar sin senal|capturar sin conexion|offline|sin datos|sin red|sin wifi|sincronizar|desconectado", [
+  guide("offline", "¿Puedo capturar sin señal?", "conexion|internet|senal|wifi|sin senal|sin conexion|sin internet|capturar sin internet|capturar sin senal|capturar sin conexion|offline|sin datos|sin red|sin wifi|sincronizar|desconectado", [
     "Con señal, abre el partido en el dispositivo que usarás. Espera a que se descargue la plantilla.",
     "Sin conexión, las jugadas se guardan en ese dispositivo.",
     "Al recuperar señal, espera a que se envíe lo pendiente. Si hace falta, pulsa Reintentar sincronización.",
@@ -188,10 +191,10 @@ export const guides = [
     "Abre el partido asignado. Si requiere registro, espera a que se habilite A punto de empezar.",
     "Pulsa A punto de empezar, luego Escanear QR y apunta a la credencial.",
     "Compara la foto con el jugador y pulsa Confirmar registro.",
-    "Para registro manual, busca por nombre o número y verifica la credencial.",
+    "Para registro manual, busca por nombre o número y verifica la credencial. La organización revisará los registros manuales o con suspensión.",
   ], "Mis partidos", "/arbitro", "offline inicio credencial"),
 
-  guide("acta", "¿Cómo apruebo un acta?", "acta|aprobar acta|aprobar resultado|validar resultado|devolver acta|autorizar acta", [
+  guide("acta", "¿Cómo apruebo un acta?", "acta|aprobar acta|aprobar resultado|validar resultado|devolver acta|devolver arbitro acta|autorizar acta", [
     "En Partidos, entra en Por aprobar y toca Ver resumen.",
     "Comprueba el marcador y regresa a Partidos para pulsar Aprobar acta.",
     "Para pedir una corrección, abre Más opciones, elige Devolver al árbitro y confirma con Devolver acta.",
@@ -234,14 +237,15 @@ export const guides = [
     "Consulta Goleo. Si falta un gol, revisa que el acta esté aprobada.",
   ], "Ver Rankings", "@org/rankings", "tabla acta imagenes"),
 
-  guide("sanciones", "¿Cómo aplico o quito una sanción?", "sancion|suspension|suspendidos|tarjeta|suspender jugador|castigar jugador|anular sancion|quitar tarjeta", [
+  guide("sanciones", "¿Cómo aplico o quito una sanción?", "sancion|suspension|suspendidos|tarjeta|suspender jugador|castigar jugador|anular sancion|tarjetas disciplinarias", [
     "En Sanciones, revisa Suspendidos ahora. Las tarjetas generan sanciones según las reglas al aprobarse el acta.",
     "Para una sanción manual, busca y elige al jugador en Sancionar manualmente.",
     "Indica partidos y motivo y pulsa Suspender.",
     "Para retirarla, pulsa Anular y luego Sí, anular.",
+    "Para ver el historial, marca Ver también cumplidas y anuladas.",
   ], "Abrir Sanciones", "@org/sanciones", "roja amarillas reglas"),
 
-  guide("ifab", "¿Dónde consulto las Reglas de Juego oficiales?", "ifab|reglas fifa|reglas oficiales|reglas juego oficiales", [
+  guide("ifab", "¿Dónde consulto las Reglas de Juego oficiales?", "ifab|consultar reglas fifa|fifa|reglas oficiales|reglas juego oficiales", [
     "Consulta las Reglas de Juego de la IFAB para Fútbol 11. Para los ajustes de tu liga o torneo, abre Reglas en el panel.",
   ], "Ver reglas", "@org/reglas", "reglas cambios duracion"),
 
@@ -251,13 +255,14 @@ export const guides = [
     "En el resumen interno, busca Reglas con las que se jugó.",
   ], "Mis partidos", "/arbitro", "captura reglas offline"),
 
-  guide("reglas", "¿Dónde edito las reglas de juego?", "reglas|reglamento|editor|editar reglas|cambiar reglas|configurar reglas|reglas torneo|reglas liga|reglas propias|modificar reglamento", [
+  guide("reglas", "¿Dónde edito las reglas de juego?", "reglas|reglamento|editor|agregar regla|restaurar reglas|editar reglas|cambiar reglas|personalizar reglas|configurar reglas|reglas torneo|reglas liga|reglas propias|modificar reglamento", [
     "Abre Reglas y elige la liga si hay varias.",
     "En Aplican a, selecciona la liga completa o el torneo que tendrá excepciones.",
+    "En Reglas propias, toca Agregar regla para escribir una indicación. Para quitar una excepción del torneo, toca Usar la de la liga.",
     "Ajusta los valores y pulsa Guardar cambios. Se aplican a partidos que empiecen después.",
   ], "Editar reglas", "@org/reglas", "cambios duracion sanciones"),
 
-  guide("credencial", "¿Cómo activo credenciales?", "credencial|activar credencial|hacer credencial|sacar credencial|generar credencial|crear credencial", [
+  guide("credencial", "¿Cómo activo credenciales?", "credencial|activar credencial|hacer credencial|crear gafete|sacar credencial|generar credencial|crear credencial", [
     "Revisa el saldo en Credenciales. Si el partido requiere registro, el jugador necesita una credencial vigente.",
     "Busca al jugador por nombre o número y abre su equipo.",
     "Marca a los jugadores y pulsa Activar seleccionadas. Si falta saldo, solicita la compra a quien tenga permiso de Finanzas.",
@@ -287,13 +292,13 @@ export const guides = [
     "La licencia vence al terminar el último día del torneo. También se cierra si lo terminas antes.",
   ], "Ver torneos y licencias", "@org/torneos", "precio categoria vencido"),
 
-  guide("vencido", "¿Qué pasa si venció el torneo?", "vencido torneo|vence torneo|termino torneo|solo lectura|expiro torneo|torneo caducado|no registrar partido|licencia torneo vencida", [
+  guide("vencido", "¿Qué pasa si venció el torneo?", "vencido torneo|vence torneo|solo lectura|expiro torneo|torneo caducado|no registrar partido|licencia torneo vencida", [
     "En Torneos, busca Solo lectura y abre el torneo vencido.",
     "Se conservan resultados e historial para consulta. Ya no puedes programar partidos en ese torneo.",
     "Para una nueva edición, usa Armar torneo.",
   ], "Consultar torneos", "@org/torneos", "licencia torneo calendario"),
 
-  guide("precio", "¿Cuánto cuesta cada categoría?", "precio|precio categoria|precio torneo|precio liga|precio licencia|precio plan|precio pro|tarifa|mensualidad|gratis|mensual|cuota|dinero|cuanto pago", [
+  guide("precio", "¿Cuánto cuesta cada categoría?", "precio|precio categoria|precio torneo|precio liga|precio licencia|precio plan|precio pro|tarifa|pago mes|pago mensual|mensualidad|gratis|mensual|cuota|dinero|cuanto pago", [
     "Silkka Pro cuesta {price} por categoría y torneo. Es un pago único. {billing}",
     "En Precios, escribe cuántas categorías tienes para calcular el total. Las credenciales adicionales se compran aparte.",
   ], "Calcular el precio", "/precios", "descuento licencia plan"),
@@ -304,8 +309,8 @@ export const guides = [
     "Revisa el ahorro y el total en MXN.",
   ], "Calcular descuentos", "/precios", "precio alta pago"),
 
-  guide("pago", "¿Cómo pago y qué hago si queda pendiente?", "pago|pagar|pague|pendiente pago|aplicar pago|medio pago|tarjeta credito|tarjeta debito|pague licencia|pague aparece|metodo pago|forma pago|stripe|tarjeta bancaria|pagar tarjeta|pago rechazado|no refleja|cobraron", [
-    "Revisa el importe antes de confirmar la compra. {billing}",
+  guide("pago", "¿Cómo pago y qué hago si queda pendiente?", "pago|pagar|pague|pendiente pago|aplicar pago|medio pago|tarjeta credito|tarjeta debito|pague licencia|pague aparece|metodo pago|forma pago|stripe|tarjeta bancaria|pagar tarjeta|oxxo|efectivo|spei|transferencia bancaria|pago rechazado|no refleja|cobraron", [
+    "El pago con Stripe está configurado para tarjeta. No se ofrece OXXO. {billing}",
     "Si aparece Aplicar mi pago, ábrelo y espera la confirmación.",
     "Si sigue pendiente, pulsa Revisar otra vez. Si ya pagaste, no vuelvas a pagar.",
     "Si no se aplica, elige Contactar a Silkka.",
@@ -316,13 +321,13 @@ export const guides = [
     "Incluye la referencia de compra si la tienes. Evita enviar datos de tu tarjeta.",
   ], "Consultar sobre mi pago", "/contacto", "pago reembolso contacto"),
 
-  guide("reembolso", "¿Cómo solicito un reembolso?", "reembolso|devolucion|regresan dinero|devuelven dinero|cobro duplicado|cobraron doble|cancelar compra|cancelar pago", [
+  guide("reembolso", "¿Cómo solicito un reembolso?", "reembolso|devolucion|regresan dinero|devuelven dinero|cobraron dos veces|cargo duplicado|pago duplicado|cobro duplicado|cobraron doble|cancelar compra|cancelar pago", [
     "Escribe a " + EMAILS.support + " con referencia, fecha, importe, medio de contacto y motivo.",
     "Si falta el folio, da solo lo necesario para ubicar la operación. Nunca envíes fotos de tarjetas ni códigos.",
     "Silkka revisará el caso y te informará si procede. Consulta las condiciones y excepciones en el documento.",
   ], "Pagos y cancelaciones", "/legal/pagos", "recibo pago contacto"),
 
-  guide("plan", "¿Qué límites tiene el plan?", "plan|limite|tope|cupo|capacidad|maximo equipo|maximo jugador|cuantos equipo|cuantos jugador registrar|cuantos administrador|cuantas liga|cuantos torneo|cuantas categoria|incluye plan|limite plan|silkka pro", [
+  guide("plan", "¿Qué límites tiene el plan?", "plan|limite|tope|cupo|capacidad|varios liga|varios torneo|cantidad liga|cantidad equipo|cantidad categoria|cantidad jugador|cantidad torneo|maximo equipo|maximo jugador|cuantos equipo|cuantos jugador registrar|cuantos administrador|cuantas liga|cuantos torneo|cuantas categoria|incluye plan|limite plan|silkka pro", [
     "{limits}",
     "Consulta tu consumo en el panel. Si tienes otro contrato, revisa los límites de tu organización.",
   ], "Ver mi panel", "@org", "precio categoria permisos"),
@@ -355,10 +360,11 @@ export const guides = [
     "Los avisos con la marca Nuevo se marcan como leídos al abrir la página.",
   ], "Leer avisos", "@org/avisos", "contacto permisos"),
 
-  guide("plus", "¿Qué incluye Player Plus?", "player plus|player|plus|entrenamiento|precio player plus|membresia|playerplus", [
+  guide("plus", "¿Qué incluye Player Plus?", "player plus|player|plus|entrenamiento|precio player plus|membresia|cancelar membresia|playerplus", [
     "Player Plus muestra un plan semanal de entrenamiento y recuperación. Consulta el precio en su página.",
     "Para activarlo necesitas ser mayor de edad y vincular tu cuenta a una ficha de jugador con fecha de nacimiento.",
     "Abre Activar Player Plus, revisa el cuestionario y los términos antes de decidir.",
+    "Si está activa y quieres darla de baja, toca Cancelar membresía simulada.",
   ], "Ver Player Plus", "/player-plus", "tienda menores privacidad"),
 
   guide("tienda", "¿Cómo cotizo uniformes en la tienda?", "tienda|uniforme|store|cotizacion|cotizar|producto|jersey|precio uniforme", [
@@ -396,7 +402,7 @@ export const guides = [
     "Dirige las aclaraciones deportivas a la organización y las fallas técnicas a soporte.",
   ], "Leer Términos de uso", "/legal/terminos-usuarios", "terminos privacidad contacto"),
 
-  guide("contacto", "¿Cómo contacto a Silkka?", "contacto|contactar|soporte|hablar|humano|atencion|asesor|correo soporte|tiempo respuesta|tardan|responden|contestan|telefono soporte|queja", [
+  guide("contacto", "¿Cómo contacto a Silkka?", "contacto|contactar|soporte|hablar persona|hablar humano|humano|atencion|asesor|correo soporte|tiempo respuesta|tardan|responden|contestan|telefono soporte|queja", [
     "Escribe a " + EMAILS.support + " o abre Contacto.",
     "Completa nombre, correo, tipo de consulta y mensaje. Pulsa Enviar mensaje sin incluir datos de jugadores.",
     "La respuesta llega por correo. El formulario no indica un plazo fijo.",
@@ -422,7 +428,283 @@ export const guides = [
     "Silkka nunca te pide claves, contraseñas ni tokens por chat.",
   ], "Contraseña y seguridad", "/cuenta/seguridad", "correo perfil contacto"),
 
-  guide("videos", "¿Dónde veo los tutoriales?", "tutorial|video|guia paso paso", [
+  guide("videos", "¿Dónde veo los tutoriales?", "tutorial|video|guia paso paso|videotutorial", [
     "En Cómo funciona, abre el tutorial que te interesa.",
   ], "Ver tutoriales en video", "/como-funciona#tutoriales", "liga torneo calendario"),
+
+  // Acceso, organización y equipo de trabajo
+  guide("silkka", "¿Para qué sirve Silkka Sports?", "silkka|silkka sports|plataforma|software ligas", [
+    "Silkka Sports te ayuda a organizar ligas de fútbol, desde el registro de jugadores hasta el calendario, las actas y la tabla.",
+    "Una organización puede gestionar varias ligas según su plan.",
+  ], "Cómo funciona", "/como-funciona", "empezar precio bot"),
+
+  guide("bot", "¿Quién responde en este chat?", "eres|robot|bot|chat|asistente|inteligencia artificial", [
+    "Soy el asistente de ayuda de Silkka. Busco en las guías y, si tienes una liga activa en el panel, consulto sus reglas.",
+    "La conversación se borra al cerrar la ayuda. No escribas datos personales.",
+  ], "Contactar a una persona", "/contacto", "contacto empezar privacidad"),
+
+  guide("empezar", "¿Por dónde empiezo como organizador?", "empezar|primeros pasos|requisitos|principiante|desde cero", [
+    "Crea tu cuenta y confirma tu correo.",
+    "Elige Organizar una liga. Ten a mano el nombre de la organización y los datos de la liga.",
+    "Revisa el precio de la licencia inicial y completa el alta. {billing}",
+    "En el panel, abre Armar torneo.",
+  ], "Crear cuenta", "/entrar?modo=registro", "alta liga precio"),
+
+  guide("confirmacion", "¿Cómo reenvío la confirmación de mi cuenta?", "reenviar correo|confirmacion correo|confirmar correo|correo pendiente|correo perdido|recibir correo", [
+    "En Revisa tu correo para confirmar tu cuenta, pulsa Reenviar correo.",
+    "Abre el enlace del mensaje para continuar. Si sigue sin llegar, contacta a soporte.",
+  ], "Pedir ayuda", "/contacto", "cuenta recuperar correo"),
+
+  guide("espacios", "¿Cómo cambio de organización o de rol?", "espacios|cambiar organizacion|cambiar rol|mis organizaciones|otro panel", [
+    "Abre Mi cuenta y toca Mis espacios.",
+    "Elige la organización y el rol con el que quieres continuar.",
+  ], "Mis espacios", "/inicio?espacios=1", "permisos aceptarInvitacion cuenta"),
+
+  guide("documentos", "¿Dónde consulto lo que acepté al registrarme?", "documentos|documentos aceptados|firma|acepte terminos|constancia consentimiento", [
+    "En Mi cuenta, abre Privacidad y datos y toca Documentos que aceptaste.",
+    "Revisa el título, la versión y la fecha de aceptación de cada documento.",
+  ], "Documentos que aceptaste", "/cuenta/documentos", "terminos usuarios privacidad"),
+
+  guide("codigos", "¿Cómo uso un pase de Coach Pro?", "coach pro|pase coach|canjear|regalar codigo|codigo coach", [
+    "En Mi cuenta, abre Coach Pro. En Mis códigos para regalar puedes copiar un pase disponible.",
+    "Para usar uno, abre Tengo un código, ingrésalo en el formulario, revisa tu correo y toca Canjear código.",
+    "El canje reserva el pase. Recibirás un aviso cuando esté listo.",
+  ], "Ir a Mi cuenta", "/cuenta", "espacios contacto plus"),
+
+  guide("aceptarInvitacion", "¿Cómo entro con una invitación que recibí?", "aceptar invitacion|recibi invitacion|me invitaron|abrir invitacion|pegar invitacion|invitacion vencida", [
+    "Abre el enlace recibido o pégalo en Enlace de invitación y toca Abrir invitación.",
+    "Entra con la cuenta confirmada que recibió la invitación y pulsa Aceptar invitación.",
+    "Si ya no está disponible, pide otra a la organización.",
+  ], "Abrir invitación", "/invitacion", "confirmacion espacios contacto"),
+
+  guide("revocar", "¿Cómo retiro un acceso o cancelo una invitación?", "revocar|cancelar invitacion|invitacion pendiente|quitar miembro|quitar administrador|retirar acceso|baja arbitro|quitar arbitro", [
+    "En Equipo de trabajo, busca la invitación pendiente y pulsa Revocar.",
+    "Si ya se aceptó, usa Quitar miembro o Quitar administrador cuando esté disponible.",
+  ], "Equipo de trabajo", "@org/equipo-de-trabajo", "permisos invitar aceptarInvitacion"),
+
+  guide("miembros", "¿Cómo doy acceso a un entrenador o coordinador?", "entrenador|coordinador liga|invitar entrenador|agregar coordinador|invitar miembro", [
+    "En Equipo de trabajo, pulsa Invitar a alguien. Escribe el correo y elige el rol.",
+    "Para un entrenador selecciona el equipo. Para un coordinador revisa el alcance de la liga.",
+    "Pulsa Crear enlace de invitación y comparte el enlace de un solo uso con la persona indicada.",
+  ], "Equipo de trabajo", "@org/equipo-de-trabajo", "aceptarInvitacion permisos revocar"),
+
+  guide("vincular", "¿Cómo vinculo una cuenta a un jugador?", "vincular jugador|reclamar perfil|invitar jugador|perfil jugador|vincular cuenta", [
+    "En Equipo de trabajo, pulsa Invitar a alguien. Escribe el correo y elige el rol de jugador.",
+    "Selecciona Equipo y Perfil de jugador. Solo se pueden reclamar perfiles de adultos con edad confirmada.",
+    "Toca Crear enlace de invitación y compártelo con la persona indicada.",
+  ], "Equipo de trabajo", "@org/equipo-de-trabajo", "aceptarInvitacion miCredencial menores"),
+
+  // Liga, torneos y equipos
+  guide("logoLiga", "¿Cómo agrego la imagen de la liga?", "logo liga|foto liga|imagen liga|escudo liga|redes sociales|ciudad liga", [
+    "Durante el alta, junto al nombre de la liga, pulsa Subir imagen o Cambiar imagen y selecciona un JPG, PNG o WebP.",
+    "En el paso de los días de juego puedes agregar las redes sociales.",
+    "Si ya completaste el alta, Editar liga no muestra estos campos. Solicita el cambio en Contacto.",
+  ], "Contactar a Silkka", "/contacto", "escudo dias editarLiga"),
+
+  guide("archivo", "¿Cómo archivo una liga o torneo?", "archivar liga|archivar torneo|borrar torneo|eliminar liga|borrar categoria|estado archivado", [
+    "Para archivar una liga, entra en Editar liga y abre Datos y reglas de la liga.",
+    "Para un torneo editable, entra en Configuración del torneo y abre Datos del torneo.",
+    "Elige Archivado en Estado y pulsa Guardar cambios. El panel no ofrece borrado definitivo de ligas, torneos o categorías.",
+  ], "Abrir el panel", "@org", "terminar ocultar contacto"),
+
+  guide("portada", "¿Puedo cambiar las fechas o la portada de un torneo?", "imagen torneo|portada torneo|logo torneo|cambiar fechas torneo|ampliar torneo|extender torneo", [
+    "En Armar torneo, revisa las fechas antes de continuar. Quedan fijas cuando se crea el torneo.",
+    "En el paso de la portada, pulsa Elegir imagen o Cambiar imagen. Para seguir sin portada, pulsa Omitir.",
+    "Si falla la carga después de crear el torneo, pulsa Reintentar imagen.",
+  ], "Armar torneo", "@org/torneos/nuevo", "torneo formato vencido"),
+
+  guide("dias", "¿Dónde elijo los días de juego?", "dias juego|fin semana|lunes|martes|miercoles|jueves|viernes|sabado|domingo", [
+    "Al dar de alta la liga, marca los días en Días de juego. Para domingo, marca Dom.",
+    "Para programar partidos, entra en Editar liga y abre Sedes de la organización.",
+    "Elige la sede, pulsa Agregar horario, selecciona Día de la semana y las horas. Guarda los cambios.",
+  ], "Abrir el panel", "@org", "sedes calendario fechas"),
+
+  guide("zona", "¿Dónde ajusto la zona horaria?", "zona horaria|huso horario|desfase horario|horario organizacion", [
+    "Abre Editar liga y entra en Sedes de la organización.",
+    "Elige Zona horaria de la organización y pulsa Guardar zona horaria.",
+  ], "Abrir el panel", "@org", "sedes reprogramar dias"),
+
+  guide("temporada", "¿Cómo creo o archivo una temporada?", "temporada|nueva temporada|archivar temporada", [
+    "En Editar liga, abre Temporadas y elige Nueva temporada o una existente.",
+    "Revisa el nombre, las fechas y el Estado. Para archivarla elige Archivado.",
+    "Pulsa Guardar cambios.",
+  ], "Abrir el panel", "@org", "torneo terminar editarLiga"),
+
+  guide("formato", "¿Cómo elijo el formato del torneo?", "formato|grupos|ida vuelta|todos contra todos|eliminatoria directa|numero grupos", [
+    "Abre Configuración del torneo y entra en Datos del torneo.",
+    "En Formato elige Todos contra todos, Ida y vuelta, Grupos o Eliminatoria.",
+    "Si usas Grupos, indica el número. Revisa cuántos equipos clasifican y pulsa Guardar cambios.",
+  ], "Ver torneos", "@org/torneos", "calendario liguilla fechas"),
+
+  guide("fechas", "¿Cómo bloqueo fechas del calendario?", "bloquear fecha|fecha bloqueada|feriado|festivo|dias entre jornadas|hora fija|fechas sin partidos", [
+    "Abre Configuración del torneo y entra en Datos del torneo.",
+    "En Fechas sin partidos, pulsa Agregar fecha bloqueada y elige el día.",
+    "Revisa Días entre jornadas y Horas de inicio fijas. Pulsa Guardar cambios antes de generar el calendario.",
+  ], "Ver torneos", "@org/torneos", "calendario dias reprogramar"),
+
+  guide("puntos", "¿Dónde defino cuánto vale ganar o empatar?", "editar puntos|puntuacion|puntos victoria|puntos derrota|valor empate|puntos ganar|valor victoria", [
+    "En Editar liga, abre Datos y reglas de la liga.",
+    "En Puntos por resultado, ajusta Victoria, Empate y Derrota.",
+    "Pulsa Guardar cambios.",
+  ], "Abrir el panel", "@org", "tabla reglas liguilla"),
+
+  guide("terminar", "¿Cómo cierro un torneo antes de la fecha final?", "terminar torneo|cerrar campeonato|fin anticipado|finalizar torneo", [
+    "En Torneos, pulsa Abrir torneo. Resuelve los partidos en juego y las actas pendientes de todas las categorías.",
+    "Toca Terminar torneo. Los partidos sin jugar se cancelan y se cierran inscripciones y licencias. La tabla y los resultados se conservan.",
+    "Si estás de acuerdo, pulsa Sí, terminar torneo.",
+  ], "Ver torneos", "@org/torneos", "vencido licencia acta"),
+
+  guide("carta", "¿Qué hago si Silkka deshabilitó mi torneo o categoría?", "carta|deshabilitado|deshabilitacion torneo|categoria bloqueada", [
+    "Abre el torneo y busca el aviso de deshabilitación. Pulsa Ver carta para leer el aviso completo.",
+    "Puedes elegir Imprimir o guardar PDF. Para aclaraciones, contacta a Silkka.",
+  ], "Ver torneos", "@org/torneos", "contacto licencia vencido"),
+
+  guide("extra", "¿Cómo compro un torneo adicional?", "torneo extra|comprar torneo|torneo adicional|sin cupo torneo", [
+    "En el panel, revisa Torneos de tu plan. Si llegaste al límite puedes terminar un torneo o, si aparece, pulsar Comprar torneo extra.",
+    "Revisa el importe antes de pulsar Confirmar compra. {billing}",
+    "El extra se usa en el próximo torneo que crees.",
+  ], "Ver mi panel", "@org", "plan terminar pago"),
+
+  guide("nombreEquipo", "¿Cómo renombro un equipo?", "cambiar nombre equipo|nombre equipo|renombrar equipo|editar equipo", [
+    "En Equipos, busca el club en Lista de equipos y toca Editar equipo.",
+    "Corrige el nombre y pulsa Guardar nombre.",
+  ], "Abrir Equipos", "@org/equipos", "escudo bajaEquipo equipo"),
+
+  guide("escudo", "¿Cómo subo o quito el escudo de un club?", "escudo|logo equipo|emblema|escudo equipo|cambiar escudo", [
+    "En el panel, entra en Editar liga y abre Equipos. Selecciona Equipo a editar.",
+    "Pulsa Subir escudo o Cambiar escudo y elige un PNG, JPG o WebP de hasta 8 MB.",
+    "Para retirarlo, pulsa Quitar escudo.",
+  ], "Ir al panel", "@org", "nombreEquipo bajaEquipo terminos"),
+
+  guide("bajaEquipo", "¿Cómo retiro o reactivo un equipo?", "baja equipo|retirar equipo|eliminar equipo|reactivar equipo|equipo retirado", [
+    "En Editar liga, abre Equipos y selecciona Equipo a editar.",
+    "Marca Dar de baja al equipo y pulsa Guardar cambios.",
+    "Para reactivarlo, selecciona el equipo con la marca (baja), desmarca la casilla y guarda.",
+  ], "Ir al panel", "@org", "nombreEquipo baja transferir"),
+
+  guide("variasLigas", "¿Puede una persona jugar en varios equipos a la vez?", "jugar cantidad equipo|jugador cantidad equipo|jugador cantidad liga|jugador varios equipos|varias ligas jugador|jugar equipos|misma persona|inscribir otra liga|jugador otra liga|dos torneos jugador|simultaneo", [
+    "Solo puede tener un equipo activo por liga. Puede jugar en otra liga al mismo tiempo. Para cambiar de equipo en la misma liga, usa Transferir.",
+    "En Jugadores, abre su ficha y despliega Inscribir en otra liga.",
+    "Elige el equipo, revisa el número y pulsa Inscribir. Cada inscripción ocupa un lugar del plan y tiene su propia foto y credencial.",
+  ], "Ver jugadores", "@org/jugadores", "transferir historial plan"),
+
+  guide("ficha", "¿Cómo corrijo los datos de un jugador?", "editar jugador|numero jugador|dorsal|apodo|posicion jugador|nacimiento|nombre jugador", [
+    "En Jugadores, abre la plantilla y edita al jugador.",
+    "Revisa nombre, apellidos, apodo, número, posición y fecha de nacimiento. Pulsa Guardar cambios.",
+  ], "Ver jugadores", "@org/jugadores", "curp transferir foto"),
+
+  guide("historial", "¿Dónde veo las estadísticas de un jugador por torneo?", "historial jugador|historial torneo|estadisticas jugador|goles por torneo|cuantos goles|mi historial", [
+    "En Jugadores, abre la ficha y despliega Historial por torneo para ver partidos, goles y tarjetas.",
+    "Como jugador, abre Mi credencial con conexión y consulta Mi historial.",
+    "En el portal, toca un nombre en Goleadores para ver sus goles en torneos públicos.",
+  ], "Ver jugadores", "@org/jugadores", "miCredencial goleadores variasLigas"),
+
+  guide("inscribirme", "¿Cómo envío o cancelo mi solicitud por enlace?", "enviar solicitud|cancelar solicitud|estado solicitud|link vencido|inscribirme enlace", [
+    "Abre el enlace completo de tu equipo y entra con tu cuenta confirmada. Si venció, pide otro a tu equipo.",
+    "Si eres mayor de edad, completa la ficha, autoriza el uso de tu CURP, agrega la foto y pulsa Enviar solicitud.",
+    "Vuelve al enlace para consultar el estado. Mientras esté pendiente puedes pulsar Cancelar solicitud.",
+  ], "Entrar", "/entrar", "link menores solicitud"),
+
+  guide("edad", "¿Qué edades se admiten para participar?", "edad minima|edad maxima|limite edad|restriccion edad|mayoria edad|desde cuantos anos", [
+    "Consulta con la organización qué edades admite tu categoría.",
+    "Para contratar o inscribirte por enlace debes ser mayor de edad. Si eres menor de 18 años, tu madre, padre o tutor gestiona el alta con la organización.",
+  ], "Menores e imagen", "/legal/menores", "menores imagenMenor plus"),
+
+  // Partido, árbitro y portal
+  guide("deshacerLiguilla", "¿Se pueden corregir los cruces de liguilla?", "deshacer liguilla|cancelar liguilla|rearmar liguilla|cambiar cruces", [
+    "Abre el torneo, elige la categoría y busca Liguilla.",
+    "Si todos sus partidos siguen programados y tienes permiso, puedes pulsar Deshacer liguilla.",
+    "Revisa el orden antes de armarla de nuevo.",
+  ], "Ver torneos", "@org/torneos", "liguilla penales tabla"),
+
+  guide("agregado", "¿Cómo pongo tiempo de compensación?", "tiempo agregado|compensacion|descuento reloj|minutos extra|tiempo anadido", [
+    "En la captura del partido, cuando aparezca la pregunta sobre tiempo agregado, elige los minutos o Sin agregado.",
+    "Puedes tocar el tiempo agregado en el reloj para cambiarlo. Al terminar el tiempo, el árbitro decide cuándo cerrar la mitad.",
+  ], "Mis partidos", "/arbitro", "captura duracion descanso"),
+
+  guide("resumen", "¿Cómo consulto el resumen de un partido?", "resumen partido|ver acta|acta pdf|descargar acta|imprimir acta|reporte partido", [
+    "En Partidos, busca el encuentro y pulsa Ver resumen si está disponible.",
+    "Como árbitro, abre Mis partidos y busca el encuentro terminado. En el portal, entra en Resultados y toca Ver resumen.",
+    "La vista del resumen no ofrece un botón para descargar el acta en PDF.",
+  ], "Ver partidos", "@org/partidos", "acta directorio agenda"),
+
+  guide("agenda", "¿Dónde veo qué partidos me toca arbitrar?", "partidos asignados|agenda|arbitrar|proximos partidos|partidos hoy|rol arbitro", [
+    "Abre Mis partidos. Revisa Hoy y Próximos. Si aparecen filtros, elige torneo, categoría o fecha.",
+    "Toca un encuentro para capturarlo. En Partidos terminados puedes abrir su resumen.",
+    "Si falta un encuentro, pide al organizador que revise la asignación.",
+  ], "Mis partidos", "/arbitro", "captura asignar espacios"),
+
+  guide("correccion", "¿Qué hago si el resultado es incorrecto?", "corregir acta|corregir marcador|corregir resultado|error marcador|anular resultado|acta aprobada|resultado aprobado|marcador mal", [
+    "Antes de enviar el acta, el árbitro puede quitar las jugadas incorrectas.",
+    "Si está por aprobar, en Partidos abre Más opciones y pulsa Devolver al árbitro. Confirma con Devolver acta.",
+    "Si ya se aprobó, no hay edición directa. Anular resultado cancela el partido y retira el resultado de la tabla y las sanciones automáticas.",
+    "Solo si buscas anularlo, indica el motivo y confirma con Anular resultado.",
+  ], "Abrir Partidos", "@org/partidos", "quitarGol acta contacto"),
+
+  guide("quitarGol", "¿Cómo deshago una jugada mal capturada?", "quitar gol|deshacer|corregir gol|quitar jugada|quitar tarjeta|gol error|gol duplicado", [
+    "Antes de enviar el acta, toca Deshacer en el aviso de la jugada.",
+    "También puedes ir a Jugadas del partido, pulsar Quitar junto al gol o tarjeta y confirmar con Sí, quitar.",
+    "Revisa el marcador antes de enviar.",
+  ], "Mis partidos", "/arbitro", "correccion captura acta"),
+
+  guide("azul", "¿Se puede registrar una tarjeta azul?", "azul|tarjeta azul", [
+    "Silkka permite registrar amarillas y rojas. La azul no aparece entre las tarjetas disponibles.",
+    "Si tu liga usa una expulsión temporal, revisa en Reglas cuánto dura la que se aplica por amarilla.",
+  ], "Ver reglas", "@org/reglas", "temporal roja amarillas"),
+
+  guide("lector", "¿Qué hago si falla el escáner de la credencial?", "camara|falla escaner|leer qr|qr invalido|linterna|permiso camara|qr foto", [
+    "Permite el acceso a la cámara en el sitio. Cierra el escáner y vuelve a tocar Escanear QR.",
+    "Prueba Leer QR desde una foto con buena luz.",
+    "También puedes usar Registro manual. Busca por nombre o número, verifica la credencial vigente y pulsa Confirmar registro.",
+  ], "Mis partidos", "/arbitro", "qr revisionQr reemitir"),
+
+  guide("revisionQr", "¿Cómo apruebo o rechazo registros de asistencia?", "registros revisar|revisar registro|registro suspendido|registro sin qr|rechazar registro|aprobar registro|conflicto suspension", [
+    "En el panel, abre Registros por revisar y comprueba el jugador, el partido y el motivo.",
+    "Añade una nota si hace falta y pulsa Aprobar o Rechazar.",
+    "Si rechazas, revisa el acta. Las jugadas del jugador siguen registradas.",
+  ], "Registros por revisar", "@org/registros-por-revisar", "qr sanciones correccion"),
+
+  guide("miCredencial", "¿Cómo muestro mi QR al árbitro?", "mi credencial digital|mostrar credencial|mostrar qr|credencial celular|credencial sin conexion", [
+    "Como jugador, abre Mi credencial con conexión antes de ir al partido.",
+    "Si tienes varias, elige la del equipo y sube el brillo para que se lea el QR.",
+    "Si no aparece una credencial vigente, consulta a tu organización.",
+  ], "Mi credencial", "/mi-credencial", "historial vigencia vincular"),
+
+  guide("reemitir", "¿Cómo reemplazo el QR de un jugador?", "reemitir|reemision|sustituir qr|nuevo qr|cambiar qr|credencial perdida", [
+    "En Credenciales, busca al jugador con credencial vigente.",
+    "Toca Reemitir QR y luego Confirmar reemisión.",
+  ], "Ver credenciales", "@org/credenciales", "imprimir miCredencial lector"),
+
+  guide("directorio", "¿Dónde busco una liga pública y sus partidos?", "buscar liga|encontrar liga|descubre ligas|resultados publicos|resumen publico|calendario publico", [
+    "En Descubre ligas, abre la liga y elige torneo y categoría.",
+    "Consulta Calendario para ver próximos encuentros o Resultados para abrir Ver resumen.",
+    "Despliega Reglas para consultar el reglamento del torneo. También puedes ver Tabla, Rankings, Equipos y Goleadores.",
+  ], "Descubre ligas", "/ligas", "portal imagenes historial"),
+
+  guide("estadisticas", "¿Dónde consulto la mejor defensa y las asistencias?", "mejor ataque|mejor defensa|mejor ofensiva|mas asistencias|estadisticas equipo", [
+    "Abre Rankings y elige torneo y categoría. Los rankings aparecen al aprobarse el primer partido.",
+    "Consulta Mejor ofensiva, Mejor defensa y, si hay datos, Más asistencias.",
+  ], "Ver Rankings", "@org/rankings", "goleadores tabla directorio"),
+
+  // Pagos de la organización y compras en Silkka
+  guide("cobros", "¿Cómo manejo las cuotas de los equipos?", "cobrar equipo|cobrar inscripcion|cuota equipo|cuota inscripcion|cobrar jugador|dinero liga|cobranza|cobrar arbitraje", [
+    "Tu organización cobra las inscripciones y cuotas por fuera y se encarga de comprobantes, premios y devoluciones. Silkka no custodia el dinero de la liga.",
+    "Finanzas de la organización muestra un resumen de pagos externos. El link de inscripción solo recibe solicitudes.",
+  ], "Términos para organizadores", "/legal/terminos", "finanzas link precio"),
+
+  guide("finanzas", "¿Dónde consulto el balance de mi organización?", "finanzas|ingresos|adeudos|gastos|balance|por cobrar|deudas|egresos", [
+    "Como propietario o administrador con acceso a las finanzas de la organización, abre el panel.",
+    "En Finanzas de la organización revisa Ingresos cobrados, Por cobrar (adeudos) y Gastos pagados.",
+    "El balance resta los gastos pagados de los ingresos cobrados.",
+  ], "Ver el panel", "@org", "cobros permisos recibo"),
+
+  guide("cancelacion", "¿La licencia de mi liga se renueva automáticamente?", "cancelar plan|cancelar licencia|suscripcion|renovacion automatica|cobro recurrente|baja plan", [
+    "Cada categoría de torneo se paga una sola vez. No hay una suscripción de liga que cancelar.",
+    "Si quieres solicitar una devolución, revisa Pagos, reembolsos y cancelaciones.",
+  ], "Consultar condiciones de pago", "/legal/pagos", "reembolso licencia plus"),
+
+  guide("patrocinio", "¿Puedo anunciar patrocinadores en el portal?", "patrocinadores|patrocinio|publicidad|sponsor|anunciantes", [
+    "El portal puede mostrar Patrocinadores. El panel no ofrece una opción para agregarlos.",
+    "En Contacto, elige Alianzas y patrocinios y envía tu consulta.",
+  ], "Abrir Contacto", "/contacto", "portal imagenes contacto"),
 ];

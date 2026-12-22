@@ -1,93 +1,11 @@
 import { normalizeText, type RuleModality } from "@silkka/shared";
 import { guides, type Guide } from "./guides.ts";
+import { tokenizer } from "./language.ts";
 import { ruleGuides } from "./rules.ts";
 
 export const faq = [...guides, ...ruleGuides];
 export const byId = new Map(faq.map(g => [g.id, g]));
 export const start = ["liga", "torneo", "jugador", "precio", "reglas", "privacidad"];
-
-const groups = [
-  "crear creo crea crearme armo armar arman hacer hago hacemos montar organizo configuro configurar poner pongo abrir",
-  "agregar agrego agregan anadir anado meter meto dar subir subo alta cargar cargo",
-  "inscribir inscribo inscriben registrar registro registrarles doy anotar anoto apunto",
-  "torneo torneos campeonato campeonatos copa competicion competencia certamen",
-  "liga ligas", "categoria categorias divisiones", "jugador jugadores jugadora jugadoras futbolista futbolistas",
-  "equipo equipos club clubes cuadro", "arbitro arbitros arbitra silbante silbantes referi ref",
-  "precio precios vale salen sale cuesta cuestan costaria costo costos cobran cobras cobro cobrar lana varo feria",
-  "licencia licencias", "credencial credenciales carnet carnets gafete", "pago pagos pagar",
-  "descuento descuentos", "plan planes", "limite limites topes", "administrador administradores admins admin",
-  "partido partidos encuentros encuentro juegos", "calendario calendarios", "jornada jornadas fechas",
-  "link links enlace enlaces", "foto fotos fotografia fotografias", "imagen imagenes", "video videos tutoriales tutorial",
-  "menor menores", "nino ninos chavito chavitos", "nina ninas", "tutor tutores papa padres mama",
-  "cambiar cambio cambiarle cambia modificar modifico edito editar actualizo actualizar", "cambios sustituciones sustitucion relevos",
-  "borrar borro borren eliminar elimino eliminen quitar quito", "transferir transfiero transferencias transferencia traspasar traspaso pasar paso mover muevo",
-  "invitar invito invitan invitacion invitaciones", "asignar asigno asignan designar designo ponerle",
-  "escanear escaneo escanean", "programar programo agendar agendo", "horario horarios", "recuperar recupero", "sede sedes", "cancha canchas", "reprogramar reprogramo reprograma reagendar reagendo posponer pospongo aplazo",
-  "suspender suspendo suspende pausar detengo", "cancelar cancelo", "iniciar inicio inicia arrancar arrancan empezar empiezo comenzar",
-  "capturar captura capturo capturan", "aprobar apruebo aprueba aprobarla validar valido aceptar acepto",
-  "generar genero genera", "empate empatan empatado empatados", "gol goles", "goleador goleadores artilleros", "ranking rankings", "resultado resultados marcadores",
-  "sancion sanciones castigo castigos multas", "acta actas cedula cedulas", "reglas regla reglamento reglamentos",
-  "metodo metodos", "forma formas", "tarjeta tarjetas", "amarilla amarillas amonestaciones", "roja rojas", "tiempo tiempos", "balon balones",
-  "saque saques sacar saco", "minutos minuto mins min", "cuantos cuantas", "cuanto cuanta", "privada privado",
-  "vence vencen vencimiento caduca caducan expira", "vencido vencida vencio expirado expiro caducado caduco",
-  "dura duran duracion durar", "imprimir imprimo imprimirla", "importar importo importarles",
-  "activar activarles activo activa activan activacion habilitar habilito", "publicar publico publica",
-  "contacto contactar comunicar comunicarme comunico contacten", "tienda store", "uniforme uniformes",
-  "derechos derecho", "condiciones condicion", "permiso permisos",
-  "correo email mail", "perfil perfiles", "recibo recibos", "factura facturas facturar", "reembolso reembolsos reembolsar",
-  "desempate desempates desempata desempatan desempatar", "solicitud solicitudes", "aviso avisos", "notificacion notificaciones",
-  "enviar envio envia mandan", "descargar descargo bajar bajo", "compartir comparto mando mandar", "renovar renuevo renovacion",
-  "cerrar cierro", "ocultar oculto esconder escondo", "contrasena contrasenas password passwords", "legal legales",
-];
-const aliases = new Map<string, string>();
-for (const group of groups) {
-  const words = group.toLowerCase().split(" ");
-  for (const w of words) aliases.set(w, words[0]!);
-}
-
-const filler = new Set(("como que para puedo donde cuando cual cuales quien quiero necesito me mi mis tu tus de del al desde con por a e y o el la " +
-  "los las un una unos unas le se lo les su sus este esta estos estas tengo hay son es si no mas ya en eso seria puede pueden debe debo " +
-  "deja hacerle hace aqui ahi favor quisiera saber dime hola buenas buen dia dias tardes noches oye gracias ayuda ayuden ayudame " +
-  "podrian podria podrias puedes paro onda ocupo pa q k xfa porfa primera primero solo tambien silkka futbol fut " +
-  "rapido f7 f11 futbol7 futbol11 fut7 fut11 vez cada otro otra algun alguien muy mucho tanto siquiera quedaron tiene tienen falta quieren pide piden dan llega llego va").split(" "));
-
-function tokens(text: string) {
-  return normalizeText(text)
-    .replace(/\bno (?:sea |es |este )?publica\b/g, "privada")
-    .replace(/\bno (?:se )?(?:presenta|llega) (?:el |un )?equipo\b/g, "incomparecencia equipo")
-    .replace(/\bque pasa\b/g, " ")
-    .replace(/\bno (?:tengo |hay )?(internet|conexion|senal|datos)\b/g, "sin $1")
-    .split(" ").filter(w => w && !filler.has(w)).map(w => aliases.get(w) ?? w);
-}
-
-const index = faq.map(guide => ({
-  guide,
-  phrases: guide.phrases.split("|").map(p => [...new Set(tokens(p))]).filter(p => p.length),
-}));
-const vocabulary = new Set([...aliases.keys(), ...index.flatMap(i => i.phrases.flat())]);
-// No convertir «mejor» en «menor» ni adivinar una acción con un verbo ajeno a la guía.
-const keep = new Set(["mejor", "pasa", "culpa", "cierra", "ganar", "gano", "gana", "juega"]);
-
-// Un error de teclado. Una palabra desconocida solo se corrige si hay una interpretación única.
-function near(a: string, b: string): boolean {
-  if (Math.min(a.length, b.length) < 4 || Math.max(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;
-  if (a.length < b.length) return near(b, a);
-  let i = 0;
-  while (i < b.length && a[i] === b[i]) i++;
-  if (a.length !== b.length) return a.slice(i + 1) === b.slice(i);
-  return a.slice(i + 1) === b.slice(i + 1) ||
-    (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
-}
-
-function correct(word: string) {
-  if (keep.has(word) || vocabulary.has(word) || word.length < 5 || word.length > 24) return word;
-  const options = new Set<string>();
-  for (const candidate of vocabulary) {
-    if (word.length === 5 && !candidate.startsWith(word.slice(0, 2))) continue;
-    if (near(word, candidate)) options.add(aliases.get(candidate) ?? candidate);
-  }
-  return options.size === 1 ? [...options][0]! : word;
-}
 
 export type Reply = {
   question: string;
@@ -100,7 +18,7 @@ export type Reply = {
 };
 
 const support = { path: "/contacto", link: "Hablar con Silkka" };
-const credentialTopics = ["credencial", "paquete", "imprimir", "vigencia", "foto"];
+const credentialTopics = ["credencial", "paquete", "imprimir", "vigencia", "foto", "reemitir", "miCredencial"];
 const exact = new Map(faq.map(g => [normalizeText(g.question), g.id]));
 
 function followUp(terms: Set<string>, previous: string) {
@@ -123,42 +41,80 @@ function followUp(terms: Set<string>, previous: string) {
     && ["arco", "contacto"].includes(previous)) return previous;
 }
 
-const generic = new Set("liga torneo categoria jugador equipo cuenta acta partido plan tiempo calendario jornada sede cancha precio pago foto imagen crear cambiar agregar inscribir".split(" "));
-const context = new Set("antes ustedes sobre dice fifa cuanto cuantos crear agregar inscribir ver veo buscar revisar consultar llevar tener conseguir activar usar funciona mismo disponibles generar jugar nuevo todos varios pro anos ejemplo ficticio obligatoria obligatorio quienes pedir pido mostrar muestra ocupar funcion sirve solicitar solicito".split(" "));
+const tokens = tokenizer(faq.flatMap(g => [g.question, g.phrases]));
+const frequency = new Map<string, number>();
+const index = faq.map(guide => {
+  const phrases = guide.phrases.split("|").map(p => [...new Set(tokens(p))]).filter(p => p.length);
+  const hints = new Set(phrases.flat());
+  const title = new Set(tokens(guide.question));
+  const body = new Set(tokens(guide.answer.join(" ").replace(/\{\w+\}/g, "")));
+  for (const word of new Set([...hints, ...title, ...body])) {
+    frequency.set(word, (frequency.get(word) ?? 0) + 1);
+  }
+  return { guide, phrases, hints, title, body };
+});
+
+// Los verbos auxiliares sirven para distinguir intenciones, pero por sí solos
+// no bastan para asignar un tema. IDF cuenta cada palabra una sola vez por guía.
+const weak = new Set("crear agregar inscribir cambiar ver iniciar encontrar jugar revisar generar llevar nuevo antes usar mismo dia pro otraLiga cantidad cuanto cuantos".split(" "));
+const actions = new Set("cambiar borrar corregir cancelar revocar cerrar".split(" "));
+const broad = new Set("inscripcion liga torneo categoria equipo jugador arbitro partido cuenta acta plan tiempo precio pago".split(" "));
+function weight(word: string) {
+  const idf = 1 + Math.log((index.length + 1) / (1 + (frequency.get(word) ?? 0)));
+  return weak.has(word) ? 0.8 : idf;
+}
+
+function rank(words: string[], terms: Set<string>) {
+  const ranked = [];
+  for (const { guide, phrases, hints, title, body } of index) {
+    let score = 0, hits = 0, anchors = 0, bonus = 0;
+    for (const word of terms) {
+      if (hints.has(word) || title.has(word)) {
+        score += weight(word) * (hints.has(word) ? 1 : 0.65);
+        hits++;
+        if (!weak.has(word)) anchors++;
+      } else if (body.has(word)) score += weight(word) * 0.23;
+    }
+    if (!score) continue;
+    for (const phrase of phrases) {
+      if (!phrase.every(w => terms.has(w))) continue;
+      const start = words.indexOf(phrase[0]!);
+      const adjacent = phrase.every((w, i) => words[start + i] === w);
+      const value = phrase.length === 1 ? 1.7 : 2.5 * phrase.length + (adjacent ? 1.5 : 0);
+      // Una acción explícita sobre el objeto pesa más que el tema solo.
+      const action = phrase.some(w => actions.has(w));
+      bonus = Math.max(bonus, value + (action && phrase.length > 1 ? 1.2 : 0));
+    }
+    ranked.push({ id: guide.id, score: score + bonus, hits, anchors, bonus });
+  }
+  return ranked.sort((a, b) => b.score - a.score);
+}
 
 function candidates(query: string, previous: string) {
   const direct = exact.get(query);
   if (direct) return [direct];
   if (/^(como )?(me registro|registrarme)( en silkka)?$/.test(query)) return ["cuenta"];
   if (/\b(correo|telefono|email|mail) (?:de )?silkka\b/.test(query)) return ["contacto"];
-  if (/\b(asesoria|demanda|abogado|denunciar|ilegal)\b/.test(query)) return [];
-  if (/\b(cuanto|precio|costo)\b.*\binscripcion\b/.test(query)) return [];
-  const words = tokens(query).map(correct);
+  if (/\b(asesoria|demanda|abogado|denunciar|ilegal|mundial|astronomia)\b/.test(query)) return [];
+  if (/^(?:que es|para que sirve|como funciona|que hace) silkka( sports)?$/.test(query)) return ["silkka"];
+  const words = tokens(query, true);
   const terms = new Set(words);
   if (!terms.size) return [];
   const follow = followUp(terms, previous);
   if (follow) return [follow];
-
-  // Se necesitan todas las palabras de una pista. Gana la más específica.
-  // Una referencia suelta a «liga» o «torneo» no basta para explicar otra acción.
-  const ranked: { id: string; score: number }[] = [];
-  for (const { guide, phrases } of index) {
-    let score = 0;
-    for (const phrase of phrases) {
-      if (!phrase.every(w => terms.has(w))) continue;
-      const rest = [...terms].filter(w => !phrase.includes(w) && !context.has(w) && !/^\d+$/.test(w));
-      if (phrase.length === 1 && generic.has(phrase[0]!) && rest.some(w => !generic.has(w))) continue;
-      const unknown = rest.filter(w => !vocabulary.has(w));
-      if (rest.length > phrase.length + 1 || unknown.length >= phrase.length) continue;
-      const weight = phrase.reduce((s, w) => s + (generic.has(w) ? 8 : 10), 0);
-      // El objeto inmediato de «crear» distingue «crear un torneo en mi liga».
-      const consecutive = phrase.length > 1 && phrase.every((w, i) => words[words.indexOf(phrase[0]!) + i] === w);
-      score = Math.max(score, weight + (consecutive ? 2 : 0));
-    }
-    if (score) ranked.push({ id: guide.id, score });
-  }
-  ranked.sort((a, b) => b.score - a.score);
-  return ranked.filter(r => ranked[0]!.score - r.score <= 1).slice(0, 3).map(r => r.id);
+  const ranked = rank(words, terms);
+  const best = ranked[0];
+  if (!best) return [];
+  const meaningful = [...terms].filter(t => !weak.has(t) && !/^\d+$/.test(t));
+  if (!meaningful.length && !best.bonus) return [];
+  const next = ranked[1]?.score ?? 0;
+  const unrelated = best.anchors === 1 && meaningful.length > 1 && best.bonus <= 1.7
+    && (meaningful.some(w => broad.has(w)) || meaningful.length >= 4);
+  const ambiguous = !best.anchors && !best.bonus || unrelated || best.score - next < best.score * 0.11;
+  if (!ambiguous) return [best.id];
+  const choices = ranked.filter((r, i) => i < 2 || r.score >= best.score * 0.6).slice(0, 3).map(r => r.id);
+  if (choices.length === 1) choices.push(byId.get(best.id)!.related[0]!);
+  return choices;
 }
 
 function personal(text: string) {
@@ -187,9 +143,9 @@ export function ask(text: string, previous = ""): Reply {
   const ids = modeOnly && ruleGuides.some(g => g.id === previous) ? [previous] : candidates(query, previous);
   if (!ids.length) return { question, message: "Eso no lo sé todavía. Prueba con otro tema o escribe a Silkka.",
     choices: ["torneo", "reglas", "privacidad"], ...support };
-  if (ids.length > 1) return { question, message: "¿Te refieres a…?", choices: ids };
-  const modality = /\b(f7|fut(?:bol)? ?7)\b/.test(query) ? "f7" : /\brapido\b/.test(query) ? "rapido"
-    : /\b(f11|fut(?:bol)? ?11)\b/.test(query) ? "f11" : undefined;
+  if (ids.length > 1) return { question, message: "Quizá te sirva:", choices: ids };
+  const modality = /\b(f7|fut(?:bol)? ?(?:7|siete))\b/.test(query) ? "f7" : /\brapido\b/.test(query) ? "rapido"
+    : /\b(f11|fut(?:bol)? ?(?:11|once))\b/.test(query) ? "f11" : undefined;
   return { question, id: ids[0], modality };
 }
 
