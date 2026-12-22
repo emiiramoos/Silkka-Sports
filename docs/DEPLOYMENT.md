@@ -12,11 +12,11 @@
 `scripts/hosted/entorno.mjs` decide a cuál va cada script. Sin nada, va a pruebas. Para el definitivo hacen falta `SILKKA_ENTORNO=definitivo` y `SILKKA_APROBADO=si`. Los candados impiden cruzar las bases, cargar el seed en el definitivo y mostrar la versión de pruebas a los buscadores.
 
 ## Abrir el sitio definitivo (etapa 1: ligas invitadas, sin cobro en línea)
-1. 🔒 El propietario contrata Supabase Pro, crea el proyecto y confirma el dominio web.
+1. 🔒 El propietario contrata Supabase Pro, y crea el proyecto. El dominio web es `silkkasports.com` (confirmado).
 2. Crear `apps/web/.env.definitivo` (no se versiona) con `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (llave publicable) y `VITE_BILLING_MODE=simulated`.
 3. Preparar la terminal y la base:
    ```bash
-   export SILKKA_ENTORNO=definitivo SILKKA_APROBADO=si SUPABASE_PROJECT_REF=<proyecto> SITE_URL=https://<dominio> CLOUDFLARE_ACCOUNT_ID=<cuenta>
+   export SILKKA_ENTORNO=definitivo SILKKA_APROBADO=si SUPABASE_PROJECT_REF=<proyecto> SITE_URL=https://silkkasports.com CLOUDFLARE_ACCOUNT_ID=<cuenta>
    node scripts/hosted/deploy-db.mjs
    node scripts/hosted/instalar.mjs
    ```
@@ -30,10 +30,11 @@
    node scripts/hosted/setup-turnstile.mjs --enable
    node scripts/hosted/upload-media.mjs sitio
    ```
-6. La persona superadmin crea y confirma su cuenta en el sitio. Después: `node scripts/hosted/instalar.mjs --superadmin <correo>`.
-7. `node scripts/hosted/revisar.mjs` debe terminar en «Todo listo». No imprime secretos.
-8. 🔒 Con el visto bueno: `node scripts/hosted/deploy-worker.mjs --abrir`. Se niega si queda algún pendiente.
-9. En Supabase Pro, subir el límite de espacio que vigila el sistema: `database.limit_mb` a `8192`.
+6. Conectar el dominio: agregar `silkkasports.com` a Cloudflare en plan gratuito, cambiar los servidores de nombres donde se compró y asignarlo al Worker `silkka-sports` (Workers → Settings → Domains). Antes, revisar si el `.com` tiene correos o páginas en uso y copiar esos registros.
+7. La persona superadmin crea y confirma su cuenta en el sitio. Después: `node scripts/hosted/instalar.mjs --superadmin <correo>`.
+8. `node scripts/hosted/revisar.mjs` debe terminar en «Todo listo». No imprime secretos.
+9. 🔒 Con el visto bueno: `node scripts/hosted/deploy-worker.mjs --abrir`. Se niega si queda algún pendiente.
+10. En Supabase Pro, subir el límite de espacio que vigila el sistema: `database.limit_mb` a `8192`.
 
 ## Respaldos
 - **Diarios de Supabase:** incluidos en Pro. No copian las fotos ni los escudos.
