@@ -13,6 +13,7 @@
 // SUPABASE_ACCESS_TOKEN). Uso:
 //   CLOUDFLARE_ACCOUNT_ID=... SUPABASE_PROJECT_REF=... node scripts/hosted/setup-turnstile.mjs [--enable|--disable]
 import { readFileSync, writeFileSync } from "node:fs";
+import { proyecto } from "./entorno.mjs";
 
 const account = process.env.CLOUDFLARE_ACCOUNT_ID;
 const ref = process.env.SUPABASE_PROJECT_REF;
@@ -20,9 +21,9 @@ if (!account || !ref) throw new Error("Faltan CLOUDFLARE_ACCOUNT_ID o SUPABASE_P
 const cfToken = process.env.CLOUDFLARE_API_TOKEN ?? "proxy-injected";
 const sbToken = process.env.SUPABASE_ACCESS_TOKEN ?? "proxy-injected";
 const mode = process.argv[2] ?? "";
-const NAME = "silkka-pruebas";
-const DOMAINS = ["silkka-pruebas.emiliorp-srch-uni.workers.dev", "silkkasports.com"];
-const envFile = new URL("../../apps/web/.env.hosted", import.meta.url);
+const { worker: NAME, envFile: ENV_NAME } = proyecto();
+const DOMAINS = [`${NAME}.emiliorp-srch-uni.workers.dev`, "silkkasports.com"];
+const envFile = new URL(`../../apps/web/${ENV_NAME}`, import.meta.url);
 
 async function cf(method, path, body) {
   const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/challenges/widgets${path}`, {
@@ -57,7 +58,7 @@ console.log(`${existing ? "Widget existente" : "Widget creado"}: ${NAME} (llave 
 
 const env = readFileSync(envFile, "utf8").split("\n").filter((line) => line && !line.startsWith("VITE_TURNSTILE_SITE_KEY="));
 writeFileSync(envFile, [...env, `VITE_TURNSTILE_SITE_KEY=${widget.sitekey}`, ""].join("\n"));
-console.log("Llave pública escrita en apps/web/.env.hosted");
+console.log(`Llave pública escrita en apps/web/${ENV_NAME}`);
 
 if (mode === "--enable") {
   if (!/^[A-Za-z0-9_.\-]+$/.test(widget.secret ?? "")) throw new Error("Cloudflare no devolvió una llave secreta válida");

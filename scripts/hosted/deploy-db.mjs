@@ -1,29 +1,17 @@
 #!/usr/bin/env node
-// Aplica las migraciones (y opcionalmente el seed ficticio) a un proyecto Supabase de PRUEBAS
+// Aplica las migraciones (y, solo en PRUEBAS, el seed ficticio) a un proyecto de Supabase
 // usando la Management API por HTTPS. No guarda llaves: el token lo inyecta el proxy del entorno
 // o se pasa en SUPABASE_ACCESS_TOKEN. Uso:
 //   SUPABASE_PROJECT_REF=xxxx node scripts/hosted/deploy-db.mjs [--seed]
-// Nunca usar contra producción sin aprobación del propietario.
+// El sitio definitivo exige SILKKA_ENTORNO=definitivo y el visto bueno del propietario (entorno.mjs).
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { consulta, literal, proyecto, supabase } from "./entorno.mjs";
 
-const ref = process.env.SUPABASE_PROJECT_REF;
-if (!ref) throw new Error("Falta SUPABASE_PROJECT_REF");
-const token = process.env.SUPABASE_ACCESS_TOKEN ?? "proxy-injected";
+const { ref, live } = proyecto();
+if (live && process.argv.includes("--seed")) throw new Error("El sitio definitivo nunca lleva datos de demostración");
 const root = new URL("../../supabase/", import.meta.url).pathname;
-
-export async function query(sql) {
-  const response = await fetch(`https://api.supabase.com/v1/projects/${ref}/database/query`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ query: sql }),
-  });
-  const text = await response.text();
-  if (!response.ok) throw new Error(`HTTP ${response.status}: ${text.slice(0, 2000)}`);
-  return text ? JSON.parse(text) : [];
-}
-
-const literal = (value) => `'${value.replaceAll("'", "''")}'`;
+const query = consulta(ref);
 
 await query(`create schema if not exists supabase_migrations;
 create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text);`);
@@ -59,9 +47,9 @@ for (const [kind, subject] of Object.entries(emails)) {
   auth[`mailer_templates_${kind}_content`] = readFileSync(join(root, "templates", `${kind}.html`), "utf8");
 }
 process.stdout.write("Correos de autenticación en español… ");
-const patched = await fetch(`https://api.supabase.com/v1/projects/${ref}/config/auth`, {
-  method: "PATCH",
-  headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-  body: JSON.stringify(auth),
-});
-console.log(patched.ok ? "ok" : `no se aplicaron (HTTP ${patched.status}: ${(await patched.text()).slice(0, 300)})`);
+try {
+  await supabase("PATCH", `/projects/${ref}/config/auth`, auth);
+  console.log("ok");
+} catch (error) {
+  console.log(`no se aplicaron (${error.message.slice(0, 300)})`);
+}

@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Sube los videos del sitio (apps/web/public/media/*.mp4 → sitio/) y los tutoriales
 // (apps/web/public/videos/tutoriales → tutoriales/) al bucket público `site-media` del
-// proyecto de PRUEBAS. La llave privilegiada se pide a la API de administración (el proxy del
+// proyecto del entorno (entorno.mjs). La llave privilegiada se pide a la API de administración (el proxy del
 // entorno inyecta el token), vive solo en memoria y nunca llega al frontend ni se imprime.
 // Uso: SUPABASE_PROJECT_REF=... node scripts/hosted/upload-media.mjs [sitio|tutoriales]
 import { readFileSync, readdirSync } from "node:fs";
 import { extname, join } from "node:path";
+import { proyecto } from "./entorno.mjs";
 
-const ref = process.env.SUPABASE_PROJECT_REF;
-if (!ref) throw new Error("Falta SUPABASE_PROJECT_REF");
+const { ref } = proyecto();
 const token = process.env.SUPABASE_ACCESS_TOKEN ?? "proxy-injected";
 const publicDir = new URL("../../apps/web/public/", import.meta.url).pathname;
 const types = { ".mp4": "video/mp4", ".jpg": "image/jpeg" };

@@ -6,8 +6,8 @@ import { ORG, anon, confirmedFixture, email, signIn } from "./env.ts";
 
 type Client = SupabaseClient<Database>;
 const published = {
-  privacy_notice: 5, terms_user: 3, terms_organizer: 3,
-  privacy_short: 2, security_policy: 2, minors_image: 2, local_storage: 2, payments: 2,
+  privacy_notice: 6, terms_user: 4, terms_organizer: 4,
+  privacy_short: 2, security_policy: 2, minors_image: 2, local_storage: 2, payments: 3,
 } satisfies Record<LegalDocumentKind, number>;
 const fixture = () => confirmedFixture(`legal.ficticia.${randomUUID()}@demo.silkka.test`);
 
@@ -35,9 +35,9 @@ describe("Paquete legal de diciembre de 2026", () => {
     const { client } = await fixture();
     const user = client as Client;
     const general = await pending(user);
-    expect(general.map((d) => `${d.kind}:${d.version}`).sort()).toEqual(["privacy_notice:5", "terms_user:3"]);
+    expect(general.map((d) => `${d.kind}:${d.version}`).sort()).toEqual(["privacy_notice:6", "terms_user:4"]);
     const owner = await pending(user, true);
-    expect(owner.map((d) => `${d.kind}:${d.version}`).sort()).toEqual(["privacy_notice:5", "terms_organizer:3", "terms_user:3"]);
+    expect(owner.map((d) => `${d.kind}:${d.version}`).sort()).toEqual(["privacy_notice:6", "terms_organizer:4", "terms_user:4"]);
     const { data, error } = await user.from("legal_documents").select("id");
     if (error) throw error;
     // Incluso si el cliente incluye IDs de todas las versiones y guías.

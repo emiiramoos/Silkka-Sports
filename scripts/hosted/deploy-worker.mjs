@@ -1,17 +1,28 @@
 #!/usr/bin/env node
-// Publica la versión de PRUEBAS (apps/web/dist-hosted) como un Cloudflare Worker gratuito.
+// Publica la web como un Cloudflare Worker gratuito: la de PRUEBAS (apps/web/dist-hosted) o, con
+// SILKKA_ENTORNO=definitivo y visto bueno del propietario, la definitiva (apps/web/dist-definitivo).
 // Los archivos estáticos van incrustados como módulos del Worker, así que la subida usa solo
 // la API de scripts (la llave la inyecta el proxy del entorno o CLOUDFLARE_API_TOKEN).
-// Uso: CLOUDFLARE_ACCOUNT_ID=... node scripts/hosted/deploy-worker.mjs [nombre]
+// Uso: CLOUDFLARE_ACCOUNT_ID=... node scripts/hosted/deploy-worker.mjs [--abrir]
+// El definitivo se publica escondido de los buscadores; --abrir lo muestra, y solo si revisar.mjs no encuentra pendientes.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import { buildCsp } from "./csp.mjs";
+import { entorno, TEST_REF } from "./entorno.mjs";
+import { revisar } from "./revisar.mjs";
 
 const account = process.env.CLOUDFLARE_ACCOUNT_ID;
 if (!account) throw new Error("Falta CLOUDFLARE_ACCOUNT_ID");
-const name = process.argv[2] ?? "silkka-pruebas";
+const site = entorno();
+const name = site.worker;
+const open = process.argv.includes("--abrir");
+if (open) {
+  if (!site.live) throw new Error("La versión de pruebas nunca se muestra a los buscadores");
+  const missing = (await revisar()).filter((i) => !i.ok);
+  if (missing.length) throw new Error(`No se abre todavía. Falta:\n${missing.map((i) => `- ${i.texto}: ${i.falta}`).join("\n")}`);
+}
 const token = process.env.CLOUDFLARE_API_TOKEN ?? "proxy-injected";
-const dist = new URL("../../apps/web/dist-hosted/", import.meta.url).pathname;
+const dist = new URL(`../../apps/web/${site.dist}/`, import.meta.url).pathname;
 const api = `https://api.cloudflare.com/client/v4/accounts/${account}/workers`;
 
 const types = {
@@ -32,13 +43,15 @@ function walk(dir) {
 const csp = buildCsp(dist);
 // Webhook de Stripe: el Worker reenvía el cuerpo tal cual y la firma a la BD, que la verifica con el
 // secreto del Vault (ver stripe-webhook.mjs). Aquí solo van la URL y la llave publicable (públicas, ya están en la app).
-const envFile = readFileSync(new URL("../../apps/web/.env.hosted", import.meta.url), "utf8");
+const envFile = readFileSync(new URL(`../../apps/web/${site.envFile}`, import.meta.url), "utf8");
 const envVar = (key) => new RegExp(`^${key}=(.+)$`, "m").exec(envFile)?.[1]?.trim();
 const supabaseUrl = envVar("VITE_SUPABASE_URL");
 const publishableKey = envVar("VITE_SUPABASE_ANON_KEY");
 if (!supabaseUrl?.startsWith("https://") || !publishableKey?.startsWith("sb_publishable_")) {
-  throw new Error("Falta la URL o la llave publicable de Supabase en apps/web/.env.hosted");
+  throw new Error(`Falta la URL o la llave publicable de Supabase en apps/web/${site.envFile}`);
 }
+// Cada sitio habla solo con su base de datos.
+if (site.live === supabaseUrl.includes(TEST_REF)) throw new Error(`La web de ${site.name} apunta a la base equivocada`);
 // Los videos (tutoriales y portadas) pesan demasiado para un Worker gratuito: se sirven desde el bucket
 // público site-media (scripts/hosted/upload-media.mjs).
 const files = walk(dist).filter((path) => !path.endsWith(".map") && !path.endsWith("_headers") && !path.endsWith("_redirects")
@@ -61,8 +74,7 @@ const worker = `${imports.join("\n")}
 import { stripeWebhook } from "./stripe-webhook.mjs";
 const FILES = {${table.join(",\n")}};
 const BASE = {
-  "x-robots-tag": "noindex, nofollow",
-  "x-frame-options": "DENY",
+${open ? "" : '  "x-robots-tag": "noindex, nofollow",\n'}  "x-frame-options": "DENY",
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
   "permissions-policy": "camera=(self), microphone=(), geolocation=()",

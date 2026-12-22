@@ -28,6 +28,8 @@ Thumbs.db
 
 apps/web/dist-preview/
 apps/web/dist-hosted/
+apps/web/dist-definitivo/
+*.tar.gpg
 
 # Skill de diseño de terceros (40 MB con fotos y scripts): se reinstala con skills-lock.json
 .agents/

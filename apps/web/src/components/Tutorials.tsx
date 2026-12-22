@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { PlayCircle } from "lucide-react";
+import { bucketMedia } from "../lib/media-origin.ts";
 import "./tutorials.css";
 
 export const TUTORIALS = [
@@ -13,7 +14,7 @@ export const TUTORIALS = [
 // Local: archivos de public/. Sitio de pruebas: bucket público site-media (el Worker gratuito no
 // admite archivos tan pesados). VITE_MEDIA_BASE permite apuntar a otro origen.
 const base = import.meta.env.VITE_MEDIA_BASE as string | undefined
-  ?? (import.meta.env.MODE === "hosted" ? `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/site-media/tutoriales` : `${import.meta.env.BASE_URL}videos/tutoriales`);
+  ?? (bucketMedia ? `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/site-media/tutoriales` : `${import.meta.env.BASE_URL}videos/tutoriales`);
 const src = (id: string, ext: "mp4" | "jpg") => `${base}/${id}.${ext}`;
 
 export function Tutorials() {

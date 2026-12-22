@@ -1,0 +1,43 @@
+// Los dos sitios en internet y sus candados. Todos los scripts de esta carpeta leen de aquí a cuál apuntan:
+//   (sin nada)                    → versión de PRUEBAS, con datos ficticios
+//   SILKKA_ENTORNO=definitivo     → sitio definitivo; exige además SILKKA_APROBADO=si, que solo se pone
+//                                   cuando el propietario dio el visto bueno para esa acción.
+export const TEST_REF = "xqvyzcrqjkiaiwgtolco";
+const SITES = {
+  pruebas: { worker: "silkka-pruebas", dist: "dist-hosted", envFile: ".env.hosted", mode: "hosted" },
+  definitivo: { worker: "silkka-sports", dist: "dist-definitivo", envFile: ".env.definitivo", mode: "definitivo" },
+};
+
+export function entorno(env = process.env) {
+  const name = env.SILKKA_ENTORNO ?? "pruebas";
+  const site = SITES[name];
+  if (!site) throw new Error("SILKKA_ENTORNO debe ser pruebas o definitivo");
+  const live = name === "definitivo";
+  if (live && env.SILKKA_APROBADO !== "si") {
+    throw new Error("El sitio definitivo solo se toca con el visto bueno del propietario (SILKKA_APROBADO=si)");
+  }
+  return { ...site, name, live };
+}
+
+/** El proyecto de Supabase al que apunta el entorno. Nunca se cruzan: pruebas solo va al de pruebas. */
+export function proyecto(env = process.env) {
+  const site = entorno(env);
+  const ref = env.SUPABASE_PROJECT_REF;
+  if (!ref) throw new Error("Falta SUPABASE_PROJECT_REF");
+  if (site.live === (ref === TEST_REF)) throw new Error(`Ese proyecto de Supabase no es el de ${site.name}`);
+  return { ...site, ref };
+}
+
+export const token = process.env.SUPABASE_ACCESS_TOKEN ?? "proxy-injected";
+
+export async function supabase(method, path, body) {
+  const response = await fetch(`https://api.supabase.com/v1${path}`, {
+    method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: body && JSON.stringify(body),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`Supabase ${method} ${path.replace(/[a-z]{20}/, "…")}: HTTP ${response.status} ${text.slice(0, 1500)}`);
+  return text ? JSON.parse(text) : [];
+}
+export const consulta = (ref) => (query) => supabase("POST", `/projects/${ref}/database/query`, { query });
+export const literal = (value) => `'${String(value).replaceAll("'", "''")}'`;
