@@ -83,7 +83,7 @@
 - El directorio de ligas ahora lee ligas públicas activas con sus categorías (`public_category_results`), sin cambios en la BD.
 - Los nueve videos del sitio son finales. Pasos de publicación y de reemplazo: `docs/pedidos/D-19-SITIO.md` §Estado.
 - Acceso, recuperación, invitación, 404, legales y portal de liga ya usan el diseño nuevo (`AccessStage`, `NotFound`).
-- Pendiente: video del inicio con Happy Wan. La cuenta de Higgsfield tiene 0.1 créditos; se reemplaza `hero.mp4`/`hero-m.mp4` sin tocar código.
+- Video del inicio «Los ojos» instalado (Happy Wan, 26 s): `docs/pedidos/D-22-OJOS-HIGGSFIELD.md`. Al reemplazar un video hay que subirlo con `upload-media.mjs sitio` y aumentar `VIDEO_VERSION` en `Stage.tsx` (va en 2).
 
 ## SEC-6400 · Cierre de la revisión de GPT a 6200 y 6300 (2026-12-21, Claude)
 

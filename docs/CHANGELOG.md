@@ -1,5 +1,10 @@
 # Changelog
 
+## Video nuevo del inicio
+
+- El inicio abre con unos ojos y un destello verde. Siguen el túnel, la afición, el silbatazo, la cancha con el logo, el gol en cámara lenta y la copa. Al final los ojos se cierran y el video vuelve a empezar.
+- El celular tiene su propia versión vertical.
+
 ## Tienda, Player Plus y revisión de seguridad del lanzamiento
 
 - La tienda y Player Plus se ven igual con o sin sesión. Antes, con la sesión abierta, la tienda se abría dentro del panel.

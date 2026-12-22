@@ -547,3 +547,10 @@ La ejecución de `pnpm test:db` queda pendiente en Supabase local con la migraci
 - `pnpm typecheck` OK. `pnpm test`: 101 (shared) + 76 (web, 5 nuevas de Tienda y Player Plus).
 - E2E con `CHECKIN_CAMERA=1` tras `supabase db reset`: 52/52. Sin cambios en la BD, por eso no se repitió `test:db`.
 - Sitio de pruebas: las 8 páginas públicas a 1440, 1024, 768, 390 y 320 px, sin desbordes ni errores de JavaScript propios (Contacto muestra mensajes de consola del widget de Turnstile).
+
+## D-22 · Video del inicio «Los ojos» · Claude (2026-12-22)
+
+- `pnpm typecheck` OK. `pnpm test`: 105 (shared) + 423 (web). Sin cambios en la BD ni en flujos: no se repitieron `test:db` ni el E2E.
+- Sitio de pruebas a 1440 y 390 px: carga `hero.mp4?v=2` y `hero-m.mp4?v=2`, se reproducen, sin errores de JavaScript. A 1440 px el loop vuelve a empezar y no hay desborde horizontal.
+- Con «menos movimiento» no se descarga ningún video y queda la imagen fija.
+- Revisado en Chromium con capturas. No probado en un iPhone ni con datos móviles.

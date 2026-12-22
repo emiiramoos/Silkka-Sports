@@ -6,7 +6,7 @@ import "./site.css";
 export const media = (file: string) => `${import.meta.env.BASE_URL}media/${file}`;
 // Los videos no caben en el Worker gratuito: en el sitio de pruebas salen del bucket público site-media
 // (scripts/hosted/upload-media.mjs sitio). Sube VIDEO_VERSION al reemplazar un video: el bucket guarda caché un día.
-const VIDEO_VERSION = 1;
+const VIDEO_VERSION = 2;
 const clip = (name: string) => bucketMedia
   ? `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/site-media/sitio/${name}.mp4?v=${VIDEO_VERSION}`
   : media(name + ".mp4");
