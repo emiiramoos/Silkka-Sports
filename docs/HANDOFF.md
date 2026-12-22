@@ -8,7 +8,7 @@
 - **L1 · Ligas invitadas** (migración 6900). `billing.mode = invite`: compras en línea cerradas y licencias sin costo que da el superadmin. El sitio de pruebas sigue en su modo.
 - **L2 · Sitio definitivo.** `scripts/hosted/entorno.mjs`, `instalar.mjs` y `revisar.mjs`. Pasos en `docs/DEPLOYMENT.md`. Ensayado en local con una base sin datos de demostración; no se ha corrido contra un proyecto real.
 - **L3 · Legales** (migración 7000). Pagos, los dos contratos y el aviso de privacidad ya no dicen «simulado» y nombran a Resend y Stripe. Quien ya aceptó vuelve a aceptar. Falta revisión de abogado.
-- **Dominio.** Sigue `silkkasports.com` en la web, y el propietario confirmó el 2026-12-22 que el dominio es suyo. El correo sigue en `silkkasports.com.mx`. Falta conectarlo a Cloudflare (`docs/DEPLOYMENT.md`, paso 6).
+- **Dominio.** Sigue `silkkasports.com` en la web, y el propietario confirmó el 2026-12-22 que el dominio es suyo. El correo sigue en `silkkasports.com.mx`. Falta conectarlo a Cloudflare (`docs/DEPLOYMENT.md`, paso 6). **Orden que pidió el propietario (2026-12-22): primero aprueba el diseño de la página y después se conecta el dominio.**
 - **L4 · Respaldos** en `scripts/respaldo/`, con restauración probada.
 - **L5 · Avisos** (migración 7100) y portal público más rápido (7200).
 - `useAsync` ya no enseña errores técnicos del navegador; `pages/Crash.tsx` cubre una pantalla que falla.
