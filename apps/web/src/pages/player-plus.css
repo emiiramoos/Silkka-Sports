@@ -44,3 +44,44 @@
 
 .pp-responsibility .sk-disclosure__button { white-space: nowrap; font-size: .75rem; padding-inline: .7rem; }
 .pp-responsibility .sk-disclosure__content p { padding-block: .5rem; }
+
+/* Presentación pública. El plan del socio conserva su propia composición. */
+.pp-offer { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; margin-top: 1.4rem; font-size: 1rem; }
+.pp-offer .led-board { font-size: clamp(2rem,3.5vw,3.8rem); vertical-align: middle; margin-right: .2em; }
+.pp-example { background: #0d110d; }
+.pp-example ol { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); margin-block: 3rem 1.4rem; }
+.pp-example ol li { text-align: center; font-size: clamp(.88rem,1.18vw,1.05rem); }
+.pp-example ol b { color: var(--muted); font-weight: 500; }
+.pp-example ol strong { font-size: 1em; }
+.pp-example ol li > span { display: grid; position: relative; place-items: center; height: 5.25rem; }
+.pp-example ol li > span::before { content: ""; position: absolute; height: 2px; background: #677064; inset-inline: 0; }
+.pp-example ol li:first-child > span::before { left: 50%; }
+.pp-example ol li:last-child > span::before { right: 50%; }
+.pp-example ol li:not([data-match]) > span::after { content: ""; z-index: 1; width: .85rem; height: .85rem; background: white; border-radius: 50%; }
+.pp-example [data-match] :is(b,strong) { color: var(--volt); font-weight: 800; }
+.pp-example .stage-ball { width: 62px; }
+.pp-example small { display: block; font-size: .88rem; }
+.pp-example ul { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 2rem 5%; border-top: 1px solid var(--line); margin-block: 2.5rem 2rem; padding-top: 2.5rem; }
+.pp-example ul svg { width: 42px; height: 42px; margin-bottom: .6rem; }
+.pp-example ul h3 + p { margin-top: .55rem; }
+.pp-example ul + p { color: white; }
+.pp-extra section { display: flex; align-items: center; flex-wrap: wrap; gap: 1.25rem 6%; padding-block: var(--space); }
+.pp-extra section > div { flex: 1 1 22rem; }
+.pp-extra h2 { font-size: clamp(2.25rem,4vw,4.5rem); }
+.pp-extra .led-board { font-size: clamp(5rem,12vw,12rem); }
+.pp-extra .h-link { margin-top: .75rem; }
+.pp-extra > p { padding-block: 2rem; border-top: 1px solid var(--line); }
+@media (max-width: 940px) {
+  .pp-example ol { grid-template-columns: minmax(0,1fr); margin-block: 1.5rem; }
+  .pp-example ol li { display: grid; align-items: center; grid-template-columns: 30% 20% 50%; text-align: start; font-size: clamp(.88rem,3.8vw,1.1rem); }
+  .pp-example ol li > span { height: 3.6rem; }
+  .pp-example ol li > span::before { inset: 0 auto; height: auto; width: 2px; }
+  .pp-example ol li:first-child > span::before { inset: 50% auto 0; }
+  .pp-example ol li:last-child > span::before { inset: 0 auto 50%; }
+  .pp-example .stage-ball { width: 44px; }
+}
+@media (max-width: 700px) {
+  .pp-example ul { grid-template-columns: minmax(0,1fr); }
+  .pp-example ul li { display: grid; grid-template-columns: 2.5rem minmax(0,1fr); column-gap: 1rem; }
+  .pp-example ul svg { grid-row: 1/3; width: 36px; height: 36px; }
+}

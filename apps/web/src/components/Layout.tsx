@@ -19,19 +19,22 @@ const preview = import.meta.env.VITE_PREVIEW === "1";
 
 const PUBLIC_LINKS = [
   ["/", "Inicio"], ["/como-funciona", "Cómo funciona"], ["/precios", "Precios"],
-  ["/tienda", "Tienda"], ["/player-plus", "Player Plus"], ["/nosotros", "Nosotros"], ["/contacto", "Contacto"],
+  ["/ligas", "Ligas"], ["/tienda", "Tienda"], ["/player-plus", "Player Plus"], ["/nosotros", "Nosotros"], ["/contacto", "Contacto"],
 ] as const;
 
 export function Layout() {
   const { session, isPlatformAdmin, isReferee, memberships } = useSession();
   const nav = useNavigate();
   const { pathname, search, hash, key } = useLocation();
-  const previousPath = useRef(pathname);
-  const [whistle, setWhistle] = useState<string>();
+  const siteHeader = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (previousPath.current !== pathname && !document.startViewTransition) setWhistle(key);
-    previousPath.current = pathname;
-  }, [key, pathname]);
+    const header = siteHeader.current;
+    if (!header || header.dataset.app === "true") return;
+    const update = () => header.toggleAttribute("data-scrolled", window.scrollY > 24);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [pathname, session]);
   const bottom = useActiveSlide<HTMLElement>('a[aria-current="page"]');
   const menu = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -167,14 +170,12 @@ export function Layout() {
   const navLinks = PUBLIC_LINKS.map(([to, label]) => <PageNavLink key={to} end={to === "/"} to={to} onClick={() => { if (menu.current?.open) closeMenu(); }}>{label}</PageNavLink>);
 
   return <>
-    {!inApp && <div aria-hidden className="app-whistle-snapshot" />}
-    {!inApp && whistle && <div key={whistle} aria-hidden className="app-whistle" onAnimationEnd={() => setWhistle(undefined)} />}
     <a href="#main" className="app-skip" onClick={(event) => {
       event.preventDefault();
       document.getElementById("main")?.focus();
     }}>Saltar al contenido</a>
     {preview && <div className="preview-banner">Vista previa con datos ficticios</div>}
-    <header className={inApp ? "app-header sk-glass" : home ? "app-header nav h-nav" : "app-header"} data-app={inApp}>
+    <header ref={siteHeader} className={inApp ? "app-header sk-glass" : "app-header site-header"} data-app={inApp}>
       {inApp ? <div className="app-bar">
         <PageLink className="app-bar__brand" to="/inicio?espacios=1" aria-label="Silkka Sports, inicio">
           <img src={`${import.meta.env.BASE_URL}icon.svg`} width="28" height="28" alt="" />
@@ -195,7 +196,7 @@ export function Layout() {
             <ChevronDown size={16} aria-hidden />
           </div>
         </div>}
-      </div> : <div className="sk-container app-header__inner">
+      </div> : <div className="night-wrap app-header__inner">
         <span className="app-brand-slot" onClickCapture={(event) => { if (preview) { event.preventDefault(); nav("/"); } }}>
           <Brand href="/" />
         </span>
@@ -210,7 +211,7 @@ export function Layout() {
       </div>}
       {signOutError && <div role="alert" className="sk-container">No se pudo cerrar la sesión. Intenta de nuevo.</div>}
     </header>
-    {!inApp && <dialog ref={menu} id="site-menu" className="app-menu sk-dialog" aria-labelledby="site-menu-title"
+    {!inApp && <dialog ref={menu} id="site-menu" className="app-menu site-menu" aria-labelledby="site-menu-title"
       onClose={() => { setOpen(false); trigger.current?.focus(); }}
       onKeyDown={(event) => {
         if (event.key !== "Tab") return;
@@ -229,8 +230,7 @@ export function Layout() {
       <div className="app-menu__panel">
         <div className="app-menu__top"><strong id="site-menu-title">Menú</strong><button autoFocus className="sk-btn sk-btn--ghost" onClick={closeMenu} aria-label="Cerrar menú"><X size={22} aria-hidden /></button></div>
         <nav aria-label="Principal móvil">{navLinks}</nav>
-        {preview && <PageLink className="sk-btn sk-btn--accent" to="/inicio" onClick={closeMenu}>Ver demo</PageLink>}
-        {(!session || preview) && <PageLink className="sk-btn sk-btn--accent" to="/entrar?modo=registro" onClick={closeMenu}>Crear cuenta</PageLink>}
+        <div className="menu-account">{accountLinks}</div>
       </div>
     </dialog>}
     {!preview && !supabaseConfigured && <div className="sk-container" style={{ marginTop: 16 }}>
@@ -243,10 +243,9 @@ export function Layout() {
     </nav>}
     {inApp && <AppSidebar links={links} orgLinks={sideOrgLinks} organizationName={organizationName} onSignOut={() => void signOut()} />}
     <main id="main" className="app-main" tabIndex={-1}><Suspense fallback={<div className="sk-container section sk-muted">Cargando…</div>}><Outlet /></Suspense>{inApp && !printCredential && <Help key={pathname} org={orgId} />}</main>
-    {inApp ? null : <footer className={home ? "app-footer closing h-closing" : "app-footer"}>
-      <div className={home ? "sk-container wrap h-closing__wrap" : "sk-container"}>
-        {home && <HomeClose />}
-        <div className="app-footer__dir">
+    {!inApp && <footer className="app-footer site-footer">
+      {home && <HomeClose />}
+      <div className="night-wrap">
         <div className="app-footer__grid">
           <div><span onClickCapture={(event) => { if (preview) { event.preventDefault(); nav("/"); } }}><Brand href="/" /></span><p>Gestión de ligas de fútbol.</p></div>
           <nav aria-label="Producto"><strong>Producto</strong><PageLink to="/como-funciona">Cómo funciona</PageLink><PageLink to="/precios">Precios</PageLink><PageLink to="/ligas">Ligas</PageLink><PageLink to="/player-plus">Player Plus</PageLink></nav>
@@ -256,9 +255,7 @@ export function Layout() {
             <a href={`mailto:${EMAILS.contact}`}>{EMAILS.contact.split("@")[0]}<wbr />@{EMAILS.contact.split("@")[1]}</a></nav>
         </div>
         <p className="app-footer__copy">© Silkka Sports</p>
-        </div>
       </div>
-      {home && <div className="stadium-word" aria-hidden="true">SILKKA</div>}
     </footer>}
   </>;
 }

@@ -1,15 +1,20 @@
-.sk-tutorials { display: grid; gap: 1rem; }
-.sk-tutorials figure { margin: 0; min-width: 0; }
-.sk-tutorials video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 1rem; background: #050805; border: 1px solid var(--sk-border, rgba(255,255,255,.12)); }
-.sk-tutorials figcaption { margin-top: .5rem; font-size: .82rem; color: var(--sk-text-muted); }
-.sk-tutorials ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; align-content: start; }
-.sk-tutorials li button { width: 100%; display: grid; grid-template-columns: 6rem 1fr auto; align-items: center; gap: .75rem; padding: .45rem; text-align: start;
-  border-radius: .85rem; border: 1px solid transparent; background: transparent; color: inherit; font: inherit; cursor: pointer; transition: background-color .18s, border-color .18s; }
-.sk-tutorials li button:hover { background: rgba(139, 251, 27, .06); }
-.sk-tutorials li button[aria-current="true"] { border-color: var(--sk-volt-400, #8bfb1b); background: rgba(139, 251, 27, .08); }
-.sk-tutorials li button:focus-visible { outline: 2px solid var(--sk-volt-400, #8bfb1b); outline-offset: 2px; }
-.sk-tutorials img { width: 6rem; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .5rem; }
-.sk-tutorials span { display: grid; gap: .1rem; font-weight: 600; font-size: .92rem; line-height: 1.25; }
-.sk-tutorials small { font-weight: 500; font-size: .75rem; color: var(--sk-text-muted); }
-.sk-tutorials svg { color: var(--sk-volt-400, #8bfb1b); }
-@media (min-width: 900px) { .sk-tutorials { grid-template-columns: 1.7fr 1fr; align-items: start; } }
+.sk-tutorials { display: grid; gap: 2rem; align-items: start; margin-top: 2.5rem; }
+.sk-tutorials figure { min-width: 0; margin: 0; }
+.sk-tutorials video { width: 100%; display: block; aspect-ratio: 16/9; background: #101210; }
+.sk-tutorials figcaption { margin-top: .75rem; font-size: .9rem; color: var(--muted); }
+.sk-tutorials li { border-block-start: 1px solid var(--line); }
+.sk-tutorials button {
+  width: 100%; min-height: 54px; display: grid; grid-template-columns: 24% minmax(0,1fr) auto;
+  gap: .85rem; align-items: center; background: none; border: 0; color: white; cursor: pointer;
+  padding: .95rem .25rem; font: 650 .96rem/1.35 var(--sk-font-sans); text-align: left;
+}
+.sk-tutorials img { width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; }
+.sk-tutorials small { display: block; font-size: .76rem; margin-bottom: .25rem; font-weight: 500; }
+.sk-tutorials [aria-current="true"] svg { color: var(--volt); }
+.sk-tutorials [aria-current="true"] { background: #ffffff0e; }
+@media (min-width: 930px) {
+  .sk-tutorials { grid-template-columns: minmax(0,1.65fr) minmax(0,1fr); gap: 4%; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .sk-tutorials button:hover { background: #ffffff17; }
+}

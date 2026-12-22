@@ -3,6 +3,7 @@ import { ShortNoticeLink } from "./Legal.tsx";
 import { ArrowRight, Handshake, Headset, Mail } from "lucide-react";
 import { Alert, Button, Field } from "@silkka/ui";
 import { supabase } from "../lib/supabase.ts";
+import { StageVideo, MotionControl, media } from "../components/site/Stage.tsx";
 import "./landing.css";
 import { EMAILS } from "../lib/contact.ts";
 import { Captcha, CAPTCHA_ERROR, captchaEnabled, type CaptchaHandle } from "../components/Captcha.tsx";
@@ -55,42 +56,46 @@ export function Contact() {
     setStatus("sent");
   }
 
-  return <div className="lp">
-    <header className="lp-page-head"><div className="sk-container">
-      <h1>Hablemos de <em>fútbol</em></h1>
-      <p>Cuéntanos qué necesitas para tu liga, tu equipo o tu próximo proyecto.</p>
-    </div></header>
-    <section className="sk-container lp-section lp-contact">
-      <aside className="sk-stack">
-        <h2>Contacto</h2>
-        <p className="sk-muted">Te respondemos por correo.</p>
-        <div className="sk-card contact-direct">
-          <h3>Escríbenos directo</h3>
+  return <div className="night">
+    <section className="night-stage contact-stage" data-enter>
+      <StageVideo name="saque" />
+      <div className="night-wrap contact-layout">
+        <header className="stage-copy">
+          <h1>Hablemos de fútbol</h1>
+          <p>Cuéntanos qué necesitas para tu liga o tu equipo. Te respondemos por correo.</p>
+        </header>
+        <aside className="contact-direct">
+          <h2>Escríbenos directo</h2>
           <dl>
             {CONTACT_EMAILS.map(([label, address, Icon]) => <div key={address}>
               <dt><Icon size={18} aria-hidden /> {label}</dt>
               <dd><a href={`mailto:${address}`}>{address}</a></dd>
             </div>)}
           </dl>
-        </div>
-      </aside>
-      <form className="sk-card sk-stack" onSubmit={(event) => void submit(event)}>
-        <p className="sk-help">Consulta el <ShortNoticeLink />. No compartas datos de jugadores ni documentos personales.</p>
-        <Field label="Nombre" htmlFor="contact-name"><input className="sk-input" id="contact-name" name="name" autoComplete="name" required maxLength={100} /></Field>
-        <Field label="Correo" htmlFor="contact-email"><input className="sk-input" id="contact-email" name="email" type="email" autoComplete="email" required maxLength={254} /></Field>
-        <Field label="Teléfono (opcional)" htmlFor="contact-phone"><input className="sk-input" id="contact-phone" name="phone" type="tel" autoComplete="tel" maxLength={32} /></Field>
-        <Field label="Tipo de consulta" htmlFor="contact-kind"><select className="sk-select" id="contact-kind" name="kind" required defaultValue="">
-          <option value="" disabled>Selecciona una opción</option>
-          {Object.entries(CONTACT_KINDS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-        </select></Field>
-        <Field label="Mensaje" htmlFor="contact-message"><textarea className="sk-input" id="contact-message" name="message" required maxLength={3000} rows={5} /></Field>
-        <div hidden><input name="website" tabIndex={-1} autoComplete="off" /></div>
-        {import.meta.env.VITE_PREVIEW === "1" && <Alert>Vista previa: aquí no se envía nada</Alert>}
-        <Captcha ref={captchaRef} action="contact" onToken={setCaptcha} onError={() => setError(CAPTCHA_ERROR)} />
-        <Button type="submit" variant="accent" disabled={status === "sending" || waiting}>{status === "sending" ? "Enviando…" : waiting ? "Verificando…" : "Enviar mensaje"} <ArrowRight size={17} aria-hidden /></Button>
-        {error && <Alert tone="danger">{error}</Alert>}
-        {status === "sent" && <p role="status">Recibimos tu mensaje. Gracias por escribirnos.</p>}
-      </form>
+        </aside>
+        <form className="contact-form sk-stack" onSubmit={(event) => void submit(event)}>
+          <p className="sk-help">Consulta el <ShortNoticeLink />. No compartas datos de jugadores ni documentos personales.</p>
+          <Field label="Nombre" htmlFor="contact-name"><input className="sk-input" id="contact-name" name="name" autoComplete="name" required maxLength={100} /></Field>
+          <Field label="Correo" htmlFor="contact-email"><input className="sk-input" id="contact-email" name="email" type="email" autoComplete="email" required maxLength={254} /></Field>
+          <Field label="Teléfono (opcional)" htmlFor="contact-phone"><input className="sk-input" id="contact-phone" name="phone" type="tel" autoComplete="tel" maxLength={32} /></Field>
+          <Field label="Tipo de consulta" htmlFor="contact-kind"><select className="sk-select" id="contact-kind" name="kind" required defaultValue="">
+            <option value="" disabled>Selecciona una opción</option>
+            {Object.entries(CONTACT_KINDS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select></Field>
+          <Field label="Mensaje" htmlFor="contact-message"><textarea className="sk-input" id="contact-message" name="message" required maxLength={3000} rows={5} /></Field>
+          <div hidden><input name="website" tabIndex={-1} autoComplete="off" /></div>
+          {import.meta.env.VITE_PREVIEW === "1" && <Alert>Vista previa: aquí no se envía nada</Alert>}
+          <Captcha ref={captchaRef} action="contact" onToken={setCaptcha} onError={() => setError(CAPTCHA_ERROR)} />
+          <Button type="submit" variant="accent" disabled={status === "sending" || waiting}>{status === "sending" ? "Enviando…" : waiting ? "Verificando…" : "Enviar mensaje"} <ArrowRight size={17} aria-hidden /></Button>
+          {error && <Alert tone="danger">{error}</Alert>}
+          {status === "sent" && <p className="contact-sent" role="status">
+            <span aria-hidden="true"><img src={media("balon.webp")} alt=""
+                onError={(event) => event.currentTarget.setAttribute("data-fallback", "")} /></span>
+            Recibimos tu mensaje. Gracias por escribirnos.
+          </p>}
+        </form>
+      </div>
+      <MotionControl />
     </section>
   </div>;
 }

@@ -1,14 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Crest } from "../components/Scoreboard.tsx";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Droplets, Moon, Utensils } from "lucide-react";
 import { Alert, Button, Card, Disclosure, GradientMeter, Skeleton } from "@silkka/ui";
-import { buildWeeklyPlan, WELLNESS_CATEGORIES, WELLNESS_REFERENCES } from "@silkka/shared";
+import { buildWeeklyPlan, formatMXN, WELLNESS_CATEGORIES, WELLNESS_REFERENCES } from "@silkka/shared";
 import type { Database } from "@silkka/types";
 import { useSession } from "../lib/session.tsx";
 import { supabase } from "../lib/supabase.ts";
 import { maybe, must, useAsync } from "../lib/useAsync.ts";
 import { legalPages, ShortNoticeLink } from "./Legal.tsx";
+import { Ball, StageHeader } from "../components/site/Stage.tsx";
+import { LedBoard } from "../components/site/LedBoard.tsx";
 import "./player-plus.css";
 
 type Document = Database["public"]["Tables"]["wellness_documents"]["Row"];
@@ -42,12 +44,75 @@ function dateKey(value: Date) {
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
+const sampleWeek = [
+  ["Lunes", "Movimiento"], ["Martes", "Técnica"], ["Miércoles", "Movilidad"],
+  ["Jueves", "Giros y pases"], ["Viernes", "Sesión ligera"], ["Sábado", "Partido"], ["Domingo", "Recuperación"],
+] as const;
+const matchPoint = [[.5, .5]] as const;
+
+function PlanPreview() {
+  return <section className="night-section pp-example" aria-labelledby="pp-example-title">
+    <div className="night-wrap">
+      <h2 id="pp-example-title">Una semana de ejemplo</h2>
+      <p>Así se organiza el entrenamiento de un mediocampista que juega el sábado.</p>
+      <ol>{sampleWeek.map(([day, activity]) => (
+        <li key={day} data-match={activity === "Partido" || undefined}>
+          <b>{day}</b>
+          <span aria-hidden="true">{activity === "Partido" && <Ball path={matchPoint} />}</span>
+          <strong>{activity}</strong>
+        </li>
+      ))}</ol>
+      <small>{DRAFT_NOTICE}</small>
+      <ul>{([
+        [Utensils, "Alimentación", "Cómo organizar tus comidas antes y después de jugar."],
+        [Droplets, "Hidratación", "Cuándo tomar agua en el entrenamiento y durante el partido."],
+        [Moon, "Sueño", "Cómo ajustar tu horario de descanso a la hora del partido."],
+      ] as const).map(([Icon, title, text]) => (
+        <li key={title}><Icon aria-hidden strokeWidth={1.5} /><h3>{title}</h3><p>{text}</p></li>
+      ))}</ul>
+      <p>Conoce por qué se recomienda cada actividad y qué fuentes la fundamentan.</p>
+    </div>
+  </section>;
+}
+
 export function PlayerPlus() {
   const { session, loading } = useSession();
   const [params] = useSearchParams();
   const preview = import.meta.env.VITE_PREVIEW === "1";
   const program = useAsync(async () => preview ? (await import("../preview/data.ts")).playerPlus : maybe(await supabase.from("benefit_programs")
     .select("membership_price_cents, discount_pct").eq("id", "player_plus").maybeSingle()), []);
+
+  if (!preview && loading && !session) return <div className="sk-container section"><Skeleton lines={3} /></div>;
+  if (preview ? params.get("app") !== "1" : !session) {
+    const price = program.data?.membership_price_cents;
+    return <div className="night pp-public">
+      <StageHeader name="entreno">
+        <h1>Player Plus</h1>
+        <p>Tu plan semanal de entrenamiento, alimentación, hidratación, recuperación y sueño se ajusta a tus partidos y a tu posición.</p>
+        <div className="pp-offer">
+          {price != null && <span><LedBoard value={formatMXN(price)} /> MXN al mes</span>}
+          <strong>{AGE_NOTICE}</strong>
+        </div>
+        {program.error && <Alert tone="danger">{program.error}</Alert>}
+        <div className="h-actions">
+          {preview ? <Link className="h-btn h-btn--volt" to="/player-plus?app=1">Ver mi plan de ejemplo</Link>
+            : <Link className="h-btn h-btn--volt" to="/entrar?destino=player-plus">Activar Player Plus</Link>}
+        </div>
+      </StageHeader>
+      <PlanPreview />
+      <div className="night-wrap pp-extra">
+        {program.data && <section aria-labelledby="pp-discount">
+          <LedBoard value={`${program.data.discount_pct}%`} />
+          <div>
+            <h2 id="pp-discount">Descuento en Silkka Store</h2>
+            <p>En productos y servicios elegibles de Silkka para uso personal.</p>
+            <Link className="h-link" to="/tienda">Ver tienda</Link>
+          </div>
+        </section>}
+        <p>Próximamente: fotos profesionales de tus partidos</p>
+      </div>
+    </div>;
+  }
 
   return (
     <div className="lp">
@@ -64,11 +129,8 @@ export function PlayerPlus() {
       </header>
       <div className="sk-container section sk-stack pp-page">
         {program.error && <Alert tone="danger">{program.error}</Alert>}
-        {preview ? params.get("app") === "1" ? <WeeklyPlan position="MED" /> :
-          <Link className="sk-btn sk-btn--accent" to="/player-plus?app=1">Ver mi plan de ejemplo</Link>
-          : loading ? <Skeleton lines={3} /> : session
-          ? <PlayerAccount key={session.user.id} userId={session.user.id} />
-          : <div><Link className="sk-btn sk-btn--accent" to="/entrar?destino=player-plus">Activar Player Plus</Link></div>}
+        {preview ? <WeeklyPlan position="MED" /> : loading || !session ? <Skeleton lines={3} />
+          : <PlayerAccount key={session.user.id} userId={session.user.id} />}
       </div>
     </div>
   );

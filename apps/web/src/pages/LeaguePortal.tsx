@@ -2,15 +2,16 @@ import { useActiveSlide } from "../components/useActiveSlide.ts";
 import { Crest, ScoreRow, TeamLabel } from "../components/Scoreboard.tsx";
 import { Trophy, FileText } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { Alert, Badge, Card, EmptyState, Skeleton } from "@silkka/ui";
 import { buildBracket, playoffRoundName } from "@silkka/shared";
-import { type competitionView, fmtDate, loadLeague, portalSelection, type LeagueBundle, type PublicCompetition, type PublicMatch, type Scorer } from "../lib/league-data.ts";
+import { type competitionView, fmtDate, loadLeague, portalSelection, readAll, type LeagueBundle, type PublicCompetition, type PublicMatch, type Scorer } from "../lib/league-data.ts";
 import { supabase } from "../lib/supabase.ts";
 import { MatchdayImages } from "../components/MatchdayImages.tsx";
 import { RankingsPoster } from "../components/RankingsPoster.tsx";
 import { MatchReportView } from "../components/MatchReportView.tsx";
 import { loadPublicMatchReport } from "../lib/match-report.ts";
+import { DirectoryView } from "../components/site/DirectoryView.tsx";
 import { useAsync } from "../lib/useAsync.ts";
 
 type Tab = "tabla" | "rankings" | "liguilla" | "calendario" | "resultados" | "goleadores" | "jornada" | "equipos";
@@ -267,29 +268,31 @@ function ScorerHistory({ playerId, name }: { playerId: string; name: string }) {
 
 export function Directory() {
   const state = useAsync(async () => {
-    const [orgs, leagues] = await Promise.all([
-      supabase.from("public_organizations").select("*"),
-      supabase.from("leagues").select("id, slug, name, organization_id, modality, gender"),
+    const [orgs, leagues, seasons, categories] = await Promise.all([
+      readAll((from, to) => supabase.from("public_organizations").select("id, slug, name, city").order("id").range(from, to)),
+      readAll((from, to) => supabase.from("leagues").select("id, slug, name, organization_id, city")
+        .eq("is_public", true).eq("status", "active").order("name").order("id").range(from, to)),
+      readAll((from, to) => supabase.from("seasons").select("league_id, competitions(id)").order("id").range(from, to)),
+      readAll((from, to) => supabase.from("public_category_results").select("competition_id, category_name")
+        .order("category_name").order("category_id").range(from, to)),
     ]);
-    if (orgs.error) throw new Error(orgs.error.message);
-    if (leagues.error) throw new Error(leagues.error.message);
-    return (orgs.data ?? []).map((o) => ({ ...o, leagues: (leagues.data ?? []).filter((l) => l.organization_id === o.id) }));
+    const organizations = new Map(orgs.map((org) => [org.id, org]));
+    const tournamentLeague = new Map(seasons.flatMap((season) =>
+      season.competitions.map((competition) => [competition.id, season.league_id] as const)));
+    const names = new Map<string, Set<string>>();
+    for (const category of categories) {
+      const id = tournamentLeague.get(category.competition_id);
+      if (!id) continue;
+      if (!names.has(id)) names.set(id, new Set());
+      names.get(id)!.add(category.category_name);
+    }
+    return leagues.flatMap((league) => {
+      const org = organizations.get(league.organization_id);
+      return org ? [{
+        name: league.name, to: `/l/${org.slug}/${league.slug}`, organization: org.name,
+        city: league.city || org.city, categories: Array.from(names.get(league.id) ?? []),
+      }] : [];
+    });
   }, []);
-  return (
-    <div className="sk-container section sk-stack">
-      <h1 className="sk-display" style={{ fontSize: "var(--sk-text-3xl)", margin: 0 }}>Descubre ligas</h1>
-      {state.loading ? <Skeleton /> : state.error ? <Alert tone="danger">{state.error}</Alert> : !state.data?.length ? <EmptyState title="Aún no hay ligas públicas" /> : (
-        <div className="sk-grid">
-          {state.data.map((o) => (
-            <Card key={o.id as string} title={o.name}>
-              <p className="sk-muted" style={{ marginTop: 0 }}>{o.city}</p>
-              <ul className="plain-list">
-                {o.leagues.map((l) => <li key={l.id}><Link to={`/l/${o.slug}/${l.slug}`}>{l.name}</Link></li>)}
-              </ul>
-            </Card>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+  return <DirectoryView rows={state.data} loading={state.loading} error={state.error} />;
 }

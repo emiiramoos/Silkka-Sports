@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { ShoppingBag } from "lucide-react";
 import { formatMXN } from "@silkka/shared";
-import { Alert, Button, Card, Disclosure, Skeleton } from "@silkka/ui";
+import { Alert, Button, Disclosure, Skeleton } from "@silkka/ui";
 import { useSession, type MembershipInfo } from "../lib/session.tsx";
 import { friendlyError, supabase, type Tables } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { KitArt } from "../components/site/KitArt.tsx";
+import { StageHeader } from "../components/site/Stage.tsx";
 import "./store.css";
 
 type Category = Tables<"benefit_categories">;
@@ -14,6 +16,7 @@ const MAX_QUANTITY = 2_147_483_647;
 
 export function Store() {
   const { session, memberships } = useSession();
+  const [params] = useSearchParams();
   const [selectedOrg, setSelectedOrg] = useState("");
   const personal = selectedOrg === "personal";
   const org = session && !personal ? memberships.find((m) => m.organizationId === selectedOrg) ?? memberships[0] : undefined;
@@ -40,16 +43,34 @@ export function Store() {
     return { categories: must(categories), products: must(products) };
   }, []);
 
-  const data = catalog.data;
+  const inApp = !!session && (!preview || params.get("app") === "1");
+  const signedIn = !preview && !!session;
+  const categories = catalog.data?.categories ?? [];
+  const products = categories.flatMap((category) =>
+    (catalog.data?.products ?? []).filter((p) => p.category_id === category.id)
+      .map((product) => ({ product, category })));
+  // Una categoría también admite solicitudes sin especificar un producto.
+  const services = categories.filter(needsQuote);
   return (
-    <div className="lp store-theme">
-      <header className="lp-page-head"><div className="sk-container">
-        <h1><ShoppingBag aria-hidden /> Silkka <em>Store</em></h1>
-        <p>Uniformes, personalización y equipamiento para tu equipo.</p>
-        <div className="lp-actions"><Link className="sk-btn lp-btn-outline" to="/player-plus">Conoce Player Plus</Link></div>
-      </div></header>
-      <div className="sk-container lp-section sk-stack">
-        {session && memberships.length > 0 && (
+    <div className={inApp ? "lp store-theme" : "night store-theme"}>
+      {inApp ? (
+        <header className="lp-page-head"><div className="sk-container">
+          <h1><ShoppingBag aria-hidden /> Silkka <em>Store</em></h1>
+          <p>Uniformes, personalización y equipamiento para tu equipo.</p>
+          <div className="lp-actions"><Link className="sk-btn lp-btn-outline" to="/player-plus">Conoce Player Plus</Link></div>
+        </div></header>
+      ) : (
+        <StageHeader name="vestuario">
+          <h1>Silkka Store</h1>
+          <p>Uniformes, personalización y equipamiento para tu equipo.</p>
+          <div className="h-actions">
+            <Link className="h-btn h-btn--volt" to="#catalogo">Ver catálogo</Link>
+            <Link className="h-btn h-btn--line" to="/player-plus">Conoce Player Plus</Link>
+          </div>
+        </StageHeader>
+      )}
+      <div id="catalogo" className={inApp ? "sk-container lp-section sk-stack" : "night-wrap night-section sk-stack"}>
+        {inApp && memberships.length > 0 && (
           <label className="sk-field">
             Uso para calcular beneficios
             <select className="sk-select store-org sk-selected" value={personal ? "personal" : org?.organizationId ?? ""} onChange={(e) => setSelectedOrg(e.target.value)}>
@@ -60,35 +81,54 @@ export function Store() {
         )}
         {catalog.loading && <Skeleton />}
         {catalog.error && <Alert tone="danger">{catalog.error}</Alert>}
-        {data?.categories.map((category) => {
-          const products = data.products.filter((p) => p.category_id === category.id);
-          const requiresQuote = category.requires_quote || category.tier_group === "special";
-          if (!products.length && !requiresQuote) return null;
-          return (
-            <section key={category.id} className="sk-stack" aria-labelledby={`store-category-${category.id}`}>
-              <div className="store-category">
-                <h2 id={`store-category-${category.id}`}>{category.name}</h2>
-                <p>{category.description}</p>
-                {category.conditions && <p><strong>Condiciones.</strong> {category.conditions}</p>}
-                {category.exclusions && <p><strong>Exclusiones.</strong> {category.exclusions}</p>}
-                {category.wholesale_terms && <p><strong>Mayoreo.</strong> {category.wholesale_terms}</p>}
-                {category.min_quantity && <p>Pedido mínimo de {category.min_quantity} unidades.</p>}
-              </div>
-              <div className="store-grid">
-                {products.map((p) => (
-                  <StoreProduct key={`${p.id}-${org?.organizationId ?? ""}`} product={p} category={category}
-                    org={org} canRequestQuotes={canRequestQuotes} signedIn={!preview && !!session} requiresQuote={requiresQuote || p.requires_quote} />
-                ))}
-              </div>
-              {requiresQuote && !preview && (
-                <QuoteAction key={org?.organizationId} org={org} category={category} canRequestQuotes={canRequestQuotes} signedIn={!preview && !!session} />
-              )}
-            </section>
-          );
-        })}
+        {products.length > 0 && (
+          <section aria-labelledby="store-products">
+            <h2 id="store-products">Productos</h2>
+            <div className="store-grid">
+              {products.map(({ product, category }) => (
+                <StoreProduct key={`${product.id}-${orgId ?? ""}`} product={product} category={category}
+                  org={org} canRequestQuotes={canRequestQuotes} signedIn={signedIn}
+                  requiresQuote={needsQuote(category) || product.requires_quote} />
+              ))}
+            </div>
+          </section>
+        )}
+        {services.length > 0 && (
+          <section className="store-services" aria-labelledby="store-services">
+            <h2 id="store-services">Por cotización</h2>
+            {services.map((category) => (
+              <section key={category.id} className="store-category" aria-labelledby={`store-category-${category.id}`}>
+                <KitArt name={category.name} category={category.slug} />
+                <div>
+                  <h3 id={`store-category-${category.id}`}>{category.name}</h3>
+                  <Terms category={category} />
+                </div>
+                {!preview && <QuoteAction key={orgId} org={org} category={category} canRequestQuotes={canRequestQuotes} signedIn={signedIn} />}
+              </section>
+            ))}
+          </section>
+        )}
       </div>
     </div>
   );
+}
+
+function needsQuote(category: Category) {
+  return category.requires_quote || category.tier_group === "special";
+}
+
+function Terms({ category, product }: { category: Category; product?: Product }) {
+  const minimum = Math.max(category.min_quantity ?? 0, product?.min_quantity ?? 0);
+  if (!category.description && !category.conditions && !category.exclusions && !category.wholesale_terms && !minimum) return null;
+  return <details className="store-terms">
+    <summary>Ver condiciones<span className="sk-visually-hidden"> de {product?.name ?? category.name}</span></summary>
+    {product && <strong>{category.name}</strong>}
+    {category.description && <p>{category.description}</p>}
+    {category.conditions && <p><strong>Condiciones.</strong> {category.conditions}</p>}
+    {category.exclusions && <p><strong>Exclusiones.</strong> {category.exclusions}</p>}
+    {category.wholesale_terms && <p><strong>Mayoreo.</strong> {category.wholesale_terms}</p>}
+    {minimum > 0 && <p>Pedido mínimo de {minimum} {minimum === 1 ? "unidad" : "unidades"}.</p>}
+  </details>;
 }
 
 function StoreProduct({ product, category, org, signedIn, requiresQuote, canRequestQuotes }: {
@@ -112,9 +152,12 @@ function StoreProduct({ product, category, org, signedIn, requiresQuote, canRequ
   const quote = signedIn && !price.error && validQuantity && price.data?.amount === amount ? price.data.quote : null;
 
   return (
-    <Card title={product.name} className="store-product">
-      <p>{product.description}</p>
-      <p>Precio público por {product.unit} <strong>{formatMXN(product.public_price_cents)}</strong></p>
+    <article className="store-product" aria-labelledby={`store-product-${product.id}`}>
+      <div className="store-art"><KitArt name={product.name} category={`${category.name} ${category.slug}`} /></div>
+      <h3 id={`store-product-${product.id}`}>{product.name}</h3>
+      <p className="store-price">Precio público por {product.unit} <strong>{formatMXN(product.public_price_cents)}</strong></p>
+      {product.description && <p>{product.description}</p>}
+      <Terms category={category} product={product} />
       {signedIn && (
         <label className="sk-field">
           Cantidad
@@ -136,7 +179,7 @@ function StoreProduct({ product, category, org, signedIn, requiresQuote, canRequ
       {(requiresQuote || quote?.requires_quote || quote?.needs_commercial_review) && (
         <QuoteAction org={org} category={category} product={product} signedIn={signedIn} canRequestQuotes={canRequestQuotes} quantity={quantity} />
       )}
-    </Card>
+    </article>
   );
 }
 

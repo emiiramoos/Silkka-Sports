@@ -5,7 +5,8 @@ import { Alert, Disclosure, Skeleton } from "@silkka/ui";
 import { PageLink } from "../components/PageLink.tsx";
 import { usePlans } from "../lib/usePlans.ts";
 import { supabase } from "../lib/supabase.ts";
-import "./landing.css";
+import { LedBoard } from "../components/site/LedBoard.tsx";
+import { StageHeader } from "../components/site/Stage.tsx";
 import "./home.css";
 import "./stadium.css";
 
@@ -26,8 +27,12 @@ function CategoryCalculator({ price }: { price: ReturnType<typeof licensePrice> 
       </div>
     </div>
     <p id="category-examples">Infantil, Juvenil, Junior, Libre y Máster suman 5 categorías.</p>
+    <div className="category-pitches" aria-hidden="true">
+      {Array.from({ length: 6 }, (_, i) => <i key={i} data-lit={i < count} />)}
+      {count > 6 && <b>+{count - 6}</b>}
+    </div>
     <output htmlFor="category-count" aria-live="polite" aria-atomic="true">
-      {result ? <>{count} {count === 1 ? "categoría" : "categorías"} = <strong>{result.total} MXN</strong></>
+      {result ? <>{count} {count === 1 ? "categoría" : "categorías"} = <LedBoard value={`${result.total} MXN`} /></>
         : "Escribe un número entero positivo de categorías."}
     </output>
     {result && (result.percent > 0
@@ -81,16 +86,17 @@ export function Offers({ plan, detailed = false }: { plan: ReturnType<typeof use
       <PageLink className="h-btn h-btn--line" to="/player-plus">Conocer Player Plus</PageLink>
     </article>
     <article aria-label="Plan Silkka Pro" className="h-plan is-featured">
-      <span className="h-plan__flag">Organizadores</span>
-      <h3>Silkka Pro</h3>
-      <div className="license-price">
-        <p className="h-plan__price"><b>{price.amount}</b> MXN por categoría</p>
-        <p>{price.terms}</p>
-        {price.tiers.length > 0 && <ul className="license-tiers" aria-label="Descuento por volumen">
-          {price.tiers.map((t, i) => <li key={t.min_categories}><b>{t.percent}%</b> {price.tiers[i + 1]
-            ? `de ${t.min_categories} a ${price.tiers[i + 1]!.min_categories - 1} categorías`
-            : `desde ${t.min_categories} categorías`}</li>)}
-        </ul>}
+      <div className="pro-intro">
+        <h3>{pro.name}</h3>
+        <div className="license-price">
+          <p className="h-plan__price"><b>{price.amount}</b> MXN por categoría</p>
+          <p>{price.terms}</p>
+          {price.tiers.length > 0 && <ul className="license-tiers" aria-label="Descuento por volumen">
+            {price.tiers.map((t, i) => <li key={t.min_categories}><b>{t.percent}%</b> {price.tiers[i + 1]
+              ? `de ${t.min_categories} a ${price.tiers[i + 1]!.min_categories - 1} categorías`
+              : `desde ${t.min_categories} categorías`}</li>)}
+          </ul>}
+        </div>
       </div>
       {detailed && <CategoryCalculator price={price} />}
       <div className="license-benefits">
@@ -102,7 +108,10 @@ export function Offers({ plan, detailed = false }: { plan: ReturnType<typeof use
             <li>Credenciales digitales a {money(pro.credential_price_cents)} MXN cada una, por separado</li></ul>
         </div>
       </div>
-      <PageLink className="h-btn h-btn--volt" to={`/entrar?modo=registro&plan=${pro.id}`}>Arma tu torneo</PageLink>
+      <div className="h-actions">
+        <PageLink className="h-btn h-btn--volt" to={`/entrar?modo=registro&plan=${pro.id}`}>Arma tu torneo</PageLink>
+        {!detailed && <PageLink className="h-link" to="/precios">Calcular el costo</PageLink>}
+      </div>
     </article>
     {showCoach ? (
       <article aria-label="Plan Coach Pro" className="h-plan">
@@ -121,12 +130,15 @@ const licenseQuestions = [
 
 export function Prices() {
   const plans = usePlans();
-  return <div className="h h-sec h-sec--night price-page">
-    <div className="wrap h-wrap sk-stack">
-      <header className="h-head"><h1>Precios de Silkka Sports</h1>
-        <p className="h-lead">Calcula el costo de tu torneo. Para entrar al panel necesitas al menos una licencia de categoría.</p></header>
+  return <div className="night price-page">
+    <StageHeader name="trofeo">
+      <h1>Precios de Silkka Sports</h1>
+      <p>Calcula el costo de tu torneo según el número de categorías.</p>
+    </StageHeader>
+    <div className="night-wrap">
+      <h2 className="sk-visually-hidden">Planes disponibles</h2>
       {plans.error ? <Alert tone="danger">{plans.error}</Alert> : <Offers plan={plans.data} detailed />}
-      <section className="license-faq" aria-labelledby="license-questions">
+      <section className="license-faq night-section" aria-labelledby="license-questions">
         <div><h2 id="license-questions">Preguntas sobre licencias</h2>
           <PageLink className="h-link" to="/contacto">Hablar con Silkka</PageLink>
         </div>

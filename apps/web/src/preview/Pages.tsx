@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { DirectoryView } from "../components/site/DirectoryView.tsx";
 import { Card } from "@silkka/ui";
 
 export function PreviewUnavailable() {
@@ -19,11 +20,8 @@ export function PreviewAccount() {
 }
 
 export function PreviewDirectory() {
-  return <section className="sk-container section sk-stack">
-    <h1>Ligas públicas</h1>
-    <Card title="Liga Apertura Ficticia">
-      <p>Jornada 6 · Club Cima Ficticio 2 – 1 Club Brisa Ficticio</p>
-      <Link to="/como-funciona#aficionado">Conoce el portal de una liga</Link>
-    </Card>
-  </section>;
+  return <DirectoryView rows={[{
+    name: "Liga Apertura Ficticia", organization: "Organización Ficticia Horizonte", city: null,
+    categories: ["Libre · DEMO"], to: "/como-funciona#aficionado",
+  }]} />;
 }
