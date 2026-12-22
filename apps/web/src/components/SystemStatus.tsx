@@ -15,7 +15,7 @@ export function SystemStatus() {
       {!data.running && (data.checked_at ? <Alert tone="danger">La revisión automática está detenida.</Alert> : <Alert>La primera revisión corre en menos de 10 minutos.</Alert>)}
       {data.problems.map((p) => <Alert key={p.code} tone="danger">{p.detail} Desde {when(p.since)}.</Alert>)}
       {ok && <p><Badge tone="success">Todo funciona</Badge></p>}
-      <p className="sk-help">{data.checked_at && `Última revisión: ${when(data.checked_at)}. `}Base de datos: {data.database_mb} de {data.limit_mb.toLocaleString("es-MX")} MB.</p>
+      <p className="sk-help">{data.checked_at && `Última revisión: ${when(data.checked_at)} · `}Base de datos: {data.database_mb} de {data.limit_mb.toLocaleString("es-MX")} MB.</p>
       {data.errors.length > 0 && <details>
         <summary>Fallas de pantalla en 7 días ({data.errors.length})</summary>
         <ul>{data.errors.map((e) => <li key={e.page + e.message}><strong>{e.page}</strong> {e.message} <span className="sk-help">{e.hits} {e.hits === 1 ? "vez" : "veces"}, última {when(e.last_seen)}</span></li>)}</ul>
