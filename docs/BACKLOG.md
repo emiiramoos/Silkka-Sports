@@ -109,6 +109,8 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 | S-07 | Verificación anti-robots gratuita (p. ej., Turnstile) en contacto y registro antes de producción | C | G | `Contact.tsx`, `Auth.tsx` | — | Sin costo; el límite por correo no basta | E2E | ⏳ |
 | S-08 | Aviso previo de 30 días antes de exigir una versión legal nueva (REVISION-7200 #6) | C | G | migración + `Legal.tsx` | Abogado | Se puede seguir usando la app durante el aviso | BD + E2E | ⏳ antes del primer cambio legal con clientes reales |
 | S-09 | Conservar moneda e importe observados en cada pago (REVISION-7200 #45) | C | G | migración | — | Un pago sin importe no se da por bueno | BD | ⏳ antes de cobrar de verdad |
+| S-10 | Avisos de fallas más finos: por sección, por destinatario, revisiones agotadas y fallas de una sola corrida (REVISION-7400 #13–#18) | C | G | migración | — | Un aviso perdido se reintenta y no tapa a otro | BD | ⏳ |
+| S-11 | Registrar cada devolución por fuera con su propio identificador (REVISION-7400 #6) | C | G | migración + `AdminPayments.tsx` | — | Repetir el mismo abono tras recargar no lo suma | BD | ⏳ antes de cobrar de verdad |
 
 ## Recursos profesionales para REQUEST-011
 

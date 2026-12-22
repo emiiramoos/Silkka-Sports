@@ -1,6 +1,6 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-22 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; 6700–7200 en REVISION-7200; falta revisar 7300 y 7400; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+**Última actualización:** 2026-12-22 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; 6700–7200 en REVISION-7200 y 7400 en REVISION-7400; falta revisar 7300; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
 
 ## SEC-7400 · Cierre de la revisión de GPT al lanzamiento (2026-12-22, GPT revisó, Claude corrigió)
 
@@ -12,6 +12,8 @@
   - #20 y #22: redacción para el abogado (ver `docs/LEGAL.md`).
   - #45: guardar moneda e importe observados, antes de cobrar de verdad.
   - #15, #19, #34, #36, #46, #47 y #50: riesgo bajo. #3, #5 y #33: resueltos en parte.
+- **Segunda revisión de GPT** (`REVISION-7400.md`, 24 hallazgos). La tabla de cierre está al final del reporte. Quedan avisos de fallas más finos (S-10) y devoluciones por abono (S-11).
+- La restauración fallaba en una base recién instalada, porque las migraciones dejan filas en la bitácora y en los ajustes. Corregido y probado.
 
 ## D-21 · Tienda y Player Plus con sesión (2026-12-22, Claude)
 

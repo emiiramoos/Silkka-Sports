@@ -10,6 +10,13 @@
 
 ## Resultados reales registrados
 
+**2026-12-22, Claude (tienda y Player Plus con sesión, migración 7400)**
+- `pnpm typecheck` OK. `pnpm test`: 105 + 423. BD tras reset: 446/446.
+- E2E completo tras otro reset: 52/56. Tres fallas eran un selector que ahora encontraba dos secciones en el inicio; la cuarta esperaba la dirección completa en el aviso de fallas, que ya solo lleva la sección. Corregidas y repetidas tras otro reset, junto con tienda y Player Plus: 9/9. No se repitió la batería completa.
+- Respaldo y restauración en local: 79 tablas y 8,640 filas idénticas y 2 imágenes iguales byte por byte. Se niega con otro proyecto, clave equivocada, base ocupada, foto faltante y base que ya cambió. El primer intento falló en una base limpia; corregido y repetido.
+- Instalación limpia en local: solo faltan el superadmin y las llaves de Resend y Turnstile. `instalar.mjs` completo no corre en local a propósito; se probaron sus ajustes.
+- Sitio de pruebas, sin sesión, a 1440 y 390 px: inicio, tienda y Player Plus sin errores ni desbordes. Con sesión se probó en local, porque el anti-bots del sitio no se salta.
+
 **2026-12-22, Claude (D-20, sitio público según el propietario, migración 7300)**
 - `pnpm typecheck` OK. `pnpm test`: 105 + 423. BD tras reset: 444/444. E2E completo tras otro reset: 56/56.
 - Una corrida anterior dio 47 fallas de BD porque se lanzaron dos suites a la vez sobre la misma base. Se repitió sola y pasó.

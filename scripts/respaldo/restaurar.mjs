@@ -15,11 +15,14 @@ if (!archivo || archivo.startsWith("--") || opciones.some((o) => o !== "--archiv
 const soloArchivos = opciones.includes("--archivos");
 
 // Una instalación limpia trae catálogos (planes, textos…), pero ni una cuenta, organización, mensaje o foto.
+// Las filas que dejan las propias migraciones (bitácora, ajustes) no llevan organización, persona ni correo.
 const ocupada = () => {
-  const tablas = psql(`select distinct format('%I.%I', n.nspname, c.relname) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  const tablas = psql(`select format('%I.%I', n.nspname, c.relname) || '|' || string_agg(format('%I is not null', a.attname), ' or ') from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
     join pg_attribute a on a.attrelid = c.oid and a.attname in ('organization_id', 'user_id', 'email') and not a.attisdropped
-    where c.relkind = 'r' and n.nspname in ('public', 'app') order by 1`).split("\n");
-  return psql([...tablas, "app.stripe_events", "public.organizations", "auth.users", "storage.objects"].map((t) => `select '${t}' where exists (select from ${t})`).join(" union all "));
+    where c.relkind = 'r' and n.nspname in ('public', 'app') group by n.nspname, c.relname order by 1`).split("\n").map((l) => l.split("|"));
+  return psql([...tablas, ...["app.stripe_events", "public.organizations", "auth.users", "storage.objects"].map((t) => [t, "true"])]
+    .map(([t, donde]) => `select '${t}' where exists (select from ${t} where ${donde})`).join(" union all "));
 };
 
 const dir = mkdtempSync(join(tmpdir(), "silkka-"));

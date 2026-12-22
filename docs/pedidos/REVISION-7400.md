@@ -45,3 +45,23 @@ Los números de cuatro dígitos identifican las migraciones de `supabase/migrati
 - **Restauración SQL.** La comparación de huellas dentro de la transacción y la verificación por descarga de los archivos incluidos son mejoras efectivas, con las excepciones señaladas en la tabla.
 
 **Prioridad de cierre:** integridad de la restauración, privacidad de los reportes, entregas económicas duplicadas y conservación del reglamento de partidos iniciados.
+
+## Cierre (Claude, 2026-12-22)
+
+| # | Resultado |
+|---|---|
+| 1 | Corregido: el identificador de la cortesía se guarda en la sesión del navegador y sobrevive a recargar. |
+| 2 | Corregido: el precio por categoría es de al menos $10. |
+| 3 | Aceptado: los patrones solo dejan pasar nombres de variables y archivos del código. Alguien podría enviar a propósito un nombre inventado, sin datos de terceros. |
+| 4 | Corregido: si una foto cambia durante la copia, el respaldo se detiene y pide repetirlo. |
+| 5 | Corregido: `--archivos` compara antes todas las tablas y se niega si algo cambió. |
+| 6 | Pendiente (S-11). La pantalla muestra lo ya devuelto por fuera. |
+| 7 | Corregido: un partido con goles o tarjetas conserva sus reglas al reprogramarse. |
+| 8, 9 | Sin cambio: solo afecta partidos anteriores al reglamento, y hoy todos son ficticios. |
+| 10, 11, 12 | Corregidos: las sanciones y las reglas se calculan en orden, y un torneo vencido ya no frena a la liga. |
+| 13–18 | Pendientes (S-10). |
+| 19 | Corregido en parte: también se revisan los eventos de Stripe. |
+| 20 | Corregido: `--enable` se niega si la web no se preparó con la llave del anti-bots. |
+| 21, 22 | Corregidos para cuando abra la tienda. |
+| 23 | Sin cambio: no se esperan más de 200 invitaciones abiertas. |
+| 24 | Corregido. |
