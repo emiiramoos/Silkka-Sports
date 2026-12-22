@@ -278,7 +278,7 @@ function Wizard({ data, storageKey }: { data: BuilderData; storageKey: string })
         <dt>Sedes</dt><dd>{selected.map((venue) => venue.name).join(", ")}</dd>
         <dt>Calendario</dt><dd>{draft.teams.length} equipos · {preview?.matches.length ?? 0} partidos</dd>
       </dl>}
-      {step === 6 && data.license && <Check required label={data.license.available_credits ? "Usar una licencia ya pagada para la primera categoría de este torneo." : `Confirmo el pago simulado de ${extraPrice(data.license.category_price_cents)} MXN por la licencia de ${draft.competition.category?.trim() || "Libre"} para inscribir estos equipos durante el torneo.`} />}
+      {step === 6 && data.license && <Check required label={data.license.available_credits ? "Usar una licencia disponible para la primera categoría de este torneo." : `Confirmo la licencia de ${extraPrice(data.license.category_price_cents)} MXN para ${draft.competition.category?.trim() || "Libre"} para inscribir estos equipos durante el torneo.`} />}
       {error && <Alert tone="danger">{error}</Alert>}
       <div className="sk-row">
         {step > 0 && <Button type="button" variant="ghost" disabled={busy} onClick={() => {

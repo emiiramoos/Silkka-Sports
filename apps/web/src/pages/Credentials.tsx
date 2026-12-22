@@ -166,13 +166,13 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
     {error && <div role="alert"><Alert tone="danger">{error}</Alert></div>}
     {balance && <section className="cred-balance" aria-label="Saldo de credenciales">
       <div className="cred-balance__stat"><strong>{included}</strong><span>incluidas libres de {balance.included_total}</span></div>
-      <div className="cred-balance__stat"><strong>{purchased}</strong><span>{purchased} compradas disponibles</span></div>
-      {state.data?.finance && <Button variant={buying ? "ghost" : "accent"} aria-expanded={buying} onClick={() => buying ? setBuying(false) : openPurchase()}>{buying ? "Cerrar compra" : "Comprar más"}</Button>}
+      <div className="cred-balance__stat"><strong>{purchased}</strong><span>{purchased} {billing.closed ? "disponibles" : "compradas disponibles"}</span></div>
+      {state.data?.finance && <Button variant={buying ? "ghost" : "accent"} aria-expanded={buying} onClick={() => buying ? setBuying(false) : openPurchase()}>{buying ? "Cerrar" : billing.closed ? "Pedir más" : "Comprar más"}</Button>}
       {balance.included_per_competition > 0 && <p className="sk-help">Tu plan incluye {balance.included_per_competition} por torneo en curso o jugado en los últimos 12 meses ({balance.competitions_counted} ahora).</p>}
     </section>}
-    {balance && state.data?.finance && buying && <section id="comprar-credenciales"><Card title="Comprar paquete" className="sk-stack">
+    {balance && state.data?.finance && buying && <section id="comprar-credenciales"><Card title={billing.closed ? "Más credenciales" : "Comprar paquete"} className="sk-stack">
       <BillingNotice billing={billing}><p>Pago simulado. Total en MXN.</p></BillingNotice>
-      <label className="sk-stack">Paquete
+      {!billing.closed && <><label className="sk-stack">Paquete
         <select className="sk-input" value={quantity} disabled={busy} onChange={(event) => { setPack(Number(event.target.value)); setConfirm(false); }}>
           {balance.pack_sizes.map((size) => <option key={size} value={size}>{size} credenciales</option>)}
         </select>
@@ -187,7 +187,7 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
           () => { setConfirm(false); setBuying(false); return "Compra simulada confirmada."; },
         )}>{billing.mode === "stripe_test" ? "Ir a pagar" : "Confirmar compra simulada"}</Button>
         <Button disabled={busy} onClick={() => setConfirm(false)}>Cancelar</Button>
-      </div> : <Button disabled={preview || busy || !quantity || !billing.ready} onClick={() => setConfirm(true)}>Comprar paquete</Button>}
+      </div> : <Button disabled={preview || busy || !quantity || !billing.ready} onClick={() => setConfirm(true)}>Comprar paquete</Button>}</>}
     </Card></section>}
     {state.data?.manage && directory && directory.competitions.length > 0 && <div className="sk-stack">{scope.filters}
       {scope.tournament && !scope.category && <p className="sk-help">Elige una categoría para ver sus equipos y credenciales.</p>}</div>}

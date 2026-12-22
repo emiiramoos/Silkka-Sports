@@ -82,6 +82,9 @@ export function PlayerPlus() {
   const program = useAsync(async () => preview ? (await import("../preview/data.ts")).playerPlus : maybe(await supabase.from("benefit_programs")
     .select("membership_price_cents, discount_pct").eq("id", "player_plus").maybeSingle()), []);
 
+  // Con el programa apagado en Beneficios se anuncia, pero no se puede activar.
+  const soon = !program.loading && !program.error && !program.data;
+
   if (!preview && loading && !session) return <div className="sk-container section"><Skeleton lines={3} /></div>;
   if (preview ? params.get("app") !== "1" : !session) {
     const price = program.data?.membership_price_cents;
@@ -96,6 +99,7 @@ export function PlayerPlus() {
         {program.error && <Alert tone="danger">{program.error}</Alert>}
         <div className="h-actions">
           {preview ? <Link className="h-btn h-btn--volt" to="/player-plus?app=1">Ver mi plan de ejemplo</Link>
+            : soon ? <strong className="pp-soon">Próximamente</strong>
             : <Link className="h-btn h-btn--volt" to="/entrar?destino=player-plus">Activar Player Plus</Link>}
         </div>
       </StageHeader>
@@ -129,7 +133,7 @@ export function PlayerPlus() {
       </header>
       <div className="sk-container section sk-stack pp-page">
         {program.error && <Alert tone="danger">{program.error}</Alert>}
-        {preview ? <WeeklyPlan position="MED" /> : loading || !session ? <Skeleton lines={3} />
+        {preview ? <WeeklyPlan position="MED" /> : soon ? <Alert>Player Plus estará disponible próximamente.</Alert> : loading || !session ? <Skeleton lines={3} />
           : <PlayerAccount key={session.user.id} userId={session.user.id} />}
       </div>
     </div>

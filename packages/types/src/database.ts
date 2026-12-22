@@ -2,6 +2,10 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type CheckoutKind = "start_license" | "finish_signup" | "license_category" | "credentials" | "extra_competition"
+export type Courtesy = {
+  id: string; email: string | null; organization_id: string | null; organization: string | null; categories: number; credentials: number
+  note: string; created_at: string; expires_at: string | null; status: "open" | "used" | "cancelled" | "expired"
+}
 export type PaidOrder = { kind: CheckoutKind } & (
   | { status: "applied"; result: { id: string; org: string } }
   | { status: "pending"; result?: null; checked?: boolean }
@@ -1738,7 +1742,11 @@ isOneToOne: false
                 }
           }
           Functions: {
-billing_info: { Args: never; Returns: { mode: "simulated" | "stripe_test"; ready: boolean } },
+billing_info: { Args: never; Returns: { mode: "simulated" | "stripe_test" | "invite"; ready: boolean; invite?: { categories: number; credentials: number } | null } },
+admin_courtesies: { Args: { p_org?: string }; Returns: Courtesy[] },
+admin_invite_league: { Args: { p_email: string; p_categories: number; p_credentials: number; p_note: string }; Returns: string },
+admin_cancel_invite: { Args: { p_id: string }; Returns: undefined },
+admin_grant_courtesy: { Args: { p_org: string; p_categories: number; p_credentials: number; p_note: string }; Returns: string },
 create_checkout: { Args: { p_kind: CheckoutKind; p_params: Json }; Returns: { status: "free" } | { status: "checkout"; order: string; url: string } | { status: "paid"; order: string } | { status: "unavailable"; error?: string } },
 apply_paid_order: { Args: { p_order: string }; Returns: PaidOrder },
 my_paid_orders: { Args: never; Returns: { id: string; kind: CheckoutKind; amount_cents: number; organization_id: string | null; organization_name: string | null; paid_at: string }[] },

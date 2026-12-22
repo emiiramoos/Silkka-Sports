@@ -241,7 +241,7 @@ export function Home() {
     <section id="precios" className="night-section h-pricing" aria-labelledby="h-pricing-title">
       <div className="night-wrap">
         <header className="h-head"><h2 id="h-pricing-title">Planes de Silkka Sports</h2>
-          <p>Activa una licencia por categoría y torneo. Los pagos son de prueba.</p></header>
+          <p>Activa una licencia por categoría y torneo.</p></header>
         {plans.error ? <p>Los precios no están disponibles por el momento.</p> : <Offers plan={plans.data} />}
         <div className="h-store">
           <div><b>Silkka Store</b><span>Cotiza uniformes, bordados y sublimados para tu equipo.</span></div>

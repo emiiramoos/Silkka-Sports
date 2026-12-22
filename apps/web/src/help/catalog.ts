@@ -42,6 +42,7 @@ export function catalog(plan: Plan | undefined, months: number | null | undefine
   ] : [];
   const notice = billing.loading ? "Consultando el modo de pago…" : !billing.ready ? "No se pudo confirmar la disponibilidad del pago."
     : billing.mode === "stripe_test" ? "Stripe está en modo de prueba, sin cargos reales."
+    : billing.mode === "invite" ? "Las compras en línea todavía no están abiertas: escríbenos y lo agregamos a tu liga."
     : billing.mode === "simulated" ? "Modo de prueba sin cargos reales." : "";
   return (text: string) => text
     .replace("{price}", plan ? money(plan.category_price_cents) + " MXN" : "la tarifa indicada en Precios")

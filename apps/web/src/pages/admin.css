@@ -40,7 +40,7 @@
 .admin-reply p { margin: var(--sk-space-1) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .admin-reply--sent, .admin-reply--manual { border-color: color-mix(in srgb, var(--sk-accent) 45%, transparent); }
 .admin-reply--failed { border-color: #e5484d88; }
-.admin-message__notice { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--sk-accent); }
+.admin-message__notice { display: flex; align-items: center; gap: 6px; margin: 0; color: #245e19; }
 .admin-message__actions { flex-wrap: wrap; }
 .admin-inbox .chip-tab[aria-pressed="true"] { background: var(--sk-accent); color: #0b0f0c; border-color: transparent; }
 .admin-inbox__how { display: flex; gap: 6px; align-items: flex-start; margin: 0; }
@@ -124,3 +124,8 @@
 .admin-payments__detail, .admin-payments__ref { overflow-wrap: anywhere; }
 .admin-payments__result { margin: 0; }
 .admin-payments__result:empty { position: absolute; }
+
+/* L1 · Invitaciones y licencias sin costo */
+.admin-courtesies { list-style: none; margin: var(--sk-space-4) 0 0; padding: 0; display: grid; }
+.admin-courtesies li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 0; border-top: 1px solid var(--sk-border, rgba(0,0,0,.08)); }
+.admin-courtesies__who { flex: 1 1 220px; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }

@@ -142,7 +142,7 @@ function Wizard({ options }: { options: Awaited<ReturnType<typeof loadOptions>> 
         <span>Vigencia del {shortDate(dates.starts_on)} al {shortDate(dates.ends_on)}. Las fechas quedan fijas al crear el torneo.</span>
         {rates.included_categories > 0 && <span>Categorías incluidas · {rates.included_categories}</span>}
         <span>Categoría {extraPrice(rates.category_price_cents)} · Credencial {extraPrice(rates.credential_price_cents)} MXN</span>
-        <span>Activa cada categoría antes de inscribir equipos. Pago único simulado por categoría.</span></div>
+        <span>Activa cada categoría antes de inscribir equipos. Una licencia por categoría.</span></div>
     </>}
     {error && <Alert tone="danger">{error}</Alert>}
     <div className="sk-row">

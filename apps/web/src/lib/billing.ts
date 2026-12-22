@@ -19,20 +19,22 @@ const returnKey = (order: string) => `silkka.checkout.${order}`;
 async function billingInfo(): Promise<Functions["billing_info"]["Returns"]> {
   if (import.meta.env.VITE_PREVIEW === "1") return { mode: "simulated", ready: true };
   const info = must(await supabase.rpc("billing_info"));
-  if (info.mode !== "simulated" && info.mode !== "stripe_test") throw new Error(unavailable);
+  if (!["simulated", "stripe_test", "invite"].includes(info.mode)) throw new Error(unavailable);
   return info;
 }
 
 export function useBillingInfo() {
   const { data, loading, error, reload } = useAsync(billingInfo, []);
-  return { mode: data?.mode, ready: !loading && !error && !!data?.ready, loading, reload };
+  // «invite»: compras en línea cerradas; Silkka activa cada liga con una invitación.
+  return { mode: data?.mode, closed: data?.mode === "invite", invite: data?.invite ?? null, ready: !loading && !error && !!data?.ready, loading, reload };
 }
 
 // Se consulta de nuevo al confirmar por si cambió el modo mientras el formulario estaba abierto.
 export async function payOrRun<K extends CheckoutKind, T>(kind: K, params: Params<K>, run: () => PromiseLike<T>): Promise<T | undefined> {
   const info = await billingInfo();
   if (!info.ready) throw new Error(unavailable);
-  if (info.mode === "simulated") return run();
+  // En «invite» la BD solo acepta lo que ya está incluido; una compra se rechaza con el motivo.
+  if (info.mode !== "stripe_test") return run();
 
   const args: Functions["create_checkout"]["Args"] = { p_kind: kind, p_params: params };
   const checkout = must(await supabase.rpc("create_checkout", args));

@@ -5,6 +5,7 @@ import { Alert, Badge, Card, Skeleton } from "@silkka/ui";
 import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { mailtoHref } from "../lib/contact.ts";
+import { AdminCourtesies } from "./AdminCourtesies.tsx";
 import { AdminNoticeComposer } from "../components/OrgNotices.tsx";
 
 type Category = {
@@ -52,6 +53,7 @@ function activity(action: string, entity: string) {
     "payment.paid": "Pago confirmado", "payment.void": "Pago anulado", "payment.late": "Pago recibido fuera de tiempo",
     "payment.refunded": "Pago reembolsado", "payment.refund_partial": "Reembolso parcial", "payment.refund_failed": "Reembolso no completado",
     "payment.debt_settled": "Devolución resuelta por otro medio", "payment.delivery_removed": "Compra retirada por reembolso", "payment.delivery_kept": "Compra conservada tras un reembolso",
+    "courtesy.grant": "Silkka agregó licencias o credenciales sin costo", "license.courtesy": "Liga activada con invitación",
     admin_set_subscription_status: "Silkka cambió el estado de la suscripción",
   };
   return special[action] ?? `${action} · ${what}`;
@@ -81,7 +83,7 @@ export function AdminClient({ orgId }: { orgId: string }) {
         <span className="admin-readonly"><Eye size={15} aria-hidden /> Solo lectura</span>
       </div>
     </header>
-    <p className="sk-help" style={{ margin: 0 }}>Ves lo mismo que la liga, sin poder cambiar nada (solo puedes mandarle avisos). Cada vez que abres esta vista queda registrada. De los jugadores solo se muestran cantidades.</p>
+    <p className="sk-help" style={{ margin: 0 }}>Ves lo mismo que la liga, sin poder cambiar nada (solo mandarle avisos o agregarle licencias sin costo). Cada vez que abres esta vista queda registrada. De los jugadores solo se muestran cantidades.</p>
 
     <div className="kpis">
       <Stat icon={Trophy} label="Ligas" value={totals.leagues} />
@@ -123,6 +125,8 @@ export function AdminClient({ orgId }: { orgId: string }) {
         </table></div>}
     </Card>
 
+    {sub?.plan_id === "silkka_pro" && sub.status === "active" && <AdminCourtesies org={org.id} />}
+
     <AdminNoticeComposer orgId={org.id} orgName={org.name} />
 
     {leagues.length === 0 && <Card title="Ligas"><p className="sk-muted">Todavía no ha creado ligas.</p></Card>}
@@ -151,7 +155,7 @@ export function AdminClient({ orgId }: { orgId: string }) {
               <tbody>{t.categories.map((c) => <tr key={c.id}>
                 <th scope="row">{c.name}</th>
                 <td data-label="Licencia">{c.paid_at
-                  ? <span className="admin-ok"><CheckCircle2 size={15} aria-hidden /> Pagada{c.price_cents ? ` · ${formatMXN(c.price_cents)}` : ""}</span>
+                  ? <span className="admin-ok"><CheckCircle2 size={15} aria-hidden /> {c.price_cents ? `Pagada · ${formatMXN(c.price_cents)}` : "Sin costo"}</span>
                   : <span className="admin-pending"><CircleDashed size={15} aria-hidden /> Sin pagar</span>}</td>
                 <td data-label="Equipos" className="num">{c.teams}</td>
                 <td data-label="Jugadores" className="num">{c.players}</td>

@@ -28,11 +28,14 @@ it("al cancelar ofrece una salida aun sin almacenamiento de sesión, sin afirmar
 });
 
 it("conserva el aviso simulado y distingue Stripe de prueba, operaciones gratuitas y falta de disponibilidad", () => {
-  const render = (mode: "simulated" | "stripe_test", ready: boolean, free = false) => renderToStaticMarkup(
-    <BillingNotice billing={{ mode, ready, loading: false, reload: vi.fn() }} free={free}>Pago simulado.</BillingNotice>,
+  const render = (mode: "simulated" | "stripe_test" | "invite", ready: boolean, free = false) => renderToStaticMarkup(
+    <MemoryRouter><BillingNotice billing={{ mode, ready, closed: mode === "invite", invite: null, loading: false, reload: vi.fn() }} free={free}>Pago simulado.</BillingNotice></MemoryRouter>,
   );
   expect(render("simulated", true)).toBe("Pago simulado.");
   expect(render("stripe_test", true)).toContain("Pagarás con tarjeta en Stripe (modo de prueba: no se cobra dinero real)");
   expect(render("stripe_test", true, true)).toBe("");
   expect(render("stripe_test", false)).toContain("Los pagos con tarjeta no están disponibles por ahora");
+  expect(render("invite", true)).toContain("Las compras en línea todavía no están abiertas");
+  expect(render("invite", true)).not.toContain("simulado");
+  expect(render("invite", true, true)).toBe("");
 });

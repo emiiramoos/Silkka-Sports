@@ -124,7 +124,7 @@ export function Offers({ plan, detailed = false }: { plan: ReturnType<typeof use
 
 const licenseQuestions = [
   ["¿Qué es una categoría?", "Es un grupo de equipos que compiten entre sí dentro del torneo. Infantil y Juvenil, por ejemplo, son dos categorías."],
-  ["¿Cuándo se paga?", "Compra al menos una categoría para entrar al panel. Puedes comprar más al abrir otras categorías. El pago cubre esa categoría hasta el fin del torneo. Por ahora, los pagos son simulados y no generan cargos reales."],
+  ["¿Cuándo se paga?", "Compra al menos una categoría para entrar al panel. Puedes comprar más al abrir otras categorías. El pago cubre esa categoría hasta el fin del torneo."],
   ["¿Puedo armar el torneo antes de pagar?", "Primero configura tu liga y compra una licencia. Al crear la categoría se asigna esa licencia hasta el final del torneo."],
 ] as const;
 

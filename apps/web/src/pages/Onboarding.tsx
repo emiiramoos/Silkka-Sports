@@ -44,6 +44,7 @@ export function Onboarding() {
 
 const titles = ["Activa tu licencia", "Datos del creador de la liga", "Tu liga", "Cómo se juega en tu liga",
   "¿Cuántas categorías tendrá tu torneo?", "Confirma tu compra"];
+const closedTitles: Record<number, string> = { 0: "Activa tu liga", 4: "Tus categorías", 5: "Todo listo" };
 const included = [
   [Trophy, "Tu liga y tu primer torneo"], [Users, "1 categoría con hasta 20 equipos"], [CalendarDays, "Panel completo: partidos, actas y rankings"],
   [Gift, "1 pase de regalo de Coach Pro"], [Shirt, "10% en uniformes y productos de la Tienda"],
@@ -54,6 +55,7 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
   const { session, memberships, refresh } = useSession();
   const nav = useNavigate();
   const billing = useBillingInfo();
+  const { closed } = billing;
   const [step, setStep] = useState(saved.step ?? 0);
   // Tras pagar se muestra la bienvenida, también si se recarga antes de llenar el paso 1.
   const [intro, setIntro] = useState(saved.step === 1 && !saved.fullName);
@@ -74,7 +76,8 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
   const [busy, setBusy] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
   const price = licensePrice(plan.category_price_cents, readTiers(plan.volume_discounts));
-  const quote = price.quote(quantity, 1);
+  // Con las compras cerradas no se piden categorías extra: las de la invitación ya están en la liga.
+  const quote = price.quote(closed ? "1" : quantity, 1);
   const count = quote?.count ?? 0;
   const confirmed = Boolean(session?.user.email_confirmed_at);
   const logoPath = org && league ? `${org}/${league}/logo` : "";
@@ -151,20 +154,23 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
         <div role="progressbar" aria-label="Avance del alta" aria-valuemin={0} aria-valuemax={5} aria-valuenow={step}>
           <i style={{ transform: `scaleX(${step / 5})` }} /></div></div>}
       <div className="signup-fields sk-stack" key={step}>
-        <h1 tabIndex={-1} ref={title}>{titles[step]}</h1>
+        <h1 tabIndex={-1} ref={title}>{closed ? closedTitles[step] ?? titles[step] : titles[step]}</h1>
         {step === 0 && <>
           <p className="signup-lead">Con tu primera licencia de Silkka Pro abres el panel. Después te damos la bienvenida y configuramos tu liga juntos.</p>
+          {closed && !billing.invite && !billing.loading && <Alert tone="warning">Por ahora Silkka abre por invitación. Si ya hablaste con nosotros, revisa que entraste con el mismo correo. Si no, <Link to="/contacto">escríbenos</Link> y activamos tu liga.</Alert>}
           <div className="license-ticket">
             <div className="license-ticket__head"><span>Silkka Pro</span><b>Licencia de categoría</b></div>
             <ul>{included.map(([Icon, text]) => <li key={text}><Icon aria-hidden />{text}</li>)}</ul>
-            <div className="license-ticket__price"><b>{price.amount}</b><span>MXN · pago único<br />dura lo que dura tu torneo</span></div>
+            {billing.invite ? <div className="license-ticket__price"><b>{billing.invite.categories}</b><span>{billing.invite.categories === 1 ? "categoría incluida" : "categorías incluidas"}<br />
+              {billing.invite.credentials ? `y ${billing.invite.credentials} credenciales, sin costo` : "en tu invitación, sin costo"}</span></div>
+              : <div className="license-ticket__price"><b>{price.amount}</b><span>MXN · pago único<br />dura lo que dura tu torneo</span></div>}
           </div>
           <p className={`signup-mail${confirmed ? "" : " is-missing"}`}><MailCheck aria-hidden />
             {confirmed ? <span>Correo confirmado<b>{session?.user.email}</b></span> : "Confirma tu correo desde el enlace que te enviamos para continuar."}</p>
           <Field label="Nombre de la organización" htmlFor="org" help="Es quien contrata Silkka. La liga puede llamarse distinto.">
             <input className="sk-input" id="org" required readOnly={!!known} minLength={2} maxLength={120}
               value={organization} onChange={(e) => setOrganization(e.target.value)} /></Field>
-          <BillingNotice billing={billing}><Alert>Pago simulado. No se hará ningún cargo real.</Alert></BillingNotice>
+          <BillingNotice billing={billing} free={closed}><Alert>Pago simulado. No se hará ningún cargo real.</Alert></BillingNotice>
         </>}
         {step === 1 && <>
           <Field label="Nombre completo" htmlFor="creator"><input className="sk-input" id="creator" autoComplete="name"
@@ -182,7 +188,12 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
         </div>}
         {(step === 2 || step === 3) && <LeagueProfile value={info} change={(patch) => setInfo({ ...info, ...patch })}
           location={step === 2} details={step === 3} path={logoPath} onFile={setFile} />}
-        {step === 4 && <div className="cat-builder">
+        {step === 4 && closed && <div className="cat-builder">
+          <p className="cat-included"><BadgeCheck aria-hidden /><span><b>Tus categorías ya están incluidas</b>
+            Vienen con tu invitación. Usas una por cada categoría que abras, como Infantil, Juvenil o Libre.</span></p>
+          <p className="sk-help">Cada categoría admite hasta {plan.max_category_teams} equipos. Si necesitas más categorías, escríbenos desde Ayuda.</p>
+        </div>}
+        {step === 4 && !closed && <div className="cat-builder">
           <p className="cat-included"><BadgeCheck aria-hidden /><span><b>1 categoría ya incluida</b>
             Tu licencia pagada cubre tu liga, tu torneo y la primera categoría. Agrega las que te falten.</span></p>
           <p className="sk-help">Infantil, Juvenil, Junior, Libre y Máster son cinco categorías. Cada una admite hasta {plan.max_category_teams} equipos.</p>
@@ -215,7 +226,13 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
             <li><Gift aria-hidden />Un pase de regalo de Coach Pro por cada categoría. Próximamente.</li>
           </ul>
         </div>}
-        {step === 5 && quote && <div className="receipt">
+        {step === 5 && closed && <div className="receipt">
+          <p className="receipt__league"><b>{name}</b> · {info.city}, {info.country}</p>
+          <dl><div><dt>Liga, torneo y las categorías de tu invitación</dt><dd><BadgeCheck aria-hidden /> Incluidas</dd></div></dl>
+          <p className="receipt__total"><span>Total de hoy</span><strong>$0 MXN</strong></p>
+          <p className="sk-help">Cada licencia se usa al crear una categoría y dura hasta el final de ese torneo.</p>
+        </div>}
+        {step === 5 && !closed && quote && <div className="receipt">
           <p className="receipt__league"><b>{name}</b> · {info.city}, {info.country}</p>
           <dl>
             <div><dt>Licencia inicial · liga, torneo y 1 categoría</dt><dd><BadgeCheck aria-hidden /> Pagada</dd></div>
@@ -232,7 +249,8 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
       {error && <Alert tone="danger">{error}</Alert>}
       <div className="signup-actions">
         {step > 1 && <Button type="button" variant="ghost" disabled={busy} onClick={() => { setError(""); setStep(step - 1); }}>Atrás</Button>}
-        <Button type="submit" disabled={busy || ((step === 0 || step === 5) && !billing.ready) || (step === 0 && !confirmed) || (step >= 4 && !quote)}>{busy ? "Guardando…"
+        <Button type="submit" disabled={busy || ((step === 0 || step === 5) && !billing.ready) || (step === 0 && (!confirmed || (closed && !billing.invite))) || (step >= 4 && !quote)}>{busy ? "Guardando…"
+          : step === 0 && closed ? "Activar mi liga"
           : step === 0 ? `Pagar ${price.amount} MXN${billing.mode === "stripe_test" ? "" : " (simulado)"}`
           : step === 5 ? (quote?.extra ? `Pagar ${quote.total} MXN${billing.mode === "stripe_test" ? "" : " (simulado)"}` : "Terminar alta")
           : step === 4 ? "Revisar" : "Continuar"}</Button>

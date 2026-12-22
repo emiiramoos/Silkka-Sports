@@ -53,7 +53,7 @@ export function BuyExtraCompetition({ orgId, price, onBought }: { orgId: string;
     <BillingNotice billing={billing}><p className="sk-help">Pago de prueba: todavía no se cobra con tarjeta.</p></BillingNotice>
     {error && <Alert tone="danger">{error}</Alert>}
     <div className="sk-row">
-      <Button variant="accent" disabled={busy || !billing.ready} onClick={() => void buy()}>{busy ? "Comprando…" : "Confirmar compra"}</Button>
+      <Button variant="accent" disabled={busy || !billing.ready || billing.closed} onClick={() => void buy()}>{busy ? "Comprando…" : "Confirmar compra"}</Button>
       <Button variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>Cancelar</Button>
     </div>
   </div>;

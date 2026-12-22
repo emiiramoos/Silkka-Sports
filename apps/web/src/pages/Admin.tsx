@@ -1,4 +1,5 @@
 import { AdminTournaments } from "./AdminTournaments.tsx";
+import { AdminCourtesies } from "./AdminCourtesies.tsx";
 import { AdminContact } from "./AdminContact.tsx";
 import { AdminPayments } from "./AdminPayments.tsx";
 import { AdminClient, SUBSCRIPTION, subscriptionTone } from "./AdminClient.tsx";
@@ -147,6 +148,7 @@ function Clients({ orgs, plans }: { orgs: Org[]; plans: Array<{ id: string; name
   return <>
     <h1 style={{ margin: 0 }}>Clientes</h1>
     <p className="sk-help">Cada fila es una organización (el cliente que paga). Dale clic para verla por dentro: ligas, torneos, categorías y equipo de trabajo, en solo lectura.</p>
+    <AdminCourtesies />
     <div className="admin-filters">
       <label className="sk-field admin-search">
         <span className="sk-visually-hidden">Buscar organización</span>
