@@ -82,7 +82,7 @@
 @media (prefers-reduced-motion: no-preference) {
   [data-step="0"] .match-whistle i { animation: blow .52s ease-out 2; }
   [data-step="0"] .match-whistle img { animation: whistle-tip .7s var(--m-ease-enter); }
-  [data-step="5"] .match-track .stage-ball { animation: kickoff-ready .38s ease-out; }
+  [data-step="0"] .match-track .stage-ball { animation: kickoff-ready .38s ease-out; }
   [data-step="2"] .match-net { animation: net-stretch .4s var(--m-ease); }
   [data-step="2"] .acta-score::after { animation: goal-flash .4s var(--m-ease); }
   [data-step="3"] .h-acta li:last-child { animation: print-event .65s var(--m-ease-enter); }
