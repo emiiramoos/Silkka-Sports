@@ -1,5 +1,12 @@
 # Changelog
 
+## Editor de reglas y ayuda que conversa
+
+- Reglas: cada liga ajusta tiempo de juego, cambios, tarjetas, espera y más, y puede agregar reglas propias. Un torneo puede tener excepciones.
+- El árbitro ve las reglas en el partido, también sin señal. El acta guarda las reglas con las que se jugó y el portal muestra las vigentes.
+- La ayuda conversa. Explica paso a paso cómo armar la liga y responde sobre precios, pagos, privacidad, menores, CURP, credenciales y reglas.
+- En preguntas de reglas contesta con las de tu liga. No muestra ni envía datos personales escritos por error.
+
 ## Pagos, partidos y portal: cuarta revisión de GPT
 
 - Pagos: al registrar una devolución hecha por fuera de Stripe se escribe el importe, y la tarjeta muestra cuánto falta.

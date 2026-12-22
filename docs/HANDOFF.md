@@ -2,6 +2,17 @@
 
 **Última actualización:** 2026-12-22 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; falta revisar 6700; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
 
+## T-36 y T-37 · Bot de ayuda y editor de reglas (2026-12-22, Claude BD + GPT pantallas y motor)
+
+- Pedidos a GPT: `docs/pedidos/T-37-REGLAS.md`, `T-36-BOT.md` y `T-36-BOT-2.md`.
+- **Reglas.** Migración `20261231006800_rulebook.sql`. Valores base en `app.rulebook_defaults(modalidad)` y su espejo `packages/shared/src/rulebook.ts`. Si se cambia uno, se cambia el otro.
+- La clave `rulebook` de `leagues.settings` y `competitions.rules` solo cambia con `save_rulebook`, que guarda lo que difiere de la base. Orden: base, liga, torneo.
+- `matches.rulebook` es la copia con la que se jugó. La escribe un disparador al iniciar el partido. Cambiar la regla después no altera ese partido.
+- Fútbol 11 parte de las Reglas de Juego de la IFAB, en resumen propio. Fútbol 7 y rápido son sugerencias de Silkka, porque la FIFA no publica reglas para esas modalidades. Fuentes en el pedido T-37.
+- **Bot.** `apps/web/src/help/`: `guides.ts` y `rules.ts` tienen las respuestas, `language.ts` los sinónimos y `faq.ts` la búsqueda. No usa IA ni envía la pregunta. Para un tema nuevo se agrega una guía y su pregunta en `faq.test.ts`.
+- Con dudas ofrece hasta tres temas («Quizá te sirva»). Si no sabe, lo dice y manda a Contacto. Una IA que entienda cualquier frase requiere solicitud de gasto.
+- Falta: revisión de GPT a la migración 6800 (y 6700).
+
 ## SEC-6700 · Cierre de la revisión de GPT a 6500 y 6600 (2026-12-22, Claude BD + GPT pantallas)
 
 - Reporte y tabla de cierre: `docs/pedidos/REVISION-6600.md` (27 hallazgos). Migración `20261231006700_review_6600.sql`.
