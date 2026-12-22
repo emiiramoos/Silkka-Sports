@@ -17,6 +17,8 @@
 - Componentes nuevos en `apps/web/src/components/site/`: `StageHeader`/`StageVideo` (portada con video y póster), `Ball`, `LedBoard`, `MatchStory`, `PitchSteps`, `MatchObject`, `DirectoryView`.
 - `StageVideo` elige el video vertical en celular, no descarga video con «menos movimiento» o ahorro de datos y se queda con el póster si el archivo falla.
 - El directorio de ligas ahora lee ligas públicas activas con sus categorías (`public_category_results`), sin cambios en la BD.
+- Los nueve videos del sitio son finales. Pasos de publicación y de reemplazo: `docs/pedidos/D-19-SITIO.md` §Estado.
+- Acceso, recuperación, invitación, 404, legales y portal de liga ya usan el diseño nuevo (`AccessStage`, `NotFound`).
 - Pendiente: video del inicio con Happy Wan. La cuenta de Higgsfield tiene 0.1 créditos; se reemplaza `hero.mp4`/`hero-m.mp4` sin tocar código.
 
 ## SEC-6400 · Cierre de la revisión de GPT a 6200 y 6300 (2026-12-21, Claude)

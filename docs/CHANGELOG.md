@@ -1,5 +1,11 @@
 # Changelog
 
+## Sitio público: videos en todas las páginas
+
+- Cada página del menú y el inicio de sesión abren con su propio video de estadio.
+- Iniciar sesión, crear cuenta, página no encontrada, textos legales y portal de liga estrenan el diseño «Noche de partido».
+- La tabla de posiciones se lee completa en celular.
+
 ## Pagos y partidos: tercera revisión de GPT
 
 - Silkka ya no entrega ni retira una compra si la lista de reembolsos de Stripe llega incompleta o repetida.

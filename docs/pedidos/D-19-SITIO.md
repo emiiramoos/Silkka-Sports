@@ -62,3 +62,11 @@ Los renders salen de `tools/sitio3d/` (Blender como módulo de Python, sin costo
 > Night football stadium, floodlights cutting through haze, wet grass. Extreme close-up of a white match ball with black pentagons and neon green (#8BFB1B) lines spinning slowly on the grass, water droplets flying. An unseen strike sends the ball into flight leaving a thin neon green light trail, camera chasing right behind it. The ball hits the net in slow motion, the net bulges, droplets burst in green light. Camera pulls up into an aerial view of the empty floodlit pitch, a glowing green four-point star in the center circle, then descends back to the ball on the grass, matching the first frame. Subject on the right two thirds, dark calm left third. Cinematic, high contrast, black and neon green palette, seamless loop. No people, no faces, no text, no logos.
 
 Primer y último cuadro: usar `hero.webp` como `start_image` y `end_image` para que el loop cierre. Costo cotizado: 20 créditos en 720p y 40 en 1080p por intento de 10 s (la cuenta tiene 0.1).
+
+## Estado (2026-12-22)
+
+- Los nueve videos son finales y están publicados en el sitio de pruebas. Fuente: `tools/sitio3d/`.
+- Ciclos exactos de 192 cuadros: trofeo, vestuario, aérea, saque y entreno (`mk.py --loop 192`). El túnel se renderizó cuadro por cuadro y repite con un corte a oscuro (`mk.py --dip 12`): interpolarlo deformaba los postes.
+- El Worker no sirve `.mp4`. Antes de publicar la web: `SUPABASE_PROJECT_REF=<ref> node scripts/hosted/upload-media.mjs sitio`.
+- Al reemplazar un video ya publicado, subir `VIDEO_VERSION` en `Stage.tsx`: el almacén lo guarda un día.
+- Falta la decisión del propietario sobre el video de inicio con Happy Wan. La cuenta tiene 0.1 créditos y no alcanza.

@@ -1,4 +1,4 @@
-"""mk.py <dir de cuadros> <salida.mp4> <ancho> <alto> <paso> [--loop N] [--xf n] [--slow k] : interpola por flujo optico a 24 fps y codifica."""
+"""mk.py <dir de cuadros> <salida.mp4> <ancho> <alto> <paso> [--loop N] [--xf n] [--dip n] [--slow k] : interpola por flujo optico a 24 fps y codifica."""
 import sys,glob,re,subprocess,argparse,numpy as np,cv2
 from concurrent.futures import ProcessPoolExecutor
 cv2.setNumThreads(1)
@@ -21,9 +21,13 @@ def series(d,slow=1.,loop=0):
 def enc(out,w,h,crf,fps=24):
     return subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","bgr24","-s",f"{w}x{h}","-r",str(fps),"-i","-","-an","-c:v","libx264","-preset","slow","-crf",str(crf),"-pix_fmt","yuv420p","-profile:v","high","-movflags","+faststart",out],stdin=subprocess.PIPE)
 if __name__=="__main__":
-    p=argparse.ArgumentParser(); [p.add_argument(x) for x in("src","out")]; p.add_argument("w",type=int); p.add_argument("h",type=int); p.add_argument("--loop",type=int,default=0); p.add_argument("--xf",type=int,default=0); p.add_argument("--slow",type=float,default=1.); p.add_argument("--crf",type=int,default=26); a=p.parse_args()
+    p=argparse.ArgumentParser(); [p.add_argument(x) for x in("src","out")]; p.add_argument("w",type=int); p.add_argument("h",type=int); p.add_argument("--loop",type=int,default=0); p.add_argument("--xf",type=int,default=0); p.add_argument("--dip",type=int,default=0); p.add_argument("--slow",type=float,default=1.); p.add_argument("--crf",type=int,default=26); a=p.parse_args()
     e=enc(a.out,a.w,a.h,a.crf); up=lambda f:cv2.resize(f,(a.w,a.h),interpolation=cv2.INTER_LANCZOS4)
-    if not a.xf:
+    if a.dip: # corte a oscuro al repetir; arranca en un cuadro limpio
+        L=[up(f) for f in series(a.src,a.slow)]; k,n=a.dip,len(L)
+        for i in [*range(k,n),*range(k)]:
+            t=min(1,(i+.5)/k,(n-i-.5)/k); t=t*t*(3-2*t); e.stdin.write((L[i]*t).astype(np.uint8).tobytes())
+    elif not a.xf:
         for f in series(a.src,a.slow,a.loop): e.stdin.write(up(f).tobytes())
     else:
         L=[up(f) for f in series(a.src,a.slow)]; k=a.xf; n=len(L)-k

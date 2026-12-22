@@ -13,6 +13,7 @@
 **2026-12-22, Claude (SEC-6400b: cierre de REVISION-6400, migraciones 6500 y 6600; páginas D-19e)**
 - `pnpm typecheck` OK. `pnpm test`: 101 + 76. BD tras reset: 422/422 (11 nuevas). E2E completo tras reset: 52/52.
 - Pruebas nuevas: 8 de pagos en `stripe-test`, 1 de sedes, partidos y eventos ajenos, y 2 de carreras (evento contra aprobación del acta, árbitro contra cambio de estado).
+- Sitio de pruebas, 9 páginas a 1440 y 390 px (18 vistas): el video de portada avanza en todas. El 401 de Turnstile en acceso y contacto sale con el navegador automático.
 - Sin prueba propia: espera tras un cierre fallido (#9), `needs_decision` sin NULL (#18) y el límite de cobros sin orden (#19).
 - `AdminPayments.test.tsx` falló dos veces por datos y texto esperados en la propia prueba; corregida, pasa.
 
