@@ -21,7 +21,8 @@ if (!account || !ref) throw new Error("Faltan CLOUDFLARE_ACCOUNT_ID o SUPABASE_P
 const cfToken = process.env.CLOUDFLARE_API_TOKEN ?? "proxy-injected";
 const sbToken = process.env.SUPABASE_ACCESS_TOKEN ?? "proxy-injected";
 const mode = process.argv[2] ?? "";
-const { worker: NAME, envFile: ENV_NAME } = proyecto();
+if (!["", "--enable", "--disable"].includes(mode)) throw new Error(`Opción desconocida: ${mode}`);
+const { worker: NAME, envFile: ENV_NAME, live } = proyecto();
 const DOMAINS = [`${NAME}.emiliorp-srch-uni.workers.dev`, "silkkasports.com"];
 const envFile = new URL(`../../apps/web/${ENV_NAME}`, import.meta.url);
 
@@ -56,6 +57,12 @@ const widget = existing
   : await cf("POST", "", { name: NAME, domains: DOMAINS, mode: "managed", region: "world" });
 console.log(`${existing ? "Widget existente" : "Widget creado"}: ${NAME} (llave pública ${widget.sitekey})`);
 
+const faltan = DOMAINS.filter((d) => !widget.domains?.includes(d));
+if (live && faltan.length) throw new Error(`El widget no acepta ${faltan.join(", ")}. Agrégalo en Cloudflare → Turnstile.`);
+// Encenderlo con una llave que la web publicada no tiene dejaría a todos sin poder entrar.
+if (mode === "--enable" && !readFileSync(envFile, "utf8").includes(`VITE_TURNSTILE_SITE_KEY=${widget.sitekey}\n`)) {
+  throw new Error("La web se compiló sin esta llave del anti-bots: corre este script sin opciones, compila, publica y repite con --enable");
+}
 const env = readFileSync(envFile, "utf8").split("\n").filter((line) => line && !line.startsWith("VITE_TURNSTILE_SITE_KEY="));
 writeFileSync(envFile, [...env, `VITE_TURNSTILE_SITE_KEY=${widget.sitekey}`, ""].join("\n"));
 console.log(`Llave pública escrita en apps/web/${ENV_NAME}`);
@@ -64,6 +71,8 @@ if (mode === "--enable") {
   if (!/^[A-Za-z0-9_.\-]+$/.test(widget.secret ?? "")) throw new Error("Cloudflare no devolvió una llave secreta válida");
   await supabase("PATCH", "/config/auth", {
     security_captcha_enabled: true, security_captcha_provider: "turnstile", security_captcha_secret: widget.secret,
+    // Con el anti-bots puesto ya se puede abrir el registro del definitivo.
+    ...(live ? { disable_signup: false } : {}),
   });
   await supabase("POST", "/database/query", { query: `
     delete from vault.secrets where name = 'turnstile_secret';

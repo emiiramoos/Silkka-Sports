@@ -107,6 +107,8 @@ Estado: ⏳ pendiente · 🟡 en curso · ✅ hecho · ⛔ bloqueado. Responsabl
 - 🔲 **C-03** Anualidades y complementos de los planes (mencionados por el propietario; aún no modelados).
 - 🔲 **C-04** Pedidos (órdenes) a partir de cotizaciones aceptadas; hoy solo existen solicitudes de cotización.
 | S-07 | Verificación anti-robots gratuita (p. ej., Turnstile) en contacto y registro antes de producción | C | G | `Contact.tsx`, `Auth.tsx` | — | Sin costo; el límite por correo no basta | E2E | ⏳ |
+| S-08 | Aviso previo de 30 días antes de exigir una versión legal nueva (REVISION-7200 #6) | C | G | migración + `Legal.tsx` | Abogado | Se puede seguir usando la app durante el aviso | BD + E2E | ⏳ antes del primer cambio legal con clientes reales |
+| S-09 | Conservar moneda e importe observados en cada pago (REVISION-7200 #45) | C | G | migración | — | Un pago sin importe no se da por bueno | BD | ⏳ antes de cobrar de verdad |
 
 ## Recursos profesionales para REQUEST-011
 

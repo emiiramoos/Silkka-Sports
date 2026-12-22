@@ -23,7 +23,7 @@ const STATE = `select jsonb_build_object(
   'no_rls', (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r','p') and not c.relrowsecurity),
   'anon_write', (select count(*) from information_schema.role_table_grants where grantee in ('anon','PUBLIC') and table_schema in ('public','app')
       and privilege_type in ('INSERT','UPDATE','DELETE','TRUNCATE')),
-  'jobs', (select count(*) from cron.job where active and jobname like 'silkka-%'),
+  'jobs', (select count(*) from cron.job where active and jobname in ('silkka-pagos', 'silkka-limpieza', 'silkka-vigilancia')),
   'jobs_failed', (select count(*) from cron.job_run_details d join cron.job j using (jobid) where j.jobname like 'silkka-%' and d.status = 'failed' and d.start_time > now() - interval '1 day')
 ) as estado`;
 
@@ -54,7 +54,13 @@ export function evaluar(e, { auth, backups, migraciones, sitio } = {}) {
     check(!sitio || auth.site_url === sitio, "Los correos de acceso regresan al sitio", `Hoy regresan a ${auth.site_url}`);
     check(auth.password_min_length >= 10, "Contraseñas de 10 letras o más", `Hoy piden ${auth.password_min_length}`);
   }
-  if (backups) check(backups.pitr_enabled || backups.backups?.length > 0, "Respaldos diarios de Supabase funcionando", "Requiere Supabase Pro (decisión del propietario)");
+  if (auth) {
+    check(!auth.disable_signup, "Registro abierto", "setup-turnstile.mjs --enable");
+    check(/confirma tu correo/i.test(auth.mailer_subjects_confirmation ?? "") && /silkka/i.test(auth.mailer_templates_confirmation_content ?? ""),
+      "Correos de acceso en español", "Repetir deploy-db.mjs");
+  }
+  const reciente = backups?.backups?.some((b) => Date.now() - Date.parse(b.inserted_at) < 2 * 86400000 && (b.status ?? "COMPLETED") === "COMPLETED");
+  if (backups) check(backups.pitr_enabled || reciente, "Respaldos diarios de Supabase funcionando", "Requiere Supabase Pro (decisión del propietario)");
   return items;
 }
 
@@ -65,6 +71,7 @@ export async function revisar() {
     return evaluar(JSON.parse(out), { migraciones });
   }
   const { ref } = proyecto();
+  if (!/^https:\/\/[a-z0-9.-]+$/.test(process.env.SITE_URL ?? "")) throw new Error("Falta SITE_URL (https://… sin diagonal al final)");
   const [[row], auth, backups] = await Promise.all([
     consulta(ref)(STATE), supabase("GET", `/projects/${ref}/config/auth`), supabase("GET", `/projects/${ref}/database/backups`),
   ]);
@@ -75,6 +82,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const items = await revisar();
   for (const i of items) console.log(i.ok ? `✅ ${i.texto}` : `⛔ ${i.texto} → ${i.falta}`);
   const missing = items.filter((i) => !i.ok).length;
-  console.log(missing ? `\nFaltan ${missing} de ${items.length}.` : `\nTodo listo (${items.length}).`);
+  console.log(missing ? `\nFaltan ${missing} de ${items.length}.` : `\nTodo listo (${items.length}). Aparte, y fuera de este script: la revisión del abogado.`);
   process.exitCode = missing ? 1 : 0;
 }

@@ -23,7 +23,7 @@ export function Store() {
 function StoreSoon() {
   const { session } = useSession();
   const [params] = useSearchParams();
-  const inApp = !!session && (import.meta.env.VITE_PREVIEW !== "1" || params.get("app") === "1");
+  const inApp = !!session && params.get("app") === "1";
   const soon = <ComingSoon sign="En construcción" title="Estamos armando la tienda">
     <p>Pronto vas a encontrar aquí uniformes, bordados, sublimados y equipamiento con fotos y precios reales. ¿Necesitas algo para tu equipo antes? Escríbenos.</p>
     <div className="h-actions"><Link className="h-btn h-btn--volt" to="/contacto">Escribir a Silkka</Link></div>
@@ -70,7 +70,7 @@ function StoreCatalog() {
     return { categories: must(categories), products: must(products) };
   }, []);
 
-  const inApp = !!session && (!preview || params.get("app") === "1");
+  const inApp = !!session && params.get("app") === "1";
   const signedIn = !preview && !!session;
   const categories = catalog.data?.categories ?? [];
   const products = categories.flatMap((category) =>
@@ -97,7 +97,7 @@ function StoreCatalog() {
         </StageHeader>
       )}
       <div id="catalogo" className={inApp ? "sk-container lp-section sk-stack" : "night-wrap night-section sk-stack"}>
-        {inApp && memberships.length > 0 && (
+        {(inApp || signedIn) && memberships.length > 0 && (
           <label className="sk-field">
             Uso para calcular beneficios
             <select className="sk-select store-org sk-selected" value={personal ? "personal" : org?.organizationId ?? ""} onChange={(e) => setSelectedOrg(e.target.value)}>

@@ -8,6 +8,8 @@ import { StageVideo, MotionControl } from "../components/site/Stage.tsx";
 import { MatchStory } from "../components/site/Match.tsx";
 import { PanelTour } from "../components/site/PanelShots.tsx";
 import { PageLink } from "../components/PageLink.tsx";
+import { supabase } from "../lib/supabase.ts";
+import { maybe, useAsync } from "../lib/useAsync.ts";
 import { usePlans } from "../lib/usePlans.ts";
 import "./home.css";
 
@@ -102,6 +104,7 @@ export function Home() {
         <ExampleRankings />
       </div>
     </section>
+    <PlayerPlusTeaser />
     <section id="preguntas" className="night-section" aria-labelledby="h-faq-title">
       <div className="night-wrap h-faq">
         <header><h2 id="h-faq-title">Preguntas sobre planes, señal y pagos</h2>
@@ -113,6 +116,21 @@ export function Home() {
     </section>
 
   </div>;
+}
+
+/** Player Plus en el inicio. «Próximamente» sale de Beneficios, igual que en su página. */
+function PlayerPlusTeaser() {
+  const program = useAsync(async () => maybe(await supabase.from("benefit_programs").select("coming_soon").eq("id", "player_plus").maybeSingle()), []);
+  const soon = !program.loading && !program.error && (!program.data || program.data.coming_soon);
+  return <section className="night-stage h-plus" aria-labelledby="h-plus-title">
+    <StageVideo name="entreno" lazy />
+    <div className="night-wrap stage-copy">
+      {soon && <LedBoard value="Próximamente" />}
+      <h2 id="h-plus-title">Player Plus</h2>
+      <p>Para jugadores mayores de 18 años: un plan semanal de entrenamiento, comida y descanso que se ajusta a tus partidos.</p>
+      <PageLink className="h-btn h-btn--line" to="/player-plus">Conocer Player Plus <ArrowRight size={18} aria-hidden /></PageLink>
+    </div>
+  </section>;
 }
 
 export function HomeClose() {

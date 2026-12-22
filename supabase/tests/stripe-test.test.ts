@@ -756,7 +756,8 @@ describe("Pendientes de pagos (6300)", () => {
   const listed = async (order: string, status: string | undefined = "attention") =>
     (must(await admin.rpc("admin_payment_orders", { ...(status ? { p_status: status } : {}), p_limit: 200 })) as AdminRow[]).find((o) => o.id === order);
   const resolve = (order: string, action: "remove" | "keep" | "settle", cents: number, client = admin) =>
-    client.rpc("admin_resolve_refund", { p_order: order, p_action: action, p_note: "Motivo ficticio", p_refunded: cents });
+    client.rpc("admin_resolve_refund", { p_order: order, p_action: action, p_note: "Motivo ficticio", p_refunded: cents,
+      ...(action === "settle" ? { p_outside_seen: Number(row(order, "outside_cents")) } : {}) });
   const buy = async (owner: { client: SupabaseClient; org: string }, kind: string, params: Record<string, unknown> = {}) => {
     const started = await checkout(owner.client, kind, { p_org: owner.org, ...params });
     pay(sessionOf(started.order!));
@@ -1264,11 +1265,13 @@ describe("Pendientes de pagos (6300)", () => {
     refunds = [];
     await hook(refundEvent(pack.order, "refund.failed"));
     await reconcile();
-    const settle = (outside: number, seen = 0) => admin.rpc("admin_resolve_refund",
-      { p_order: pack.order, p_action: "settle", p_note: "Motivo ficticio", p_refunded: seen, p_outside: outside });
+    const settle = (outside: number, seen = 0, before = Number(row(pack.order, "outside_cents"))) => admin.rpc("admin_resolve_refund",
+      { p_order: pack.order, p_action: "settle", p_note: "Motivo ficticio", p_refunded: seen, p_outside: outside, p_outside_seen: before });
     expect((await settle(0)).error?.code).toBe("22023");
     expect((await settle(125001)).error?.code).toBe("22023");
     expect((await settle(50000)).data).toBe("settled");
+    // 7400: repetir la misma devolución porque se perdió la respuesta no la suma otra vez.
+    expect((await settle(50000, 0, 0)).error?.hint).toBe("order_changed");
     expect(await listed(pack.order)).toMatchObject({ needs_decision: true, refund_due: 75000, outside_cents: 50000 });
     // Stripe ya devolvió algo y Silkka no lo sabía: primero se actualiza.
     giveBack(pack.order, 25000);

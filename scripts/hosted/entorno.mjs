@@ -36,6 +36,8 @@ export async function supabase(method, path, body) {
     body: body && JSON.stringify(body),
   });
   const text = await response.text();
+  // En el definitivo no se repite la respuesta completa: puede traer la consulta o datos de una fila.
+  if (!response.ok && process.env.SILKKA_ENTORNO === "definitivo") throw new Error(`Supabase ${method}: HTTP ${response.status} ${(/ERROR: +[0-9A-Z]{5}/.exec(text) ?? [""])[0]}`);
   if (!response.ok) throw new Error(`Supabase ${method} ${path.replace(/[a-z]{20}/, "…")}: HTTP ${response.status} ${text.slice(0, 1500)}`);
   return text ? JSON.parse(text) : [];
 }

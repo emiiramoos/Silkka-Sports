@@ -1,6 +1,23 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-22 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; falta revisar 6700, 6800, 6900, 7000, 7100, 7200 y 7300; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+**Última actualización:** 2026-12-22 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; 6700–7200 en REVISION-7200; falta revisar 7300 y 7400; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+
+## SEC-7400 · Cierre de la revisión de GPT al lanzamiento (2026-12-22, GPT revisó, Claude corrigió)
+
+- Reporte: `docs/pedidos/REVISION-7200.md` (50 hallazgos). Migración `20261231007400_review_7200.sql`, scripts de respaldo e instalación, y pantallas de superadmin.
+- **Cambios de contrato:** `admin_grant_courtesy` exige `p_request` (uuid por intento) y `admin_resolve_refund` con `settle` exige `p_outside_seen` (lo devuelto por fuera que se veía en pantalla).
+- `app.clean_error` solo deja pasar formas conocidas de error. No conserva texto libre.
+- **Pendientes a propósito:**
+  - #6: los contratos prometen 30 días de aviso, pero una versión legal nueva bloquea el uso de inmediato. Hacerlo antes del primer cambio legal con clientes reales.
+  - #20 y #22: redacción para el abogado (ver `docs/LEGAL.md`).
+  - #45: guardar moneda e importe observados, antes de cobrar de verdad.
+  - #15, #19, #34, #36, #46, #47 y #50: riesgo bajo. #3, #5 y #33: resueltos en parte.
+
+## D-21 · Tienda y Player Plus con sesión (2026-12-22, Claude)
+
+- `/tienda` y `/player-plus` son siempre la página pública. La versión de la app vive en `?app=1`, y así enlazan el panel y la cuenta.
+- El inicio tiene una sección de Player Plus. «Próximamente» sale de Beneficios, igual que en su página.
+- Al propietario le gustó el diseño. Falta que confirme si ya se conecta el dominio.
 
 ## D-20 · Sitio público según las respuestas del propietario (2026-12-22, Claude; GPT sin cupo)
 

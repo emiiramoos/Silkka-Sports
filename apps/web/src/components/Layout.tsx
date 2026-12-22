@@ -42,8 +42,9 @@ export function Layout() {
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
+  // La tienda y Player Plus se ven igual con o sin sesión; el panel los abre dentro de la app con ?app=1.
   const inApp = Boolean(session) && (/^\/(?:inicio|cuenta|onboarding|panel|arbitro|partido|admin|mi-credencial)(?:\/|$)/.test(pathname)
-    || (pathname === "/tienda" && (!preview || new URLSearchParams(search).get("app") === "1")) || (pathname === "/player-plus" && new URLSearchParams(search).get("app") === "1"));
+    || (["/tienda", "/player-plus"].includes(pathname) && new URLSearchParams(search).get("app") === "1"));
   const home = pathname === "/" && !inApp;
   const destination = useMemo(() => accountDestination(isPlatformAdmin, memberships, isReferee), [isPlatformAdmin, memberships, isReferee]);
 
@@ -55,7 +56,7 @@ export function Layout() {
   const rolePath = pathname.startsWith("/arbitro") ? "referee" : ["/player-plus", "/mi-credencial"].includes(pathname) ? "player" : panelMatch ? "organizer" : workspace?.role;
   const refereeSpace = rolePath === "referee";
   const playerSpace = rolePath === "player";
-  const storePath = preview ? "/tienda?app=1" : "/tienda";
+  const storePath = "/tienda?app=1";
   const panelRole = destination.kind === "select" && panelMatch
     ? destination.choices.find((choice) => choice.path === panelPath && choice.role === workspace?.role)?.role
       ?? destination.choices.find((choice) => choice.path === panelPath)?.role

@@ -92,6 +92,47 @@ describe("reglamento", () => {
     expect(must(await referee.rpc("match_rulebook", { p_match: await newMatch() }))).toMatchObject({ play_minutes: 60, offside: false });
   });
 
+  it("las sanciones usan las reglas del partido y un acta vieja no recibe las de hoy", async () => {
+    const player = must(await svc.from("players").insert({ organization_id: org, team_id: teams[0], first_name: "Persona", last_name: "Ficticia" }).select("id").single()).id as string;
+    const card = async (match: string) => must(await svc.from("match_events").insert({ organization_id: org, match_id: match, team_id: teams[0], player_id: player, client_event_id: randomUUID(), type: "red_card", minute: 5 }).select("id"));
+    const move = (match: string, status: string) => sql(`update public.matches set status = '${status}'${status === "approved" ? ", home_score = 0, away_score = 0, approved_at = now()" : ""} where id = '${match}'`);
+    expect((await save({ ...base, red_card_matches: 1 })).error).toBeNull();
+    const match = await newMatch();
+    move(match, "in_progress");
+    expect((await save({ ...base, red_card_matches: 3 })).error).toBeNull();
+    await card(match);
+    move(match, "approved");
+    expect(sql(`select matches_suspended from public.sanctions where match_id = '${match}' and source = 'red_card'`)).toBe("1");
+    // Se suspende tras una tarjeta y se reprograma: al reanudarlo conserva las reglas con las que empezó.
+    const again = await newMatch();
+    expect((await save({ ...base, red_card_matches: 1 })).error).toBeNull();
+    move(again, "in_progress"); await card(again);
+    expect((await save({ ...base, red_card_matches: 3 })).error).toBeNull();
+    move(again, "suspended"); move(again, "scheduled"); move(again, "in_progress");
+    expect(sql(`select rulebook ->> 'red_card_matches' from public.matches where id = '${again}'`)).toBe("1");
+    // Un partido que se jugó antes de existir el reglamento: ni al aprobarlo ni al reanudarlo se le atribuye uno.
+    const old = await newMatch();
+    sql(`alter table public.matches disable trigger matches_keep_rulebook; update public.matches set status = 'submitted', home_score = 0, away_score = 0, rulebook = null where id = '${old}'; alter table public.matches enable trigger matches_keep_rulebook;`);
+    await card(old);
+    move(old, "suspended"); move(old, "in_progress"); move(old, "approved");
+    expect(sql(`select rulebook is null from public.matches where id = '${old}'`)).toBe("t");
+    expect((await save(base)).error).toBeNull();
+  });
+
+  it("un cambio de la liga no deja imposible un torneo, y la cancha se aparta con el descanso real", async () => {
+    expect((await save({ min_players: 6 }, true)).error).toBeNull();
+    expect((await save({ ...base, players: 5, min_players: 5 })).error?.message).toContain("Un torneo de esta liga");
+    // Un torneo ya vencido no se puede editar, así que no frena el cambio de la liga.
+    const ends = sql(`select ends_on from public.competitions where id = '${competition}'`);
+    sql(`set session_replication_role = replica; update public.competitions set ends_on = current_date - 5 where id = '${competition}'`);
+    expect((await save({ ...base, players: 5, min_players: 5 })).error).toBeNull();
+    sql(`set session_replication_role = replica; update public.competitions set ends_on = '${ends}' where id = '${competition}'`);
+    expect((await save(base)).error).toBeNull();
+    expect((await save({ play_minutes: 90, half_time_minutes: 20 }, true)).error).toBeNull();
+    expect((await stored("competitions", competition)).rules.match_duration_minutes).toBe(110);
+    expect((await save({}, true)).error).toBeNull();
+  });
+
   it("otra pantalla abierta desde antes no pisa el reglamento", async () => {
     expect((await save({ ...base, ball_size: 4 })).error).toBeNull();
     const { settings } = await stored("leagues", league);

@@ -101,7 +101,7 @@ function PlanEditor({ plan, mrr, onSaved }: { plan: Plan; mrr: number; onSaved: 
         <div className="admin-form-grid">
           <Field label="Nombre"><input className="sk-input" name="name" defaultValue={plan.name} required minLength={2} maxLength={60} /></Field>
           <Field label="Precio por categoría (MXN)">
-            <input className="sk-input" name="category_price" type="number" min={0} step="0.01" inputMode="decimal" defaultValue={toPesos(plan.category_price_cents)} required />
+            <input className="sk-input" name="category_price" type="number" min={10} step="0.01" inputMode="decimal" defaultValue={toPesos(plan.category_price_cents)} required />
           </Field>
           <Field label="Precio de cada credencial (MXN)">
             <input className="sk-input" name="credential_price" type="number" min={0.01} step="0.01" inputMode="decimal" defaultValue={toPesos(plan.credential_price_cents)} required />

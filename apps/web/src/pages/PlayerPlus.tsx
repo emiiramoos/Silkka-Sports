@@ -86,8 +86,10 @@ export function PlayerPlus() {
   // Con «Próximamente» marcado o el programa apagado en Beneficios se anuncia, pero no se puede activar.
   const soon = !program.loading && !program.error && (!program.data || program.data.coming_soon);
 
-  if (!preview && loading && !session) return <div className="sk-container section"><Skeleton lines={3} /></div>;
-  if (preview ? params.get("app") !== "1" : !session) {
+  const inApp = params.get("app") === "1";
+  if (inApp && !preview && loading && !session) return <div className="sk-container section"><Skeleton lines={3} /></div>;
+  // La página pública es la misma con sesión abierta; la cuenta de jugador vive en ?app=1.
+  if (!inApp || (!preview && !session)) {
     const price = program.data?.membership_price_cents;
     return <div className="night pp-public">
       <StageHeader name="entreno">
@@ -101,6 +103,7 @@ export function PlayerPlus() {
         {program.error && <Alert tone="danger">{program.error}</Alert>}
         <div className="h-actions">
           {preview ? <Link className="h-btn h-btn--volt" to="/player-plus?app=1">Ver mi plan de ejemplo</Link>
+            : session && !soon ? <Link className="h-btn h-btn--volt" to="/player-plus?app=1">Abrir Player Plus</Link>
             : soon ? <Link className="h-btn h-btn--line" to="/contacto">Avísame cuando abra</Link>
             : <Link className="h-btn h-btn--volt" to="/entrar?destino=player-plus">Activar Player Plus</Link>}
         </div>
@@ -135,14 +138,15 @@ export function PlayerPlus() {
       </header>
       <div className="sk-container section sk-stack pp-page">
         {program.error && <Alert tone="danger">{program.error}</Alert>}
-        {preview ? <WeeklyPlan position="MED" /> : soon ? <><Alert>Player Plus estará disponible próximamente.</Alert><p><Link className="sk-btn" to="/mi-credencial">Ver mi credencial</Link></p></> : loading || !session ? <Skeleton lines={3} />
-          : <PlayerAccount key={session.user.id} userId={session.user.id} />}
+        {preview ? <WeeklyPlan position="MED" /> : loading || !session || program.loading ? <Skeleton lines={3} />
+          : <PlayerAccount key={session.user.id} userId={session.user.id} soon={soon} />}
       </div>
     </div>
   );
 }
 
-function PlayerAccount({ userId }: { userId: string }) {
+/** `soon`: todavía no se puede activar, pero quien ya tenía membresía conserva su plan y puede cancelarla. */
+function PlayerAccount({ userId, soon }: { userId: string; soon: boolean }) {
   const state = useAsync(async () => {
     const profile = must(await supabase.rpc("my_player_plus_profile").single());
     const terms = profile.eligible && !profile.can_view_plan && profile.document_id
@@ -166,6 +170,10 @@ function PlayerAccount({ userId }: { userId: string }) {
   if (state.loading) return <Skeleton lines={5} />;
   if (!state.data || state.error) return <Alert tone="danger">{state.error ?? "No se pudo cargar tu cuenta."}</Alert>;
   const { profile, terms } = state.data;
+  if (soon && !profile.membership_active) return <>
+    <Alert>Player Plus estará disponible próximamente.</Alert>
+    <p><Link className="sk-btn" to="/mi-credencial">Ver mi credencial</Link></p>
+  </>;
   return (
     <>
       {error && <Alert tone="danger">{error}</Alert>}

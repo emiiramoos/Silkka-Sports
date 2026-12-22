@@ -71,7 +71,13 @@ describe("ligas invitadas", () => {
     }
 
     // El superadmin agrega una cortesía a la organización que ya existe.
-    expect((await admin.rpc("admin_grant_courtesy", { p_org: org, p_categories: 1, p_credentials: 0, p_note: "Categoría extra del piloto" })).error).toBeNull();
+    const grant = { p_org: org, p_categories: 1, p_credentials: 0, p_note: "Categoría extra del piloto", p_request: randomUUID() };
+    // Repetir la misma (doble clic o respuesta perdida), incluso a la vez, la entrega una sola vez.
+    const twice = await Promise.all([admin.rpc("admin_grant_courtesy", grant), admin.rpc("admin_grant_courtesy", grant)]);
+    expect(twice.map((r) => r.error)).toEqual([null, null]);
+    expect(twice[0]!.data).toBe(twice[1]!.data);
+    expect((await admin.rpc("admin_grant_courtesy", { ...grant, p_request: null })).error?.code).toBe("22023");
+    expect((await admin.rpc("admin_grant_courtesy", { ...grant, p_request: randomUUID(), p_note: "Para ana@ficticia.mx" })).error?.code).toBe("22023");
     expect(sql(`select count(*) from public.category_licenses where organization_id = '${org}' and category_id is null and purchased_by = '${u.id}'`)).toBe("1");
     const list = (await admin.rpc("admin_courtesies", { p_org: org })).data as { status: string; email: string | null }[];
     expect(list.map((g) => [g.status, g.email])).toEqual([["used", null], ["used", null]]);
@@ -83,11 +89,18 @@ describe("ligas invitadas", () => {
     expect((await admin.rpc("admin_cancel_invite", { p_id: id })).error).toBeNull();
     expect((await admin.rpc("admin_cancel_invite", { p_id: id })).error).not.toBeNull();
     expect((await start(cancelled!.client)).error?.hint).toBe("invite_required");
-    expect((await start(other!.client)).error?.hint).toBe("invite_required");
 
     await invite(admin, expired!.address);
+    // Con una invitación de otra persona abierta, la ajena sigue sin poder usarla.
+    expect((await start(other!.client)).error?.hint).toBe("invite_required");
+    expect(sql(`select count(*) from app.courtesy_grants where email = '${expired!.address}'`)).toBe("1");
     sql(`update app.courtesy_grants set expires_at = now() - interval '1 minute' where email = '${expired!.address}'`);
     expect((await start(expired!.client)).error?.hint).toBe("invite_required");
+    // La lista ya no enseña el correo vencido y la limpieza diaria lo borra sin marcarla como cancelada.
+    const rows = (await admin.rpc("admin_courtesies")).data as { status: string; email: string | null }[];
+    expect(rows.filter((r) => r.status === "expired").every((r) => r.email === null)).toBe(true);
+    const job = sql("select command from cron.job where jobname = 'silkka-limpieza'");
+    expect(sql(`begin; ${job}; select count(*) || '|' || count(*) filter (where cancelled_at is not null) from app.courtesy_grants where expires_at <= now() and email is null and used_at is null; rollback;`)).toMatch(/^[1-9]\d*\|0$/);
 
     await invite(admin, unconfirmed!.address);
     sql(`update auth.users set email_confirmed_at = null where id = '${unconfirmed!.id}'`);
@@ -105,20 +118,26 @@ describe("ligas invitadas", () => {
   });
 
   it("solo el superadmin invita, y nadie lee la lista por la API", async () => {
-    const u = await account("curiosa");
+    const [u, target] = await Promise.all([account("curiosa"), account("destino")]);
+    const open = (await invite(admin, target.address)).data as string;
+    const org = sql("select organization_id from public.subscriptions where plan_id = 'silkka_pro' and status = 'active' limit 1");
     for (const client of [u.client, anon()]) {
       expect((await invite(client, u.address)).error).not.toBeNull();
       expect((await client.rpc("admin_courtesies")).error).not.toBeNull();
-      expect((await client.rpc("admin_cancel_invite", { p_id: randomUUID() })).error).not.toBeNull();
-      expect((await client.rpc("admin_grant_courtesy", { p_org: randomUUID(), p_categories: 1, p_credentials: 0, p_note: "nota ficticia" })).error).not.toBeNull();
+      expect((await client.rpc("admin_cancel_invite", { p_id: open })).error?.code).toBe("42501");
+      expect((await client.rpc("admin_grant_courtesy", { p_org: org, p_categories: 1, p_credentials: 0, p_note: "nota ficticia", p_request: randomUUID() })).error?.code).toBe("42501");
     }
+    expect(sql(`select email is not null from app.courtesy_grants where id = '${open}'`)).toBe("t");
     expect(sql(`select has_table_privilege('authenticated', 'app.courtesy_grants', 'select') or has_table_privilege('anon', 'app.courtesy_grants', 'select')`)).toBe("f");
     for (const [email, categories, credentials] of [["sin-arroba", 1, 0], [u.address, 0, 0], [u.address, 101, 0], [u.address, 1, 5001]] as const) {
       expect((await invite(admin, email, categories, credentials)).error).not.toBeNull();
     }
     // Con el correo configurado pide el código, como cualquier cambio de precio.
     sql("select vault.create_secret('re_llave_ficticia', 'resend_api_key')");
-    try { expect((await invite(admin, u.address)).error?.hint).toBe("verificacion_requerida"); }
+    try {
+      expect((await invite(admin, u.address)).error?.hint).toBe("verificacion_requerida");
+      expect((await admin.rpc("admin_cancel_invite", { p_id: open })).error?.hint).toBe("verificacion_requerida");
+    }
     finally { sql("delete from vault.secrets where name = 'resend_api_key'"); }
   });
 

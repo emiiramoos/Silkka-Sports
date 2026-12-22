@@ -244,8 +244,10 @@ svg.rank-cup { color: #ddbc73; height: auto; aspect-ratio: 1; }
 .h-faq summary::after { content: "+"; font: 400 1.6rem/1 var(--sk-font-sans); }
 .h-faq details[open] summary::after { content: "−"; }
 .h-faq details p { padding: 0 1rem 1rem 0; font-size: 1rem; }
-.h-closing.night-stage { --subject: 93% 40%; min-height: 76svh; padding-block: var(--space); }
-.h-closing h2 { max-width: 12em; font-size: clamp(2.8rem,6vw,6rem); }
+:is(.h-closing,.h-plus).night-stage { --subject: 93% 40%; min-height: 76svh; padding-block: var(--space); }
+:is(.h-closing,.h-plus) h2 { max-width: 12em; font-size: clamp(2.8rem,6vw,6rem); }
+.h-plus .led-board { margin-bottom: .6rem; font-size: clamp(2.4rem,4.6vw,4.4rem); text-transform: uppercase; }
+.h-plus p { max-width: 34em; margin-block: 1.2rem 1.8rem; font-size: 1.1rem; }
 .h-figures { display: flex; gap: 2.6rem; margin-block: 2rem; }
 .h-figures div { display: flex; flex-direction: column-reverse; justify-content: end; }
 .h-figures dt { font-size: .9rem; }

@@ -1,6 +1,6 @@
-import { StrictMode, Suspense, lazy } from "react";
+import { StrictMode, Suspense, lazy, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, createMemoryRouter, createRoutesFromElements, Navigate, Route } from "react-router";
+import { createBrowserRouter, createMemoryRouter, createRoutesFromElements, Navigate, Route, useSearchParams } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource/anton/latin-400.css"; // solo marcadores, rankings y cifras grandes
@@ -16,7 +16,7 @@ import { NotFound } from "./pages/NotFound.tsx";
 import { Crash } from "./pages/Crash.tsx";
 import { watchErrors } from "./lib/report-error.ts";
 import { hideSplash } from "./lib/splash.ts";
-import { LEAGUES_OPEN } from "./lib/site-sections.ts";
+import { LEAGUES_OPEN, STORE_OPEN } from "./lib/site-sections.ts";
 import { BrandLoader } from "./components/BrandLoader.tsx";
 import { Auth, RecoverPassword } from "./pages/Auth.tsx";
 import { AccountHome, Invitation, MyAccount, ResetPassword } from "./pages/Account.tsx";
@@ -84,6 +84,12 @@ const PreviewUnavailable = preview ? lazy(() => import("./preview/Pages.tsx").th
 const PreviewAccount = preview ? lazy(() => import("./preview/Pages.tsx").then((m) => ({ default: m.PreviewAccount }))) : () => null;
 const PreviewDirectory = preview ? lazy(() => import("./preview/Pages.tsx").then((m) => ({ default: m.PreviewDirectory }))) : () => null;
 
+/** Páginas públicas que también se abren dentro de la app: los textos legales pendientes solo se piden ahí o para cotizar. */
+function InAppGate({ children, open = false }: { children: ReactNode; open?: boolean }) {
+  const [params] = useSearchParams();
+  return params.get("app") === "1" || open ? <LegalGate>{children}</LegalGate> : children;
+}
+
 const router = createRouter(createRoutesFromElements(
   <Route element={<Layout />} errorElement={<Crash />}>
     <Route index element={<Home />} />
@@ -106,8 +112,8 @@ const router = createRouter(createRoutesFromElements(
     {(Object.keys(legalPages) as (keyof typeof legalPages)[]).map((kind) =>
       <Route key={kind} path={legalPages[kind].path} element={preview ? <PreviewUnavailable /> : <LegalPage key={kind} kind={kind} />} />)}
     <Route path="ligas" element={preview ? <PreviewDirectory /> : LEAGUES_OPEN ? <Directory /> : <Navigate to="/" replace />} />
-    <Route path="player-plus" element={<LegalGate><PlayerPlus /></LegalGate>} />
-    <Route path="tienda" element={<LegalGate><Store /></LegalGate>} />
+    <Route path="player-plus" element={<InAppGate><PlayerPlus /></InAppGate>} />
+    <Route path="tienda" element={<InAppGate open={STORE_OPEN}><Store /></InAppGate>} />
     <Route path="l/:org/:league" element={preview ? <PreviewUnavailable /> : <LeaguePortal />} />
     <Route path="onboarding" element={preview ? <PreviewUnavailable /> : <RequireAuth organizer><Onboarding /></RequireAuth>} />
     <Route path="pago/listo" element={preview ? <PreviewUnavailable /> : <RequireAuth><PaymentReturn /></RequireAuth>} />

@@ -395,7 +395,8 @@ await step("L5 · Una pantalla que falla ofrece recargar y avisa a Silkka sin de
     const report = page.waitForRequest((r) => r.url().endsWith("/rpc/report_client_error") && r.method() === "POST");
     await page.goto(`${BASE}${PORTAL}`);
     await page.getByText("No pudimos mostrar esta información.").waitFor();
-    if (JSON.parse((await report).postData()).p_page !== PORTAL) throw new Error("El reporte no trae la sección");
+    // Sale del navegador solo la sección: el resto de la dirección nombra a la liga.
+    if (JSON.parse((await report).postData()).p_page !== "/l") throw new Error("El reporte debe traer solo la sección");
     // El archivo de la pantalla no llega: tras recargar una vez, aparece la pantalla de falla.
     await page.route(/\/assets\/LeaguePortal-[^/]+\.js/, (route) => route.fulfill({ status: 500, body: "" }));
     await page.goto(`${BASE}${PORTAL}`);
@@ -696,7 +697,17 @@ await step("tienda en construcción: sin productos ni precios, con y sin sesión
     await check();
     await login(page, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
     await check();
+    // Con sesión se ve la misma página pública, no el marco del panel.
+    await page.getByRole("heading", { level: 1, name: "Silkka Store" }).waitFor();
+    const site = () => page.evaluate(() => document.documentElement.dataset.shell);
+    if (await site() !== "site") throw new Error("La tienda pública se abrió dentro del panel");
     await shot(page, "tienda-construccion-390");
+    await page.goto(`${BASE}/player-plus`);
+    await page.getByText("Tu plan semanal de entrenamiento").first().waitFor();
+    if (await site() !== "site") throw new Error("Player Plus se abrió dentro del panel");
+    await page.goto(`${BASE}/tienda?app=1`);
+    await page.getByRole("region", { name: "Estamos armando la tienda" }).waitFor();
+    if (await site() !== "app") throw new Error("La tienda del panel perdió su menú");
   } finally { await page.close(); }
 });
 
@@ -795,7 +806,7 @@ for (const width of [360, 1366]) {
       await page.getByLabel("Correo electrónico").fill("player-plus-adulto@demo.silkka.test");
       await page.getByLabel("Contraseña").fill(PASSWORD);
       await page.getByRole("button", { name: "Entrar" }).click();
-      await page.waitForURL(/\/player-plus$/);
+      await page.waitForURL(/\/player-plus\?app=1$/);
       const activation = page.getByRole("button", { name: "Activar Player Plus" });
       const cancel = page.getByRole("button", { name: "Cancelar membresía simulada" });
       await activation.or(cancel).first().waitFor();
@@ -831,7 +842,7 @@ await step("Player Plus: aviso de edad para un menor", async () => {
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
   try {
     await login(page, "player-plus-menor@demo.silkka.test", /\/inicio$/);
-    await page.goto(`${BASE}/player-plus`);
+    await page.goto(`${BASE}/player-plus?app=1`);
     await page.getByText(/Player Plus está disponible para mayores de 18 años/).waitFor();
     if (await page.getByRole("button", { name: "Activar Player Plus" }).count()) throw new Error("El menor no debe poder activar");
   } finally {

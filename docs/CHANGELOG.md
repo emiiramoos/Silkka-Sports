@@ -1,5 +1,14 @@
 # Changelog
 
+## Tienda, Player Plus y revisión de seguridad del lanzamiento
+
+- La tienda y Player Plus se ven igual con o sin sesión. Antes, con la sesión abierta, la tienda se abría dentro del panel.
+- Player Plus tiene su sección en el inicio, con «Próximamente».
+- Regalar categorías o credenciales dos veces por error ya no las duplica. Registrar dos veces la misma devolución tampoco.
+- Las tarjetas de un partido se sancionan con las reglas con las que se jugó.
+- Los avisos de fallas ya no guardan texto escrito por las personas.
+- Los respaldos comprueban cada foto y no reemplazan copias anteriores.
+
 ## Sitio público: el panel real y el gol
 
 - Inicio: el balón entra, aparece «GOL» y el panel mueve el marcador, el acta y la tabla. Las tarjetas se animan e iluminan al pasar el cursor.

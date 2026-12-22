@@ -229,7 +229,7 @@ export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaym
     setError("");
     const { data, error: rpcError } = await supabase.rpc("admin_resolve_refund",
       { p_order: order.id, p_action: choice, p_note: reason.trim(), p_refunded: order.refunded_cents ?? 0,
-        ...(choice === "settle" && outside !== null ? { p_outside: outside } : {}) });
+        ...(choice === "settle" && outside !== null ? { p_outside: outside, p_outside_seen: order.outside_cents } : {}) });
     setBusy(false);
     if (rpcError) {
       if (!["order_changed", "delivery_in_use", "refund_open"].includes(rpcError.hint ?? "")) return setError(friendlyError(rpcError) ?? rpcError.message);

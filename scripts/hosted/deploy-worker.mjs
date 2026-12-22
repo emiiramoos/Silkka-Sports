@@ -8,7 +8,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import { buildCsp } from "./csp.mjs";
-import { entorno, TEST_REF } from "./entorno.mjs";
+import { entorno, proyecto, TEST_REF } from "./entorno.mjs";
 import { revisar } from "./revisar.mjs";
 
 const account = process.env.CLOUDFLARE_ACCOUNT_ID;
@@ -18,6 +18,7 @@ const name = site.worker;
 const open = process.argv.includes("--abrir");
 if (open) {
   if (!site.live) throw new Error("La versión de pruebas nunca se muestra a los buscadores");
+  proyecto(); // El ensayo contra la base local no sirve para abrir.
   const missing = (await revisar()).filter((i) => !i.ok);
   if (missing.length) throw new Error(`No se abre todavía. Falta:\n${missing.map((i) => `- ${i.texto}: ${i.falta}`).join("\n")}`);
 }
@@ -52,6 +53,12 @@ if (!supabaseUrl?.startsWith("https://") || !publishableKey?.startsWith("sb_publ
 }
 // Cada sitio habla solo con su base de datos.
 if (site.live === supabaseUrl.includes(TEST_REF)) throw new Error(`La web de ${site.name} apunta a la base equivocada`);
+// En el definitivo, el proyecto revisado, el de la configuración y el de la web ya compilada son el mismo.
+if (site.live && new URL(supabaseUrl).hostname !== `${proyecto().ref}.supabase.co`) throw new Error(`apps/web/${site.envFile} no apunta a SUPABASE_PROJECT_REF`);
+const compilado = walk(join(dist, "assets")).filter((path) => path.endsWith(".js")).map((path) => readFileSync(path, "utf8")).join("");
+if (!compilado.includes(supabaseUrl) || !compilado.includes(publishableKey) || (site.live && compilado.includes(TEST_REF))) {
+  throw new Error(`${site.dist} se compiló con otra configuración: vuelve a compilar con --mode ${site.mode}`);
+}
 // Los videos (tutoriales y portadas) pesan demasiado para un Worker gratuito: se sirven desde el bucket
 // público site-media (scripts/hosted/upload-media.mjs).
 const files = walk(dist).filter((path) => !path.endsWith(".map") && !path.endsWith("_headers") && !path.endsWith("_redirects")

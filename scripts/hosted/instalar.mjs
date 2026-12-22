@@ -27,6 +27,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   if (!live) throw new Error("Este script es solo para el sitio definitivo");
   const sql = consulta(ref);
   const [flag, email] = process.argv.slice(2);
+  // Una opción mal escrita no debe correr la instalación completa.
+  if (flag && flag !== "--superadmin") throw new Error(`Opción desconocida: ${flag}`);
   if (flag === "--superadmin") {
     if (!/^[^@\s']+@[^@\s']+\.[^@\s']+$/.test(email ?? "")) throw new Error("Escribe el correo del superadmin");
     await sql(superadmin(email));
@@ -36,10 +38,10 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     if (!/^https:\/\/[a-z0-9.-]+$/.test(site ?? "")) throw new Error("Falta SITE_URL (https://… sin diagonal al final)");
     await sql(`begin;${ajustes(site)}\ncommit;`);
     await supabase("PATCH", `/projects/${ref}/config/auth`, {
-      site_url: site, uri_allow_list: `${site}/**`, mailer_autoconfirm: false, disable_signup: false,
+      site_url: site, uri_allow_list: `${site}/**`, mailer_autoconfirm: false,
       external_anonymous_users_enabled: false, password_min_length: 10, refresh_token_rotation_enabled: true,
       mailer_secure_email_change_enabled: true,
     });
-    console.log("Ajustes del sitio definitivo listos. Sigue: revisar.mjs");
+    console.log("Ajustes del sitio definitivo listos. El registro sigue cerrado hasta encender el anti-bots (setup-turnstile.mjs --enable).");
   }
 }

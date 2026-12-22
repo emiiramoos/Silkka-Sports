@@ -125,7 +125,7 @@ export function AdminClient({ orgId }: { orgId: string }) {
         </table></div>}
     </Card>
 
-    {sub?.plan_id === "silkka_pro" && sub.status === "active" && <AdminCourtesies org={org.id} />}
+    {sub?.plan_id === "silkka_pro" && sub.status === "active" && <AdminCourtesies org={org.id} name={org.name} />}
 
     <AdminNoticeComposer orgId={org.id} orgName={org.name} />
 

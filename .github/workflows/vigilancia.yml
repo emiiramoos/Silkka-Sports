@@ -22,7 +22,13 @@ jobs:
       LLAVE: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - name: El sitio responde
-        run: curl -fsS --retry 3 --retry-all-errors --retry-delay 20 -m 20 -o /dev/null "$SITIO_URL"
+        # No basta con un 200: tiene que ser la portada de Silkka y existir su programa principal.
+        run: |
+          pagina=$(curl -fsS --retry 3 --retry-all-errors --retry-delay 20 -m 20 "$SITIO_URL")
+          grep -q "Silkka" <<< "$pagina"
+          archivo=$(grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' <<< "$pagina" | head -1)
+          test -n "$archivo"
+          curl -fsS --retry 3 --retry-all-errors --retry-delay 20 -m 20 -o /dev/null -w '%{content_type}' "${SITIO_URL%/}$archivo" | grep -q javascript
       - name: La base responde y su revisión automática sigue corriendo
         run: |
           curl -fsS --retry 3 --retry-all-errors --retry-delay 20 -m 20 -X POST "$SUPABASE_URL/rest/v1/rpc/health" -H "apikey: $LLAVE" | grep -Eq '"ok" ?: ?true'

@@ -45,14 +45,14 @@ export function AccountHome() {
       </div>
     </section>;
   }
-  if (destination.kind === "intent" && params.get("destino") === "player-plus") return <Navigate to="/player-plus" replace />;
+  if (destination.kind === "intent" && params.get("destino") === "player-plus") return <Navigate to="/player-plus?app=1" replace />;
   return <section className="sk-container section account-page">
     {destination.kind === "intent" ? <>
       <h1>¿Qué quieres hacer en Silkka?</h1>
       <div className="account-choices">
         <Link className="sk-card choice-tile" to="/onboarding"><span className="choice-tile__icon"><Trophy size={20} aria-hidden /></span><strong>Organizar una liga</strong><ArrowRight className="choice-tile__go" size={18} aria-hidden /></Link>
         <Link className="sk-card choice-tile" to="/invitacion"><span className="choice-tile__icon"><MailOpen size={20} aria-hidden /></span><strong>Me invitaron</strong><ArrowRight className="choice-tile__go" size={18} aria-hidden /></Link>
-        <Link className="sk-card choice-tile" to="/player-plus"><span className="choice-tile__icon"><UserRound size={20} aria-hidden /></span><strong>Soy jugador</strong><ArrowRight className="choice-tile__go" size={18} aria-hidden /></Link>
+        <Link className="sk-card choice-tile" to="/player-plus?app=1"><span className="choice-tile__icon"><UserRound size={20} aria-hidden /></span><strong>Soy jugador</strong><ArrowRight className="choice-tile__go" size={18} aria-hidden /></Link>
       </div>
     </> : <>
       <h1>Elige dónde continuar</h1>
