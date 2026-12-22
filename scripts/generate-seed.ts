@@ -354,6 +354,8 @@ where u.email like '%@demo.silkka.test'
   and (d.kind <> 'terms_organizer' or exists (
     select 1 from public.memberships m where m.user_id = u.id and m.role = 'owner'
   ));`);
+// En la demostración local Player Plus está abierto para poder probar su activación; en el sitio sigue «Próximamente».
+sql.push("update public.benefit_programs set coming_soon = false where id = 'player_plus';");
 sql.push("commit;\n");
 
 const out = resolve(import.meta.dirname, "../supabase/seed/seed.sql");

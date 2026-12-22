@@ -1,123 +1,108 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { BadgeCheck, Volume2, WifiOff } from "lucide-react";
-import { LedBoard } from "./LedBoard.tsx";
-import { MatchObject } from "./MatchObject.tsx";
-import { Ball, usePlaying } from "./Stage.tsx";
+import { ScoreRow, TeamLabel } from "../Scoreboard.tsx";
+import { StageVideo, usePlaying } from "./Stage.tsx";
 
-const kickoff = [[.46,.55]] as const;
-const shot = [kickoff[0],[.81,.49]] as const;
-const cycle = 9600;
-// Silbato → tiro → gol → impresión → sello → tabla. El resultado queda en reposo 5.5 s.
-const moments = [0, 850, 1920, 2330, 3250, 4090] as const;
-const before = [["Real Unión", 13], ["Deportivo Norte", 13], ["Atlético Maya", 12]] as const;
-const after = [["Deportivo Norte", 16], ["Real Unión", 13], ["Atlético Maya", 12]] as const;
+/** Segundo del clip en que el balón pega en la red. Si cambia `golazo.mp4`, ajústalo aquí. */
+const GOAL_AT = 3.05;
+// Pasos: 0 tiro · 1 gol · 2 acta por aprobar · 3 acta aprobada · 4 tabla al día. Tiempos en ms desde el gol.
+const AFTER = [0, 2300, 3700, 4500] as const;
+const REST = 9000;
+const DONE = 4;
 
-// El sonido solo se reproduce al tocar el silbato. El ciclo automático es mudo.
-function whistle() {
-  if (!window.AudioContext) return;
-  const context = new AudioContext();
-  const level = context.createGain();
-  level.connect(context.destination);
-  const t = context.currentTime;
-  level.gain.setValueAtTime(0, t);
-  level.gain.linearRampToValueAtTime(.035, t + .025);
-  level.gain.exponentialRampToValueAtTime(.018, t + .26);
-  level.gain.linearRampToValueAtTime(0, t + .36);
-  for (const [index, frequency] of [2450, 2485].entries()) {
-    const tone = context.createOscillator();
-    tone.connect(level);
-    tone.frequency.setValueAtTime(frequency * .9, t);
-    tone.frequency.linearRampToValueAtTime(frequency, t + .06);
-    tone.frequency.linearRampToValueAtTime(frequency * .95, t + .35);
-    tone.start(t);
-    tone.stop(t + .37);
-    if (index === 0) tone.onended = () => void context.close();
-  }
-}
+const before = [["Real Unión", 5, 6, 13], ["Deportivo Norte", 5, 5, 13], ["Atlético Maya", 6, 4, 12], ["Club Brisa", 5, 2, 10]] as const;
+const after = [["Deportivo Norte", 6, 6, 16], ["Real Unión", 5, 6, 13], ["Atlético Maya", 6, 4, 12], ["Club Brisa", 6, 1, 10]] as const;
 
-function Positions({ approved, animate }: { approved: boolean; animate: boolean }) {
-  const list = useRef<HTMLOListElement>(null);
+/** La tabla del panel: misma marca y mismas columnas que la del torneo. */
+function Standings({ approved, animate }: { approved: boolean; animate: boolean }) {
+  const body = useRef<HTMLTableSectionElement>(null);
   const positions = useRef(new Map<string, number>());
   useLayoutEffect(() => {
     const animations: Animation[] = [];
-    const origin = list.current!.getBoundingClientRect().top;
-    for (const row of list.current!.children) {
-      const team = row.getAttribute("data-team")!;
-      const top = row.getBoundingClientRect().top - origin;
+    for (const row of body.current!.children as HTMLCollectionOf<HTMLElement>) {
+      const team = row.dataset.team!;
+      const top = row.offsetTop;
       const previous = positions.current.get(team);
       positions.current.set(team, top);
       if (animate && approved && previous != null && previous !== top) {
         animations.push(row.animate([{ transform: `translateY(${previous - top}px)` }, { transform: "none" }],
-          { duration: 570, easing: "cubic-bezier(.23,1,.32,1)" }));
+          { duration: 620, easing: "cubic-bezier(.23,1,.32,1)" }));
       }
     }
     return () => animations.forEach((animation) => animation.cancel());
   }, [approved, animate]);
-  return <div className="match-positions">
-    <strong>Tabla de posiciones</strong>
-    <ol ref={list}>{(approved ? after : before).map(([team, points], i) =>
-      <li data-team={team} key={team}><span>0{i + 1}</span>{team}<b>{points} pts</b></li>)}</ol>
+  return <div className="goal-table">
+    <h3>Fase regular · Libre</h3>
+    <table className="sk-table">
+      <caption className="sk-visually-hidden">Tabla de posiciones de ejemplo</caption>
+      <thead><tr><th scope="col">#</th><th scope="col">Equipo</th><th scope="col" className="num">PJ</th><th scope="col" className="num">DG</th><th scope="col" className="num">PTS</th></tr></thead>
+      <tbody ref={body}>{(approved ? after : before).map(([name, played, diff, points], index) =>
+        <tr key={name} data-team={name} data-leader={index === 0 || undefined}>
+          <td className="pos">{index + 1}</td><th scope="row"><TeamLabel team={{ name }} /></th>
+          <td className="num">{played}</td><td className="num">+{diff}</td><td className="num"><strong>{points}</strong></td>
+        </tr>)}</tbody>
+    </table>
   </div>;
 }
 
+/** Cae el gol en el video, sube el marcador del panel, se aprueba el acta y se mueve la tabla. */
 export function MatchStory() {
-  const ref = useRef<HTMLDivElement>(null);
-  const playing = usePlaying(ref);
-  const [step, setStep] = useState(5);
-  const [replay, setReplay] = useState(0);
+  const stage = useRef<HTMLDivElement>(null);
+  const playing = usePlaying(stage);
+  const [step, setStep] = useState(DONE);
   useEffect(() => {
-    if (!playing) { setStep(5); return; }
-    let timer: number;
-    function play(index: number) {
-      setStep(index);
-      timer = window.setTimeout(() => play((index + 1) % moments.length), (moments[index + 1] ?? cycle) - moments[index]!);
-    }
-    play(0);
-    return () => clearTimeout(timer);
-  }, [playing, replay]);
-  return <section id="silbatazo" className="night-section match-story">
+    const node = stage.current;
+    if (!playing || !node) { setStep(DONE); return; }
+    let frame = 0;
+    let timers: number[] = [];
+    const goal = () => {
+      timers = AFTER.map((ms, index) => window.setTimeout(() => setStep(index + 1), ms));
+      timers.push(window.setTimeout(() => {
+        const video = node.querySelector("video");
+        if (video) { video.currentTime = 0; void video.play().catch(() => {}); }
+        begin();
+      }, REST));
+    };
+    // El gol sigue al video, no a un reloj: si el video tarda en cargar, el marcador espera.
+    const watch = () => {
+      const video = node.querySelector("video");
+      if (video && video.currentTime >= GOAL_AT) goal();
+      else frame = requestAnimationFrame(watch);
+    };
+    function begin() { setStep(0); frame = requestAnimationFrame(watch); }
+    const current = node.querySelector("video");
+    if (current && current.currentTime >= GOAL_AT) current.currentTime = 0;
+    // Sin video (ahorro de datos o falla) se queda el resultado final sobre la imagen.
+    const waiting = window.setInterval(() => {
+      if (!node.querySelector("video[data-ready]")) return;
+      clearInterval(waiting);
+      begin();
+    }, 120);
+    return () => { clearInterval(waiting); cancelAnimationFrame(frame); timers.forEach(clearTimeout); };
+  }, [playing]);
+  const status = step < 2 ? "En juego" : step < 3 ? "Acta por aprobar" : "Acta aprobada";
+  return <section id="gol" className="night-section goal-story" aria-labelledby="h-goal-title">
+    <div className="goal-stage" ref={stage} data-step={step}>
+      <StageVideo name="golazo" mobile="golazo-m" loop={false} lazy />
+      <div className="goal-word" aria-hidden="true"><b>G</b><b>O</b><b>L</b></div>
+      <div className="goal-by" aria-hidden="true"><b>66′</b><span>Iván Robles<small>Deportivo Norte</small></span></div>
+    </div>
     <div className="night-wrap">
-      <div className="match-intro">
-        <h2>El acta arbitral, del silbatazo al resultado oficial</h2>
-        <p>El árbitro captura goles y tarjetas desde la cancha. Apruebas el acta y se actualizan las posiciones, el goleo y las sanciones.</p>
-      </div>
-      <div className="match-play" ref={ref} data-step={step}>
-        <div className="match-track">
-          <button type="button" className="match-whistle" aria-label="Tocar el silbato" title="Tocar el silbato"
-            onClick={() => { setReplay((n) => n + 1); whistle(); }}>
-            <MatchObject name="silbato" /><i /><i /><i /><Volume2 size={18} aria-hidden />
-          </button>
-          <svg className="match-net" viewBox="0 0 340 190" aria-hidden="true" fill="none" strokeLinejoin="round">
-            <defs>
-              <pattern id="goal-mesh" width="18" height="14" patternUnits="userSpaceOnUse">
-                <path d="M0 0 18 14M0 14 18 0" stroke="white" strokeOpacity=".54" strokeWidth="1.2" />
-              </pattern>
-            </defs>
-            <path d="M14 23 59 10H312L334 153 286 177H14Z" fill="#050a0559" />
-            <g fill="url(#goal-mesh)" stroke="#d8e0d6" strokeWidth="2">
-              <path d="M14 23 59 10H312L286 23Z" />
-              <path d="M59 10H312L334 153H62Z" />
-              <path d="M14 23 59 10 62 153 14 177ZM286 23 312 10 334 153 286 177Z" />
-            </g>
-            <path d="M14 177H286" stroke="white" strokeOpacity=".65" strokeWidth="3" />
-            <path d="M14 177V23H286V177" stroke="white" strokeWidth="9" strokeLinecap="round" />
-          </svg>
-          <Ball playing={playing} path={step === 0 ? kickoff : shot} shotDuration={step === 1 ? moments[2] - moments[1] : 0} />
-        </div>
-        <div className="h-acta" role="group" aria-label="Acta de ejemplo: Deportivo Norte 2, Club Brisa 1, aprobada">
-          <div className="acta-top"><strong>Acta del partido</strong><small>Jornada 6 · Ejemplo</small></div>
-          <span className="sk-visually-hidden">Clausura · Cancha 1 · Finalizado</span>
-          <div className="acta-score"><span>Deportivo Norte</span>
-            <div aria-hidden="true"><LedBoard value={step >= 2 ? "2 – 1" : "1 – 1"} /><LedBoard value={step < 2 ? "65′" : "66′"} /></div>
-            <span>Club Brisa</span>
+      <div className="panel-surface goal-panel" role="group" aria-label="Panel de ejemplo: Deportivo Norte 2, Club Brisa 1, acta aprobada" data-step={step}>
+        <div className="match-item match-glass">
+          <ScoreRow home={{ name: "Deportivo Norte" }} away={{ name: "Club Brisa" }} status={step < 3 ? "in_progress" : "approved"}
+            homeScore={step < 1 ? 1 : 2} awayScore={1} side={<>sáb 19 de dic, 05:00 p.m. · {status}</>} meta="Cancha 1 · Jornada 6" />
+          <div className="match-item__bar" aria-hidden="true">
+            <span className="match-item__ref">Árbitro: Mateo Ruiz</span>
+            {step < 2 ? <span className="goal-live">66′</span>
+              : step < 3 ? <span className="goal-approve">Aprobar acta</span>
+                : <span className="stage-round-button match-item__report">Ver resumen →</span>}
           </div>
-          <ul>{["23′ Gol · Iván Robles", "40′ Amarilla · Leo Gámez", "58′ Gol · Leo Gámez", "66′ Gol · Iván Robles"].map((event) =>
-            <li key={event}>{event}</li>)}</ul>
-          <span className="acta-stamp"><BadgeCheck aria-hidden /> Aprobada</span>
-          <small><WifiOff size={15} aria-hidden /> Capturada sin señal a las 19:42 · enviada a las 19:58</small>
-          <span className="sk-visually-hidden">Tabla, goleo, sanciones y portal al día.</span>
         </div>
-        <Positions approved={step >= 5} animate={playing} />
+        <Standings approved={step >= DONE} animate={playing} />
+      </div>
+      <div className="goal-copy">
+        <h2 id="h-goal-title">Cae el gol y tu tabla se mueve</h2>
+        <p>El árbitro captura goles y tarjetas desde la cancha. Apruebas el acta y se actualizan las posiciones, el goleo y las sanciones.</p>
       </div>
     </div>
   </section>;

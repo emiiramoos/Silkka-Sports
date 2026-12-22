@@ -71,15 +71,14 @@ async function checkPlans(page) {
   const plans = page.locator(".h-plans article");
   await plans.nth(2).waitFor();
   if (await plans.count() !== 3) throw new Error("El catálogo debe tener tres planes");
-  for (const [index, name] of ["Player Plus", "Silkka Pro", "Coach Pro"].entries()) {
+  for (const [index, name] of ["Silkka Pro", "Player Plus", "Coach Pro"].entries()) {
     await plans.nth(index).getByRole("heading", { name, exact: true }).waitFor();
   }
   const pro = page.getByRole("article", { name: "Plan Silkka Pro" });
   await pro.getByText("$2,500", { exact: true }).waitFor();
   await pro.getByText(/Credenciales digitales a \$50 MXN cada una, por separado/).waitFor();
   await pro.getByText(/pago único por categoría · la licencia dura lo que dura tu torneo/i).waitFor();
-  await plans.first().getByText("$299", { exact: true }).waitFor();
-  if (!await pro.evaluate((el) => el.classList.contains("is-featured"))) throw new Error("Silkka Pro sin destacar");
+  await plans.nth(1).getByText("$299", { exact: true }).waitFor();
   const coach = plans.nth(2);
   await coach.getByText("Próximamente", { exact: true }).waitFor();
   // D-14d: Coach Pro aún no se vende, solo se canjea el pase de regalo.
@@ -93,9 +92,6 @@ async function checkBenefits(page) {
   await page.goto(`${BASE}/precios`);
   await checkPlans(page);
   const pro = page.getByRole("article", { name: "Plan Silkka Pro" });
-  const sheen = await pro.evaluate((node) => getComputedStyle(node, "::after").animationName);
-  const reduced = await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
-  if (sheen !== (reduced ? "none" : "license-sheen")) throw new Error("Destello incorrecto en Silkka Pro");
   const count = pro.getByRole("spinbutton", { name: "¿Cuántas categorías tienes?" });
   const total = pro.locator("output");
   // D-14e: la primera categoría a precio completo; desde 3 categorías, 10 % en las extra.
@@ -166,9 +162,9 @@ for (const width of [360, 1440]) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
 
-  await step("landing muestra los 3 planes desde la BD", async () => {
+  await step("la portada muestra los rankings y pausa sus animaciones; no anuncia ligas todavía", async () => {
     await page.goto(BASE);
-    await checkPlans(page);
+    if (await page.locator('a[href$="/ligas"]').count()) throw new Error("Ligas sigue en el sitio público");
     const poster = page.locator("#rankings .rank-poster");
     if (await poster.locator(".rank-list li").count() !== 5 || await poster.locator(".rank-medal").count() !== 3 ||
       await poster.locator("img").count()) throw new Error("Ranking ficticio incompleto o con foto");
@@ -179,9 +175,10 @@ for (const width of [360, 1440]) {
 
   await step("preguntas de licencias se abren y cierran de forma independiente", () => checkBenefits(page));
 
-  await step("directorio y portal público con tabla calculada", async () => {
+  await step("el directorio de ligas está cerrado y el portal abre con su enlace, con tabla calculada", async () => {
     await page.goto(`${BASE}/ligas`);
-    await page.getByRole("link", { name: "Libre Varonil F7" }).click();
+    await page.waitForURL(`${BASE}/`);
+    await page.goto(`${BASE}/l/liga-del-valle/libre-varonil`);
     await page.getByRole("table", { name: "Tabla de posiciones" }).waitFor();
     const rows = await page.locator("table tbody tr").count();
     if (rows !== 20) throw new Error(`esperaba 20 equipos, hay ${rows}`);
@@ -393,19 +390,20 @@ await step("L5 · Una pantalla que falla ofrece recargar y avisa a Silkka sin de
   try {
     const page = await context.newPage();
     const headers = { "access-control-allow-origin": "*", "content-range": "0-0/1" };
-    await page.route("**/rest/v1/public_organizations*", (route) => route.fulfill({ contentType: "application/json", headers, body: "[null]" }));
+    await page.route("**/rest/v1/seasons*", (route) => route.fulfill({ contentType: "application/json", headers, body: "[null]" }));
+    const PORTAL = "/l/liga-del-valle/libre-varonil";
     const report = page.waitForRequest((r) => r.url().endsWith("/rpc/report_client_error") && r.method() === "POST");
-    await page.goto(`${BASE}/ligas`);
+    await page.goto(`${BASE}${PORTAL}`);
     await page.getByText("No pudimos mostrar esta información.").waitFor();
-    if (JSON.parse((await report).postData()).p_page !== "/ligas") throw new Error("El reporte no trae la sección");
+    if (JSON.parse((await report).postData()).p_page !== PORTAL) throw new Error("El reporte no trae la sección");
     // El archivo de la pantalla no llega: tras recargar una vez, aparece la pantalla de falla.
     await page.route(/\/assets\/LeaguePortal-[^/]+\.js/, (route) => route.fulfill({ status: 500, body: "" }));
-    await page.goto(`${BASE}/ligas`);
+    await page.goto(`${BASE}${PORTAL}`);
     await page.getByRole("heading", { name: "Esta pantalla falló" }).waitFor();
     await shot(page, "pantalla-fallo");
     await page.unrouteAll();
     await page.getByRole("button", { name: "Volver a cargar" }).click();
-    await page.getByRole("heading", { name: /liga/i }).first().waitFor();
+    await page.getByRole("table", { name: "Tabla de posiciones" }).waitFor();
   } finally { await context.close(); }
 });
 
@@ -580,7 +578,7 @@ for (const width of [360, 768, 1366]) {
           if (route === "/precios") await page.getByRole("article", { name: "Plan Silkka Pro" }).waitFor();
           await shot(page, `vitrina-${route.slice(1) || "inicio"}-${width}`);
           if (route === "/" && SHOTS) {
-            for (const [index, selector] of ["#silbatazo", "#producto", "#roles", "#como-funciona", "#precios", "#preguntas", ".h-closing"].entries()) {
+            for (const [index, selector] of ["#gol", "#producto", "#rankings", "#preguntas", ".h-closing"].entries()) {
               await page.locator(selector).scrollIntoViewIfNeeded();
               await shot(page, `vitrina-inicio-${width}-${index + 1}`);
             }
@@ -627,17 +625,19 @@ for (const width of [360, 1366]) {
     try {
       await page.goto(BASE);
       await page.getByRole("heading", { level: 1, name: /como un profesional/ }).waitFor();
-      // Pestañas del panel de ejemplo: Tabla → Calendario → Goleo con teclado y clic.
-      const tabs = page.getByRole("tablist", { name: "Vista del torneo" });
+      // Pantallas reales del panel: pestañas con clic y teclado; cada imagen carga.
+      const tabs = page.getByRole("tablist", { name: "Pantallas del panel" });
+      await tabs.getByRole("tab", { name: "Resumen", selected: true }).waitFor();
+      await tabs.getByRole("tab", { name: "Tabla" }).click();
       await tabs.getByRole("tab", { name: "Tabla", selected: true }).waitFor();
-      await tabs.getByRole("tab", { name: "Calendario" }).click();
-      await page.getByRole("tabpanel").getByText("Sáb 17:00 · Cancha 1").waitFor();
-      await tabs.getByRole("tab", { name: "Goleo" }).focus();
+      await tabs.getByRole("tab", { name: "Rankings" }).focus();
       await page.keyboard.press("Enter");
-      await page.getByRole("tabpanel").getByText("Iván Robles").waitFor();
-      // El acta de ejemplo y el panel del equipo de trabajo.
-      await page.getByRole("group", { name: /Acta de ejemplo/ }).getByText("Aprobada").waitFor();
-      await page.getByRole("group", { name: /Equipo de trabajo de ejemplo/ }).getByText("Ana López").waitFor();
+      await tabs.getByRole("tab", { name: "Rankings", selected: true }).waitFor();
+      await page.waitForFunction(() => [...document.querySelectorAll("#panel-view img")].some((img) => img.checkVisibility() && img.naturalWidth > 700));
+      // El gol termina con el acta aprobada y la tabla al día.
+      await page.locator("#gol").scrollIntoViewIfNeeded();
+      await page.getByRole("group", { name: /Panel de ejemplo: Deportivo Norte 2, Club Brisa 1/ }).waitFor();
+      await page.locator('.goal-panel[data-step="4"]').waitFor({ timeout: 30_000 });
       // Preguntas frecuentes nativas: se abren con teclado.
       const question = page.locator("summary", { hasText: "¿Qué pasa si no hay señal en la cancha?" });
       await question.focus();
@@ -653,7 +653,7 @@ for (const width of [360, 1366]) {
       await page.waitForFunction(() => document.querySelector(".cinema-coverflow [aria-live]")?.textContent === "Aficionado");
       await withinViewport(page);
 
-      await page.goto(BASE);
+      await page.goto(`${BASE}/precios`);
       await page.getByRole("article", { name: "Plan Silkka Pro" }).getByRole("link", { name: "Arma tu torneo" }).click();
       await page.waitForURL(/\/entrar\?modo=registro&plan=silkka_pro/);
       if (errors.length) throw new Error(errors.join(" | "));
@@ -669,7 +669,7 @@ await step("la portada respeta el movimiento reducido", async () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(BASE);
     await page.getByRole("heading", { name: "Preguntas sobre planes, señal y pagos" }).waitFor();
-    const still = await page.locator(".h-hero h1, .h-btn, .h-role, .h-acta, .h-app").evaluateAll(
+    const still = await page.locator(".h-hero h1, .h-btn, .goal-word b, .goal-panel, .panel-frame, .h-features li").evaluateAll(
       (nodes) => nodes.every((node) => {
         const css = getComputedStyle(node);
         return css.animationName === "none" && css.opacity === "1" && css.visibility === "visible";
@@ -682,6 +682,22 @@ await step("la portada respeta el movimiento reducido", async () => {
   } finally {
     await page.close();
   }
+});
+
+await step("tienda en construcción: sin productos ni precios, con y sin sesión", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    const check = async () => {
+      await page.goto(`${BASE}/tienda`);
+      await page.getByRole("region", { name: "Estamos armando la tienda" }).getByText("En construcción").waitFor();
+      if (await page.getByText(/Precio público|Solicitar cotización/).count()) throw new Error("La tienda cerrada muestra productos");
+      await withinViewport(page);
+    };
+    await check();
+    await login(page, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
+    await check();
+    await shot(page, "tienda-construccion-390");
+  } finally { await page.close(); }
 });
 
 await step("contacto recibe un mensaje ficticio", async () => {

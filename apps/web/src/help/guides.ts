@@ -350,10 +350,10 @@ export const guides = [
   ], "Ir al panel", "@org", "portal privacidad menores"),
 
   guide("imagenes", "¿Cómo descargo las imágenes de jornada?", "imagen|imagen jornada|foto jornada|poster|arte jornada|compartir resultado|descargar jornada|flyer", [
-    "Abre la liga pública y elige torneo y categoría.",
+    "Abre el enlace del portal de tu liga y elige torneo y categoría.",
     "En Imágenes, elige la jornada. Aparece al aprobarse el primer resultado.",
     "Pulsa Descargar o, si está disponible, Compartir.",
-  ], "Buscar liga pública", "/ligas", "portal acta goleadores"),
+  ], "Ver cómo funciona", "/como-funciona", "portal acta goleadores"),
 
   guide("avisos", "¿Dónde leo los avisos de Silkka?", "avisos|aviso|notificacion|mensajes|comunicado|alertas", [
     "Como dueño o administrador, abre Avisos de Silkka en el panel. Ahí recibes mensajes de Silkka.",
@@ -682,10 +682,10 @@ export const guides = [
   ], "Ver credenciales", "@org/credenciales", "imprimir miCredencial lector"),
 
   guide("directorio", "¿Dónde busco una liga pública y sus partidos?", "buscar liga|encontrar liga|descubre ligas|resultados publicos|resumen publico|calendario publico", [
-    "En Descubre ligas, abre la liga y elige torneo y categoría.",
+    "Abre el enlace del portal que te comparte tu liga y elige torneo y categoría.",
     "Consulta Calendario para ver próximos encuentros o Resultados para abrir Ver resumen.",
     "Despliega Reglas para consultar el reglamento del torneo. También puedes ver Tabla, Rankings, Equipos y Goleadores.",
-  ], "Descubre ligas", "/ligas", "portal imagenes historial"),
+  ], "Ver cómo funciona", "/como-funciona", "portal imagenes historial"),
 
   guide("estadisticas", "¿Dónde consulto la mejor defensa y las asistencias?", "mejor ataque|mejor defensa|mejor ofensiva|mas asistencias|estadisticas equipo", [
     "Abre Rankings y elige torneo y categoría. Los rankings aparecen al aprobarse el primer partido.",
@@ -727,7 +727,7 @@ export const guides = [
   guide("exportar", "¿Puedo descargar la tabla o los resultados?", "exportar|exportar tabla|exportar excel|tabla excel|descargar tabla|descargar excel|excel resultados|exportar resultado", [
     "No hay descarga de la tabla en Excel. Puedes compartir el portal público, que se actualiza al aprobar cada acta.",
     "En el portal, abre Imágenes para descargar los resultados de la jornada.",
-  ], "Buscar liga pública", "/ligas", "imagenes portal tabla"),
+  ], "Ver cómo funciona", "/como-funciona", "imagenes portal tabla"),
 
   guide("lesiones", "¿Quién responde si alguien se lesiona?", "lesion|lesiona|lesionado|lesionar|accidente|golpe|medico|seguro medico|seguro jugador|ambulancia", [
     "Silkka no organiza los partidos ni ofrece seguro médico. Las lesiones corresponden a quien las cause o deba atenderlas.",

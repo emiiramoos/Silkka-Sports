@@ -1,17 +1,11 @@
-.access-stage {
-  display: grid;
-  grid-template-columns: minmax(26rem, 46%) minmax(0, 1fr);
-  min-height: calc(100svh - 66px);
-}
-.access-scene { position: relative; isolation: isolate; grid-area: 1 / 2; }
-.access-scene .motion-control { background: #060806db; }
-.access-content {
-  grid-area: 1 / 1;
-  align-self: center;
-  min-width: 0;
-  padding: clamp(2rem, 5vw, 5rem) 10%;
-}
-.access-content > .sk-container { max-width: 28rem; width: 100%; padding: 0; }
+/* El video cubre toda la pantalla y el formulario va al centro, sobre un vidrio oscuro. */
+.access-stage { position: relative; display: grid; min-height: calc(100svh - 66px); }
+.access-scene { position: absolute; inset: 0; clip-path: inset(0); }
+.access-scene .stage-video { position: sticky; top: 0; z-index: 0; height: 100svh; }
+.access-scene::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%,#06080699 25%,#06080633 75%); }
+.access-scene .motion-control { z-index: 2; background: #060806db; }
+.access-content { position: relative; z-index: 1; place-self: center; width: min(100% - 2rem, 34rem); min-width: 0; padding-block: clamp(1.5rem,5svh,4rem); }
+.access-content > .sk-container { width: 100%; padding: clamp(1.4rem,3.4vw,2.75rem); border-radius: 28px; background: #070a07d9; border: 1px solid #ffffff3b; box-shadow: 0 40px 90px -30px #000; backdrop-filter: blur(14px); }
 .access-content .auth > .sk-card {
   border: 0; border-radius: 0; padding: 0; background: none; box-shadow: none;
 }
@@ -46,14 +40,9 @@
   .access-stage { min-height: calc(100svh - 78px); }
 }
 @media (max-width: 819px) {
-  .access-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .access-scene { grid-area: 1 / 1; height: min(24svh, 56.25vw); }
-  .access-scene .motion-control { right: 5%; bottom: .65rem; }
-  .access-content { grid-area: 2 / 1; align-self: start; padding: 1.75rem 5% 3rem; }
   .access-content :is(h1, .sk-card__title) { font-size: clamp(2.2rem, 10.6vw, 3rem); }
 }
 @media (max-width: 359px) {
-  .access-content { padding-inline: 10px; }
   .access-content .account-links { flex-direction: column; align-items: stretch; }
   .access-content .account-links > * { justify-content: center; }
 }

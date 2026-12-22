@@ -42,9 +42,10 @@ async function localServer(sb, input) {
   const base = pathToFileURL(input);
   const web = 'apps/web/';
   const assets = [
-    ...['studio.html', 'studio.css', 'studio.js', 'mascota.js'].map(name => studio + name),
+    ...['estudio.html', 'estudio.css', 'estudio.js'].map(name => studio + name),
     ...['icon', 'wordmark'].map(name => web + 'public/brand/silkka-' + name + '.svg'),
-    ...Array.from((await readFile(join(root, studio, 'studio.css'), 'utf8')).matchAll(/url\("\/([^"]+)"\)/g), m => m[1]),
+    ...Array.from((await readFile(join(root, studio, 'estudio.css'), 'utf8')).matchAll(/url\("\/([^"]+)"\)/g), m => m[1]),
+    ...[sb.cover, 'golazo'].map(name => web + 'public/media/' + name + '.webp'),
   ];
   const inside = path => {
     const rel = relative(root, path);
@@ -54,9 +55,12 @@ async function localServer(sb, input) {
   const basePath = inside(input).split('/').map(encodeURIComponent).join('/');
   for (const step of sb.steps) {
     if (!step.shot || /^(?:[a-z]+:|[/\\])/i.test(step.shot)) throw new Error('shot debe ser relativo al JSON.');
-    const file = fileURLToPath(new URL(step.shot, base));
-    if (!/\.(png|webp|jpe?g)$/i.test(file)) throw new Error('Captura inválida · ' + step.shot);
-    assets.push(file);
+    for (const shot of [step.shot, step.after]) {
+      if (!shot) continue;
+      const file = fileURLToPath(new URL(shot, base));
+      if (!/\.(png|webp|jpe?g)$/i.test(file)) throw new Error('Captura inválida · ' + shot);
+      assets.push(file);
+    }
   }
   for (const asset of new Set(assets)) {
     const path = resolve(root, asset);
@@ -86,7 +90,7 @@ async function localServer(sb, input) {
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
-  return { server, baseUrl: origin + basePath, pageUrl: origin + '/' + studio + 'studio.html' };
+  return { server, baseUrl: origin + basePath, pageUrl: origin + '/' + studio + 'estudio.html' };
 }
 
 async function encode(page, file, from, to, fps) {
@@ -94,8 +98,8 @@ async function encode(page, file, from, to, fps) {
   const count = Math.ceil((to - from) * fps - 1e-8);
   const rate = String(fps);
   const ffmpeg = spawn('ffmpeg', [
-    '-hide_banner', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', rate, '-c:v', 'png', '-i', 'pipe:0',
-    '-an', '-c:v', 'libx264', '-crf', '18', '-preset', 'slow', '-pix_fmt', 'yuv420p',
+    '-hide_banner', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', rate, '-c:v', 'mjpeg', '-i', 'pipe:0',
+    '-an', '-c:v', 'libx264', '-crf', '20', '-preset', 'medium', '-tune', 'animation', '-pix_fmt', 'yuv420p',
     '-movflags', '+faststart', '-r', rate, file,
   ], { stdio: ['pipe', 'ignore', 'inherit'] });
 
@@ -103,8 +107,8 @@ async function encode(page, file, from, to, fps) {
     for (let i = 0; i < count; i++) {
       const t = from + i / fps;
       await page.evaluate(time => window.renderAt(time), t);
-      yield await page.screenshot({ type: 'png' });
-      if ((i + 1) % fps === 0 || i + 1 === count) {
+      yield await page.screenshot({ type: 'jpeg', quality: 96, scale: 'css' });
+      if ((i + 1) % (fps * 10) === 0 || i + 1 === count) {
         console.log(`Cuadro ${i + 1}/${count} · ${Math.floor((i + 1) / count * 100)} % · t=${t.toFixed(2)} s`);
       }
     }
@@ -142,7 +146,7 @@ async function main() {
     await mkdir(dirname(output), { recursive: true });
     temp = await mkdtemp(join(dirname(output), '.silkka-'));
     const poster = output.replace(/\.mp4$/i, '.jpg');
-    const still = from <= 1.8 && to > 1.8 ? 1.8 : (from + to) / 2;
+    const still = from <= 2.8 && to > 2.8 ? 2.8 : (from + to) / 2;
     await page.evaluate(t => window.renderAt(t), still);
     await page.screenshot({ path: join(temp, 'poster.jpg'), type: 'jpeg', quality: 95 });
     await encode(page, join(temp, 'video.mp4'), from, to, fps);

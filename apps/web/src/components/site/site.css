@@ -139,7 +139,7 @@
 .pitch::before { content: ""; left: 50%; top: 50%; width: min(13%,144px); border: 1.5px solid; }
 .pitch i { width: clamp(12px,1.2vw,18px); background: white; }
 .pitch-layout ol { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 3vw; margin-top: 1rem; }
-.pitch-layout li > span { font: 400 2.3rem/1.3 var(--sk-font-score); color: #c3cebf; }
+.pitch-layout li > span { font-size: clamp(2.8rem,4vw,4rem); line-height: 1.1; }
 .pitch-layout h3 { margin-top: .6rem; }
 .pitch-layout li p { margin-top: .5rem; font-size: 1rem; color: #e0e6de; }
 @media (max-width: 759px) {
@@ -149,7 +149,7 @@
   .pitch::before { width: 53%; }
   .pitch .stage-ball { width: clamp(28px,8vw,42px); }
   .pitch-layout ol { margin: 0; gap: 1.5rem; grid-template-columns: 1fr; }
-  .pitch-layout li > span { font-size: 1.5rem; }
+  .pitch-layout li > span { font-size: 2rem; }
   .pitch-layout h3 { font-size: 1.08rem; margin-top: .2rem; }
   .pitch-layout li p { font-size: .94rem; }
 }
@@ -243,3 +243,16 @@
 main.offside { display: grid; align-items: center; min-height: 100svh; }
 main.offside button.h-btn { border: 0; }
 main.offside p { margin-top: 12px; }
+
+/* Tablero para lo que todavía no abre. */
+.night.coming-soon { background: none; display: grid; justify-items: start; gap: 1rem; }
+.coming-soon__board { width: 100%; container-type: inline-size; display: grid; place-items: center; padding: clamp(1.75rem,5vw,4.5rem) 1rem; margin-bottom: 1.5rem; border-radius: 22px; border: 1px solid var(--line, #ffffff35); background: radial-gradient(#ffffff14 1px,transparent 1.5px) 0 0/5px 5px,#0b0e0b; box-shadow: inset 0 0 80px #000; }
+.coming-soon__board .led-board { font-size: clamp(2rem,14cqi,12rem); line-height: 1.12; text-transform: uppercase; text-align: center; white-space: nowrap; }
+.night.coming-soon h2 { margin: 0; font-size: clamp(2.2rem,4.4vw,4.4rem); }
+.coming-soon p { max-width: 56ch; }
+.coming-soon .h-actions { margin-top: .75rem; }
+@media (prefers-reduced-motion: no-preference) { .coming-soon__board .led-board { animation: board-on 1.1s steps(1) .15s backwards; } }
+@keyframes board-on { 0%,18%,34% { opacity: .08; } 10%,26%,46% { opacity: .85; } 52% { opacity: .3; } }
+
+/* El ranking del sitio usa las cifras del marcador; en la app conserva las suyas. */
+.night .rank-poster dd { color: var(--volt); }

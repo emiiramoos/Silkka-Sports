@@ -712,7 +712,7 @@
   .org-dash .bento__more { padding-inline: .55rem; }
   .team-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (min-width: 920px) { .stat-pills { grid-template-columns: repeat(5, minmax(0, 1fr)); } .stat-pills:has(:nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 920px) { .stat-pills { grid-template-columns: repeat(5, minmax(0, 1fr)); } .stat-pills:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 :root[data-shell="app"] .app-main .tournament-wizard { --mark-strength: .045; }
 @media (max-width: 410px) {
   .org-dash .bento__head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }

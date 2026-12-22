@@ -1,6 +1,20 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-22 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; falta revisar 6700, 6800, 6900, 7000, 7100 y 7200; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+**Última actualización:** 2026-12-22 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; falta revisar 6700, 6800, 6900, 7000, 7100, 7200 y 7300; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+
+## D-20 · Sitio público según las respuestas del propietario (2026-12-22, Claude; GPT sin cupo)
+
+- El propietario contestó página por página. Se diseña primero y el dominio se conecta después.
+- **Inicio.** `Match.tsx` es la escena del gol: el clip `golazo.mp4`, «GOL» y, debajo, la tarjeta y la tabla reales del panel. El segundo en que entra el balón es `GOAL_AT`. `PanelTour` enseña capturas del panel. Se quitaron la lista secundaria de funciones, los roles, los 4 pasos y los planes.
+- **Pantallas reales.** `tools/sitio/capturas.mjs` las regenera en `public/media/panel/` con la liga ficticia. Hay que correrlo cuando cambie el diseño del panel. Modifica la BD local: después, `npx supabase db reset`.
+- **Ligas y Tienda cerradas al público.** Un interruptor por cada una en `apps/web/src/lib/site-sections.ts`. `/ligas` manda al inicio. El portal `/l/<org>/<liga>` sigue abierto con su enlace directo porque los organizadores lo comparten.
+- **Player Plus «Próximamente»** (migración 7300). Se controla en Superadmin → Beneficios y tienda. La base también rechaza activarlo. El seed local lo deja abierto para las pruebas.
+- **Pantalla de carga** con el logo: `index.html` + `lib/splash.ts` (se quita sola a los 3 s como máximo) y `BrandLoader` entre pantallas.
+- **Entrar** va centrado sobre el video. El propietario hará un loop en Higgsfield: `docs/pedidos/D-20-PASILLO-HIGGSFIELD.md`.
+- **Tutoriales** regrabados con el panel actual: `tools/tutoriales/{capturar,render}.mjs` y `estudio.*`. Se retiraron la mascota y el prototipo v2.
+- **Corregido en el panel:** un indicador quedaba solo en otra fila y los roles de Equipo de trabajo no se leían.
+- **Hallazgo:** la pantalla propia del entrenador está casi vacía («próximamente»). Por eso Cómo funciona enseña el calendario público en ese rol.
+- **Falta:** video del inicio y del pasillo (propietario), revisión de GPT, y decidir si el menú se acorta (M1) y si el botón de pausa va más discreto (M3).
 
 ## L1–L5 · Preparación del lanzamiento, etapa 1 (2026-12-22, Claude; GPT sin cupo)
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## Sitio público: el panel real y el gol
+
+- Inicio: el balón entra, aparece «GOL» y el panel mueve el marcador, el acta y la tabla. Las tarjetas se animan e iluminan al pasar el cursor.
+- Inicio y Cómo funciona muestran pantallas reales de la app.
+- Precios con mejor orden y cifras de marcador.
+- La tienda está en construcción y Player Plus aparece como «Próximamente».
+- Las ligas se quitaron del menú hasta que haya ligas que mostrar. El enlace de cada liga sigue funcionando.
+- Pantalla de carga con el logo.
+- Iniciar sesión va centrado sobre el video.
+- Cinco tutoriales nuevos con el panel actual, explicado por partes.
+
 ## Preparación del lanzamiento
 
 - Superadmin puede invitar ligas y darles licencias sin costo mientras no haya cobros en línea.

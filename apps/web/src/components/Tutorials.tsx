@@ -39,7 +39,7 @@ export function Tutorials() {
       {TUTORIALS.map((t, index) => <li key={t.id}>
         <button type="button" aria-current={index === current ? "true" : undefined} onClick={() => pick(index)}>
           <img src={src(t.id, "jpg")} alt="" width="128" height="72" loading="lazy" />
-          <span><small>0{index + 1} · {t.who}</small>{t.title}</span>
+          <span><small>{t.who}</small>{t.title}</span>
           <PlayCircle size={20} aria-hidden />
         </button>
       </li>)}

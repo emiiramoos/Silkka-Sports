@@ -65,7 +65,7 @@
   display: flex; align-items: center; gap: .8rem; width: max-content; max-width: calc(100% - 1.5rem); padding: .6rem .6rem .6rem 1rem;
   border-radius: 999px; background: var(--sk-ink-950, #0c1a12); color: #fff; font-size: .9rem; font-weight: 600;
   box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
-.undo-toast button { min-height: 44px; padding: 0 .9rem; border: 0; border-radius: 999px; background: var(--sk-surface-2); color: var(--sk-text);
+.undo-toast button { flex: none; white-space: nowrap; min-height: 44px; padding: 0 .9rem; border: 0; border-radius: 999px; background: var(--sk-surface-2); color: var(--sk-text);
   font: inherit; font-weight: 750; cursor: pointer; }
 
 @media (prefers-reduced-motion: no-preference) {

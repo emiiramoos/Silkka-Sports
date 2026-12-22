@@ -8,7 +8,8 @@ import { KitArt } from "../components/site/KitArt.tsx";
 import { PlayerPlus } from "./PlayerPlus.tsx";
 import { Store } from "./Store.tsx";
 
-const { session, query } = vi.hoisted(() => ({ session: vi.fn(), query: vi.fn() }));
+const { session, query, sections } = vi.hoisted(() => ({ session: vi.fn(), query: vi.fn(), sections: { STORE_OPEN: true, LEAGUES_OPEN: true } }));
+vi.mock("../lib/site-sections.ts", () => ({ get STORE_OPEN() { return sections.STORE_OPEN; }, get LEAGUES_OPEN() { return sections.LEAGUES_OPEN; } }));
 vi.mock("../lib/session.tsx", () => ({ useSession: session }));
 vi.mock("../lib/useAsync.ts", () => ({ useAsync: query }));
 vi.mock("../components/site/Stage.tsx", () => ({
@@ -17,6 +18,7 @@ vi.mock("../components/site/Stage.tsx", () => ({
 }));
 
 beforeEach(() => {
+  sections.STORE_OPEN = true;
   session.mockReturnValue({ session: null, loading: false, memberships: [] });
   query.mockReset().mockReturnValue({ data: null, loading: false });
 });
@@ -67,4 +69,20 @@ it("presenta el precio y el descuento del programa junto al aviso de edad y al e
   expect(html).toContain('href="/entrar?destino=player-plus"');
   expect(html).toContain("Una semana de ejemplo");
   expect(html).not.toContain("Cuestionario de aptitud");
+});
+
+it("con la tienda cerrada anuncia que está en construcción y no muestra productos ni precios", () => {
+  sections.STORE_OPEN = false;
+  const html = render(<Store />);
+  expect(html).toContain("En construcción");
+  expect(html).toContain('href="/contacto"');
+  expect(html).not.toContain("Precio público");
+  expect(html).not.toContain("Solicitar cotización");
+});
+
+it("con «Próximamente» marcado, Player Plus se anuncia y no se puede activar", () => {
+  query.mockReturnValueOnce({ data: { ...playerPlus, coming_soon: true } });
+  const html = render(<PlayerPlus />);
+  expect(html).toContain("Próximamente");
+  expect(html).not.toContain("Activar Player Plus");
 });

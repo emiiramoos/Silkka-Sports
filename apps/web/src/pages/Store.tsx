@@ -8,6 +8,8 @@ import { friendlyError, supabase, type Tables } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { KitArt } from "../components/site/KitArt.tsx";
 import { StageHeader } from "../components/site/Stage.tsx";
+import { ComingSoon } from "../components/site/ComingSoon.tsx";
+import { STORE_OPEN } from "../lib/site-sections.ts";
 import "./store.css";
 
 type Category = Tables<"benefit_categories">;
@@ -15,6 +17,31 @@ type Product = Tables<"store_products">;
 const MAX_QUANTITY = 2_147_483_647;
 
 export function Store() {
+  return STORE_OPEN ? <StoreCatalog /> : <StoreSoon />;
+}
+
+function StoreSoon() {
+  const { session } = useSession();
+  const [params] = useSearchParams();
+  const inApp = !!session && (import.meta.env.VITE_PREVIEW !== "1" || params.get("app") === "1");
+  const soon = <ComingSoon sign="En construcción" title="Estamos armando la tienda">
+    <p>Pronto vas a encontrar aquí uniformes, bordados, sublimados y equipamiento con fotos y precios reales. ¿Necesitas algo para tu equipo antes? Escríbenos.</p>
+    <div className="h-actions"><Link className="h-btn h-btn--volt" to="/contacto">Escribir a Silkka</Link></div>
+  </ComingSoon>;
+  if (inApp) return <div className="lp store-theme">
+    <header className="lp-page-head"><div className="sk-container"><h1><ShoppingBag aria-hidden /> Silkka <em>Store</em></h1></div></header>
+    <div className="sk-container lp-section store-soon">{soon}</div>
+  </div>;
+  return <div className="night store-theme">
+    <StageHeader name="vestuario">
+      <h1>Silkka Store</h1>
+      <p>Uniformes, personalización y equipamiento para tu equipo.</p>
+    </StageHeader>
+    <div className="night-wrap night-section">{soon}</div>
+  </div>;
+}
+
+function StoreCatalog() {
   const { session, memberships } = useSession();
   const [params] = useSearchParams();
   const [selectedOrg, setSelectedOrg] = useState("");

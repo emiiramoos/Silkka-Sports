@@ -34,33 +34,33 @@
 }
 .stage-trofeo::before { background: linear-gradient(75deg,#050805e8,#05080585 42%,transparent 70%); }
 .stage-trofeo .stage-copy h1, .directory .stage-copy h1 { font-size: clamp(2.8rem,6.5vw,6.5rem); }
-.h-plans { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 6%; }
-.h-plan { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; padding-block: clamp(2rem,4vw,4rem); min-width: 0; }
-.h-plan h3 { font: 400 clamp(2.2rem,3.8vw,4rem)/1.12 var(--sk-font-score); letter-spacing: 0; text-transform: uppercase; }
-.h-plan .h-plan__price { margin: 0; color: white; display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .55rem; font-weight: 600; }
-.h-plan__price b { font-size: 1.7rem; }
-.h-plan ul { margin-bottom: 1rem; display: grid; gap: .45rem; color: var(--muted); font-size: 1rem; }
-.h-plan li { position: relative; padding-left: 1rem; }
-.h-plan li::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; position: absolute; top: .63em; left: 0; }
-.h-plan > .h-btn { margin-top: auto; }
-.h-plan.is-featured {
-  display: grid; grid-row: 1; grid-column: 1/-1; grid-template-columns: minmax(0,1fr) minmax(0,1.3fr);
-  gap: 1.8rem 6%; position: relative; isolation: isolate; overflow: clip; border-block: 1px solid var(--line);
-}
-.h-plan.is-featured::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 34%; z-index: -1; pointer-events: none; opacity: 0; background: linear-gradient(90deg,transparent,#ffffff0d,transparent); }
-.license-price { margin-top: 1rem; }
-.license-price .h-plan__price b { font: 400 clamp(2.5rem,4.6vw,4.8rem)/1.25 var(--sk-font-score); }
-.license-price p + p { font-size: 1rem; max-width: 39ch; }
-.license-price .license-tiers { margin: 1.5rem 0 0; font-size: .93rem; }
-.license-tiers li b { color: white; }
-.license-benefits { display: grid; gap: 1.5rem; }
-.license-benefits h4 { margin: 0 0 .7rem; }
-.license-benefits ul { margin: 0; }
-.h-plan .h-actions { margin-top: 0; align-items: center; gap: 1rem 1.75rem; }
-.price-page .license-benefits { grid-column: 1/-1; grid-template-columns: 1fr 1.3fr; gap: 6%; padding-top: 2rem; border-top: 1px solid var(--line); }
-.price-page .h-plan .h-actions { grid-column: 1/-1; }
-.price-page .h-plan.is-featured { border-top: 0; }
-.license-calculator { container-type: inline-size; background: #161a16; padding: clamp(1rem,2.8vw,3rem); border-radius: 18px; align-self: stretch; }
+/* Precios como tablero: precio y calculadora arriba, lo que incluye al centro, los demás programas en dos tarjetas iguales. */
+.h-plans { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.25rem; padding-top: clamp(2rem,4vw,4rem); }
+.price-board, .price-extra { min-width: 0; border-radius: 26px; border: 1px solid var(--line); background: #101410; }
+.price-board { grid-column: 1/-1; overflow: clip; }
+.price-board h3, .price-extra h3 { font: 400 clamp(2.2rem,3.8vw,4rem)/1.12 var(--sk-font-score); text-transform: uppercase; }
+.price-board__main { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.price-board__price { container-type: inline-size; display: flex; flex-direction: column; padding: clamp(1.25rem,3vw,3rem); background: radial-gradient(#ffffff12 1px,transparent 1.5px) 0 0/5px 5px,#0a0d0a; border-right: 1px solid var(--line); }
+.price-board__amount { display: grid; margin-top: .75rem; color: white; font-weight: 650; }
+.price-board__amount .led-board { font-size: clamp(4rem,30cqi,11rem); line-height: 1.05; }
+.price-board__price p + p { font-size: 1rem; margin-top: .5rem; }
+.price-board__tiers { display: grid; grid-template-columns: repeat(auto-fit,minmax(9rem,1fr)); margin-top: auto; padding-top: 1.75rem; gap: 1px; }
+.price-board__tiers li { display: grid; padding-top: .9rem; border-top: 1px solid var(--line); font-size: .95rem; color: #dfe3dc; }
+.price-board__tiers .led-board { font-size: clamp(2.2rem,3.6vw,3.6rem); }
+.price-board__includes { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.35fr) auto; gap: 1.5rem 4%; align-items: center; padding: clamp(1.25rem,3vw,3rem); border-top: 1px solid var(--line); }
+.price-board__includes > div { align-self: start; }
+.price-board h4 { margin: 0 0 .7rem; font-size: 1.05rem; }
+.h-plans li { position: relative; }
+:is(.price-board__includes, .price-extra) ul { display: grid; gap: .45rem; color: var(--muted); font-size: 1rem; }
+:is(.price-board__includes, .price-extra) li { padding-left: 1rem; }
+:is(.price-board__includes, .price-extra) li::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; position: absolute; top: .63em; left: 0; }
+.price-extra { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; padding: clamp(1.25rem,2.6vw,2.5rem); }
+.price-extra .price-extra__state { margin: 0; color: white; font-weight: 600; }
+.price-extra__state .led-board { font-size: clamp(1.9rem,3vw,3rem); text-transform: uppercase; vertical-align: middle; }
+.price-extra > .h-btn { margin-top: auto; }
+.price-extra ul { margin-bottom: .5rem; }
+.price-extra__state .led-board { margin-right: .2em; }
+.license-calculator { container-type: inline-size; padding: clamp(1.25rem,3vw,3rem); align-self: stretch; }
 .license-calculator__row { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; justify-content: space-between; font-weight: 700; }
 .license-stepper { display: flex; align-items: center; background: #080a08; border: 1px solid #81877f; border-radius: 28px; }
 .license-stepper :is(button,input) { color: white; background: none; border: 0; height: 48px; width: 48px; padding: 0; text-align: center; font: inherit; }
@@ -79,17 +79,15 @@
 .license-calculator .led-board { display: block; margin-top: .5rem; font-size: clamp(1.65rem,13cqi,5rem); }
 .license-calculator .license-save { color: white; font-weight: 650; }
 .license-calculator .license-save--hint { color: var(--muted); font-weight: 450; }
-.license-faq { border-top: 1px solid var(--line); }
 .license-faq .sk-disclosure { border-bottom: 1px solid var(--line); }
 .license-faq .sk-disclosure__button { background: transparent; width: 100%; padding: 1.2rem .35rem; text-align: left; justify-content: space-between; color: white; border: 0; font-size: 1.05rem; }
 .license-faq .sk-disclosure__content p { padding-bottom: 1rem; }
 @media (max-width: 840px) {
-  .h-plan.is-featured, .price-page .license-benefits { grid-template-columns: minmax(0,1fr); gap: 1.5rem; }
-  .h-plan.is-featured .h-actions { grid-column: 1; }
+  .price-board__main, .price-board__includes { grid-template-columns: minmax(0,1fr); }
+  .price-board__price { border-right: 0; border-bottom: 1px solid var(--line); }
 }
 @media (max-width: 640px) {
   .h-plans { grid-template-columns: minmax(0,1fr); }
-  .h-plan + .h-plan:not(.is-featured) { border-top: 1px solid var(--line); }
   .night-stage.stage-trofeo { padding-block: 8rem 4.8rem; }
   .stage-trofeo::before { background: linear-gradient(25deg,#030503f5,#030503a6 46%,transparent 75%); }
   .stage-trofeo .stage-copy h1 { max-width: 6em; }
@@ -98,12 +96,6 @@
   .license-stepper button:enabled:hover { background: #ffffff25; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .price-page .h-plan.is-featured::after { animation: license-sheen 2.1s ease-in-out 2; }
   .category-pitches [data-lit="true"] { animation: pitch-on .3s var(--m-ease-enter); }
-}
-@keyframes license-sheen {
-  0%, 12% { transform: translateX(-180%) skewX(-16deg); opacity: 0; }
-  40% { opacity: .85; }
-  86%, 100% { transform: translateX(380%) skewX(-16deg); opacity: 0; }
 }
 @keyframes pitch-on { from { opacity: .35; transform: translateY(5px); } }

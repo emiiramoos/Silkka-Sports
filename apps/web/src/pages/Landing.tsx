@@ -34,15 +34,15 @@ const ROLES = [
   {
     id: "jugador", title: "Jugador",
     steps: [
-      "Si eres mayor de edad, acepta la invitación enviada al correo de tu cuenta para vincular tu ficha. La credencial digital se valida mediante QR.",
-      "Consulta tus partidos en el portal de la liga. Puedes entrar a Player Plus desde tu espacio.",
-      "Si decides activar Player Plus, revisa la declaración de aptitud y los términos para ver tu plan alrededor de tus partidos.",
+      "Si eres mayor de edad, acepta la invitación que llega a tu correo para vincular tu ficha. Tu credencial digital se valida con QR.",
+      "Muestra tu credencial en el celular antes de cada partido. El árbitro la escanea y confirma tu equipo.",
+      "Consulta tus partidos, la tabla y el goleo en el portal de tu liga.",
     ],
   },
   {
     id: "aficionado", title: "Aficionado",
     steps: [
-      "En Explorar ligas, abre el portal público que quieres seguir.",
+      "Abre el enlace del portal que comparte tu liga. No necesitas crear cuenta.",
       "Consulta el calendario para conocer el próximo encuentro y revisa el marcador cuando se publique.",
       "Usa las pestañas de posiciones y goleadores para seguir el torneo durante la temporada.",
     ],

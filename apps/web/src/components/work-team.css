@@ -86,13 +86,13 @@
 .person-card__who { display: grid; gap: 2px; min-width: 0; }
 .person-card__who strong { font-weight: 650; overflow-wrap: anywhere; }
 .person-card__role { justify-self: start; padding: 2px 9px; border-radius: 999px; font-size: .74rem; font-weight: 600;
-  background: rgb(139 251 27 / .12); color: var(--sk-accent, #8bfb1b); }
+  background: rgb(139 251 27 / .12); color: var(--sk-accent-text); }
 .person-card__detail { color: var(--sk-text-muted); font-size: .82rem; overflow-wrap: anywhere; }
 .person-card__actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .person-card__form { grid-column: 1 / -1; }
 .person-card.is-pending { border-style: dashed; }
 .person-card.is-pending .person-card__avatar { color: var(--sk-text-muted); border-color: rgb(255 255 255 / .15); }
-.person-card.is-pending .person-card__role { background: rgb(255 255 255 / .07); color: var(--sk-text-muted); }
+.person-card.is-pending .person-card__role { background: var(--sk-surface-2); color: var(--sk-text-muted); }
 .person-card--slot { border-style: dashed; background: transparent; box-shadow: none; }
 .person-card--slot .person-card__avatar { font-size: 1.4rem; font-weight: 400; }
 .work-team__block + .work-team__block { margin-top: 14px; }

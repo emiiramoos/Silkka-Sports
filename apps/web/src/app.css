@@ -374,3 +374,11 @@ details[open] > .settings-row .settings-row__chev { transform: rotate(90deg); }
 @media print { :root[data-shell="app"] .app-main::before { display: none; } }
 .tabs [role="tab"]:focus-visible { outline-offset: -4px; }
 .tabs [role="tab"][aria-selected="true"]:focus-visible { outline-color: var(--sk-ink-950); }
+
+/* Espera entre pantallas: el mismo logo de la carga inicial, solo si tarda. */
+.brand-loader { display: grid; place-items: center; min-height: min(60svh, 34rem); animation: loader-late .25s .25s both; }
+.brand-loader i { position: relative; width: 76px; aspect-ratio: 1.137; overflow: hidden; background: currentColor; mask: url("/brand/silkka-icon.svg") center / contain no-repeat; }
+.brand-loader i::after { content: ""; position: absolute; inset: 0; background: var(--sk-accent, #8bfb1b); animation: loader-fill 1.15s cubic-bezier(.65,0,.35,1) infinite; }
+@keyframes loader-late { from { opacity: 0; } }
+@keyframes loader-fill { 0% { transform: translateY(101%); } 55%, 70% { transform: none; } 100% { transform: translateY(-101%); } }
+@media (prefers-reduced-motion: reduce) { .brand-loader, .brand-loader i::after { animation: none; } }

@@ -1,6 +1,6 @@
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, createMemoryRouter, createRoutesFromElements, Route } from "react-router";
+import { createBrowserRouter, createMemoryRouter, createRoutesFromElements, Navigate, Route } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource/anton/latin-400.css"; // solo marcadores, rankings y cifras grandes
@@ -15,6 +15,9 @@ import { AccessStage } from "./components/site/AccessStage.tsx";
 import { NotFound } from "./pages/NotFound.tsx";
 import { Crash } from "./pages/Crash.tsx";
 import { watchErrors } from "./lib/report-error.ts";
+import { hideSplash } from "./lib/splash.ts";
+import { LEAGUES_OPEN } from "./lib/site-sections.ts";
+import { BrandLoader } from "./components/BrandLoader.tsx";
 import { Auth, RecoverPassword } from "./pages/Auth.tsx";
 import { AccountHome, Invitation, MyAccount, ResetPassword } from "./pages/Account.tsx";
 import { ProfilePage, ReceiptsPage, SecurityPage } from "./pages/AccountPages.tsx";
@@ -102,7 +105,7 @@ const router = createRouter(createRoutesFromElements(
     <Route path="restablecer" element={preview ? <PreviewUnavailable /> : <AccessStage><ResetPassword /></AccessStage>} />
     {(Object.keys(legalPages) as (keyof typeof legalPages)[]).map((kind) =>
       <Route key={kind} path={legalPages[kind].path} element={preview ? <PreviewUnavailable /> : <LegalPage key={kind} kind={kind} />} />)}
-    <Route path="ligas" element={preview ? <PreviewDirectory /> : <Directory />} />
+    <Route path="ligas" element={preview ? <PreviewDirectory /> : LEAGUES_OPEN ? <Directory /> : <Navigate to="/" replace />} />
     <Route path="player-plus" element={<LegalGate><PlayerPlus /></LegalGate>} />
     <Route path="tienda" element={<LegalGate><Store /></LegalGate>} />
     <Route path="l/:org/:league" element={preview ? <PreviewUnavailable /> : <LeaguePortal />} />
@@ -143,7 +146,7 @@ const router = createRouter(createRoutesFromElements(
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <SessionProvider>
-      <Suspense fallback={<div className="sk-container section sk-muted">Cargando…</div>}>
+      <Suspense fallback={<BrandLoader />}>
         <RouterProvider router={router} />
       </Suspense>
     </SessionProvider>
@@ -153,3 +156,5 @@ createRoot(document.getElementById("root") as HTMLElement).render(
 if (!preview && "serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js"));
 }
+
+hideSplash();

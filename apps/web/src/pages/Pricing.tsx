@@ -67,7 +67,7 @@ const FALLBACK = {
 const bullets = (program: PublicProgram | undefined, id: keyof typeof FALLBACK) =>
   (program?.highlights.length ? program.highlights : FALLBACK[id]).map((h) => <li key={h}>{h}</li>);
 
-export function Offers({ plan, detailed = false }: { plan: ReturnType<typeof usePlans>["data"]; detailed?: boolean }) {
+export function Offers({ plan }: { plan: ReturnType<typeof usePlans>["data"] }) {
   const programs = usePublicPrograms();
   const plus = programs?.player_plus;
   const coach = programs?.coach_pro;
@@ -78,28 +78,21 @@ export function Offers({ plan, detailed = false }: { plan: ReturnType<typeof use
   if (!pro) return <Alert>Precios no disponibles por el momento.</Alert>;
   const price = licensePrice(pro.category_price_cents, readTiers(pro.volume_discounts));
   return <div className="h-plans">
-    <article aria-label="Plan Player Plus" className="h-plan">
-      <h3>{plus?.name ?? "Player Plus"}</h3>
-      <p className="h-plan__price">{plus?.coming_soon ? "Próximamente" : plus?.membership_price_cents != null
-        ? <><b>{money(plus.membership_price_cents)}</b> MXN al mes</> : "Consulta la tarifa en Player Plus"}</p>
-      <ul>{bullets(plus, "player_plus")}</ul>
-      <PageLink className="h-btn h-btn--line" to="/player-plus">Conocer Player Plus</PageLink>
-    </article>
-    <article aria-label="Plan Silkka Pro" className="h-plan is-featured">
-      <div className="pro-intro">
-        <h3>{pro.name}</h3>
-        <div className="license-price">
-          <p className="h-plan__price"><b>{price.amount}</b> MXN por categoría</p>
+    <article aria-label="Plan Silkka Pro" className="price-board">
+      <div className="price-board__main">
+        <div className="price-board__price">
+          <h3>{pro.name}</h3>
+          <p className="price-board__amount"><LedBoard value={price.amount} /> <span>MXN por categoría</span></p>
           <p>{price.terms}</p>
-          {price.tiers.length > 0 && <ul className="license-tiers" aria-label="Descuento por volumen">
-            {price.tiers.map((t, i) => <li key={t.min_categories}><b>{t.percent}%</b> {price.tiers[i + 1]
+          {price.tiers.length > 0 && <ul className="price-board__tiers" aria-label="Descuento por volumen">
+            {price.tiers.map((t, i) => <li key={t.min_categories}><LedBoard value={`${t.percent}%`} /><span>{price.tiers[i + 1]
               ? `de ${t.min_categories} a ${price.tiers[i + 1]!.min_categories - 1} categorías`
-              : `desde ${t.min_categories} categorías`}</li>)}
+              : `desde ${t.min_categories} categorías`}</span></li>)}
           </ul>}
         </div>
+        <CategoryCalculator price={price} />
       </div>
-      {detailed && <CategoryCalculator price={price} />}
-      <div className="license-benefits">
+      <div className="price-board__includes">
         <div><h4>Al activar tu panel</h4>
           <ul><li>Crear y personalizar tu liga</li><li>Armar torneos</li><li>Consultar la bandeja de torneos</li></ul>
         </div>
@@ -107,15 +100,20 @@ export function Offers({ plan, detailed = false }: { plan: ReturnType<typeof use
           <ul><li>Inscribir equipos</li><li>Partidos y actas</li><li>Rankings y portal público</li>
             <li>Credenciales digitales a {money(pro.credential_price_cents)} MXN cada una, por separado</li></ul>
         </div>
-      </div>
-      <div className="h-actions">
         <PageLink className="h-btn h-btn--volt" to={`/entrar?modo=registro&plan=${pro.id}`}>Arma tu torneo</PageLink>
-        {!detailed && <PageLink className="h-link" to="/precios">Calcular el costo</PageLink>}
       </div>
     </article>
+    <article aria-label="Plan Player Plus" className="price-extra">
+      <h3>{plus?.name ?? "Player Plus"}</h3>
+      <p className="price-extra__state">{plus?.coming_soon ? <LedBoard value="Próximamente" /> : plus?.membership_price_cents != null
+        ? <><LedBoard value={money(plus.membership_price_cents)} /> MXN al mes</> : "Consulta la tarifa en Player Plus"}</p>
+      <ul>{bullets(plus, "player_plus")}</ul>
+      <PageLink className="h-btn h-btn--line" to="/player-plus">Conocer Player Plus</PageLink>
+    </article>
     {showCoach ? (
-      <article aria-label="Plan Coach Pro" className="h-plan">
-        <h3>{coach?.name ?? "Coach Pro"}</h3><p className="h-plan__price">{coach && !coach.coming_soon ? "Disponible" : "Próximamente"}</p>
+      <article aria-label="Plan Coach Pro" className="price-extra">
+        <h3>{coach?.name ?? "Coach Pro"}</h3>
+        <p className="price-extra__state"><LedBoard value={coach && !coach.coming_soon ? "Disponible" : "Próximamente"} /></p>
         <ul>{bullets(coach, "coach_pro")}</ul>
         <PageLink className="h-btn h-btn--line" to="/codigo">Tengo un código</PageLink>
       </article>) : null}
@@ -137,7 +135,7 @@ export function Prices() {
     </StageHeader>
     <div className="night-wrap">
       <h2 className="sk-visually-hidden">Planes disponibles</h2>
-      {plans.error ? <Alert tone="danger">{plans.error}</Alert> : <Offers plan={plans.data} detailed />}
+      {plans.error ? <Alert tone="danger">{plans.error}</Alert> : <Offers plan={plans.data} />}
       <section className="license-faq night-section" aria-labelledby="license-questions">
         <div><h2 id="license-questions">Preguntas sobre licencias</h2>
           <PageLink className="h-link" to="/contacto">Hablar con Silkka</PageLink>

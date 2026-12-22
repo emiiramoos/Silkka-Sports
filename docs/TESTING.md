@@ -10,6 +10,11 @@
 
 ## Resultados reales registrados
 
+**2026-12-22, Claude (D-20, sitio público según el propietario, migración 7300)**
+- `pnpm typecheck` OK. `pnpm test`: 105 + 423. BD tras reset: 444/444. E2E completo tras otro reset: 56/56.
+- Una corrida anterior dio 47 fallas de BD porque se lanzaron dos suites a la vez sobre la misma base. Se repitió sola y pasó.
+- Revisión visual de las 8 páginas públicas a 1440 y 390 px: sin desbordes ni errores de consola. Pantalla de carga: 0.36 s en red rápida; con red lenta muestra el logo.
+
 **2026-12-22, Claude (L1–L5, preparación del lanzamiento, migraciones 6900–7200)**
 - `pnpm typecheck` OK. `pnpm test`: 105 + 421. BD tras reset: 443/444; la falla era la lista de tareas programadas, que ahora incluye `silkka-vigilancia`. Corregida la prueba y repetida sola: OK.
 - E2E completo tras reset: 52/55. Las tres fallas esperaban textos anteriores (versión 5 del aviso de privacidad y «licencia ya pagada»). Corregidas y repetidas tras otro reset: 3/3. No se repitió la batería completa.

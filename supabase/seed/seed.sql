@@ -3042,4 +3042,5 @@ where u.email like '%@demo.silkka.test'
   and (d.kind <> 'terms_organizer' or exists (
     select 1 from public.memberships m where m.user_id = u.id and m.role = 'owner'
   ));
+update public.benefit_programs set coming_soon = false where id = 'player_plus';
 commit;

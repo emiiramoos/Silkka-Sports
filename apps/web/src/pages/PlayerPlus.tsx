@@ -11,6 +11,7 @@ import { maybe, must, useAsync } from "../lib/useAsync.ts";
 import { legalPages, ShortNoticeLink } from "./Legal.tsx";
 import { Ball, StageHeader } from "../components/site/Stage.tsx";
 import { LedBoard } from "../components/site/LedBoard.tsx";
+import { STORE_OPEN } from "../lib/site-sections.ts";
 import "./player-plus.css";
 
 type Document = Database["public"]["Tables"]["wellness_documents"]["Row"];
@@ -80,16 +81,17 @@ export function PlayerPlus() {
   const [params] = useSearchParams();
   const preview = import.meta.env.VITE_PREVIEW === "1";
   const program = useAsync(async () => preview ? (await import("../preview/data.ts")).playerPlus : maybe(await supabase.from("benefit_programs")
-    .select("membership_price_cents, discount_pct").eq("id", "player_plus").maybeSingle()), []);
+    .select("membership_price_cents, discount_pct, coming_soon").eq("id", "player_plus").maybeSingle()), []);
 
-  // Con el programa apagado en Beneficios se anuncia, pero no se puede activar.
-  const soon = !program.loading && !program.error && !program.data;
+  // Con «Próximamente» marcado o el programa apagado en Beneficios se anuncia, pero no se puede activar.
+  const soon = !program.loading && !program.error && (!program.data || program.data.coming_soon);
 
   if (!preview && loading && !session) return <div className="sk-container section"><Skeleton lines={3} /></div>;
   if (preview ? params.get("app") !== "1" : !session) {
     const price = program.data?.membership_price_cents;
     return <div className="night pp-public">
       <StageHeader name="entreno">
+        {soon && <LedBoard value="Próximamente" />}
         <h1>Player Plus</h1>
         <p>Tu plan semanal de entrenamiento, alimentación, hidratación, recuperación y sueño se ajusta a tus partidos y a tu posición.</p>
         <div className="pp-offer">
@@ -99,7 +101,7 @@ export function PlayerPlus() {
         {program.error && <Alert tone="danger">{program.error}</Alert>}
         <div className="h-actions">
           {preview ? <Link className="h-btn h-btn--volt" to="/player-plus?app=1">Ver mi plan de ejemplo</Link>
-            : soon ? <strong className="pp-soon">Próximamente</strong>
+            : soon ? <Link className="h-btn h-btn--line" to="/contacto">Avísame cuando abra</Link>
             : <Link className="h-btn h-btn--volt" to="/entrar?destino=player-plus">Activar Player Plus</Link>}
         </div>
       </StageHeader>
@@ -110,7 +112,7 @@ export function PlayerPlus() {
           <div>
             <h2 id="pp-discount">Descuento en Silkka Store</h2>
             <p>En productos y servicios elegibles de Silkka para uso personal.</p>
-            <Link className="h-link" to="/tienda">Ver tienda</Link>
+            {STORE_OPEN && <Link className="h-link" to="/tienda">Ver tienda</Link>}
           </div>
         </section>}
         <p>Próximamente: fotos profesionales de tus partidos</p>
@@ -133,7 +135,7 @@ export function PlayerPlus() {
       </header>
       <div className="sk-container section sk-stack pp-page">
         {program.error && <Alert tone="danger">{program.error}</Alert>}
-        {preview ? <WeeklyPlan position="MED" /> : soon ? <Alert>Player Plus estará disponible próximamente.</Alert> : loading || !session ? <Skeleton lines={3} />
+        {preview ? <WeeklyPlan position="MED" /> : soon ? <><Alert>Player Plus estará disponible próximamente.</Alert><p><Link className="sk-btn" to="/mi-credencial">Ver mi credencial</Link></p></> : loading || !session ? <Skeleton lines={3} />
           : <PlayerAccount key={session.user.id} userId={session.user.id} />}
       </div>
     </div>

@@ -76,7 +76,7 @@ export function MotionControl() {
   </button>;
 }
 
-export function StageVideo({ name, mobile, lazy = false }: { name: string; mobile?: string; lazy?: boolean }) {
+export function StageVideo({ name, mobile, lazy = false, loop = true }: { name: string; mobile?: string; lazy?: boolean; loop?: boolean }) {
   const stage = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const play = usePlaying(stage);
@@ -110,7 +110,7 @@ export function StageVideo({ name, mobile, lazy = false }: { name: string; mobil
         if (!image.src.endsWith("/brand/hero-cancha.webp")) image.src = `${import.meta.env.BASE_URL}brand/hero-cancha.webp`;
         else setLoaded(source);
       }} />
-    {available && <video key={source} ref={video} muted loop playsInline preload="none"
+    {available && <video key={source} ref={video} muted loop={loop} playsInline preload="none"
       src={clip(source)} onPlaying={(event) => event.currentTarget.setAttribute("data-ready", "")}
       onError={() => setFailed(source)} />}
   </div>;

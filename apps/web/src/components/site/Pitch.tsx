@@ -1,4 +1,5 @@
 import { useRef, useSyncExternalStore, type ReactNode } from "react";
+import { LedBoard } from "./LedBoard.tsx";
 import { Ball, usePlaying } from "./Stage.tsx";
 
 const passes = [[.044,.5],[.23,.26],[.49,.72],[.73,.33],[.984,.5]] as const;
@@ -35,7 +36,7 @@ export function PitchSteps({ title, steps, children }: {
           <Ball path={passes} playing={playing} scrollProgress={progress} vertical={tall} />
         </div>
         <ol>{steps.map(([heading, text], i) => <li key={heading}>
-          <span>0{i + 1}</span><h3>{heading}</h3><p>{text}</p>
+          <LedBoard value={`0${i + 1}`} /><h3>{heading}</h3><p>{text}</p>
         </li>)}</ol>
       </div>
       {children}

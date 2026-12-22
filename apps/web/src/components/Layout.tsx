@@ -13,14 +13,16 @@ import { LegalGate, legalPages } from "../pages/Legal.tsx";
 import { HomeClose } from "../pages/Home.tsx";
 import { supabase, supabaseConfigured } from "../lib/supabase.ts";
 import { orgLinks, useOrgAccess, type OrgLink } from "../lib/orgAccess.ts";
+import { LEAGUES_OPEN } from "../lib/site-sections.ts";
+import { BrandLoader } from "./BrandLoader.tsx";
 import { EMAILS } from "../lib/contact.ts";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
 
-const PUBLIC_LINKS = [
+const PUBLIC_LINKS: ReadonlyArray<readonly [string, string]> = [
   ["/", "Inicio"], ["/como-funciona", "Cómo funciona"], ["/precios", "Precios"],
-  ["/ligas", "Ligas"], ["/tienda", "Tienda"], ["/player-plus", "Player Plus"], ["/nosotros", "Nosotros"], ["/contacto", "Contacto"],
-] as const;
+  ...(LEAGUES_OPEN ? [["/ligas", "Ligas"] as const] : []), ["/tienda", "Tienda"], ["/player-plus", "Player Plus"], ["/nosotros", "Nosotros"], ["/contacto", "Contacto"],
+];
 
 export function Layout() {
   const { session, isPlatformAdmin, isReferee, memberships } = useSession();
@@ -242,13 +244,13 @@ export function Layout() {
       </PageLink>)}
     </nav>}
     {inApp && <AppSidebar links={links} orgLinks={sideOrgLinks} organizationName={organizationName} onSignOut={() => void signOut()} />}
-    <main id="main" className="app-main" tabIndex={-1}><Suspense fallback={<div className="sk-container section sk-muted">Cargando…</div>}><Outlet /></Suspense>{inApp && !printCredential && <Help key={pathname} org={orgId} />}</main>
+    <main id="main" className="app-main" tabIndex={-1}><Suspense fallback={<BrandLoader />}><Outlet /></Suspense>{inApp && !printCredential && <Help key={pathname} org={orgId} />}</main>
     {!inApp && <footer className="app-footer site-footer">
       {home && <HomeClose />}
       <div className="night-wrap">
         <div className="app-footer__grid">
           <div><span onClickCapture={(event) => { if (preview) { event.preventDefault(); nav("/"); } }}><Brand href="/" /></span><p>Gestión de ligas de fútbol.</p></div>
-          <nav aria-label="Producto"><strong>Producto</strong><PageLink to="/como-funciona">Cómo funciona</PageLink><PageLink to="/precios">Precios</PageLink><PageLink to="/ligas">Ligas</PageLink><PageLink to="/player-plus">Player Plus</PageLink></nav>
+          <nav aria-label="Producto"><strong>Producto</strong><PageLink to="/como-funciona">Cómo funciona</PageLink><PageLink to="/precios">Precios</PageLink>{LEAGUES_OPEN && <PageLink to="/ligas">Ligas</PageLink>}<PageLink to="/player-plus">Player Plus</PageLink></nav>
           <nav aria-label="Empresa"><strong>Empresa</strong><PageLink to="/nosotros">Nosotros</PageLink><PageLink to="/tienda">Tienda</PageLink></nav>
           <nav aria-label="Legal"><strong>Legal</strong>{Object.values(legalPages).map(({ path, label }) => <PageLink key={path} to={path}>{label}</PageLink>)}</nav>
           <nav aria-label="Contacto"><strong>Contacto</strong><PageLink to="/contacto">Escríbenos</PageLink>
@@ -406,7 +408,7 @@ function SideOrgLink({ link, active, labelClass }: { link: OrgLink; active: bool
 export function RequireAuth({ children, organizer = false, offline = false }: { children: React.ReactNode; organizer?: boolean; offline?: boolean }) {
   const { session, loading } = useSession();
   const location = useLocation();
-  if (loading) return <div className="sk-container"><p className="sk-muted">Cargando…</p></div>;
+  if (loading) return <BrandLoader />;
   if (!session) return <div className="sk-container sk-stack"><p>Necesitas iniciar sesión.</p><PageLink className="sk-btn sk-btn--primary" to="/entrar" state={{ payment: location.pathname + location.search }}>Entrar</PageLink></div>;
   const org = location.pathname.match(/^\/panel\/([0-9a-f-]{36})(?:\/|$)/)?.[1];
   return <LegalGate key={location.pathname} organizer={organizer} offline={offline}>
@@ -428,7 +430,7 @@ function PanelGate({ org, children }: { org: string; children: React.ReactNode }
     });
     return () => { live = false; };
   }, [org]);
-  if (!access) return <div className="sk-container section"><p className="sk-muted" role="status">Cargando…</p></div>;
+  if (!access) return <BrandLoader />;
   if (access === "setup") return <Navigate to={`/onboarding?org=${org}`} replace />;
   if (access === "pending") return <div className="sk-container section sk-stack"><h1>La liga aún se está configurando</h1>
     <p>Quien creó la organización debe terminar el alta y comprar al menos una categoría. Después podrás entrar al panel.</p>

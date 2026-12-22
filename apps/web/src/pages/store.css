@@ -51,3 +51,6 @@
 @media (max-width: 370px) {
   .store-category .sk-disclosure { grid-column: 1/-1; }
 }
+
+/* Dentro de la app el anuncio conserva el fondo de noche del tablero. */
+.store-soon .night.coming-soon { padding: clamp(1rem,3vw,2.5rem); border-radius: 22px; background: #0c100d; color: white; }
