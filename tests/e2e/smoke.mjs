@@ -898,7 +898,7 @@ for (const width of [360, 1366]) {
       await confirmation.getByRole("link", { name: /^(Mi )?[Cc]uenta$/ }).click();
       // D-12: los documentos aceptados están en Ajustes → Privacidad y datos.
       await confirmation.getByText("Documentos que aceptaste").click();
-      await confirmation.getByRole("listitem").filter({ hasText: "Aviso de privacidad integral" }).getByText(/Versión 5/).waitFor();
+      await confirmation.getByRole("listitem").filter({ hasText: "Aviso de privacidad integral" }).getByText(/Versión 6/).waitFor();
       await withinViewport(confirmation);
     } finally {
       await owner.close();
@@ -1116,7 +1116,7 @@ await step("un organizador publica una liga F7 ficticia de ocho equipos a 390 px
       await withinViewport(page);
     }
     await next();
-    await page.getByRole("checkbox", { name: /Usar una licencia ya pagada/ }).check();
+    await page.getByRole("checkbox", { name: /Usar una licencia disponible/ }).check();
     await page.getByRole("button", { name: "Publicar liga", exact: true }).click();
     const portal = page.getByRole("link", { name: "Abrir portal público" });
     await portal.waitFor();

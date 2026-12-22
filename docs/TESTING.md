@@ -10,6 +10,23 @@
 
 ## Resultados reales registrados
 
+**2026-12-22, Claude (L1–L5, preparación del lanzamiento, migraciones 6900–7200)**
+- `pnpm typecheck` OK. `pnpm test`: 105 + 421. BD tras reset: 443/444; la falla era la lista de tareas programadas, que ahora incluye `silkka-vigilancia`. Corregida la prueba y repetida sola: OK.
+- E2E completo tras reset: 52/55. Las tres fallas esperaban textos anteriores (versión 5 del aviso de privacidad y «licencia ya pagada»). Corregidas y repetidas tras otro reset: 3/3. No se repitió la batería completa.
+- Instalación limpia en local (`db reset --no-seed` + `instalar.mjs` + `revisar.mjs`): sin cuentas de demostración. Quedaron como pendientes solo superadmin, llaves de Resend y Turnstile, y la tarea de vigilancia, que se agregó después.
+- Respaldo y restauración en local: 76 tablas y 9,271 filas idénticas, más dos imágenes ficticias (una comparada byte por byte). Con otra clave no abre y sobre una base con cuentas se niega. **No se ha probado contra un proyecto en internet** ni se ha ejecutado `vigilancia.yml`.
+- Carga en local (`tests/load/carga.mjs`, 4 núcleos compartidos con la prueba, 6 s por nivel, personas sin pausas y hasta 6 consultas a la vez cada una), tras la migración 7200, 0 errores en todos los niveles:
+
+| Personas a la vez | Portal p50 / p95 | Portal, pantallas por segundo | Panel p50 / p95 | Panel, pantallas por segundo |
+|---|---|---|---|---|
+| 10 | 0.09 / 0.19 s | 99 | 0.42 / 0.78 s | 22 |
+| 50 | 0.50 / 1.11 s | 95 | 1.97 / 3.81 s | 25 |
+| 100 | 0.94 / 1.54 s | 108 | 4.01 / 7.50 s | 29 |
+| 200 | 2.08 / 2.97 s | 120 | 6.79 / 11.23 s | 42 |
+
+- Antes de 7200 el portal daba 24–35 pantallas por segundo, aunque esa corrida no limitaba las consultas por persona. La consulta del directorio, medida sola, bajó de 109 a 6 ms.
+- Publicado en el sitio de pruebas: migraciones OK, portal con 570 partidos y sin errores de consola.
+
 **2026-12-22, Claude (T-36 bot de ayuda y T-37 editor de reglas, migración 6800; pantallas y motor de GPT)**
 - `pnpm typecheck` OK. `pnpm test`: 105 + 418. BD tras reset: 435/435 (8 nuevas en `rulebook`). E2E completo tras reset: 54/54, con un paso nuevo para cada tarea.
 - La primera corrida completa dio 51/53. Las reglas del árbitro quitaban espacio a la plantilla a 360 px (corregido en la pantalla) y el paso de T-37 dependía de datos de otros pasos (corregido en la prueba).

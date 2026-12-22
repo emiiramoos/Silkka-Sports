@@ -1011,7 +1011,7 @@ describe("Pendientes de pagos (6300)", () => {
   });
 
   it("3 · está programada, nadie la llama desde la API y el superadmin ve si se detiene", async () => {
-    expect(sql("select string_agg(jobname || ' ' || schedule, ',' order by jobname) from cron.job where jobname like 'silkka-%'")).toBe("silkka-limpieza 17 9 * * *,silkka-pagos */2 * * * *");
+    expect(sql("select string_agg(jobname || ' ' || schedule, ',' order by jobname) from cron.job where jobname like 'silkka-%'")).toBe("silkka-limpieza 17 9 * * *,silkka-pagos */2 * * * *,silkka-vigilancia */10 * * * *");
     expect(sql(`select bool_or(has_function_privilege(r, p.oid, 'execute')) from unnest(array['anon', 'authenticated', 'service_role']) r, pg_proc p
       where p.pronamespace = 'app'::regnamespace and p.proname in ('reconcile_payments', 'reconcile_order', 'sync_refund', 'remove_delivery', 'delivery_block', 'stripe_worker_ok')`)).toBe("f");
     expect(sql("select bool_or(has_schema_privilege(r, 'cron', 'usage')) from unnest(array['anon', 'authenticated']) r")).toBe("f");

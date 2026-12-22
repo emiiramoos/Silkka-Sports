@@ -2,6 +2,8 @@
 
 Actualización del 17 de diciembre de 2026 por Codex. [Entrega L-2026-12, fuentes y matriz de cumplimiento](pedidos/LEGAL-2026-12.md).
 
+**Versiones vigentes (migración 7000, 22-dic-2026).** Pagos v3, contratos v4 y aviso de privacidad v6 quitan el lenguaje de compras simuladas y nombran a Resend y Stripe. Los otros cuatro documentos no cambian. Falta la revisión de un abogado.
+
 **Versiones finales (migración 4900, 17-dic-2026).** Por decisión del propietario, la [migración 4900](../supabase/migrations/20261231004900_legal_final.sql) publica como **aprobadas** nuevas versiones de los ocho textos y de los términos de Player Plus: sin la leyenda de borrador, con domicilio, RFC y competencia de los tribunales de Quintana Roo. Las versiones de 4600 quedan como historial (no se editan). Aviso integral v5, simplificado v2, organizadores v3, usuarios v3, pagos v2, seguridad v2, menores v2, almacenamiento v2 y Player Plus v2. El panel sigue en pruebas: pagos y compras siguen **simulados**. Recomendación de Claude que sigue en pie: un dictamen de abogado mexicano antes de cobrar o recibir datos reales a escala. Los gastos requieren autorización previa conforme a [BUDGET](BUDGET.md).
 
 ## 1. Quién responde por los datos
