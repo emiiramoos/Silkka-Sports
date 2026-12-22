@@ -14,3 +14,4 @@ export * from "./player-import.ts";
 export * from "./match-time.ts";
 export * from "./match-clock.ts";
 export * from "./curp.ts";
+export * from "./rulebook.ts";
