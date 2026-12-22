@@ -1922,6 +1922,7 @@ await step("T-37 · Editor de reglas: la liga cambia una regla, el árbitro la v
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const referee = await ctx.newPage();
   const custom = "Sin barridas ficticia " + randomUUID().slice(0, 6);
+  const sql = (query) => execFileSync("psql", ["postgresql://postgres:postgres@127.0.0.1:54322/postgres", "-q", "-v", "ON_ERROR_STOP=1", "-Atc", query], { encoding: "utf8" }).trim();
   const save = async () => {
     await owner.getByRole("button", { name: "Guardar cambios" }).click();
     await owner.getByText("Reglas guardadas. Aplican a los partidos que empiecen desde ahora.").waitFor();
@@ -1932,6 +1933,8 @@ await step("T-37 · Editor de reglas: la liga cambia una regla, el árbitro la v
     await owner.goto(`${BASE}/panel/${org}/reglas`);
     await owner.getByRole("heading", { name: "Reglas", exact: true }).waitFor();
     await owner.getByRole("combobox", { name: "Tiempo de juego" }).waitFor();
+    for (const quit = owner.getByRole("button", { name: /^Quitar regla propia/ }); await quit.count();) await quit.first().click();
+    if (await owner.getByRole("button", { name: "Guardar cambios" }).count()) await save();
     if (await owner.getByRole("button", { name: "Guardar cambios" }).count()) throw new Error("Se ofrece guardar sin cambios");
     await owner.getByRole("combobox", { name: "Cambios por equipo" }).selectOption("3");
     await owner.getByRole("button", { name: "Agregar regla" }).click();
@@ -1951,9 +1954,11 @@ await step("T-37 · Editor de reglas: la liga cambia una regla, el árbitro la v
 
     // El árbitro la recibe, también sin señal, y empieza el partido.
     await login(referee, "arbitro.liga-del-valle@demo.silkka.test", /\/arbitro$/);
-    await referee.locator("a.card-link").filter({ hasNotText: "En juego" }).first().click();
-    await referee.waitForURL(/\/arbitro\/partido\//);
-    const match = referee.url().split("/").at(-1);
+    // Un partido programado cuya hora ya llegó: los de la demo los usan otros pasos.
+    const match = sql(`set session_replication_role = replica; update public.matches set scheduled_at = now() - interval '1 hour' where id = (
+      select m.id from public.matches m join public.referees r on r.id = m.referee_id join auth.users u on u.id = r.user_id
+      where u.email = 'arbitro.liga-del-valle@demo.silkka.test' and m.status = 'scheduled' order by m.scheduled_at desc limit 1) returning id`);
+    await referee.goto(`${BASE}/arbitro/partido/${match}`);
     const rules = referee.locator("details").filter({ hasText: "Reglas del partido" });
     await rules.locator("summary").click();
     await rules.getByText(custom).waitFor();

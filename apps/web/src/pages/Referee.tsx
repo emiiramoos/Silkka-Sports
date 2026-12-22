@@ -655,6 +655,11 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
 
   const statusLabel = !editable ? undefined : phase === "not_started" ? "Programado" : phase === "halftime" ? "Medio tiempo" : phase === "finished" ? "Finalizado · falta el acta" : "En juego";
   const syncText = preview ? "Vista previa" : !online ? `Sin señal${unsent ? ` · ${unsent} por enviar` : " · se guarda en tu teléfono"}` : busy || unsent ? "Enviando…" : "Todo guardado";
+  // Ya iniciado el partido van al final: la plantilla necesita toda la pantalla.
+  const rules = state.data.rulebook && <details className="rules-details">
+    <summary>Reglas del partido</summary>
+    <RulesList rules={state.data.rulebook} />
+  </details>;
   const showAddedSheet = editable && (reading.askAdded || editAdded) && (phase === "first_half" || phase === "second_half");
   const nextLabel = phase === "first_half" ? "Terminar 1er tiempo" : phase === "halftime" ? "Iniciar 2º tiempo" : "Finalizar partido";
 
@@ -730,10 +735,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
           </>}
         </div>}
       </section>
-      {state.data.rulebook && <details className="rules-details">
-        <summary>Reglas del partido</summary>
-        <RulesList rules={state.data.rulebook} />
-      </details>}
+      {phase === "not_started" && rules}
       {msg && <Alert>{msg}</Alert>}
       {!preview && ["submitted", "approved", "forfeit"].includes(match.status) &&
         <Link className="sk-btn sk-btn--primary" to={`/partido/${matchId}/resumen`} state={{ homeLogo: team(match.home_team_id)?.logo_path, awayLogo: team(match.away_team_id)?.logo_path }}>Ver resumen del partido</Link>}
@@ -783,6 +785,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
       </> : (
         <Alert>Este partido ya no admite captura.</Alert>
       )}
+      {phase !== "not_started" && rules}
 
       {showAddedSheet && <div className="added-sheet" role="dialog" aria-labelledby="added-title">
         <p id="added-title"><strong>¿Habrá tiempo agregado en el {reading.half === 1 ? "primer" : "segundo"} tiempo?</strong></p>
