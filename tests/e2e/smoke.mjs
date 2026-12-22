@@ -1917,6 +1917,91 @@ if (process.env.CHECKIN_CAMERA === "1") {
   });
 }
 
+await step("T-37 · Editor de reglas: la liga cambia una regla, el árbitro la ve sin señal, queda en el acta y el portal la muestra", async () => {
+  const owner = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const referee = await ctx.newPage();
+  const custom = "Sin barridas ficticia " + randomUUID().slice(0, 6);
+  const save = async () => {
+    await owner.getByRole("button", { name: "Guardar cambios" }).click();
+    await owner.getByText("Reglas guardadas. Aplican a los partidos que empiecen desde ahora.").waitFor();
+  };
+  try {
+    await login(owner, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
+    const org = new URL(owner.url()).pathname.split("/")[2];
+    await owner.goto(`${BASE}/panel/${org}/reglas`);
+    await owner.getByRole("heading", { name: "Reglas", exact: true }).waitFor();
+    await owner.getByRole("combobox", { name: "Tiempo de juego" }).waitFor();
+    if (await owner.getByRole("button", { name: "Guardar cambios" }).count()) throw new Error("Se ofrece guardar sin cambios");
+    await owner.getByRole("combobox", { name: "Cambios por equipo" }).selectOption("3");
+    await owner.getByRole("button", { name: "Agregar regla" }).click();
+    await owner.getByRole("textbox", { name: "Regla propia 1" }).fill(custom);
+    await withinViewport(owner);
+    await shot(owner, "t37-editor-390");
+    // Salir con cambios pregunta; al cancelar no se pierde nada.
+    owner.once("dialog", (d) => d.dismiss());
+    await owner.getByRole("link", { name: "← Atrás" }).click();
+    if (await owner.getByRole("textbox", { name: "Regla propia 1" }).inputValue() !== custom) throw new Error("Se perdió la regla escrita");
+    await save();
+    await owner.reload();
+    if (await owner.getByRole("combobox", { name: "Cambios por equipo" }).inputValue() !== "3") throw new Error("No se guardó el cambio");
+    await owner.setViewportSize({ width: 320, height: 700 });
+    await withinViewport(owner);
+    await owner.setViewportSize({ width: 390, height: 844 });
+
+    // El árbitro la recibe, también sin señal, y empieza el partido.
+    await login(referee, "arbitro.liga-del-valle@demo.silkka.test", /\/arbitro$/);
+    await referee.locator("a.card-link").filter({ hasNotText: "En juego" }).first().click();
+    await referee.waitForURL(/\/arbitro\/partido\//);
+    const match = referee.url().split("/").at(-1);
+    const rules = referee.locator("details").filter({ hasText: "Reglas del partido" });
+    await rules.locator("summary").click();
+    await rules.getByText(custom).waitFor();
+    await rules.getByText("3 cambios por equipo").waitFor();
+    await withinViewport(referee);
+    await shot(referee, "t37-arbitro-390");
+    await ctx.setOffline(true);
+    await referee.getByText("Sin conexión · se guarda en tu teléfono").waitFor();
+    if (await rules.getAttribute("open") === null) await rules.locator("summary").click();
+    await rules.getByText(custom).waitFor();
+    await ctx.setOffline(false);
+    await referee.getByRole("button", { name: "Iniciar partido" }).click();
+    await referee.getByRole("button", { name: "Sí, iniciar" }).click();
+    await referee.getByText("Todo guardado").waitFor({ timeout: 10_000 });
+
+    // Cambiar la regla después no altera el partido que ya empezó.
+    await owner.getByRole("button", { name: "Quitar regla propia 1" }).click();
+    await owner.getByRole("combobox", { name: "Cambios por equipo" }).selectOption("all");
+    await save();
+    await referee.reload();
+    await rules.locator("summary").click();
+    await rules.getByText(custom).waitFor();
+    await owner.goto(`${BASE}/partido/${match}/resumen`);
+    const played = owner.locator("details").filter({ hasText: "Reglas con las que se jugó" });
+    await played.locator("summary").click();
+    await played.getByText(custom).waitFor();
+    await played.getByText("3 cambios por equipo").waitFor();
+    await withinViewport(owner);
+    await shot(owner, "t37-acta-390");
+
+    // El portal muestra las reglas vigentes, ya sin la propia.
+    await owner.goto(`${BASE}/l/liga-del-valle/libre-varonil`);
+    const portal = owner.locator("details.rules-details");
+    await portal.locator("summary").click();
+    await portal.getByText("Sin límite").waitFor();
+    if (await portal.getByText(custom).count()) throw new Error("El portal muestra una regla retirada");
+    await withinViewport(owner);
+    await shot(owner, "t37-portal-390");
+    // El árbitro no puede editar.
+    await referee.goto(`${BASE}/panel/${org}/reglas`);
+    await referee.waitForTimeout(1500);
+    if (await referee.getByRole("button", { name: "Agregar regla" }).count()) throw new Error("El árbitro puede editar las reglas");
+  } finally {
+    await owner.close();
+    await ctx.close();
+  }
+});
+
 await step("Resumen de partidos terminados: árbitro, organizador y portal (390 px)", async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {

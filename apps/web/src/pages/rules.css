@@ -1,0 +1,69 @@
+.rules-page.sk-container { --sk-container: 46rem; padding-block: 1rem 2rem; }
+.rules-page h1 { margin: 0 0 .5rem; font-size: clamp(1.75rem, 4vw, 2.25rem); }
+.rules-scope { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+.rules-scope select { width: 100%; text-overflow: ellipsis; }
+.rules-source, .rule-reset { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: .5rem; }
+.rules-source a {
+  display: inline-flex; align-items: center; min-height: 44px;
+  color: var(--sk-accent-text); font-weight: 600; text-underline-offset: .2em;
+}
+.rules-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
+.rules-fields .sk-card { padding: 1rem clamp(.75rem, 3vw, 1.25rem) .5rem; }
+.rules-fields .sk-card__title { margin-bottom: .5rem; }
+.rule-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 17rem; align-items: center;
+  gap: .25rem 1rem; padding-block: .5rem;
+}
+.rule-row + .rule-row { border-top: 1px solid var(--sk-border); }
+.rule-row label { font-weight: 500; font-size: var(--sk-text-sm); }
+.rule-step { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: .25rem; }
+.rule-step .sk-btn, .rule-note .sk-btn { padding: 0; width: 44px; }
+.rule-step select {
+  text-align: center; text-align-last: center; font-variant-numeric: tabular-nums;
+  font-weight: 600; padding-inline: .2rem; border-color: var(--sk-border);
+}
+.rule-switch, .rule-changes { justify-self: end; }
+.rule-switch {
+  display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; border: none; padding: 0;
+  font: inherit; font-weight: 600; background: transparent; color: inherit; cursor: pointer;
+}
+.rule-switch span { width: 46px; padding: 3px; border-radius: 20px; background: var(--sk-control-border); }
+.rule-switch span::before { content: ""; display: block; width: 22px; height: 22px; border-radius: 50%; background: white; }
+.rule-switch[aria-checked="true"] span { background: var(--sk-accent-text); }
+.rule-switch[aria-checked="true"] span::before { transform: translateX(18px); }
+.rule-reset { grid-column: 1 / -1; justify-content: flex-end; }
+.rule-reset .sk-btn { padding-inline: .4rem; color: var(--sk-accent-text); text-decoration: underline; text-underline-offset: .2em; }
+.rules-fields .rule-notes { padding-bottom: 1rem; }
+.rule-note { display: flex; align-items: flex-start; gap: .5rem; margin-bottom: .5rem; }
+.rule-note textarea { flex: 1; field-sizing: content; overflow-wrap: anywhere; }
+.rules-actions {
+  position: sticky; bottom: 1rem; z-index: 10; align-self: center; max-width: 100%;
+  background: var(--sk-surface); padding: .5rem; border: 1px solid var(--sk-border);
+  border-radius: var(--sk-radius-lg); box-shadow: var(--sk-shadow-lg);
+}
+.rules-actions .sk-row { justify-content: center; gap: .5rem; }
+.rules-actions .sk-error { display: block; padding: .35rem .5rem; }
+.rules-actions .sk-alert { margin-bottom: .5rem; }
+@media (width < 1160px) {
+  /* A la altura de Ayuda, por encima de la navegación inferior. */
+  .rules-actions {
+    position: fixed; bottom: calc(var(--app-bottom-space, 0px) + .75rem);
+    left: .5rem; right: calc(max(1rem, env(safe-area-inset-right)) + 3.625rem);
+    margin-inline: auto; width: fit-content; max-width: calc(100% - 5.25rem); padding: .375rem;
+  }
+  .rules-actions .sk-row { gap: .25rem; flex-wrap: nowrap; }
+  .rules-actions .sk-btn { padding-inline: clamp(.3rem, 1.6vw, 1rem); }
+  .rules-page:has(.rules-actions) { padding-bottom: 6rem; }
+  .rules-page :is(button, textarea, select) { scroll-margin-bottom: 7rem; }
+}
+@media (width < 520px) {
+  .rule-row { grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; }
+  .rule-step { grid-column: 1 / -1; gap: .125rem; }
+  .rule-step select { padding-inline: 0; }
+  .rule-row:has(.rule-step) label { grid-column: 1 / -1; }
+  .rules-fields .rule-changes { max-width: 9rem; }
+  .rule-reset { column-gap: .25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rules-page .sk-btn, .rules-page .sk-btn:not(:disabled):active { transition: none; transform: none; }
+}

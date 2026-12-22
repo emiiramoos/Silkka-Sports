@@ -88,7 +88,7 @@ export function MatchReportView({ report: r, timezone, stage, compact }: { repor
           </table>
         </div>}
 
-        {selected === 0 && r.rulebook && <details className="rules-details">
+        {selected === 0 && !compact && r.rulebook && <details className="rules-details">
           <summary>Reglas con las que se jugó</summary>
           <RulesList rules={r.rulebook} />
         </details>}

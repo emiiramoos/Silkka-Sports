@@ -38,7 +38,7 @@ export function RulesList({ rules }: { rules: Rulebook }) {
     <dl>
       {ruleGroups.map(({ rows }) => rows.map(([key, label]) =>
         key !== "yellow_suspension_matches" && <div key={key}>
-          <dt>{label}</dt>
+          <dt>{key === "return_substitutions" ? "Reingreso" : label}</dt>
           <dd>{ruleText(rules, key)}</dd>
         </div>))}
     </dl>

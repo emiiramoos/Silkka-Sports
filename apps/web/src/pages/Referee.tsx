@@ -375,7 +375,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
       match, teams: must(teams), roster: await downloadRosterPhotos(players, readLocal<CaptureSnapshot>(localKey)?.roster ?? []), registered: must(registered),
       downloadedAt: new Date().toISOString(),
       requiresCheckin: players[0]?.require_checkin ?? true,
-      playMinutes: must(minutes), rulebook,
+      playMinutes: must(minutes), rulebook: rulebook ?? readLocal<CaptureSnapshot>(localKey)?.rulebook,
       synced: must(events).map((e) => ({
         clientEventId: e.client_event_id, matchId: e.match_id, type: e.type, teamId: e.team_id, playerId: e.player_id, minute: e.minute, voided: e.voided,
       })),

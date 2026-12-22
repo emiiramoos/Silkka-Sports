@@ -22,27 +22,75 @@
   98.5% { transform: rotate(3deg); }
 }
 .help-dialog {
-  position: fixed; inset: auto max(.75rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) auto;
-  margin: 0; border: 1px solid var(--sk-border); border-radius: 24px; background: white; color: #101214;
-  width: min(25rem, calc(100vw - 1.5rem)); max-height: min(42rem, calc(100dvh - 1.5rem));
-  padding: 1.25rem; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere;
-  box-shadow: 0 12px 50px #0b201e30; font-size: .93rem; line-height: 1.55;
+  --gap: max(.6rem, env(safe-area-inset-bottom));
+  position: fixed; inset: auto max(.5rem, env(safe-area-inset-right)) calc(var(--help-bottom, 0px) + var(--gap)) auto;
+  width: min(26rem, calc(100vw - 1rem)); max-width: none;
+  height: min(41rem, calc(min(100dvh, var(--help-height, 100dvh)) - 2 * var(--gap)));
+  max-height: none; margin: 0; padding: 0; box-sizing: border-box;
+  overflow: hidden; overflow-wrap: anywhere; color: #14291c; background: white;
+  border: 1px solid var(--sk-border); border-radius: 22px; font-size: .9375rem; line-height: 1.45;
 }
+.help-dialog[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
 .help-dialog::backdrop { background: #10191152; }
-.help-dialog :is(header, form, button, a) { display: flex; gap: .5rem; align-items: center; justify-content: space-between; }
-.help-dialog h2 { margin: 0; font-size: 1.2rem; }
-.help-dialog :is(button, a) { min-height: 44px; color: #174819; font: inherit; font-weight: 600; text-align: left; }
-.help-dialog button { background: transparent; border: none; cursor: pointer; padding: 0; }
-.help-dialog button[aria-label] { min-width: 44px; justify-content: center; border-radius: 50%; background: #eef0f1; }
-.help-dialog form button[aria-label] { background: #8bfb1b; color: #102014; }
-.help-dialog input { flex: 1; min-width: 0; font-size: 1rem; }
-.help-dialog ol { padding-inline-start: 1.4rem; }
-.help-dialog li + li { margin-top: .6rem; }
+.help-dialog :is(header, form, button, a) { display: flex; gap: .6rem; align-items: center; }
+.help-dialog header { background: #14291c; color: white; padding: .45rem .75rem .45rem 1rem; }
+.help-dialog h2 { color: inherit; flex: 1; margin: 0; font: inherit; font-size: 1.1rem; font-weight: 700; }
+.help-dialog :is(button, a, input, select) {
+  min-height: 44px; min-width: 44px; font: inherit; color: #164923;
+  touch-action: manipulation; text-align: left; box-sizing: border-box;
+}
+.help-dialog :is(button, a) { font-weight: 650; cursor: pointer; }
+.help-dialog button { border: none; background: none; padding: 0; }
+.help-dialog header button, .help-dialog form button { border-radius: 50%; justify-content: center; color: inherit; }
+.help-dialog form button { background: #8bfb1b; color: #102014; }
+.help-dialog form button:disabled { background: #e8eeeb; color: #516256; cursor: default; }
+.help-dialog :is(input, select) { font-size: max(16px, 1rem); color: inherit; max-width: 100%; }
+.help-dialog input { flex: 1; border-radius: 1.5rem; }
+.help-dialog select { margin-block: .5rem; }
 .help-dialog svg { flex: none; }
-.help-dialog .help-suggestions button { width: 100%; padding-block: .65rem; border-bottom: 1px solid var(--sk-border); }
-.help-dialog [aria-live]:empty { display: none; }
+.help-dialog :focus-visible { outline: 3px solid #326115; outline-offset: 2px; }
+.help-dialog header :focus-visible { outline-color: #8bfb1b; }
+.help-dialog .help-log {
+  position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 1rem;
+  background: #f2f6f3; outline-offset: -3px; overflow-anchor: none;
+}
+.help-dialog :is(p, ol) { margin: 0; }
+.help-dialog ol { padding-inline-start: 1.2rem; }
+.help-dialog li::marker { font-weight: 700; color: #306537; }
+.help-dialog li + li { margin-top: .48rem; }
+.help-dialog :is(.help-question, .help-answer) {
+  width: fit-content; max-width: 96%; box-sizing: border-box; padding: .75rem .9rem;
+  background: white; border-radius: 1rem 1rem 1rem .25rem; box-shadow: 0 1px 3px #10201410;
+}
+.help-dialog .help-question {
+  background: #1d472f; color: white; margin: 0 0 .6rem auto; border-radius: 1rem 1rem .25rem 1rem;
+}
+.help-turn + .help-turn { margin-top: 1.25rem; }
+.help-answer:has(a) { padding-bottom: .25rem; }
+.help-dialog .help-answer a { font-size: .875rem; text-underline-offset: 3px; }
+.help-suggestions { display: grid; gap: .45rem; margin-top: .8rem; }
+.help-dialog .help-suggestions button {
+  justify-content: space-between; padding: .6rem .8rem; font-size: .875rem;
+  background: #fcfefc; border: 1px solid #cfddd3; border-radius: .9rem;
+}
+.help-dialog footer { padding: .75rem .9rem .25rem; border-top: 1px solid var(--sk-border); }
+.help-dialog small, .help-dialog .help-reset {
+  display: flex; min-height: 44px; align-items: center; justify-content: center; margin: auto; font-size: .8125rem;
+}
+.help-dialog small { color: #4d6055; text-align: center; }
+.help-dialog button:active:not(:disabled) { transform: scale(.98); }
+@media (prefers-reduced-motion: no-preference) {
+  .help-dialog button { transition: transform 100ms ease-out, background-color 140ms ease; }
+}
 @media (hover: hover) and (pointer: fine) {
-  .help-dialog button:hover { text-decoration: underline; }
+  .help-dialog .help-suggestions button:hover { background: #e1f3dd; border-color: #8bb78f; }
+  .help-dialog header button:hover { background: #ffffff20; }
+  .help-dialog .help-reset:hover, .help-dialog a:hover { text-decoration: underline; }
   .help-trigger:hover img { animation: none; }
 }
-@media print { .help-trigger, .help-dialog { display: none; } }
+@media (max-width: 375px), (max-height: 480px) {
+  .help-dialog .help-log { padding: .75rem; }
+  .help-dialog header { padding-block: .15rem; }
+  .help-dialog footer { padding: .5rem .65rem 0; }
+}
+@media print { .help-trigger, .help-dialog[open] { display: none; } }

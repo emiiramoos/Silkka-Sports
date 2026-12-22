@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useBeforeUnload, useBlocker, useParams, useSearchParams } from "react-router";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { Alert, Badge, Button, Card, EmptyState, Field, Skeleton } from "@silkka/ui";
 import {
-  isIfabRule, MAX_NOTES, MAX_NOTE_LENGTH, resolveRulebook, RULE_LIMITS, RULEBOOK_DEFAULTS, rulebookChanges, sameRule,
+  isIfabRule, MAX_NOTES, MAX_NOTE_LENGTH, resolveRulebook, RULE_LIMITS, RULEBOOK_DEFAULTS, rulebookChanges, ruleText, sameRule,
   type Rulebook, type RuleModality,
 } from "@silkka/shared";
 import { BackLink } from "../components/BackLink.tsx";
@@ -46,11 +46,12 @@ export function Rules() {
   const [params] = useSearchParams();
   const state = useAsync(() => loadRules(orgId), [orgId]);
   const [saved, setSaved] = useState("");
+  useEffect(() => setSaved(""), [params]);
   const data = state.data?.orgId === orgId ? state.data : undefined;
   const tournament = data?.tournaments.find((t) => t.id === params.get("torneo"));
   const leagueId = params.get("liga") || tournament?.season?.league_id;
   const league = leagueId ? data?.leagues.find((l) => l.id === leagueId) : data?.leagues[0];
-  const scope = tournament?.id ?? league?.id;
+  const scope = tournament?.id ?? league?.id ?? "";
   const invalid = params.has("torneo") && (!tournament || tournament.season?.league_id !== league?.id);
 
   return <div className="sk-container section sk-stack rules-page">
@@ -62,7 +63,7 @@ export function Rules() {
       : !data.leagues.length ? <EmptyState title="Todavía no hay ligas" />
       : !league || invalid ? <Alert tone="danger">No encontramos la liga o el torneo.</Alert>
       : <RuleSelection key={scope} data={data} league={league} tournament={tournament} clearNotice={() => setSaved("")}
-          onSaved={() => { setSaved(scope!); state.reload(); window.scrollTo(0, 0); }} />}
+          onSaved={() => { setSaved(scope); state.reload(); window.scrollTo(0, 0); }} />}
   </div>;
 }
 
@@ -79,12 +80,14 @@ function RuleSelection({ data, league, tournament, onSaved, clearNotice }: {
   const [error, setError] = useState("");
   const canEdit = data.canManage && league.status === "active" && !tournament?.closed;
   const dirty = canEdit && !sameRule(initial, draft);
+  const invalid = validationError(draft);
   const blocker = useBlocker(dirty);
   useEffect(() => {
     if (blocker.state !== "blocked") return;
     if (!busy && window.confirm("Hay cambios sin guardar. ¿Quieres descartarlos y salir?")) blocker.proceed();
     else blocker.reset();
   }, [blocker, busy]);
+
   useBeforeUnload((event) => {
     if (dirty) { event.preventDefault(); event.returnValue = true; }
   });
@@ -96,7 +99,7 @@ function RuleSelection({ data, league, tournament, onSaved, clearNotice }: {
   }
 
   async function save() {
-    if (!dirty || busy) return;
+    if (!dirty || busy || invalid) return;
     setBusy(true);
     try {
       await saveRules(league.id, tournament?.id ?? null, draft, base);
@@ -134,16 +137,16 @@ function RuleSelection({ data, league, tournament, onSaved, clearNotice }: {
       {error && <Alert tone="danger">{error}</Alert>}
       <div className="sk-row">
         <Button variant="ghost" disabled={busy} onClick={() => change(initial)}>Descartar</Button>
-        <Button aria-busy={busy} disabled={!!validationError(draft)} onClick={() => void save()}>{busy ? "Guardando…" : "Guardar cambios"}</Button>
+        <Button aria-busy={busy} disabled={!!invalid} onClick={() => void save()}>{busy ? "Guardando…" : "Guardar cambios"}</Button>
       </div>
-      {validationError(draft) && <span role="alert" className="sk-error">{validationError(draft)}</span>}
+      {invalid && <span role="alert" className="sk-error">{invalid}</span>}
     </div>}
   </>;
 }
 
 function validationError(rules: Rulebook) {
   if (rules.min_players > rules.players) return "El mínimo para jugar supera a los jugadores en cancha.";
-  if (rules.notes.some((s) => s.trim().length < 3)) return "Escribe al menos 3 caracteres en cada regla propia.";
+  if (rules.notes.some((s) => [...s.trim()].length < 3)) return "Escribe al menos 3 caracteres en cada regla propia.";
   if (rules.play_minutes % 2) return "Elige dos tiempos de igual duración.";
 }
 
@@ -162,21 +165,24 @@ type EditorProps = {
 };
 
 // La cantidad y «Sin límite» son una sola elección, incluso al volver a la base.
-export function resetRule(rules: Rulebook, base: Rulebook, key: EditableKey): Rulebook {
+function resetRule(rules: Rulebook, base: Rulebook, key: EditableKey): Rulebook {
   const next = { ...rules, [key]: base[key] };
   if (key === "substitutions") next.unlimited_substitutions = base.unlimited_substitutions;
   return next;
 }
 
 export function RulesEditor({ rules, base, modality, tournament, canEdit, busy, onChange }: EditorProps) {
-  const addNote = useRef<HTMLButtonElement>(null);
   if (!canEdit) return <Card><Badge>Solo lectura</Badge><RulesList rules={rules} /></Card>;
 
   function reset(key: EditableKey) {
     if (sameRule(rules[key], base[key]) && (key !== "substitutions" || rules.unlimited_substitutions === base.unlimited_substitutions)) return null;
     return <div className="rule-reset">
       <Badge tone="info">Cambiada</Badge>
-      <Button variant="secondary" onClick={() => onChange(resetRule(rules, base, key))}>
+      <Button variant="secondary" onClick={() => {
+        onChange(resetRule(rules, base, key));
+        const target = key === "notes" ? (base.notes.length ? "rule-note-0" : "rule-add") : `rule-${key}`;
+        requestAnimationFrame(() => document.getElementById(target)?.focus());
+      }}>
         {tournament ? "Usar la de la liga" : isIfabRule(modality, key) ? "Usar regla FIFA" : "Usar sugerencia"}
       </Button>
     </div>;
@@ -184,14 +190,14 @@ export function RulesEditor({ rules, base, modality, tournament, canEdit, busy, 
 
   function updateNotes(notes: string[], focus: number) {
     onChange({ ...rules, notes });
-    requestAnimationFrame(() => (document.getElementById(`rule-note-${focus}`) ?? addNote.current)?.focus());
+    requestAnimationFrame(() => (document.getElementById(`rule-note-${focus}`) ?? document.getElementById("rule-add"))?.focus());
   }
 
   return <fieldset className="sk-stack rules-fields" disabled={busy}>
     <legend className="sk-visually-hidden">Reglas de juego</legend>
     {ruleGroups.map(({ title, rows }) => <Card key={title} title={title}>
-      {rows.map(([key, label]) => <div className="rule-row" key={key}>
-        <label htmlFor={`rule-${key}`}>{label}</label>
+      {rows.map(([key, label]) => <div className="rule-row" role="group" aria-labelledby={`rule-${key}-label`} key={key}>
+        <label id={`rule-${key}-label`} htmlFor={`rule-${key}`}>{label}</label>
         <RuleControl name={key} label={label} rules={rules} base={base} onChange={onChange} />
         {reset(key)}
       </div>)}
@@ -199,14 +205,17 @@ export function RulesEditor({ rules, base, modality, tournament, canEdit, busy, 
     <Card title="Reglas propias" className="rule-notes">
       {rules.notes.map((note, i) => <div className="rule-note" key={i}>
         <label className="sk-visually-hidden" htmlFor={`rule-note-${i}`}>Regla propia {i + 1}</label>
-        <input className="sk-input" id={`rule-note-${i}`} value={note} maxLength={MAX_NOTE_LENGTH} minLength={3}
-          onChange={(e) => onChange({ ...rules, notes: rules.notes.map((s, index) => i === index ? e.target.value : s) })} />
+        <textarea className="sk-textarea" rows={2} id={`rule-note-${i}`} value={note} maxLength={MAX_NOTE_LENGTH} minLength={3}
+          placeholder="Escribe la regla" onChange={(e) => {
+            const text = e.target.value.replace(/[\r\n\t]/g, " ");
+            onChange({ ...rules, notes: rules.notes.map((s, index) => i === index ? text : s) });
+          }} />
         <Button variant="ghost" aria-label={`Quitar regla propia ${i + 1}`}
           onClick={() => updateNotes(rules.notes.filter((_, index) => i !== index), i)}><Trash2 size={17} aria-hidden /></Button>
       </div>)}
-      <Button ref={addNote} variant="ghost" disabled={rules.notes.length >= MAX_NOTES}
+      <Button id="rule-add" variant="ghost" disabled={rules.notes.length >= MAX_NOTES}
         onClick={() => updateNotes([...rules.notes, ""], rules.notes.length)}><Plus size={16} aria-hidden />Agregar regla</Button>
-      {reset("notes")}
+      {tournament && reset("notes")}
     </Card>
   </fieldset>;
 }
@@ -234,10 +243,10 @@ function RuleControl({ name, label, rules, base, onChange }: Pick<EditorProps, "
     if (name === "play_minutes") return `${n} min por tiempo`;
     if (name === "ball_size") return `Núm. ${n}`;
     if (name === "yellow_cards_for_suspension") return n ? `Cada ${n}` : "No se acumulan";
-    if (!n) return "No se usa";
+    if (!n && name === "restart_seconds") return "Sin cuenta";
+    if (!n || name.endsWith("_matches")) return ruleText({ ...rules, [name]: n }, name);
     if (name.endsWith("_minutes")) return `${n} min`;
     if (name.endsWith("_seconds")) return `${n} s`;
-    if (name.endsWith("_matches")) return n === 1 ? "1 partido" : `${n} partidos`;
     return String(n);
   }
   const set = (n: number) => onChange({ ...rules, [name]: n * factor });
