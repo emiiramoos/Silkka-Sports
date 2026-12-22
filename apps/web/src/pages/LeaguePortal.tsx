@@ -4,7 +4,8 @@ import { Trophy, FileText, Share2 } from "lucide-react";
 import { useMemo, useState, type CSSProperties } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { Alert, Badge, Card, EmptyState, Skeleton } from "@silkka/ui";
-import { buildBracket, playoffRoundName } from "@silkka/shared";
+import { RulesList } from "../components/RulesList.tsx";
+import { buildBracket, playoffRoundName, resolveRulebook } from "@silkka/shared";
 import { type competitionView, fmtDate, loadLeague, portalSelection, readAll, type LeagueBundle, type PublicCompetition, type PublicMatch, type Scorer } from "../lib/league-data.ts";
 import { supabase } from "../lib/supabase.ts";
 import { MatchdayImages } from "../components/MatchdayImages.tsx";
@@ -82,6 +83,10 @@ export function LeaguePortal() {
             {competition.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>}
+        {competition && <details className="rules-details">
+          <summary>Reglas</summary>
+          <RulesList rules={resolveRulebook(d.league.modality, d.league.settings, competition.rules).rules} />
+        </details>}
         {champion && <div className="portal-champion" role="status"><Trophy size={18} aria-hidden /> Campeón del {competition!.name}{category && ` · ${category.name}`}: <strong><TeamLabel team={champion} /></strong></div>}
         {d.announcements.map((a) => (
           <Card key={a.id} title={a.title}>

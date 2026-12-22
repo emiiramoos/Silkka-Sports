@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Award, BadgeCheck, CalendarCheck, ClipboardCheck, Hammer, IdCard, Shield, ShieldAlert, Trophy, Users } from "lucide-react";
+import { Award, BadgeCheck, CalendarCheck, ClipboardCheck, Hammer, IdCard, BookOpen, Shield, ShieldAlert, Trophy, Users } from "lucide-react";
 import { supabase } from "./supabase.ts";
 import { useSession } from "./session.tsx";
 import { must, useAsync } from "./useAsync.ts";
@@ -78,6 +78,7 @@ export function orgLinks(orgId: string, o: ReturnType<typeof useOrgAccess>, pend
     (canBuild || preview) && { key: "jugadores", to: `${base}/jugadores`, label: "Jugadores", Icon: Users },
     viewCredentials && { key: "credenciales", to: `${base}/credenciales`, label: "Credenciales", Icon: IdCard },
     (results || permissions.includes("sports.manage")) && { key: "sanciones", to: `${base}/sanciones`, label: "Sanciones", Icon: ShieldAlert },
+    (results || permissions.includes("sports.manage")) && { key: "reglas", to: `${base}/reglas`, label: "Reglas", Icon: BookOpen },
     results && { key: "registros", to: `${base}/registros-por-revisar`, label: "Registros por revisar",
       count: o.counts.loading ? null : o.counts.data?.checkins ?? null, Icon: ClipboardCheck },
     (manageTeam || administrator) && { key: "equipo", to: `${base}/equipo-de-trabajo`, label: "Equipo de trabajo", Icon: BadgeCheck },

@@ -3,6 +3,7 @@
  * entrenadores usan la RPC `match_report` (nombres completos, registrados y
  * notas); el portal arma la versión pública con las vistas públicas.
  */
+import type { Rulebook, RuleModality } from "@silkka/shared";
 import type { LeagueBundle, PublicMatch } from "./league-data.ts";
 import { supabase } from "./supabase.ts";
 
@@ -41,13 +42,29 @@ export interface MatchReport {
   away: { id: string; name: string; logo_path?: string | null };
   events: ReportEvent[];
   /** Solo en la versión privada. */
+  rulebook?: MatchRulebook | null;
   lineups?: { team_id: string; player: string; number: number | null; method: "qr" | "manual"; review: string }[];
 }
 
+export type MatchRulebook = Rulebook & { modality: RuleModality };
+
+/** El reglamento es opcional. Una falla no debe impedir la captura ni la consulta del acta. */
+export async function loadMatchRulebook(matchId: string): Promise<MatchRulebook | null> {
+  try {
+    const { data, error } = await supabase.rpc("match_rulebook", { p_match: matchId });
+    return error || !data ? null : data as unknown as MatchRulebook;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadMatchReport(matchId: string): Promise<MatchReport> {
-  const { data, error } = await supabase.rpc("match_report", { p_match: matchId });
+  const [{ data, error }, rulebook] = await Promise.all([
+    supabase.rpc("match_report", { p_match: matchId }),
+    loadMatchRulebook(matchId),
+  ]);
   if (error || !data) throw new Error(error?.hint === "match_not_found" || !data ? "No encontramos este partido o no tienes acceso a su resumen." : "No pudimos cargar el resumen. Intenta de nuevo.");
-  return data as unknown as MatchReport;
+  return { ...data as unknown as MatchReport, rulebook };
 }
 
 /** Versión pública: solo jugadas aprobadas y nombres como los muestra el portal (menores protegidos). */

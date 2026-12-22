@@ -84,6 +84,7 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
   return <>
     <div className="sk-row">
       <h2>{league.name}</h2>
+      <Link className="sk-btn sk-btn--ghost" to={`/panel/${orgId}/reglas?liga=${league.id}`}>Reglas</Link>
       {league.is_public && <Link className="sk-btn sk-btn--ghost" to={`/l/${data.org.slug}/${league.slug}`}>Portal público</Link>}
     </div>
     <EditorSection section="datos" title="Datos y reglas de la liga"><LeagueForm record={league} onSaved={state.reload} /></EditorSection>

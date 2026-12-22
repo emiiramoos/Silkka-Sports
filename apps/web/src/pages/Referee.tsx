@@ -17,6 +17,8 @@ import { must, useAsync } from "../lib/useAsync.ts";
 import { EventIcon } from "../components/EventIcon.tsx";
 import { useActiveSlide } from "../components/useActiveSlide.ts";
 import { ChoiceStrip } from "../components/TournamentFilters.tsx";
+import { RulesList } from "../components/RulesList.tsx";
+import { loadMatchRulebook, type MatchRulebook } from "../lib/match-report.ts";
 import { TeamLabel, ScoreRow, type CrestTeam } from "../components/Scoreboard.tsx";
 import "./referee.css";
 
@@ -213,6 +215,7 @@ interface CaptureSnapshot {
   downloadedAt: string;
   requiresCheckin: boolean;
   playMinutes?: number;
+  rulebook?: MatchRulebook | null;
   /** Copia guardada en el teléfono (sin señal): su reloj puede ser más viejo que el local. */
   fromCache?: boolean;
 }
@@ -349,12 +352,13 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
     const matchResult = await supabase.from("matches").select("id, organization_id, status, home_team_id, away_team_id, competition_id, clock, playoff_round, scheduled_at").eq("id", matchId).single();
     if (matchResult.error && matchResult.status === 0) return cached();
     const match = must(matchResult);
-    const [teams, roster, events, registered, minutes] = await Promise.all([
+    const [teams, roster, events, registered, minutes, rulebook] = await Promise.all([
       supabase.from("teams").select("id, name, logo_path").in("id", [match.home_team_id, match.away_team_id]),
       supabase.rpc("referee_match_roster", { p_match: matchId }),
       supabase.from("match_events").select("client_event_id, match_id, type, team_id, player_id, minute, voided, created_at").eq("match_id", matchId).order("created_at"),
       supabase.from("match_checkins").select("player_id, review_status").eq("match_id", matchId),
       supabase.rpc("match_play_minutes", { p_match: matchId }),
+      loadMatchRulebook(matchId),
     ]);
     if ([teams, roster, events, registered, minutes].some((response) => response.error && response.status === 0)) return cached();
     const players = must(roster);
@@ -371,7 +375,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
       match, teams: must(teams), roster: await downloadRosterPhotos(players, readLocal<CaptureSnapshot>(localKey)?.roster ?? []), registered: must(registered),
       downloadedAt: new Date().toISOString(),
       requiresCheckin: players[0]?.require_checkin ?? true,
-      playMinutes: must(minutes),
+      playMinutes: must(minutes), rulebook,
       synced: must(events).map((e) => ({
         clientEventId: e.client_event_id, matchId: e.match_id, type: e.type, teamId: e.team_id, playerId: e.player_id, minute: e.minute, voided: e.voided,
       })),
@@ -726,6 +730,10 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
           </>}
         </div>}
       </section>
+      {state.data.rulebook && <details className="rules-details">
+        <summary>Reglas del partido</summary>
+        <RulesList rules={state.data.rulebook} />
+      </details>}
       {msg && <Alert>{msg}</Alert>}
       {!preview && ["submitted", "approved", "forfeit"].includes(match.status) &&
         <Link className="sk-btn sk-btn--primary" to={`/partido/${matchId}/resumen`} state={{ homeLogo: team(match.home_team_id)?.logo_path, awayLogo: team(match.away_team_id)?.logo_path }}>Ver resumen del partido</Link>}

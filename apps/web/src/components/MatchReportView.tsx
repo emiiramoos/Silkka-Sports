@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { useActiveSlide } from "./useActiveSlide.ts";
 import { Football } from "lucide-react";
+import { RulesList } from "./RulesList.tsx";
 import { Scoreboard } from "./Scoreboard.tsx";
 import { fmtDate } from "../lib/league-data.ts";
 import { reportTotals, type MatchReport, type ReportEvent } from "../lib/match-report.ts";
@@ -87,6 +88,10 @@ export function MatchReportView({ report: r, timezone, stage, compact }: { repor
           </table>
         </div>}
 
+        {selected === 0 && r.rulebook && <details className="rules-details">
+          <summary>Reglas con las que se jugó</summary>
+          <RulesList rules={r.rulebook} />
+        </details>}
         {selected === 0 && r.lineups && (
           <section aria-label="Jugadores registrados" className="match-report__lineups">
             {[r.home, r.away].map((t) => {

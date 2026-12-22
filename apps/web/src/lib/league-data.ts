@@ -57,6 +57,7 @@ interface PublicCategory {
 
 export interface PublicCompetition {
   categories: PublicCategory[];
+  rules: Tables<"competitions">["rules"];
   id: string;
   name: string;
   season: string;
@@ -120,12 +121,12 @@ export async function loadLeague(orgSlug: string, leagueSlug: string): Promise<L
     supabase.from("announcements").select("*").eq("league_id", league.id).order("published_at", { ascending: false }).limit(5),
     supabase.from("public_sponsors").select("*").eq("league_id", league.id),
   ]);
-  type CompetitionRow = { id: string; name: string; created_at: string; rules: unknown; playoff_seeds: string[] | null; champion_team_id: string | null };
+  type CompetitionRow = { id: string; name: string; created_at: string; rules: PublicCompetition["rules"]; playoff_seeds: string[] | null; champion_team_id: string | null };
   const competitions: PublicCompetition[] = (must(seasons) ?? [])
     .flatMap((s) => (s.competitions as CompetitionRow[]).map((c) => ({ c, s })))
     .sort((a, b) => (b.s.starts_on ?? b.s.created_at).localeCompare(a.s.starts_on ?? a.s.created_at) || b.c.created_at.localeCompare(a.c.created_at))
     .map(({ c, s }) => ({
-      id: c.id, name: c.name, season: s.name, categories: [], seeds: c.playoff_seeds, champion: c.champion_team_id,
+      id: c.id, name: c.name, season: s.name, rules: c.rules, categories: [], seeds: c.playoff_seeds, champion: c.champion_team_id,
       qualifiers: Number((c.rules as { qualifiers?: number } | null)?.qualifiers ?? 0),
     }));
   const competitionIds = competitions.map((c) => c.id);

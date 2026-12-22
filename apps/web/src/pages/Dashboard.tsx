@@ -4,7 +4,7 @@ import { expiredOn } from "../lib/tournament-term.ts";
 import { LetterView, loadLetters } from "../components/TournamentLetters.tsx";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
-import { ArrowRight, BadgeCheck, Bell, Building2, CalendarCheck, ClipboardCheck, FileCheck2, Award, IdCard, Shield, ShieldAlert, Trophy, UserRound, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bell, Building2, CalendarCheck, ClipboardCheck, FileCheck2, Award, IdCard, BookOpen, Shield, ShieldAlert, Trophy, UserRound, Users, type LucideIcon } from "lucide-react";
 import { ROLE_LABELS, formatMXN, isWritable, type SubscriptionStatus } from "@silkka/shared";
 import { Alert, Badge, Button, Card, EmptyState, GradientMeter, Skeleton, meterStatusFor } from "@silkka/ui";
 import { CompetitionSlots, loadCompetitionSlots } from "../components/CompetitionSlots.tsx";
@@ -225,6 +225,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
         {(canBuild || import.meta.env.VITE_PREVIEW === "1") && <Link to={`/panel/${orgId}/jugadores`}><span className="org-actions__icon"><Users size={19} aria-hidden /></span><span>Jugadores</span></Link>}
         {viewCredentials && <Link to={`/panel/${orgId}/credenciales`}><span className="org-actions__icon"><IdCard size={19} aria-hidden /></span><span>Credenciales</span></Link>}
         {(reviewRegistrations || permissions.includes("sports.manage")) && <Link to={`/panel/${orgId}/sanciones`}><span className="org-actions__icon"><ShieldAlert size={19} aria-hidden /></span><span>Sanciones</span></Link>}
+        {(reviewRegistrations || permissions.includes("sports.manage")) && <Link to={`/panel/${orgId}/reglas`}><span className="org-actions__icon"><BookOpen size={19} aria-hidden /></span><span>Reglas</span></Link>}
         {reviewRegistrations && <Link to={`/panel/${orgId}/registros-por-revisar`} aria-label={checkins.data != null && !checkins.loading ? `Registros por revisar (${checkins.data})` : undefined}>
           <span className="org-actions__icon"><ClipboardCheck size={19} aria-hidden /></span>
           <span>Registros por revisar{checkins.data != null && !checkins.loading && <span className="org-actions__count"><span className="sk-visually-hidden"> (</span>{checkins.data}<span className="sk-visually-hidden">)</span></span>}</span>

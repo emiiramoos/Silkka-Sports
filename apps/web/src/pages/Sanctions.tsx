@@ -2,7 +2,7 @@ import { BackLink } from "../components/BackLink.tsx";
 import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { Alert, Badge, Button, Card, EmptyState, Field, Skeleton } from "@silkka/ui";
 import { normalizeText } from "@silkka/shared";
 import type { Database } from "@silkka/types";
@@ -77,7 +77,10 @@ export function OrganizerSanctions() {
     <div className="sk-container section sk-stack players-page">
       <BackLink fallback={`/panel/${orgId}`} />
       <div>
-        <h1 style={{ margin: 0 }}>Sanciones</h1>
+        <div className="sk-row">
+          <h1 style={{ margin: 0 }}>Sanciones</h1>
+          {!preview && <Link className="sk-btn sk-btn--ghost" to={`/panel/${orgId}/reglas`}>Reglas</Link>}
+        </div>
         <p className="sk-muted" style={{ margin: 0 }}>
           Se generan solas al aprobar cada acta: roja, doble amarilla y acumulación de amarillas. El árbitro ve al jugador como suspendido al escanearlo.
         </p>

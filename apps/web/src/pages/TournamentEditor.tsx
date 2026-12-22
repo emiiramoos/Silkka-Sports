@@ -1,5 +1,7 @@
 import { Link, useParams, useSearchParams } from "react-router";
 import { Alert, Skeleton } from "@silkka/ui";
+import { resolveRulebook } from "@silkka/shared";
+import { RulesList } from "../components/RulesList.tsx";
 import { ChoiceStrip } from "../components/TournamentFilters.tsx";
 import { categoryIndex, EnrollTeams, LicenseStatus, TournamentCategories } from "../components/TournamentCategories.tsx";
 import { Crest } from "../components/Scoreboard.tsx";
@@ -128,14 +130,16 @@ function EditableTournament({ data, competitionId, reloadBuilder }: { data: Buil
     </EditorSection>
 
     <EditorSection section="reglas" title="Reglas">
-      <p>Este torneo usa las reglas de {league.name}.</p>
+      <p>Este torneo usa las reglas de {league.name} como base.</p>
       <dl className="tournament-rules">
         <dt>Puntos</dt><dd>{(Object.keys(POINTS) as (keyof typeof POINTS)[]).map((k) => `${POINTS[k]} ${settings.points[k]}`).join(" · ")}</dd>
         <dt>Desempate</dt><dd>{settings.tiebreakers.filter((t) => t !== "points").map((t) => TIEBREAKERS[t]).join(", ") || "Sin criterios"}</dd>
-        <dt>Suspensión</dt><dd>{settings.yellow_cards_for_suspension} amarillas acumuladas</dd>
-        <dt>Tiempo de juego</dt><dd>{settings.play_minutes} minutos</dd>
       </dl>
-      <Link to={`${base}/ligas/${league.id}?seccion=datos`}>Cambiar en Editar liga</Link>
+      <div className="sk-row">
+        <Link className="sk-btn sk-btn--ghost" to={`${base}/ligas/${league.id}?seccion=datos`}>Cambiar en Editar liga</Link>
+        <Link className="sk-btn sk-btn--primary" to={`${base}/reglas?liga=${league.id}&torneo=${competitionId}`}>Editar reglas</Link>
+      </div>
+      <RulesList rules={resolveRulebook(league.modality, league.settings, competition.rules).rules} />
     </EditorSection>
   </div>;
 }
