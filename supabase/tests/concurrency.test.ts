@@ -97,6 +97,44 @@ describe("dos sesiones al mismo tiempo (Q-03)", () => {
     expect(sql(`select used_at is not null from public.competition_extras where id='${extra}'`)).toBe("t");
   });
 
+  async function submittedMatch(tag: string, status: "submitted" | "scheduled") {
+    const o = await proOrganization(tag);
+    must(await svc.from("subscriptions").update({ plan_id: "organizador" }).eq("organization_id", o.org).select("organization_id"));
+    const teams = must(await svc.from("teams").insert([1, 2].map((n) => (
+      { organization_id: o.org, league_id: o.league, name: `Club ficticio ${n}` }))).select("id")).map((t) => t.id as string);
+    const competition = must(await svc.from("competitions").select("id").eq("organization_id", o.org).single()).id as string;
+    const match = must(await svc.from("matches").insert({
+      organization_id: o.org, competition_id: competition, round: 1, home_team_id: teams[0], away_team_id: teams[1], status,
+      ...(status === "submitted" ? { home_score: 1, away_score: 0 } : {}),
+    }).select("id").single()).id as string;
+    return { ...o, teams, match };
+  }
+
+  it("un evento directo no entra mientras se aprueba el acta", async () => {
+    const o = await submittedMatch("acta", "submitted");
+    const [approved, event] = await race(
+      () => session(o.user, `select public.approve_match_result('${o.match}');`, 0),
+      () => session(o.user, `insert into public.match_events(organization_id, match_id, client_event_id, type, team_id)
+        values ('${o.org}', '${o.match}', '${randomUUID()}', 'goal', '${o.teams[0]}');`, 500, 0),
+    );
+    expect(approved.ok).toBe(true);
+    expect(event.out).toMatch(/resultado oficial no se modifican/);
+    expect(sql(`select count(*) from public.match_events where match_id='${o.match}'`)).toBe("0");
+  });
+
+  it("el árbitro no se cambia si el partido empieza al mismo tiempo, tampoco con una escritura directa", async () => {
+    const o = await submittedMatch("arbitro", "scheduled");
+    const referee = must(await svc.from("referees").insert({ organization_id: o.org, display_name: "Árbitro ficticio" }).select("id").single()).id as string;
+    const starting = new Promise<void>((resolve, reject) => {
+      const child = spawn("psql", [DB, "-q", "-v", "ON_ERROR_STOP=1", "-c", `begin; update public.matches set status='cancelled' where id='${o.match}'; select pg_sleep(1.5); commit;`]);
+      child.on("close", (code) => code === 0 ? resolve() : reject(new Error("No se pudo cambiar el partido")));
+    });
+    const assign = await session(o.user, `update public.matches set referee_id='${referee}' where id='${o.match}';`, 500, 0);
+    await starting;
+    expect(assign.out).toMatch(/partido que no ha empezado/);
+    expect(sql(`select referee_id is null from public.matches where id='${o.match}'`)).toBe("t");
+  });
+
   it("el límite de organizaciones por usuario no se rebasa con dos altas simultáneas", async () => {
     const { id, client } = await owner("organizaciones");
     const limit = 5;

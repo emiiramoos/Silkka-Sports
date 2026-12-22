@@ -10,6 +10,12 @@
 
 ## Resultados reales registrados
 
+**2026-12-22, Claude (SEC-6400b: cierre de REVISION-6400, migraciones 6500 y 6600; páginas D-19e)**
+- `pnpm typecheck` OK. `pnpm test`: 101 + 76. BD tras reset: 422/422 (11 nuevas). E2E completo tras reset: 52/52.
+- Pruebas nuevas: 8 de pagos en `stripe-test`, 1 de sedes, partidos y eventos ajenos, y 2 de carreras (evento contra aprobación del acta, árbitro contra cambio de estado).
+- Sin prueba propia: espera tras un cierre fallido (#9), `needs_decision` sin NULL (#18) y el límite de cobros sin orden (#19).
+- `AdminPayments.test.tsx` falló dos veces por datos y texto esperados en la propia prueba; corregida, pasa.
+
 **2026-12-21, Claude (SEC-6400: cierre de REVISION-6300, migración 6400)**
 - `pnpm typecheck` OK. `pnpm test`: 101 + 71. BD tras reset: 411/411 (`stripe-test` tiene 61, 8 nuevas). Lint: solo `import_players`. E2E completo tras reset: 52/52.
 - Pruebas nuevas: aviso perdido con 125 reembolsos en dos páginas, parcial con otro en proceso, reembolso que falla justo antes de retirar, licencia inicial con suscripción suspendida u otras compras, retiro a la vez que se termina el alta (4 rondas), error de una sola orden, pago en proceso y torneo extra pagado por dos personas.

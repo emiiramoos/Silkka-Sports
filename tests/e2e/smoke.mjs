@@ -2066,7 +2066,7 @@ await step("T-11 · Stripe en modo de prueba: salir del pago, volver a pagar, pa
         res.end(JSON.stringify({ ...sessions.get(id), url: `https://checkout.stripe.com/c/pay/${id}` }));
         return;
       }
-      if (req.url?.startsWith("/v1/refunds?")) { res.end(JSON.stringify({ data: refunds.filter((r) => req.url.endsWith(`payment_intent=${r.payment_intent}`)) })); return; }
+      if (req.url?.startsWith("/v1/refunds?")) { res.end(JSON.stringify({ has_more: false, data: refunds.map((r, i) => ({ id: `re_${i}`, ...r })).filter((r) => req.url.endsWith(`payment_intent=${r.payment_intent}`)) })); return; }
       const closing = sessions.get(/^\/v1\/checkout\/sessions\/(cs_test_\w+)\/expire$/.exec(req.url ?? "")?.[1]);
       if (req.method === "POST" && closing?.status === "open") { closing.status = "expired"; res.end(JSON.stringify(closing)); return; }
       const session = sessions.get(/^\/v1\/checkout\/sessions\/(cs_test_\w+)$/.exec(req.url ?? "")?.[1]);

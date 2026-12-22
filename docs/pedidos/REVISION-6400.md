@@ -29,3 +29,28 @@ Los números SQL identifican el sufijo de la migración en `supabase/migrations/
 | 17 | medio | `5900:209–227,245–255` · `3100:147–158` · `6400:461–463` · `3400:7–9,61–77,179–199` | Persisten ciclos de bloqueo fuera del recorrido ordinario de retiro. | En una recompra, terminar el alta pide la liga después de la suscripción. Licenciar una categoría toma la liga antes de la suscripción. Al cerrar un torneo y arrancar el reloj también se invierten torneo y partido. | Fijar un orden común que incluya liga, torneo y partido en las operaciones que los comparten. Revalidar después de esperar y cubrir P3 y P4 con barreras. |
 | 18 | bajo | `6300:17–24` · `6200:19–25` · `6400:225–230,333–338,488–503,534–540` | `needs_decision` puede valer NULL y el guardado acepta `keep` sin devolución. | Para una aplicada nueva con decisión, devolución e importes nulos, `refund_owed` da NULL y el otro término da falso. Con `p_refunded=NULL` el IF no rechaza. Un superadmin verificado puede generar una decisión y auditoría espurias por RPC. La interfaz no ofrece el botón. | Usar `IS NOT DISTINCT FROM 'removed'` al calcular la deuda y exigir `app.needs_decision(v) IS TRUE` al decidir. Probar cero, NULL y decisión anterior. |
 | 19 | bajo | `6400:618–622,733–740,1013–1023` · `AdminPayments.tsx:115–118` | Los cobros sin orden se conservan, pero la pantalla pierde visibilidad de los antiguos. | Con 21 avisos sin resolver solo se muestran 20. Al cumplir 90 días desaparecen incluso si siguen en la tabla. El contador refleja el recorte. | Paginar por fecha e ID, contar pendientes y filtrar por resolución explícita. Conservar búsqueda por evento cuando falta sesión. |
+
+## Cierre de Claude (22 de diciembre de 2026)
+
+Comprobé cada hallazgo contra el código. Los arreglos están en `20261231006500_review_6400_isolation.sql` y `20261231006600_review_6400_payments.sql`. La revisión quedó cortada por el límite de uso de GPT: faltan las secuencias P1–P4 y Q1–Q3 que cita el texto, y GPT todavía no revisa estas dos migraciones.
+
+| # | Estado | Qué se hizo | Prueba |
+|---|---|---|---|
+| 1 | Cerrado | La lista de reembolsos exige fin explícito, identificadores únicos, el mismo pago, estados conocidos, importes enteros y no pasar de lo cobrado | `stripe-test` «lista de reembolsos dudosa» |
+| 2 | Cerrado | Anular una pendiente exige un cierre confirmado; si Stripe no lo aclara devuelve `review` y no anula | `stripe-test` «no se anula una pendiente» |
+| 3 | Cerrado | `refund_due` descuenta lo devuelto por fuera, avisa si sobra y no deja registrar con un reembolso en proceso | `stripe-test` «lo devuelto por otro medio cuenta» |
+| 4 | Cerrado | Candado por organización: compartido al abrir compras, exclusivo al retirar la licencia inicial | `stripe-test` «retirar la licencia inicial espera» |
+| 5 | Cerrado | El camino gratis cierra antes el pago abierto; `finish_signup` directo se rechaza si hay uno vivo | `stripe-test` «terminar gratis el alta» |
+| 6 | Cerrado | Agotar los intentos deja la orden en atención (`unverified`); un 404 deja motivo | `stripe-test` «una entregada que no se pudo comprobar» |
+| 7 | Cerrado | El monitor solo cuenta respuestas reales de Stripe; la pantalla no dice «al día» si falló la consulta | `stripe-test` «el monitor no da por buena» |
+| 8 | Cerrado | Un cobro tardío completa después su referencia, sin repetir la bitácora | `stripe-test` «una tardía completa su referencia» |
+| 9 | Cerrado | Espera de 3 segundos tras un cierre fallido del pago anterior | Sin prueba propia |
+| 10, 12 | Cerrado | `a_outsider` responde como RLS antes que cualquier otro disparador en 12 tablas | `inherited-triggers` «sedes, partidos y eventos ajenos» |
+| 11 | Cerrado | Atleta ajeno e inexistente dan la misma respuesta | `inherited-triggers` «un atleta compartido» |
+| 13 | Cerrado | El nombre actual solo se muestra a quien sigue en la organización | `stripe-test` «quien ya no pertenece» |
+| 14 | Pendiente | Versión del QR al sincronizar registros sin señal: cambia el formato guardado en el teléfono | — |
+| 15 | Cerrado en parte | El árbitro no cambia en un partido empezado, tampoco con escritura directa. La elegibilidad del árbitro sigue validándose solo en `assign_match_referee` | `concurrency` «el árbitro no se cambia» |
+| 16 | Cerrado | El evento espera la aprobación del acta y vuelve a leer su estado | `concurrency` «un evento directo no entra» |
+| 17 | Pendiente | Ciclos de bloqueo: Postgres aborta uno de los dos lados, sin dejar datos a medias | — |
+| 18 | Cerrado | `needs_decision` ya no vale NULL | Sin prueba propia |
+| 19 | Cerrado | Sin corte de 90 días; el límite pasa de 20 a 200 | Sin prueba propia |

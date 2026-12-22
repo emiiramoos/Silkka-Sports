@@ -106,7 +106,7 @@ export function AdminPayments() {
     <header>
       <h1 id="pagos-titulo">Pagos</h1>
       <p className="sk-help">Pagos con tarjeta en Stripe (modo de prueba). Una orden pagada se aplica cuando su comprador vuelve a Silkka.</p>
-      {monitor.data?.ok && <p className="sk-help">Revisión automática al día · última: {when(monitor.data.last_run)}</p>}
+      {monitor.data?.ok && !monitor.error && <p className="sk-help">Revisión automática al día · última: {when(monitor.data.last_run)}</p>}
     </header>
     {monitor.data?.problem && <Alert tone="warning">
       {PROBLEM[monitor.data.problem]}{monitor.data.last_run && ` Última vuelta: ${when(monitor.data.last_run)}.`} Mientras tanto, usa «Revisar con Stripe».
@@ -178,7 +178,7 @@ export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaym
     const { data, error: rpcError } = await supabase.rpc("admin_resolve_refund",
       { p_order: order.id, p_action: choice, p_note: reason.trim(), p_refunded: order.refunded_cents ?? 0 });
     setBusy(false);
-    if (rpcError?.hint === "order_changed" || rpcError?.hint === "delivery_in_use") return onDone(`Orden ${short(order.id)} · ${rpcError.message}`);
+    if (["order_changed", "delivery_in_use", "refund_open"].includes(rpcError?.hint ?? "")) return onDone(`Orden ${short(order.id)} · ${rpcError?.message}`);
     if (rpcError) return setError(friendlyError(rpcError) ?? rpcError.message);
     const done = { removed: "Compra retirada.", kept: "La organización conserva su compra.", settled: "Devolución registrada.",
       changed: "Stripe reporta otro importe devuelto. No se retiró nada: míralo y decide otra vez." };
@@ -195,6 +195,7 @@ export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaym
     if (rpcError?.hint === "order_changed") return onDone(`Orden ${short(order.id)} · ${rpcError.message}`);
     if (rpcError) return setError(friendlyError(rpcError) ?? rpcError.message);
     onDone(`Orden ${short(order.id)} · ${data === "paid" ? "El pago acaba de entrar: quedó pagada y no se anuló. Decide otra vez."
+      : data === "review" ? "No se anuló: Stripe no aclaró si se cobró. Búscala en su panel antes de decidir."
       : order.status === "paid" ? "Anulada. Haz el reembolso en el panel de Stripe y luego toca «Revisar con Stripe»."
       : "Anulada. El enlace de pago quedó cerrado en Stripe."}`);
   }
@@ -232,9 +233,11 @@ export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaym
     {order.settled_at && <p>Devolución registrada por otro medio {when(order.settled_at)}. Nota: {order.settled_note}</p>}
     {order.refund_open > 0 && <p>{order.refund_open === 1 ? "Hay un reembolso" : `Hay ${order.refund_open} reembolsos`} en proceso en Stripe.</p>}
     {order.needs_decision && <Alert tone="warning">{owed
-      ? <>Lo comprado ya se retiró, pero el reembolso no está completo: faltan {formatMXN((order.paid_cents ?? order.amount_cents) - (order.refunded_cents ?? 0))}. Repítelo en el panel de Stripe.</>
+      ? <>Lo comprado ya se retiró, pero el reembolso no está completo: faltan {formatMXN(order.refund_due ?? 0)}. {order.refund_open > 0 ? "Espera a que termine el que está en proceso en Stripe." : "Repítelo en el panel de Stripe."}</>
       : <>Se devolvieron {formatMXN(order.refunded_cents ?? 0)} de una compra que ya se entregó. Decide si la organización la conserva.
         {order.remove_block && <> No se puede retirar: {order.remove_block}</>}</>}</Alert>}
+    {(order.refund_due ?? 0) < 0 && <Alert tone="warning">Se devolvieron {formatMXN(-order.refund_due!)} de más: Stripe completó un reembolso que ya se había devuelto por otro medio.</Alert>}
+    {order.unverified && !order.needs_decision && <Alert tone="warning">Se acabaron las revisiones automáticas sin poder comprobar este pago. Búscalo en el panel de Stripe.</Alert>}
     {error && <Alert tone="danger">{error}</Alert>}
     {form ? <form className="sk-stack" onSubmit={(e) => { e.preventDefault(); void (form === "void" ? voidOrder() : resolve(form)); }}>
       <Field label={FORM[form].label} htmlFor={`motivo-${order.id}`} help={FORM[form].help}>
@@ -249,7 +252,7 @@ export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaym
       {order.can_check && <Button variant="secondary" aria-describedby={title} disabled={disabled} onClick={() => void check()}>Revisar con Stripe</Button>}
       {order.needs_decision && !owed && !order.remove_block &&
         <Button id={`remove-${order.id}`} variant="danger" aria-describedby={title} disabled={disabled} onClick={() => setAction("remove")}>Retirar lo comprado</Button>}
-      {order.needs_decision && <Button id={`${owed ? "settle" : "keep"}-${order.id}`} variant="ghost" aria-describedby={title} disabled={disabled}
+      {order.needs_decision && !(owed && order.refund_open > 0) && <Button id={`${owed ? "settle" : "keep"}-${order.id}`} variant="ghost" aria-describedby={title} disabled={disabled}
         onClick={() => setAction(owed ? "settle" : "keep")}>{owed ? "Ya se devolvió por otro medio" : "Conservar la compra"}</Button>}
       {canVoid &&
         <Button id={`void-${order.id}`} variant="ghost" aria-describedby={title} disabled={disabled} onClick={() => setAction("void")}>Anular</Button>}

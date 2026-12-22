@@ -97,6 +97,31 @@ describe("disparadores heredados sin pistas de otra organización", () => {
     expect((await insert(b.client, b.org)).error).toMatchObject({ code: "P0001", hint: "subscription_not_writable" });
   });
 
+  it("sedes, partidos y eventos ajenos responden igual exista o no lo que se nombra", async () => {
+    const a = await organization("sedes-a");
+    const b = await organization("sedes-b");
+    const [home, away] = [await b.team("Club Secreto Bravo"), await b.team("Club Secreto Bravo Dos")];
+    const venue = must(await svc.from("venues").insert({ organization_id: b.org, name: "Sede secreta", fields_count: 2 }).select("id").single()).id as string;
+    const match = must(await svc.from("matches").insert({
+      organization_id: b.org, competition_id: b.competition, round: 1, home_team_id: home, away_team_id: away,
+      status: "approved", home_score: 1, away_score: 0,
+    }).select("id").single()).id as string;
+    const addVenue = (organization_id: string) => a.client.from("venues").insert({ organization_id, name: "Sede intrusa" });
+    const addEvent = (match_id: string) => a.client.from("match_events").insert({
+      organization_id: b.org, match_id, client_event_id: randomUUID(), type: "goal", team_id: home,
+    });
+    const addMatch = (venue_id: string) => a.client.from("matches").insert({
+      organization_id: b.org, competition_id: b.competition, round: 2, home_team_id: home, away_team_id: away, venue_id, field_number: 1,
+    });
+    const active = await addVenue(b.org);
+    sameRlsRejection([(await addEvent(match)).error, (await addEvent(randomUUID())).error]);
+    sameRlsRejection([(await addMatch(venue)).error, (await addMatch(randomUUID())).error]);
+    must(await svc.from("subscriptions").update({ status: "suspended" }).eq("organization_id", b.org).select("organization_id"));
+    sameRlsRejection([active.error, (await addVenue(b.org)).error, (await addVenue(randomUUID())).error]);
+    // El gestor de B sigue viendo el motivo real.
+    expect((await b.client.from("venues").insert({ organization_id: b.org, name: "Sede propia" })).error?.hint).toBe("subscription_not_writable");
+  });
+
   it("un torneo en otra organización sin cupo responde como RLS; en la propia siguen el límite y el torneo extra", async () => {
     const a = await organization("torneo-a");
     const b = await organization("torneo-b");
@@ -158,6 +183,13 @@ describe("disparadores heredados sin pistas de otra organización", () => {
     expect(moved.error?.hint ?? "").not.toBe("player_same_league");
     expect(`${moved.error?.message} ${moved.error?.details ?? ""}`).not.toMatch(/Secreto Bravo|Liga secreta/);
     expect(sql(`select team_id from public.players where id='${aPlayer}'`)).toBe(aTeam);
+
+    // En su propia organización, un atleta que solo juega en B y uno que no existe dan la misma respuesta.
+    const onlyB = must(await svc.from("players").insert({ organization_id: b.org, team_id: bTeam, first_name: "Atleta", last_name: "Ajeno" }).select("athlete_id").single()).athlete_id;
+    const [foreign, unknown] = await Promise.all([onlyB, randomUUID()].map((athlete_id) =>
+      a.client.from("players").insert({ organization_id: a.org, team_id: aTeam, athlete_id, first_name: "Atleta", last_name: "Ficticio" })));
+    expect(foreign!.error).toMatchObject({ code: "42501" });
+    expect(foreign!.error).toEqual(unknown!.error);
 
     // En su propia liga la regla sigue: no puede estar en dos equipos a la vez.
     const twice = await a.client.from("players").insert({ organization_id: a.org, team_id: aTeam2, athlete_id: athlete, first_name: "Atleta", last_name: "Compartido" });

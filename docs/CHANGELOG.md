@@ -1,5 +1,13 @@
 # Changelog
 
+## Pagos y partidos: tercera revisión de GPT
+
+- Silkka ya no entrega ni retira una compra si la lista de reembolsos de Stripe llega incompleta o repetida.
+- Anular un pago pendiente exige que Stripe confirme que se cerró sin cobrar.
+- Pagos muestra cuánto falta por devolver, contando lo que se devolvió por otro medio, y avisa si se devolvió de más.
+- Un pago que no se pudo comprobar queda en «Requieren atención».
+- El árbitro no se puede cambiar en un partido que ya empezó y un evento no entra mientras se aprueba el acta.
+
 ## El sitio público, renovado: «Noche de partido»
 
 - Todas las páginas del menú (Inicio, Cómo funciona, Precios, Ligas, Tienda, Player Plus, Nosotros y Contacto) abren con una escena de estadio de noche hecha para Silkka.

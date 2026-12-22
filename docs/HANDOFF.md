@@ -1,6 +1,15 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-22 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; falta revisar 5700, 5800, 6000 y 6400; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+**Última actualización:** 2026-12-22 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400, sin las secuencias P1–P4 y Q1–Q3; falta revisar 6500 y 6600; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+
+## SEC-6400b · Cierre de la revisión de GPT a 5700, 5800, 6000 y 6400 (2026-12-22, Claude)
+
+- Reporte y tabla de cierre: `docs/pedidos/REVISION-6400.md` (19 hallazgos). Migraciones `20261231006500_review_6400_isolation.sql` y `20261231006600_review_6400_payments.sql`.
+- `a_outsider` corre antes que los demás disparadores `BEFORE INSERT` (el orden es alfabético). Una tabla nueva de cliente con disparadores de validación debe llevarlo.
+- `admin_void_payment_order` puede devolver `review`: Stripe no aclaró si se cobró y la orden no se anuló.
+- `app.refund_due(orden)` es la única fuente de cuánto falta por devolver. Negativo significa que se devolvió de más.
+- Candado `checkout-org:<organización>`: compartido en `create_checkout`, exclusivo al retirar una licencia inicial.
+- Pendientes: #14 (versión del QR en registros sin señal), #17 (ciclos de bloqueo) y la elegibilidad del árbitro en escritura directa (#15).
 
 ## D-19 · Rediseño del sitio público «Noche de partido» (2026-12-22, GPT páginas + Claude 3D y revisión)
 

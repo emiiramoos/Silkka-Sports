@@ -14,7 +14,7 @@ const base: AdminPaymentOrder = {
   buyer_email: "persona@demo.silkka.test", created_at: "2026-12-21T18:00:00Z", paid_at: null, applied_at: null, voided_at: null,
   paid_via: null, last_error: null, void_reason: null, paid_cents: null, refund_status: null, refunded_cents: null, refunded_at: null,
   payment_ref: null, overdue: false, can_check: true, buyer_deleted: false, needs_decision: false, remove_block: null,
-  delivery_decision: null, decision_note: null, decided_at: null, refund_open: 0, settled_at: null, settled_note: null,
+  delivery_decision: null, decision_note: null, decided_at: null, refund_open: 0, settled_at: null, settled_note: null, refund_due: null, unverified: false,
 };
 const card = (patch: Partial<AdminPaymentOrder>, stale = false) =>
   renderToStaticMarkup(<PaymentCard order={{ ...base, ...patch }} stale={stale} onDone={vi.fn()} />);
@@ -55,12 +55,16 @@ it("una compra entregada y reembolsada pide decidir; si ya se usó explica por q
   expect(decided).toContain("Compra retirada");
   expect(decided).not.toContain("Conservar la compra");
   expect(decided).not.toContain(">Aplicada<");
-  const failed = card({ ...refunded, refunded_cents: 0, refund_status: null, delivery_decision: "removed" });
+  const failed = card({ ...refunded, refunded_cents: 0, refund_status: null, delivery_decision: "removed", refund_due: 125000 });
   expect(failed).toContain("faltan $1,250");
   expect(failed).toContain("Ya se devolvió por otro medio");
   expect(failed).not.toContain("Conservar la compra");
   expect(card({ status: "expired", paid_cents: 125000 })).toContain("Cobro tardío, sin entregar");
   expect(card({ status: "applied", refund_open: 2 })).toContain("Hay 2 reembolsos en proceso");
+  // Lo devuelto por otro medio ya no se vuelve a pedir, y si sobra se avisa.
+  expect(card({ status: "applied", delivery_decision: "removed", needs_decision: true, refund_due: 5000000, refunded_cents: 0 })).toContain("faltan $50,000");
+  expect(card({ status: "applied", delivery_decision: "removed", refund_due: -5000 })).toContain("$50.00 de más");
+  expect(card({ status: "applied", unverified: true })).toContain("sin poder comprobar este pago");
   expect(card({ status: "applied", refund_status: "pending", refunded_cents: 100 })).toContain("Reembolso parcial");
   expect(card({ status: "applied", refund_status: "pending", refunded_cents: 0 })).toContain("Reembolso en proceso");
 });
