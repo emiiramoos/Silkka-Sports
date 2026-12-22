@@ -11,6 +11,8 @@ import "./app.css";
 import "./shell.css";
 import { Layout, RequireAuth } from "./components/Layout.tsx";
 import { SessionProvider } from "./lib/session.tsx";
+import { AccessStage } from "./components/site/AccessStage.tsx";
+import { NotFound } from "./pages/NotFound.tsx";
 import { Auth, RecoverPassword } from "./pages/Auth.tsx";
 import { AccountHome, Invitation, MyAccount, ResetPassword } from "./pages/Account.tsx";
 import { ProfilePage, ReceiptsPage, SecurityPage } from "./pages/AccountPages.tsx";
@@ -23,6 +25,15 @@ import { Prices } from "./pages/Pricing.tsx";
 import { Onboarding } from "./pages/Onboarding.tsx";
 import { RedeemCodePage } from "./components/CoachPasses.tsx";
 const preview = import.meta.env.VITE_PREVIEW === "1";
+
+// Una versión nueva retira los módulos anteriores: quien tenía el sitio abierto recarga una vez para tomarla.
+window.addEventListener("vite:preloadError", (event) => {
+  const last = Number(sessionStorage.getItem("silkka-reload") ?? 0);
+  if (Date.now() - last < 60_000) return;
+  event.preventDefault();
+  sessionStorage.setItem("silkka-reload", String(Date.now()));
+  window.location.reload();
+});
 
 // Divididos por ruta: el portal público y la landing cargan lo mínimo.
 const Directory = lazy(() => import("./pages/LeaguePortal.tsx").then((m) => ({ default: m.Directory })));
@@ -67,7 +78,7 @@ const router = createRouter(createRoutesFromElements(
     <Route path="precios" element={<Prices />} />
     <Route path="nosotros" element={<About />} />
     <Route path="contacto" element={<Contact />} />
-    <Route path="entrar" element={<Auth />} />
+    <Route path="entrar" element={<AccessStage><Auth /></AccessStage>} />
     {/* Quien se registró eligiendo un plan acepta de una vez los términos de organizador. */}
     <Route path="inicio" element={<RequireAuth organizer={!preview && Boolean(rememberedPlan())}><AccountHome /></RequireAuth>} />
     <Route path="codigo" element={preview ? <PreviewUnavailable /> : <RequireAuth><RedeemCodePage /></RequireAuth>} />
@@ -75,10 +86,10 @@ const router = createRouter(createRoutesFromElements(
     <Route path="cuenta/perfil" element={preview ? <PreviewUnavailable /> : <RequireAuth><ProfilePage /></RequireAuth>} />
     <Route path="cuenta/seguridad" element={preview ? <PreviewUnavailable /> : <RequireAuth><SecurityPage /></RequireAuth>} />
     <Route path="cuenta/documentos" element={preview ? <PreviewUnavailable /> : <RequireAuth><ReceiptsPage /></RequireAuth>} />
-    <Route path="inscripcion" element={preview ? <PreviewUnavailable /> : <TeamRegistration />} />
-    <Route path="invitacion" element={preview ? <PreviewUnavailable /> : <Invitation />} />
-    <Route path="recuperar" element={preview ? <PreviewUnavailable /> : <RecoverPassword />} />
-    <Route path="restablecer" element={preview ? <PreviewUnavailable /> : <ResetPassword />} />
+    <Route path="inscripcion" element={preview ? <PreviewUnavailable /> : <AccessStage guestOnly><TeamRegistration /></AccessStage>} />
+    <Route path="invitacion" element={preview ? <PreviewUnavailable /> : <AccessStage guestOnly><Invitation /></AccessStage>} />
+    <Route path="recuperar" element={preview ? <PreviewUnavailable /> : <AccessStage><RecoverPassword /></AccessStage>} />
+    <Route path="restablecer" element={preview ? <PreviewUnavailable /> : <AccessStage><ResetPassword /></AccessStage>} />
     {(Object.keys(legalPages) as (keyof typeof legalPages)[]).map((kind) =>
       <Route key={kind} path={legalPages[kind].path} element={preview ? <PreviewUnavailable /> : <LegalPage key={kind} kind={kind} />} />)}
     <Route path="ligas" element={preview ? <PreviewDirectory /> : <Directory />} />
@@ -114,7 +125,7 @@ const router = createRouter(createRoutesFromElements(
     <Route path="admin" element={preview ? <PreviewUnavailable /> : <RequireAuth><Admin /></RequireAuth>} />
     <Route path="admin/:section" element={preview ? <PreviewUnavailable /> : <RequireAuth><Admin /></RequireAuth>} />
     <Route path="admin/:section/:orgId" element={preview ? <PreviewUnavailable /> : <RequireAuth><Admin /></RequireAuth>} />
-    <Route path="*" element={<div className="sk-container section"><h1>Página no encontrada</h1></div>} />
+    <Route path="*" element={<NotFound />} />
   </Route>
 ));
 

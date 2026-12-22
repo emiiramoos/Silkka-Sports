@@ -102,7 +102,7 @@ export function MatchStory() {
             <path d="M14 177H286" stroke="white" strokeOpacity=".65" strokeWidth="3" />
             <path d="M14 177V23H286V177" stroke="white" strokeWidth="9" strokeLinecap="round" />
           </svg>
-          <Ball path={step === 0 ? kickoff : shot} shotDuration={step === 1 ? moments[2] - moments[1] : 0} />
+          <Ball playing={playing} path={step === 0 ? kickoff : shot} shotDuration={step === 1 ? moments[2] - moments[1] : 0} />
         </div>
         <div className="h-acta" role="group" aria-label="Acta de ejemplo: Deportivo Norte 2, Club Brisa 1, aprobada">
           <div className="acta-top"><strong>Acta del partido</strong><small>Jornada 6 · Ejemplo</small></div>

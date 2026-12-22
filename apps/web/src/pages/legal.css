@@ -1,0 +1,31 @@
+.legal-page.legal-public {
+  width: min(90%, 70ch);
+  max-width: none;
+  padding-block: clamp(2rem, 5vw, 5rem);
+  font-size: clamp(1.0625rem, 1.3vw, 1.125rem);
+  color: #e4e8e1;
+}
+.legal-public h1, .legal-public h2 {
+  margin: 0; font: 400 clamp(2.25rem, 6.4vw, 5rem)/1.14 var(--sk-font-score);
+  color: white; text-transform: uppercase; text-wrap: balance; letter-spacing: -.01em;
+}
+.legal-public .legal-body h2 { font-size: clamp(1.55rem, 2.35vw, 2rem); margin-block: 1.5em .6em; scroll-margin-top: 1rem; }
+.legal-public .legal-body, .legal-public .legal-contact { max-width: 70ch; }
+.legal-public .legal-body > :first-child, .legal-public .legal-body > :first-child > h2 { margin-top: 0; }
+.legal-public > .sk-muted { margin: 1rem 0 2rem; font-size: 1rem; color: #c4c7c1; }
+.legal-reading { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.legal-reading nav { border-block: 1px solid #ffffff35; font-size: .9375rem; }
+.legal-reading summary { width: 100%; padding-block: .9rem; font-weight: 700; color: white; }
+.legal-reading nav a, .legal-back { display: flex; align-items: center; min-height: 44px; }
+.legal-reading nav a { padding-block: .6rem; text-decoration: none; border-top: 1px solid #ffffff24; line-height: 1.45; }
+.legal-reading nav a:is(:hover, :focus-visible) { text-decoration: underline; color: white; }
+.legal-back { width: fit-content; margin-top: 1rem; font-size: 1rem; }
+.legal-public :focus-visible { outline: 3px solid white; outline-offset: 3px; }
+@media (min-width: 1000px) {
+  .legal-page.legal-public { width: min(90%, 70ch + 24rem); }
+  .legal-reading { grid-template-columns: minmax(15rem, 20rem) minmax(0, 70ch); gap: clamp(2rem, 4vw, 4rem); }
+  .legal-reading nav { position: sticky; top: 6rem; max-height: calc(100svh - 7rem); overflow-y: auto; }
+  .legal-reading nav :focus-visible { outline-offset: -3px; }
+  .legal-reading nav :is(summary, a) { padding-inline: .5rem; }
+  .legal-public:has(.legal-reading) .legal-contact { margin-left: calc(20rem + clamp(2rem, 4vw, 4rem)); }
+}

@@ -32,7 +32,7 @@ export function PitchSteps({ title, steps, children }: {
             </g>
           </svg>
           {passes.slice(0,4).map(([x,y]) => <i key={x} style={{ left: `${(tall ? y : x) * 100}%`, top: `${(tall ? x : y) * 100}%` }} />)}
-          <Ball path={passes} scrollProgress={playing ? progress : undefined} vertical={tall} />
+          <Ball path={passes} playing={playing} scrollProgress={progress} vertical={tall} />
         </div>
         <ol>{steps.map(([heading, text], i) => <li key={heading}>
           <span>0{i + 1}</span><h3>{heading}</h3><p>{text}</p>

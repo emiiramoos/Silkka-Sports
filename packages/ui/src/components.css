@@ -97,6 +97,7 @@ textarea.sk-input, .sk-textarea { resize: vertical; }
 .sk-table th { text-align: start; }
 .sk-table thead th { color: var(--sk-text-muted); font-weight: var(--sk-weight-semibold); background: var(--sk-surface-2); }
 .sk-table .num { text-align: end; }
+.sk-table :is(thead th, .num) { white-space: nowrap; }
 .sk-table .pos { width: var(--sk-touch-min); font-weight: var(--sk-weight-bold); }
 .sk-table .zone-top { box-shadow: inset var(--sk-space-1) 0 0 var(--org-accent); }
 

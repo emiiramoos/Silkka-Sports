@@ -1,3 +1,4 @@
+import "./legal.css";
 import { readLocal, writeLocal } from "../lib/credentials.ts";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
@@ -58,21 +59,35 @@ function inlineText(value: string) {
   });
 }
 
-export function DocumentBody({ body, nested = false }: { body: string; nested?: boolean }) {
+export function DocumentBody({ body, nested = false, indexed = false }: { body: string; nested?: boolean; indexed?: boolean }) {
   const Heading = nested ? "h3" : "h2";
   const Subheading = nested ? "h4" : "h3";
-  return <div className="legal-body">
-    {body.split(/\n\s*\n/).map((block, index) => {
+  const blocks = body.split(/\n\s*\n/);
+  const sections = indexed ? blocks.flatMap((block, index) => block.startsWith("## ")
+    ? [{ index, title: block.split("\n", 1)[0]!.slice(3) }] : []) : [];
+  const content = <div className="legal-body">
+    {blocks.map((block, index) => {
       const [first = "", ...rest] = block.split("\n");
       if (first.startsWith("- ")) return <ul key={index}>{[first, ...rest].map((line, i) =>
         <li key={i}>{inlineText(line.replace(/^- /, ""))}</li>)}</ul>;
       if (first.startsWith("## ") || first.startsWith("### ")) {
         const Title = first.startsWith("### ") ? Subheading : Heading;
-        return <div key={index}><Title>{first.replace(/^#{2,3} /, "")}</Title>
+        const id = indexed && first.startsWith("## ") ? `apartado-${index}` : undefined;
+        return <div key={index}><Title id={id} tabIndex={id ? -1 : undefined}>{first.replace(/^#{2,3} /, "")}</Title>
           {rest.length > 0 && <p>{inlineText(rest.join("\n"))}</p>}</div>;
       }
       return <p key={index}>{inlineText(block)}</p>;
     })}
+  </div>;
+  if (!sections.length) return content;
+  return <div className="legal-reading">
+    <nav aria-label="Índice del documento">
+      <details open={globalThis.matchMedia?.("(min-width: 1000px)").matches}>
+        <summary id="indice">Índice del documento</summary>
+        {sections.map(({ index, title }) => <a key={index} href={`#apartado-${index}`}>{title}</a>)}
+      </details>
+    </nav>
+    <div>{content}<a className="legal-back" href="#indice">Volver al índice</a></div>
   </div>;
 }
 
@@ -83,11 +98,11 @@ function Version({ document }: { document: Tables<"legal_documents"> }) {
 export function LegalPage({ kind }: { kind: keyof typeof legalPages }) {
   const doc = useAsync(async () => must(await supabase.from("legal_documents").select("*").eq("kind", kind)
     .order("version", { ascending: false }).limit(1).single()), [kind]);
-  return <section className="sk-container section legal-page">
+  return <section className="sk-container section legal-page legal-public">
     <h1>{doc.data?.kind === kind ? doc.data.title : legalPages[kind].label}</h1>
     {doc.loading ? <p role="status">Cargando documento…</p>
       : doc.error || !doc.data ? <Alert tone="danger">No pudimos abrir el documento. Intenta de nuevo.</Alert>
-        : <><Version document={doc.data} /><DocumentBody body={doc.data.body} /></>}
+        : <><Version document={doc.data} /><DocumentBody body={doc.data.body} indexed /></>}
     <p className="legal-contact">¿Dudas sobre tus datos o este documento? Escríbenos a <a href={`mailto:${EMAILS.privacy}`}>{EMAILS.privacy}</a>.</p>
   </section>;
 }

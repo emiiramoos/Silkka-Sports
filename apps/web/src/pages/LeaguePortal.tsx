@@ -1,7 +1,7 @@
 import { useActiveSlide } from "../components/useActiveSlide.ts";
 import { Crest, ScoreRow, TeamLabel } from "../components/Scoreboard.tsx";
-import { Trophy, FileText } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Trophy, FileText, Share2 } from "lucide-react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { Alert, Badge, Card, EmptyState, Skeleton } from "@silkka/ui";
 import { buildBracket, playoffRoundName } from "@silkka/shared";
@@ -13,6 +13,7 @@ import { MatchReportView } from "../components/MatchReportView.tsx";
 import { loadPublicMatchReport } from "../lib/match-report.ts";
 import { DirectoryView } from "../components/site/DirectoryView.tsx";
 import { useAsync } from "../lib/useAsync.ts";
+import "./league-portal.css";
 
 type Tab = "tabla" | "rankings" | "liguilla" | "calendario" | "resultados" | "goleadores" | "jornada" | "equipos";
 const TAB_LABEL: Record<Tab, string> = { tabla: "Tabla", rankings: "Rankings", liguilla: "Liguilla", calendario: "Calendario", resultados: "Resultados", goleadores: "Goleadores", jornada: "Imágenes", equipos: "Equipos" };
@@ -46,16 +47,19 @@ export function LeaguePortal() {
   }
 
   return (
-    <div>
-      <section className="portal-hero">
+    <div className="league-portal">
+      <section className="portal-hero" style={{
+        "--portal-primary": d.org.primary_color,
+        "--portal-secondary": d.org.secondary_color,
+      } as CSSProperties}>
         <div className="sk-container">
+          <div className="portal-org">{d.org.name}</div>
           <h1 className="sk-display portal-hero__title">{d.league.name}</h1>
           <div className="sk-row">
-            <Badge>{d.org.name}</Badge>
             <Badge>{d.league.modality === "rapido" ? "Fútbol rápido" : d.league.modality === "f7" ? "Fútbol 7" : "Fútbol 11"}</Badge>
             <Badge>{d.league.gender[0]?.toUpperCase() + d.league.gender.slice(1)}</Badge>
             <Badge>{d.teams.length} equipos</Badge>
-            <button className="sk-btn sk-btn--ghost portal-share" onClick={() => void share()}>Compartir</button>
+            <button className="sk-btn sk-btn--ghost portal-share" onClick={() => void share()}><Share2 size={16} aria-hidden />Compartir</button>
             {shareMessage && <span role="status">{shareMessage}</span>}
           </div>
         </div>
@@ -138,7 +142,7 @@ function StandingsTable({ d, rows, competition }: { d: LeagueBundle; rows: Retur
   const cut = competition?.seeds?.length ?? competition?.qualifiers ?? 0;
   return (
     <div className="sk-card sk-card--flush sk-table-wrap">
-      <table className="sk-table">
+      <table className="sk-table portal-standings">
         <caption className="sk-visually-hidden">Tabla de posiciones</caption>
         <thead>
           <tr><th scope="col">#</th><th scope="col">Equipo</th><th scope="col" className="num" title="Jugados">PJ</th><th className="num" title="Ganados">G</th><th className="num" title="Empatados">E</th><th className="num" title="Perdidos">P</th><th className="num" title="Goles a favor">GF</th><th className="num" title="Goles en contra">GC</th><th className="num" title="Diferencia">DG</th><th className="num" title="Puntos">PTS</th></tr>
@@ -174,7 +178,7 @@ function PlayoffBracket({ d, competition, matches }: { d: LeagueBundle; competit
           const m = matches.find((x) => x.playoff_round === round && x.playoff_slot === p.slot);
           if (!m) return <li key={p.slot} className="sk-card bracket__match sk-muted">Por definir</li>;
           return <li key={p.slot} className="bracket__match match-glass">
-            <ScoreRow variant="line" home={team.get(m.home_team_id) ?? { name: "Local" }} away={team.get(m.away_team_id) ?? { name: "Visitante" }}
+            <ScoreRow led variant="line" home={team.get(m.home_team_id) ?? { name: "Local" }} away={team.get(m.away_team_id) ?? { name: "Visitante" }}
               status={m.status} homeScore={m.home_score} awayScore={m.away_score} shootoutHome={m.shootout_home} shootoutAway={m.shootout_away}
               side={m.home_score == null ? fmtDate(m.scheduled_at, d.org.timezone) : undefined} />
           </li>;
@@ -193,7 +197,7 @@ function Fixtures({ d, matches, seeds, upcoming }: { d: LeagueBundle; matches: P
     <div className="sk-stack">
       {shown.map((m) => (
         <article key={m.id} className="match-card match-glass">
-          <ScoreRow home={team.get(m.home_team_id) ?? { name: "Local" }} away={team.get(m.away_team_id) ?? { name: "Visitante" }}
+          <ScoreRow led home={team.get(m.home_team_id) ?? { name: "Local" }} away={team.get(m.away_team_id) ?? { name: "Visitante" }}
             status={m.status} homeScore={upcoming ? null : m.home_score} awayScore={upcoming ? null : m.away_score} shootoutHome={m.shootout_home} shootoutAway={m.shootout_away}
             side={fmtDate(m.scheduled_at, d.org.timezone)}
             meta={<>{d.venues.get(m.venue_id ?? "") ?? "Sede por definir"}{m.field_number && ` · Cancha ${m.field_number}`} · {m.playoff_round ? `Liguilla · ${playoffRoundName(m.playoff_round, seeds)}` : `Jornada ${m.round}`}{m.stage?.startsWith("group_") && ` · Grupo ${m.stage.slice(6)}`}</>} />

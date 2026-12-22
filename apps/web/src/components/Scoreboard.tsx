@@ -1,4 +1,5 @@
 import { playoffWinner } from "@silkka/shared";
+import { LedBoard } from "./site/LedBoard.tsx";
 import { ScoreFlip } from "./Stadium.tsx";
 import { Avatar } from "./Avatar.tsx";
 import type { ReactNode } from "react";
@@ -58,15 +59,18 @@ export function Scoreboard({ home, away, homeScore, awayScore, shootoutHome, sho
  * El texto de `.score-row__teams` se lee "Local 2 – 1 Visitante" (o "Local vs Visitante").
  * `variant="line"` conserva la fila angosta para las llaves de liguilla.
  */
-export function ScoreRow({ home, away, homeScore, awayScore, shootoutHome, shootoutAway, side, meta, status, variant = "card" }: Teams & {
-  side?: ReactNode; meta?: ReactNode; status: BoardStatus; variant?: "card" | "line";
+export function ScoreRow({ home, away, homeScore, awayScore, shootoutHome, shootoutAway, side, meta, status, led, variant = "card" }: Teams & {
+  side?: ReactNode; meta?: ReactNode; status: BoardStatus; led?: boolean; variant?: "card" | "line";
 }) {
   const scored = homeScore != null && awayScore != null;
   const winner = variant === "line" && status !== "approved" && status !== "forfeit"
     ? null : winningSide({ homeScore, awayScore, shootoutHome, shootoutAway });
   const pens = scored && shootoutHome != null && shootoutAway != null ? ` (${shootoutHome}-${shootoutAway} pen.)` : "";
   const score = scored
-    ? <strong className="score-row__score">{homeScore} – {awayScore}{variant === "line" && pens && <small>{pens}</small>}</strong>
+    ? <strong className="score-row__score">
+        {led ? <LedBoard value={`${homeScore} – ${awayScore}`} /> : <>{homeScore} – {awayScore}</>}
+        {variant === "line" && pens && <small>{pens}</small>}
+      </strong>
     : <strong className="score-row__vs">vs</strong>;
   if (variant === "line") return <div className={`score-row score-row--line score-row--${status}`}>
     <Crest team={home} size="sm" />

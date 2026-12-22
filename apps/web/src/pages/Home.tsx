@@ -266,7 +266,7 @@ export function Home() {
 export function HomeClose() {
   const pro = usePlans().data?.find((plan) => plan.id === "silkka_pro");
   return <div className="night night-stage h-closing">
-    <StageVideo name="gol" />
+    <StageVideo name="gol" lazy />
     <div className="night-wrap stage-copy">
       <h2>¿Listo para la próxima jornada?</h2>
       {pro && <dl className="h-figures">

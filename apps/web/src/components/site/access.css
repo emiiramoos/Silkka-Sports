@@ -1,0 +1,66 @@
+.access-stage {
+  display: grid;
+  grid-template-columns: minmax(26rem, 46%) minmax(0, 1fr);
+  min-height: calc(100svh - 66px);
+}
+.access-scene { position: relative; isolation: isolate; grid-area: 1 / 2; }
+.access-scene .motion-control { background: #060806db; }
+.access-content {
+  grid-area: 1 / 1;
+  align-self: center;
+  min-width: 0;
+  padding: clamp(2rem, 5vw, 5rem) 10%;
+}
+.access-content > .sk-container { max-width: 28rem; width: 100%; padding: 0; }
+.access-content .auth > .sk-card {
+  border: 0; border-radius: 0; padding: 0; background: none; box-shadow: none;
+}
+.access-content :is(h1, .sk-card__title) {
+  font-size: clamp(2.5rem, 4.45vw, 4rem);
+  margin-bottom: clamp(1.25rem, 2vw, 2rem);
+}
+.access-content .registration-page h2, .access-content .auth > .sk-card + .sk-card h2 { font-size: 2rem; }
+.access-content .auth > .sk-card + .sk-card { padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.access-content .sk-stack { gap: 1rem; }
+.access-content .sk-field { gap: .5rem; }
+.access-content .sk-label { color: white; font-size: .9375rem; }
+.access-content .sk-input {
+  font-size: 1rem; min-height: 50px; padding-inline: 1rem;
+  background: #101310; color: white; border: 1px solid #777e74; border-radius: .75rem;
+}
+.access-content .sk-input:focus { border-color: white; }
+.access-content :is(.sk-help, .account-check, .account-links) { color: #d1d6cf; font-size: .9375rem; }
+.access-content :is(a:not(.sk-btn), .link-btn) { color: white; text-decoration: underline; text-underline-offset: .22em; }
+.access-content .account-check { cursor: pointer; align-items: center; }
+.access-content .account-check input { margin: 0 .25rem 0 0; }
+.access-content .account-links { margin-top: 1rem; gap: .25rem 1rem; justify-content: space-between; }
+.access-content .sk-stack > a { display: inline-flex; align-items: center; min-height: 44px; }
+.access-content .sk-btn { min-height: 48px; }
+.access-content .sk-btn[type="submit"] { margin-top: .25rem; min-height: 52px; font-size: 1rem; }
+.access-content .sk-btn--ghost { background: transparent; border-color: #ffffff80; }
+.access-content .registration-page .sk-row > div { min-width: 0; flex: 1 1 12rem; }
+@media (hover: hover) {
+  .access-content :is(a:not(.sk-btn), .link-btn):hover { text-decoration-thickness: 2px; }
+}
+@media (min-width: 1160px) {
+  .access-stage { min-height: calc(100svh - 78px); }
+}
+@media (max-width: 819px) {
+  .access-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .access-scene { grid-area: 1 / 1; height: min(24svh, 56.25vw); }
+  .access-scene .motion-control { right: 5%; bottom: .65rem; }
+  .access-content { grid-area: 2 / 1; align-self: start; padding: 1.75rem 5% 3rem; }
+  .access-content :is(h1, .sk-card__title) { font-size: clamp(2.2rem, 10.6vw, 3rem); }
+}
+@media (max-width: 359px) {
+  .access-content { padding-inline: 10px; }
+  .access-content .account-links { flex-direction: column; align-items: stretch; }
+  .access-content .account-links > * { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .access-scene .motion-control { display: none; }
+}
+@media (max-width: 819px) {
+  .access-scene .motion-control { width: 44px; padding: 0; }
+  .access-scene .motion-control span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

@@ -1,0 +1,42 @@
+.league-portal { --volt: #8bfb1b; }
+.league-portal .portal-hero {
+  padding-block: clamp(2rem, 5vw, 5rem);
+  background:
+    linear-gradient(100deg, #060806ed, #060806bf 56%, #060806ae),
+    linear-gradient(115deg, var(--portal-primary) 65%, var(--portal-secondary) 65% 71%,
+      var(--portal-primary) 71% 74%, var(--portal-secondary) 74% 76%, var(--portal-primary) 76%);
+}
+.league-portal .portal-hero::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 5px;
+  background: linear-gradient(115deg, var(--portal-primary) 68%, var(--portal-secondary) 68%);
+}
+.portal-org { font-size: 1rem; font-weight: 600; }
+.league-portal .portal-hero__title {
+  margin: .6rem 0 1.25rem;
+  font: 400 clamp(2.5rem, 7vw, 6.5rem)/1.14 var(--sk-font-score);
+  letter-spacing: -.01em; text-transform: uppercase; text-wrap: balance;
+}
+.league-portal .portal-hero .sk-row { gap: .5rem; }
+.league-portal .portal-hero .sk-badge {
+  min-height: 2rem; font-size: .875rem; padding-inline: .75rem; background: #0608069c;
+}
+.league-portal .portal-share { margin-left: auto; background: #060806ab; border-color: #ffffff9c; }
+.league-portal .portal-share:focus-visible { outline-color: white; }
+.league-portal .portal-competition .sk-select { border-color: #81887e; font-size: 1rem; }
+.league-portal .score-row__score .led-board { vertical-align: middle; }
+.league-portal .score-row__score .led-board > span { animation: none; }
+.league-portal .match-card .score-row__score { font-size: clamp(1.85rem, 7vw, 3.5rem); }
+.league-portal .match-card .score-row__teams { min-width: 0; }
+.league-portal .match-card .score-row__name { min-width: 0; }
+@media (max-width: 600px) {
+  .league-portal .portal-share { margin: .25rem 0 0; }
+  .league-portal .portal-competition .sk-select { width: 100%; }
+  /* Los goles a favor y en contra ya se resumen en la diferencia: así los puntos caben sin deslizar. */
+  .portal-standings tr > :is(:nth-child(7), :nth-child(8)) { display: none; }
+  .portal-standings:has(.pos) :is(th, td) { padding-inline: 5px; }
+  .portal-standings .pos { width: 1.75rem; }
+  .league-portal .sk-table th[scope="row"] { overflow-wrap: normal; min-width: 6.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .league-portal *, .league-portal *::before, .league-portal *::after { animation: none !important; transition: none !important; }
+}
