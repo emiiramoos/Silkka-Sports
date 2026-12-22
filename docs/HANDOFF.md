@@ -1,6 +1,14 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-21 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; falta revisar 5700, 5800, 6000 y 6400; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+**Última actualización:** 2026-12-22 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; falta revisar 5700, 5800, 6000 y 6400; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+
+## D-19 · Rediseño del sitio público «Noche de partido» (2026-12-22, GPT páginas + Claude 3D y revisión)
+
+- Pedido, reparto, medios y prompt de Higgsfield: `docs/pedidos/D-19-SITIO.md`. Escenas 3D reproducibles: `tools/sitio3d/`.
+- Componentes nuevos en `apps/web/src/components/site/`: `StageHeader`/`StageVideo` (portada con video y póster), `Ball`, `LedBoard`, `MatchStory`, `PitchSteps`, `MatchObject`, `DirectoryView`.
+- `StageVideo` elige el video vertical en celular, no descarga video con «menos movimiento» o ahorro de datos y se queda con el póster si el archivo falla.
+- El directorio de ligas ahora lee ligas públicas activas con sus categorías (`public_category_results`), sin cambios en la BD.
+- Pendiente: video del inicio con Happy Wan. La cuenta de Higgsfield tiene 0.1 créditos; se reemplaza `hero.mp4`/`hero-m.mp4` sin tocar código.
 
 ## SEC-6400 · Cierre de la revisión de GPT a 6200 y 6300 (2026-12-21, Claude)
 

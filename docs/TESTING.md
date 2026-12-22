@@ -488,3 +488,9 @@ La ejecución de `pnpm test:db` queda pendiente en Supabase local con la migraci
 
 - `pnpm typecheck` OK; `pnpm test` 86 + 4; `pnpm test:db` tras reset 155/155 (5 nuevas en `card-suspensions.test.ts`: roja, doble amarilla, acumulación, cumplimiento, anulación de resultado y de sanción, sanción manual, permisos, plantilla del árbitro).
 - E2E con `CHECKIN_CAMERA=1` tras reset: 33/33.
+
+## D-19 · Sitio público «Noche de partido» · Claude (2026-12-22)
+
+- `pnpm typecheck` OK. `pnpm test`: 101 (shared) + 76 (web, 5 nuevas de Tienda y Player Plus).
+- E2E con `CHECKIN_CAMERA=1` tras `supabase db reset`: 52/52. Sin cambios en la BD, por eso no se repitió `test:db`.
+- Sitio de pruebas: las 8 páginas públicas a 1440, 1024, 768, 390 y 320 px, sin desbordes ni errores de JavaScript propios (Contacto muestra mensajes de consola del widget de Turnstile).

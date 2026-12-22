@@ -1,5 +1,15 @@
 # Changelog
 
+## El sitio público, renovado: «Noche de partido»
+
+- Todas las páginas del menú (Inicio, Cómo funciona, Precios, Ligas, Tienda, Player Plus, Nosotros y Contacto) abren con una escena de estadio de noche hecha para Silkka.
+- Inicio: silbato, balón y portería cuentan una jugada. Cae el gol, cambia el marcador, se aprueba el acta y la tabla se reordena. El silbato suena al tocarlo.
+- Los 4 pasos se recorren con un balón que avanza por la cancha al bajar la página.
+- Tienda: catálogo con ilustraciones y precios, y los servicios por cotización en una lista corta.
+- Player Plus: semana de ejemplo, lo que incluye y el descuento.
+- Ligas: cada liga con su organización, ciudad y categorías.
+- Todo se puede pausar con «Pausar animaciones» y se queda quieto si el dispositivo pide menos movimiento.
+
 ## Pagos: segunda revisión de GPT
 
 - Silkka le pregunta a Stripe si hubo un reembolso antes de entregar cualquier compra, y otra vez justo antes de retirarla.

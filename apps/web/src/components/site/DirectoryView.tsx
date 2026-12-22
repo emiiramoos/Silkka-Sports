@@ -10,7 +10,7 @@ type League = {
 
 export function DirectoryView({ rows, loading, error }: { rows?: League[]; loading?: boolean; error?: string | null }) {
   return <div className="night directory">
-    <StageHeader name="trofeo">
+    <StageHeader name="gol">
       <h1>Descubre ligas</h1>
       <p>Encuentra el calendario, los resultados y la tabla de tu liga.</p>
     </StageHeader>

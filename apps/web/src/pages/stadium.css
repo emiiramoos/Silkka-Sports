@@ -24,6 +24,7 @@
 /* Catálogo público */
 .night-stage.stage-trofeo { --subject: 70% 50%; min-height: max(62svh,38vw); padding-block: 7rem 5rem; }
 /* En portadas más anchas que el video, conserva los dos extremos de la copa. */
+.night-stage.stage-gol { --subject: 85% 45%; min-height: max(62svh,34vw); padding-block: 7rem 5rem; }
 .stage-trofeo .stage-video { container-type: size; background: #050805; }
 @container (aspect-ratio > 16/9) {
   .stage-trofeo .stage-video > * {
