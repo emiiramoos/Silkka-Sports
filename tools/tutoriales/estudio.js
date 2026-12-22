@@ -76,7 +76,7 @@
     steps = [];
     for (const [i, raw] of sb.steps.entries()) {
       const s = { ...raw, i, start: at, end: at + raw.duration, img: await load(raw.shot), after: raw.after && await load(raw.after), from: cursor };
-      if (s.target) { s.point = s.at ?? { x: s.target.x + s.target.w / 2, y: s.target.y + s.target.h / 2 }; if (s.action !== 'none') cursor = s.point; }
+      if (s.target) { s.point = aim(s.target); if (s.action !== 'none') cursor = s.point; }
       s.view = view(s);
       steps.push(s);
       at = s.end;
@@ -95,6 +95,11 @@
     window.renderAt(0);
   };
   window.totalDuration = () => end + OUTRO;
+
+  /** Dónde toca el cursor: hacia la esquina, para no tapar el texto del botón. */
+  function aim({ x, y, w, h }) {
+    return w < 70 ? { x: x + w * .62, y: y + h * .66 } : { x: x + w - Math.min(w * .16, 46), y: y + Math.min(h * .66, h - 8) };
+  }
 
   /** Encuadre de un paso: centro y acercamiento, sin salirse de la captura. */
   function view(s) {
@@ -129,8 +134,11 @@
       // El texto escrito es el de la captura real: se descubre de izquierda a derecha.
       const f = prog(local, HIT + .15, HIT + .15 + typing(s));
       if (f > 0) { ctx.save(); ctx.beginPath(); ctx.rect(T.x, T.y, f < 1 ? 14 + Math.min(T.w - 14, s.typed.length * 9 + 12) * f : T.w, T.h); ctx.clip(); shot(s.after); ctx.restore(); }
+      layer(prog(local, HIT + .3 + typing(s), HIT + .55 + typing(s)), () => shot(s.after));
     } else if (s.after && s.action !== 'none') layer(prog(local, HIT + .1, HIT + .35), () => shot(s.after));
+    const moved = s.targetAfter && local > HIT + (s.action === 'type' ? .55 + typing(s) : .35);
     if (T) {
+      const T = moved ? s.targetAfter : s.target;
       const on = prog(local, MOVE - .25, MOVE + .15) * (1 - prog(local, s.duration - .25, s.duration - .02)), pad = s.action === 'none' ? 6 : 5;
       const radius = Math.min(18, (T.h + pad * 2) / 2);
       if (s.action === 'none') layer(on * .5, () => { ctx.beginPath(); ctx.rect(-20, -20, sb.viewport.width + 40, sb.viewport.height + 40); ctx.roundRect(T.x - pad, T.y - pad, T.w + pad * 2, T.h + pad * 2, radius); ctx.fillStyle = '#050805'; ctx.fill('evenodd'); });

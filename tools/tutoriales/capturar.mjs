@@ -30,6 +30,7 @@ sql(`set session_replication_role = replica;
   update public.profiles set display_name = (array['Ana López','Mara Vega','Hugo Salas','Mateo Ruiz'])[case split_part(display_name, ' ', 1)
     when 'Propietario' then 1 when 'Coordinador' then 2 when 'Entrenador' then 3 else 4 end] where display_name ~ '^(Propietario|Coordinador|Entrenador|Árbitro) [0-9] Demo$';
   update public.players set last_name = 'Torres Lima' where last_name = 'Credencial Ficticia';
+  update public.announcements set body = replace(body, ' (Comunicado de demostración)', '');
   insert into public.venue_availability (organization_id, venue_id, weekday, starts_at, ends_at)
   select v.organization_id, v.id, d, '08:00', '14:00' from public.venues v join public.organizations o on o.id = v.organization_id
   cross join (values (6), (0)) as w(d) where o.slug = 'academia-cumbres' on conflict do nothing`);
@@ -57,8 +58,18 @@ async function tutorial(browser, meta, device, fn, extra = {}) {
   let n = 0, chapter = "";
   const shoot = async () => {
     const file = `shots/${String(++n).padStart(2, "0")}.png`;
+    // La app corre en local: los links se enseñan con la dirección que verá el cliente.
+    await page.evaluate(() => {
+      for (const el of document.querySelectorAll("input, textarea")) if (el.value.includes(location.origin)) el.value = el.value.replaceAll(location.origin, "https://silkkasports.com");
+    });
     await page.screenshot({ path: join(dir, file) });
     return file;
+  };
+
+  const box = async (on) => {
+    const b = await on.boundingBox();
+    const x = Math.max(4, b.x), y = Math.max(4, b.y);
+    return { x, y, w: Math.min(b.x + b.width, vp.width - 4) - x, h: Math.min(b.y + b.height, vp.height - 4) - y };
   };
 
   /** Captura la pantalla y luego hace la acción sobre `on`. Sin acción (`show`) solo se ilumina esa parte. */
@@ -73,11 +84,10 @@ async function tutorial(browser, meta, device, fn, extra = {}) {
       await page.waitForTimeout(150);
     }
     await page.waitForLoadState("networkidle").catch(() => {});
+    await page.locator(".sk-skeleton, .brand-loader").first().waitFor({ state: "hidden", timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(settle);
     if (on) {
-      const b = await on.boundingBox();
-      const x = Math.max(4, b.x), y = Math.max(4, b.y);
-      target = { x, y, w: Math.min(b.x + b.width, vp.width - 4) - x, h: Math.min(b.y + b.height, vp.height - 4) - y };
+      target = await box(on);
     }
     const shot = keep ? steps.at(-1).after ?? steps.at(-1).shot : await shoot();
     const step = { chapter, shot, caption, target, action: ["check", "select"].includes(action) ? "click" : action, typed, zoom };
@@ -85,7 +95,7 @@ async function tutorial(browser, meta, device, fn, extra = {}) {
     else if (action === "type") await on.fill(typed);
     else if (action === "check") await on.check();
     else if (action === "select") await on.selectOption({ index: 1 });
-    if (["type", "check", "select"].includes(action)) { await page.waitForTimeout(400); step.after = await shoot(); }
+    if (["type", "check", "select"].includes(action)) { await page.waitForTimeout(900); step.after = await shoot(); step.targetAfter = await box(on); }
     // Tiempo para leer con calma, más lo que tardan el cursor y el tecleo.
     step.duration = +(Math.max(2.2 + caption.split(/\s+/).length * .27, 3.2) + (typed ? Math.min(2.2, typed.length * .055) + .4 : 0) + more).toFixed(2);
     steps.push(step);
@@ -113,7 +123,7 @@ async function silentLogin(page, email, where) {
   await page.waitForURL(where);
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--lang=es-MX"], env: { ...process.env, LANGUAGE: "es_MX", LANG: "es_MX.UTF-8" } });
 const ORGANIZER = "owner.academia-cumbres@demo.silkka.test";
 const tournament = "Torneo Apertura";
 const category = "Libre femenil";
@@ -149,6 +159,7 @@ await tutorial(browser, { id: "01-crear-torneo", number: 1, title: "Crea tu torn
   await beat("Escribe el nombre de tu torneo.", page.getByLabel("Nombre del torneo"), { action: "type", typed: tournament });
   await page.getByLabel("Fecha de inicio del torneo").fill(day(-3));
   await page.getByLabel("Fecha de fin del torneo").fill(day(120));
+  await page.evaluate(() => document.activeElement.blur());
   await show("Elige cuándo empieza y cuándo termina. La licencia dura todo ese tiempo.", page.getByLabel("Fecha de fin del torneo"));
   await beat("Toca «Continuar».", page.getByRole("button", { name: "Continuar" }), { keep: true });
   await beat("Puedes subir el logo ahora o después. Aquí lo dejamos para luego: «Omitir».", page.getByRole("button", { name: "Omitir" }));
@@ -169,12 +180,17 @@ await tutorial(browser, { id: "01-crear-torneo", number: 1, title: "Crea tu torn
   await page.unroute("**/rpc/billing_info", live);
   await page.reload();
   const pay = page.getByRole("button", { name: /Simular pago de licencia/ });
+  await page.locator(".category-summary").first().waitFor();
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(500);
   if (!await pay.isVisible().catch(() => false)) await page.locator(".category-summary").first().click();
   await pay.click();
   await page.getByText("Licencia pagada").first().waitFor();
   await page.route("**/rpc/billing_info", live);
   await page.reload();
   await page.locator(".category-summary").first().waitFor();
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(500);
   if (!await page.locator(".category-list input").first().isVisible().catch(() => false)) await page.locator(".category-summary").first().click();
   part("Inscribe equipos");
   await show("Con la licencia pagada, la categoría queda lista para recibir equipos.", page.locator(".category-summary").first());
@@ -190,6 +206,7 @@ await tutorial(browser, { id: "01-crear-torneo", number: 1, title: "Crea tu torn
 });
 
 await tutorial(browser, { id: "02-equipos-jugadores", number: 2, title: "Agrega equipos y jugadores", subtitle: "Panel del organizador", cover: "vestuario" }, "desktop", async (page, { beat, show, part }) => {
+  await page.route("**/rpc/billing_info", (route) => route.fulfill({ json: { mode: "stripe_test", ready: true } }));
   await silentLogin(page, ORGANIZER, /\/panel\//);
   await page.goto(tournamentUrl());
   await page.getByRole("heading", { name: tournament, exact: true }).waitFor();
@@ -199,6 +216,7 @@ await tutorial(browser, { id: "02-equipos-jugadores", number: 2, title: "Agrega 
   if (await link.count() === 0) await page.locator(".category-summary").filter({ hasText: category }).click();
   await beat("Dentro de tu torneo, en la categoría, toca «Agregar equipos».", link);
   await page.waitForURL(/\/equipos\?categoria=/);
+  await page.getByRole("button", { name: "Nuevo equipo" }).waitFor();
   await show("Aquí están los equipos de la categoría. Con los botones de arriba cambias de torneo.", null);
   await beat("Toca «Nuevo equipo».", page.getByRole("button", { name: "Nuevo equipo" }), { keep: true });
   await beat("Escribe el nombre. La abreviatura del marcador se sugiere sola.", page.getByLabel("Nombre del equipo", { exact: true }), { action: "type", typed: "Halcones del Norte" });
@@ -212,17 +230,17 @@ await tutorial(browser, { id: "02-equipos-jugadores", number: 2, title: "Agrega 
   part("Agrega jugadores");
   await beat("Toca «Agregar jugador».", row.getByRole("link", { name: "Agregar jugador" }));
   await page.locator("#add-team").waitFor();
-  await beat("Escribe el nombre…", page.locator("#add-first"), { action: "type", typed: "Mateo" });
+  await beat("Escribe el nombre…", page.locator("#add-first"), { action: "type", typed: "Valeria" });
   await beat("…y los apellidos.", page.locator("#add-last"), { action: "type", typed: "Ruiz Campos" });
   await beat("Guarda con «Agregar jugador».", page.locator("form.add-player").getByRole("button", { name: "Agregar jugador" }));
-  await page.getByText("Mateo Ruiz Campos quedó registrado.").waitFor();
+  await page.getByText("Valeria Ruiz Campos quedó registrado.").waitFor();
   await show("Aparece en la plantilla. Repite con cada jugador o importa tu lista desde Excel.", null, { extra: .5 });
-  part("Enlace de inscripción");
+  part("Link de inscripción");
   await page.getByRole("link", { name: "← Atrás" }).click();
   await page.waitForURL(/\/equipos\?categoria=/);
   await beat("¿Prefieres que ellos se registren? Toca «Link de inscripción».", row.getByRole("link", { name: "Link de inscripción" }));
   await page.locator("#reg-places").waitFor();
-  await show("Decide cuántos lugares tiene el enlace y cuántos días dura.", page.locator("#reg-places"));
+  await show("Decide cuántos lugares tiene el link y cuántos días dura.", page.locator("#reg-places"));
   await beat("Toca «Crear link».", page.getByRole("button", { name: "Crear link" }));
   await page.getByRole("button", { name: "Copiar", exact: true }).waitFor();
   await show("Compártelo por WhatsApp con el equipo. Cada jugador llena sus datos.", page.getByRole("link", { name: "Compartir por WhatsApp" }));
@@ -230,6 +248,7 @@ await tutorial(browser, { id: "02-equipos-jugadores", number: 2, title: "Agrega 
 });
 
 await tutorial(browser, { id: "03-calendario-arbitros", number: 3, title: "Arma el calendario y asigna árbitros", subtitle: "Panel del organizador", cover: "aerea" }, "desktop", async (page, { beat, show, part }) => {
+  await page.route("**/rpc/billing_info", (route) => route.fulfill({ json: { mode: "stripe_test", ready: true } }));
   await silentLogin(page, ORGANIZER, /\/panel\//);
   await page.goto(tournamentUrl());
   await page.getByRole("heading", { name: tournament, exact: true }).waitFor();
@@ -241,7 +260,7 @@ await tutorial(browser, { id: "03-calendario-arbitros", number: 3, title: "Arma 
   await beat("Toca «Regenerar calendario». Silkka arma las jornadas sin encimar partidos ni canchas.", page.getByRole("button", { name: "Regenerar calendario" }));
   const saveCalendar = page.getByRole("button", { name: "Guardar calendario" });
   await saveCalendar.waitFor();
-  await show("Revisa la propuesta: jornada, día, hora y cancha de cada partido.", null, { settle: 900 });
+  await show("Revisa la propuesta: jornada, día, hora y cancha de cada partido.", page.locator("details").filter({ hasText: /^Jornada 1/ }).last(), { settle: 900, zoom: 1.15 });
   await beat("¿Todo bien? Toca «Guardar calendario».", saveCalendar);
   await page.getByText(/partidos guardados/).waitFor();
   part("Revisa los partidos");
@@ -254,8 +273,9 @@ await tutorial(browser, { id: "03-calendario-arbitros", number: 3, title: "Arma 
   await beat("Elige al árbitro de la lista.", page.locator("select[aria-label^='Árbitro de ']").first(), { action: "select" });
   await page.waitForTimeout(1200);
   await show("Se guarda solo, y el partido aparece en el celular del árbitro.", page.locator(".match-item").first(), { zoom: 1.2 });
+  await show("¿Muchos partidos? Con «Asignar árbitro a la jornada» lo haces de una vez.", page.locator("summary").filter({ hasText: "Asignar árbitro a la jornada" }), { zoom: 1.2 });
   part("Si algo cambia");
-  await show("¿Lluvia o cancha ocupada? Desde el mismo menú suspendes el partido o le pones otra fecha.", null, { extra: .5 });
+  await show("¿Lluvia o cancha ocupada? Desde el mismo menú suspendes el partido o le pones otra fecha.", page.locator(".match-actions").first(), { extra: .5 });
 });
 
 // Árbitro: cámara simulada con una credencial QR ficticia del seed (igual que el E2E).
@@ -296,8 +316,8 @@ await tutorial(camBrowser, { id: "04-arbitro", number: 4, title: "El árbitro el
   await beat("Toca «Escanear QR» y apunta a la credencial de cada jugador.", page.getByRole("button", { name: "Escanear QR" }));
   await page.getByText(/Código leído para/).waitFor();
   await page.waitForTimeout(800);
-  await show("Aparecen el nombre, el equipo y la foto. También avisa si está suspendido.", null);
-  await beat("Compara con el jugador y toca «Confirmar registro».", page.getByRole("button", { name: "Confirmar registro" }));
+  await show("Aparecen el nombre, el equipo y la foto, si la tiene. También avisa si hay suspensión.", null);
+  await beat("Compara con la persona y toca «Confirmar registro».", page.getByRole("button", { name: "Confirmar registro" }));
   await page.waitForTimeout(800);
   const scanner = page.getByRole("button", { name: "Cerrar escáner" });
   if (await scanner.isVisible()) await scanner.click();
@@ -307,15 +327,21 @@ await tutorial(camBrowser, { id: "04-arbitro", number: 4, title: "El árbitro el
   await page.clock.fastForward("12:00");
   const goal = page.locator("button[aria-label^='Gol de ']").first();
   await goal.waitFor();
-  await show("Arriba está el marcador. Abajo, cada jugador con sus botones de gol, amarilla y roja.", null);
+  await show("Arriba están el marcador y el reloj del partido.", page.locator(".referee__score"));
+  await show("Cada jugador tiene sus botones: gol, tarjeta amarilla y tarjeta roja.", page.locator(".roster__row").first());
   await beat("¡Gol! Toca el balón junto al jugador que anotó.", goal);
   await page.waitForTimeout(800);
-  await show("El marcador cambia al momento. Si te equivocas, tienes «Deshacer».", null);
+  await show("¿Te equivocaste? Toca «Deshacer».", page.locator(".undo-toast"), { scroll: false });
+  await page.evaluate(() => scrollTo(0, 0));
+  await show("El marcador ya cambió. Todo se guarda, aunque no tengas señal.", page.locator(".referee__score"));
   // Medio tiempo y segundo tiempo sin capturas: solo se adelanta el reloj.
-  for (const [wait, finish] of [["20:00", "Terminar 1er tiempo"], ["40:00", null]]) {
+  for (const [wait, finish] of [["31:00", "Terminar 1er tiempo"], ["43:00", null]]) {
     await page.clock.fastForward(wait);
     const none = page.getByRole("button", { name: "Sin agregado" });
-    if (await none.isVisible().catch(() => false)) await none.click();
+    if (await none.isVisible().catch(() => false)) {
+      if (!finish) await show("Cerca del final, elige cuánto tiempo se agrega.", page.locator(".added-sheet"), { scroll: false });
+      await none.click();
+    }
     if (finish) {
       await page.clock.fastForward("05:00");
       await page.getByRole("button", { name: finish }).click();
@@ -339,7 +365,7 @@ await tutorial(camBrowser, { id: "04-arbitro", number: 4, title: "El árbitro el
     await page.clock.runFor(2000);
     await page.waitForTimeout(500);
   }
-  await show("¡Acta enviada! El organizador la recibe para aprobarla.", null, { extra: .5 });
+  await show("¡Acta enviada! El resultado le llega al organizador al momento.", null, { extra: .5 });
 }, { permissions: ["camera"] });
 await camBrowser.close();
 rmSync(camDir, { recursive: true, force: true });
@@ -359,6 +385,12 @@ await tutorial(browser, { id: "05-resultados-portal", number: 5, title: "Resulta
   await page.goBack();
   await beat("Si todo está bien, toca «Aprobar acta».", card.getByRole("button", { name: "Aprobar acta" }));
   await page.waitForTimeout(1500);
+  // El resto de la jornada se aprueba fuera de cámara para que tabla e imágenes salgan completas.
+  const pending = page.getByRole("button", { name: "Aprobar acta" });
+  for (let left = await pending.count(); left > 0; left = await pending.count()) {
+    await pending.first().click();
+    for (let i = 0; i < 40 && await pending.count() >= left; i++) await page.waitForTimeout(100);
+  }
   part("Tabla y rankings");
   const comp = sql(`select c.id from public.competitions c join public.organizations o on o.id = c.organization_id where o.slug = 'liga-del-valle' limit 1`);
   await page.goto(`${BASE}/panel/${org}/torneos/${comp}`);

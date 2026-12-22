@@ -15,7 +15,18 @@
     <link rel="apple-touch-icon" href="/icon.svg" />
     <title>Silkka Sports · Software para administrar ligas de fútbol amateur</title>
     <link rel="stylesheet" href="/assets/motion/motion.css" />
-    <script>document.documentElement.classList.add("m-enter");setTimeout(()=>document.documentElement.classList.add("m-enter-done"),700);if (/^\/(panel|inicio|cuenta|arbitro|admin|partido|mi-credencial|onboarding|codigo|pago)(\/|$)/.test(location.pathname)) document.documentElement.dataset.splash = "app";</script>
+    <script>document.documentElement.classList.add("m-enter");setTimeout(()=>document.documentElement.classList.add("m-enter-done"),700);if (/^\/(panel|inicio|cuenta|arbitro|admin|partido|mi-credencial|onboarding|codigo|pago)(\/|$)/.test(location.pathname)) document.documentElement.dataset.splash = "app";
+      // Si el archivo principal no llega (mala señal o una publicación en curso), recarga una vez y después ofrece hacerlo a mano.
+      addEventListener("error", (e) => {
+        if (e.target?.tagName !== "SCRIPT" || e.target.type !== "module") return;
+        let again = true;
+        try { again = !!sessionStorage.getItem("silkka-recarga"); sessionStorage.setItem("silkka-recarga", "1"); } catch { /* sin almacenamiento no recarga sola */ }
+        if (!again) return setTimeout(() => location.reload(), 3000);
+        const note = document.createElement("a");
+        note.href = location.href;
+        note.textContent = "No pudimos abrir Silkka. Vuelve a cargar.";
+        document.getElementById("splash")?.replaceChildren(note);
+      }, true);</script>
     <link rel="preload" href="%BASE_URL%brand/silkka-icon.svg" as="image" type="image/svg+xml" />
     <style>
       body { margin: 0; }
@@ -26,13 +37,14 @@
       #splash i { position: relative; width: clamp(88px, 11vw, 132px); aspect-ratio: 1.137; background: currentColor; overflow: hidden; animation: splash-in .35s .12s both;
         -webkit-mask: url("%BASE_URL%brand/silkka-icon.svg") center / contain no-repeat; mask: url("%BASE_URL%brand/silkka-icon.svg") center / contain no-repeat; }
       #splash i::after { content: ""; position: absolute; inset: 0; background: #8bfb1b; animation: splash-fill 1.15s cubic-bezier(.65,0,.35,1) .12s infinite; }
+      #splash a { padding: 16px; color: inherit; font: 600 18px/1.4 system-ui, sans-serif; }
       @keyframes splash-in { from { opacity: 0; transform: scale(.94); } }
       @keyframes splash-fill { 0% { transform: translateY(101%); } 55%, 70% { transform: none; } 100% { transform: translateY(-101%); } }
       @media (prefers-reduced-motion: reduce) { #splash i, #splash i::after { animation: none; } #splash { transition: none; } }
     </style>
   </head>
   <body>
-    <div id="splash" aria-hidden="true"><i></i></div>
+    <div id="splash"><i aria-hidden="true"></i></div>
     <div id="root"></div>
     <noscript><style>#splash { display: none; }</style><h1>Administra tu liga de fútbol como un profesional</h1>Activa JavaScript para usar Silkka Sports.</noscript>
     <script type="module" src="/src/main.tsx"></script>

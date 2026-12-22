@@ -1,5 +1,6 @@
 /** Retira la pantalla de carga de index.html cuando la primera pantalla ya se puede ver completa. */
 export function hideSplash() {
+  try { sessionStorage.removeItem("silkka-recarga"); } catch { /* sin almacenamiento */ }
   const splash = document.getElementById("splash");
   if (!splash) return;
   const start = performance.now();

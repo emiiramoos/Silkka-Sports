@@ -10,6 +10,7 @@
 - Pantalla de carga con el logo.
 - Iniciar sesión va centrado sobre el video.
 - Cinco tutoriales nuevos con el panel actual, explicado por partes.
+- En el celular del árbitro, el botón «Deshacer» ya no se corta.
 
 ## Preparación del lanzamiento
 

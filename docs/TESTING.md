@@ -13,6 +13,9 @@
 **2026-12-22, Claude (D-20, sitio público según el propietario, migración 7300)**
 - `pnpm typecheck` OK. `pnpm test`: 105 + 423. BD tras reset: 444/444. E2E completo tras otro reset: 56/56.
 - Una corrida anterior dio 47 fallas de BD porque se lanzaron dos suites a la vez sobre la misma base. Se repitió sola y pasó.
+- Tutoriales: `capturar.mjs` 5/5 guiones (22, 19, 13, 16 y 12 pasos) y 5 videos de 1920×1080 a 30 fps (1:48, 1:33, 1:10, 1:25 y 1:07). Cada paso se revisó en imagen; la primera pasada tenía dos pantallas a medio cargar, fechas en mm/dd y una dirección local a la vista, ya corregidas.
+- Si el archivo principal no llega, la pantalla de carga recarga una vez y luego ofrece hacerlo a mano: probado bloqueando el archivo.
+- Tras los tutoriales y ese arreglo: `pnpm typecheck` y unitarias web OK, y 18/18 pasos de E2E relacionados tras reset (no se repitió la batería completa).
 - Revisión visual de las 8 páginas públicas a 1440 y 390 px: sin desbordes ni errores de consola. Pantalla de carga: 0.36 s en red rápida; con red lenta muestra el logo.
 
 **2026-12-22, Claude (L1–L5, preparación del lanzamiento, migraciones 6900–7200)**

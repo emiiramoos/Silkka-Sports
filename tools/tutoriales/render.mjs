@@ -99,7 +99,7 @@ async function encode(page, file, from, to, fps) {
   const rate = String(fps);
   const ffmpeg = spawn('ffmpeg', [
     '-hide_banner', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', rate, '-c:v', 'mjpeg', '-i', 'pipe:0',
-    '-an', '-c:v', 'libx264', '-crf', '20', '-preset', 'medium', '-tune', 'animation', '-pix_fmt', 'yuv420p',
+    '-an', '-c:v', 'libx264', '-crf', '25', '-preset', 'slow', '-tune', 'animation', '-pix_fmt', 'yuv420p',
     '-movflags', '+faststart', '-r', rate, file,
   ], { stdio: ['pipe', 'ignore', 'inherit'] });
 
