@@ -2007,6 +2007,59 @@ await step("T-37 · Editor de reglas: la liga cambia una regla, el árbitro la v
   }
 });
 
+await step("T-36 · Bot de ayuda: conversa, usa la regla real de la liga, oculta datos y reconoce lo que no sabe", async () => {
+  const owner = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    await login(owner, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
+    const org = new URL(owner.url()).pathname.split("/")[2];
+    const sent = [];
+    await owner.getByRole("button", { name: "Ayuda de Silkka" }).click();
+    const help = owner.getByRole("dialog", { name: "Ayuda de Silkka" });
+    const box = help.getByRole("searchbox", { name: "Buscar en la ayuda" });
+    const ask = async (text) => { await box.fill(text); await box.press("Enter"); };
+    const answer = help.locator(".help-turn").last().locator(".help-answer");
+    await box.waitFor();
+    owner.on("request", (request) => sent.push(request.url() + (request.postData() ?? "")));
+
+    await ask("como armo un torneo");
+    await answer.getByRole("listitem").first().waitFor();
+    await ask("que hay en la luna de queso zzz");
+    await answer.getByText("Eso no lo sé todavía").waitFor();
+    // Un dato personal no se muestra ni sale del navegador.
+    await ask("mi curp es XEXX010101HNEXXXA4");
+    await answer.getByText("No hace falta escribir datos personales").waitFor();
+    if ((await help.innerText()).includes("XEXX010101")) throw new Error("La ayuda mostró el dato personal");
+    if (sent.some((entry) => entry.includes("XEXX010101") || entry.includes("luna"))) throw new Error("La pregunta salió del navegador");
+    await withinViewport(owner);
+
+    // Responde con lo que la liga guardó, no con el valor general.
+    await help.getByRole("button", { name: "Cerrar ayuda" }).click();
+    await owner.goto(`${BASE}/panel/${org}/reglas`);
+    const wait = owner.getByRole("combobox", { name: "Cambios por equipo" });
+    await wait.waitFor();
+    const before = await wait.inputValue();
+    const save = async () => {
+      await owner.getByRole("button", { name: "Guardar cambios" }).click();
+      await owner.getByText("Reglas guardadas. Aplican a los partidos que empiecen desde ahora.").waitFor();
+    };
+    await wait.selectOption("4");
+    await save();
+    await owner.getByRole("button", { name: "Ayuda de Silkka" }).click();
+    await ask("cuantos cambios puede hacer un equipo");
+    const league = answer.getByRole("combobox", { name: "Liga para esta respuesta" });
+    await answer.getByText(/4 cambios|De qué liga/).waitFor();
+    if (await league.count()) await league.selectOption({ label: await league.locator("option", { hasText: "Libre" }).first().innerText() });
+    await answer.getByText(/4 cambios/).waitFor();
+    await shot(owner, "t36-bot-390");
+    await owner.setViewportSize({ width: 320, height: 700 });
+    await withinViewport(owner);
+    await owner.setViewportSize({ width: 390, height: 844 });
+    await help.getByRole("button", { name: "Cerrar ayuda" }).click();
+    await wait.selectOption(before);
+    await save();
+  } finally { await owner.close(); }
+});
+
 await step("Resumen de partidos terminados: árbitro, organizador y portal (390 px)", async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {

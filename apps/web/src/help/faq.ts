@@ -56,7 +56,7 @@ const index = faq.map(guide => {
 
 // Los verbos auxiliares sirven para distinguir intenciones, pero por sí solos
 // no bastan para asignar un tema. IDF cuenta cada palabra una sola vez por guía.
-const weak = new Set("crear agregar inscribir cambiar ver iniciar encontrar jugar revisar generar llevar nuevo antes usar mismo dia pro otraLiga cantidad cuanto cuantos".split(" "));
+const weak = new Set("antes crear agregar inscribir cambiar ver iniciar encontrar jugar revisar generar llevar nuevo usar mismo dia pro cantidad cuanto cuantos".split(" "));
 const actions = new Set("cambiar borrar corregir cancelar revocar cerrar".split(" "));
 const broad = new Set("inscripcion liga torneo categoria equipo jugador arbitro partido cuenta acta plan tiempo precio pago".split(" "));
 function weight(word: string) {
@@ -67,11 +67,10 @@ function weight(word: string) {
 function rank(words: string[], terms: Set<string>) {
   const ranked = [];
   for (const { guide, phrases, hints, title, body } of index) {
-    let score = 0, hits = 0, anchors = 0, bonus = 0;
+    let score = 0, anchors = 0, bonus = 0;
     for (const word of terms) {
       if (hints.has(word) || title.has(word)) {
         score += weight(word) * (hints.has(word) ? 1 : 0.65);
-        hits++;
         if (!weak.has(word)) anchors++;
       } else if (body.has(word)) score += weight(word) * 0.23;
     }
@@ -85,7 +84,7 @@ function rank(words: string[], terms: Set<string>) {
       const action = phrase.some(w => actions.has(w));
       bonus = Math.max(bonus, value + (action && phrase.length > 1 ? 1.2 : 0));
     }
-    ranked.push({ id: guide.id, score: score + bonus, hits, anchors, bonus });
+    ranked.push({ id: guide.id, score: score + bonus, anchors, bonus });
   }
   return ranked.sort((a, b) => b.score - a.score);
 }
@@ -95,22 +94,37 @@ function candidates(query: string, previous: string) {
   if (direct) return [direct];
   if (/^(como )?(me registro|registrarme)( en silkka)?$/.test(query)) return ["cuenta"];
   if (/\b(correo|telefono|email|mail) (?:de )?silkka\b/.test(query)) return ["contacto"];
-  if (/\b(asesoria|demanda|abogado|denunciar|ilegal|mundial|astronomia)\b/.test(query)) return [];
-  if (/^(?:que es|para que sirve|como funciona|que hace) silkka( sports)?$/.test(query)) return ["silkka"];
+  if (/\b(tienen|cual es (el|su)|dame (el|su)|dan) (numero|telefono|whatsapp|celular)\b/.test(query)) return ["contacto"];
+  if (/^soy (arbitr[oa]|entrenadora?|coordinadora?)\b.*\b(entro|entrar|acceso)\b/.test(query)) return ["aceptarInvitacion"];
+  if (/\b(asesoria|demandar?|abogad[oa]s?|denunciar|ilegal|consejo legal|litigio|juicio|mundial)\b/.test(query)) return [];
+  // El nombre de la plataforma suele ser contexto, salvo cuando es el tema.
+  if (/\bsilkka\b/.test(query) && !tokens(query).some(t => !["sirve", "sports"].includes(t))) return ["silkka"];
   const words = tokens(query, true);
   const terms = new Set(words);
   if (!terms.size) return [];
   const follow = followUp(terms, previous);
   if (follow) return [follow];
+  // Si el usuario compara dos temas, incluir ambos entre las opciones.
+  const alternatives = query.split(" o ");
+  if (alternatives.length > 1) {
+    const topics = alternatives.flatMap(part => {
+      const words = tokens(part, true);
+      const first = rank(words, new Set(words))[0];
+      return first?.bonus ? [first.id] : [];
+    });
+    if (new Set(topics).size > 1) return [...new Set(topics)].slice(0, 3);
+  }
   const ranked = rank(words, terms);
   const best = ranked[0];
   if (!best) return [];
   const meaningful = [...terms].filter(t => !weak.has(t) && !/^\d+$/.test(t));
   if (!meaningful.length && !best.bonus) return [];
+  if (!best.bonus && !meaningful.some(t => frequency.has(t))) return [];
   const next = ranked[1]?.score ?? 0;
   const unrelated = best.anchors === 1 && meaningful.length > 1 && best.bonus <= 1.7
     && (meaningful.some(w => broad.has(w)) || meaningful.length >= 4);
-  const ambiguous = !best.anchors && !best.bonus || unrelated || best.score - next < best.score * 0.11;
+  const partial = !best.bonus && best.anchors < 2;
+  const ambiguous = partial || unrelated || best.score - next < best.score * 0.11;
   if (!ambiguous) return [best.id];
   const choices = ranked.filter((r, i) => i < 2 || r.score >= best.score * 0.6).slice(0, 3).map(r => r.id);
   if (choices.length === 1) choices.push(byId.get(best.id)!.related[0]!);

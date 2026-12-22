@@ -398,3 +398,27 @@ describe("Segunda vuelta", () => {
     expect(ask(text).message).toMatch(/^Eso no lo sé todavía/);
   });
 });
+
+// Preguntas escritas por Claude sin haber visto el motor. Sirven para que no se pierdan los aciertos.
+const revisionClaude = [
+  ["necesito rfc para registrarme", "cuenta"], ["como cambio el dia de los partidos", "reprogramar"],
+  ["dos partidos quedaron a la misma hora en la misma cancha", "reprogramar"], ["el arbitro no llego al partido", "asignar"],
+  ["los papas pueden ver los partidos", "portal"], ["quiero que nadie vea mi liga", "ocultar"],
+  ["un papa no quiere que salga su hijo", "imagenMenor"], ["venden mis datos", "privacidad"],
+  ["quiero mi dinero de vuelta", "reembolso"], ["la credencial ya no sirve", "reemitir"], ["para que sirve el qr", "qr"],
+  ["no me deja entrar", "recuperar"], ["funciona en iphone", "app"], ["tienen numero de telefono", "contacto"],
+  ["se puede exportar la tabla a excel", "exportar"], ["que pasa si empatan en semifinal", "penales"],
+  ["tengo numero impar de equipos", "impar"], ["un jugador presto su credencial", "identidad"], ["como evito cachirules", "identidad"],
+  ["puedo usar mi credencial en otra liga", "variasLigas"], ["como sanciono a un equipo", "sancionEquipo"],
+  ["quiero quitarle puntos a un equipo", "sancionEquipo"], ["quien responde si alguien se lesiona", "lesiones"],
+  ["cuanto tiempo guardan mis datos", "retencion"], ["como pido una copia de mis datos", "arco"],
+  ["puedo usar la foto de los jugadores en mi publicidad", "fotoPublicidad"], ["soy arbitro como entro", "aceptarInvitacion"],
+  ["se acabaron mis credenciales", "paquete"], ["el rol salio mal", "calendario"],
+] as const;
+
+describe("Revisión de Claude", () => {
+  it.each(revisionClaude)("%s", (text, id) => expect(ask(text).id, JSON.stringify(ask(text))).toBe(id));
+  it.each(["receta de tacos", "cuanto es 5 mas 5", "quien es el presidente de mexico"])("fuera de tema · %s", text => {
+    expect(ask(text).message).toMatch(/^Eso no lo sé todavía/);
+  });
+});

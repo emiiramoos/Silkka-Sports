@@ -40,7 +40,7 @@ const topics: Topic[] = [
     describe: r => "Descanso de medio tiempo · " + ruleText(r, "half_time_minutes") + ".",
     general: "El descanso de medio tiempo dura hasta 15 minutos." },
   { id: "cancha", question: "¿Con cuántos jugadores puedo jugar?", key: "players",
-    phrases: "cuantos jugar|cuantos jugador jugar|jugador cancha|minimo jugador|jugador minimo|iniciar minimo jugador|cuantos cancha|cuantos jugador equipo|cuantos jugador campo|minimo jugar|cuantos iniciar|jugar menos|cuantos jugadores",
+    phrases: "falta jugador|faltan jugador|incompletos|equipo incompleto|cuantos jugar|cuantos jugador jugar|jugador cancha|minimo jugador|jugador minimo|iniciar minimo jugador|cuantos cancha|cuantos jugador equipo|cuantos jugador campo|minimo jugar|cuantos iniciar|jugar menos|cuantos jugadores",
     describe: r => `Hasta ${ruleText(r, "players")} y ${ruleText(r, "min_players")}.` },
   { id: "roja", question: "¿Cuántos partidos de suspensión por roja?", key: "red_card_matches",
     phrases: "roja|expulsion|expulsado|partido roja|roja directa|tarjeta roja|castigo roja|suspension roja",

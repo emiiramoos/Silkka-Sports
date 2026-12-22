@@ -17,7 +17,7 @@ const groups = [
   "borrar borro borren eliminar elimino eliminen quitar quito", "transferir transfiero transferencias transferencia traspasar traspaso pasar paso mover muevo",
   "invitar invito invitan invitacion invitaciones", "asignar asigno asignan designar designo ponerle",
   "escanear escaneo escanean", "programar programo agendar agendo", "horario horarios", "recuperar recupero", "sede sedes", "cancha canchas", "reprogramar reprogramo reprograma reagendar reagendo posponer pospongo aplazo",
-  "suspender suspendo suspende pausar detengo", "cancelar cancelo", "iniciar inicio inicia iniciaremos arranco arrancar arrancan empezar empiezo comenzar",
+  "suspender suspendo suspende suspenden pausar detengo", "cancelar cancelo", "iniciar inicio inicia iniciaremos arranco arrancar arrancan empezar empiezo comenzar",
   "capturar captura capturo capturan", "aprobar apruebo aprueba aprobarla validar valido aceptar acepto",
   "generar genero genera", "empate empatan empatado empatados", "gol goles", "goleador goleadores artilleros", "ranking rankings", "resultado resultados marcadores marcador",
   "sancion sanciones castigo castigos multas", "acta actas cedula cedulas", "reglas regla reglamento reglamentos",
@@ -32,13 +32,15 @@ const groups = [
   "desempate desempates desempata desempatan desempatar", "solicitud solicitudes", "aviso avisos", "notificacion notificaciones",
   "enviar envio envia mandan", "descargar descargo bajar bajo", "compartir comparto mando mandar", "renovar renuevo renovacion",
   "cerrar cierro", "ocultar oculto esconder escondo", "contrasena contrasenas password passwords", "legal legales",
-  "entrar entro entre entren entrarle ingresar", "acceso acceder accedan",
+  "salir salga salgan", "entrar entro entre entren entrarle ingresar", "acceso acceder accedan",
   "cobrar cobro cobramos recaudar", "cargo cargos", "equivocacion error equivoque incorrecto erroneo mal",
   "corregir corrijo corrige corregirlo correccion rectificar arreglar arregle", "aceptado aceptados acepte firme firmado",
   "terminar termino finalizo finalizar concluir concluyo acabar acabo", "retirar retiro retirarles",
   "dos 2 ambos ambas", "varios varias multiples", "jugar juega juegan jugaron jugaran jugando disputar",
-  "llamar telefono telefonico", "persona personas gente", "bot robot asistente chatbot",
-  "ver ve veo ven visualizar consultar consulto", "recibir recibi llego llega llegado",
+  "telefono telefonico", "persona personas gente", "bot robot asistente chatbot",
+  "vender venden vende vendo venta", "excel xls xlsx", "exportar exporto exportan",
+  "mexico mexicana mexicano",
+  "ver ve veo ven vea vean visualizar consultar consulto", "recibir recibi llego llega llegado",
   "reenviar reenvio reenvian reenviarme", "perder perdi perdio perdido perdida",
   "reemitir reemito reemision", "confirmar confirmacion confirmo",
   "whatsapp whats wats", "suspension suspendido suspendida suspendidos", "roja rojas expulsion expulsado expulsada expulsaron expulsan",
@@ -48,9 +50,10 @@ const groups = [
   "reembolso reembolsos reembolsar devolucion", "duplicado doble duplicada", "revocar revoco",
   "canjear canjeo canje", "espacio espacios", "documento documentos", "minimo minima", "maximo maxima",
   "vigente vigentes", "posicion posiciones", "historial historia",
-  "baja bajas", "anular anulo invalidar", "revisar reviso", "entrenador entrenadora tecnico dt",
+  "datos dato informacion", "personal personales", "terminos", "mes meses", "gratis gratuito gratuita",
+  "robo robar robaron extravie extravio extraviado", "anuncio anuncios", "baja bajas", "anular anulo invalidar", "revisar reviso", "entrenador entrenadora tecnico dt",
   "renombrar renombro", "oficial oficiales", "organizacion organizaciones", "deshabilitado deshabilitada deshabilitar",
-  "encontrar buscar busco", "nuevo nueva", "hablar platicar chatear",
+  "encontrar buscar busco", "aplicacion app plataforma software", "adeudo adeudos deuda deudas", "nuevo nueva", "hablar platicar chatear",
 ];
 const aliases = new Map<string, string>();
 for (const group of groups) {
@@ -60,7 +63,7 @@ for (const group of groups) {
 
 const filler = new Set(("como que para puedo donde cuando cual cuales quien quiero necesito me mi mis tu tus de del al desde con por a e y o el la " +
   "los las un una unos unas le se lo les su sus este esta estos estas tengo hay son es si no mas ya en eso seria puede pueden debe debo " +
-  "deja hacerle hace aqui ahi favor quisiera saber dime hola buenas buen tardes noches oye gracias ayuda ayuden ayudame " +
+  "deja hacerle hace explicame aqui ahi favor quisiera saber dime hola buenas buen tardes noches oye gracias ayuda ayuden ayudame " +
   "podrian podria podrias puedes paro onda ocupo pa q k xfa porfa primera primero solo tambien silkka futbol fut " +
   "rapido f7 f11 futbol7 futbol11 fut7 fut11 vez cada otro otra algun alguien muy mucho tanto siquiera quedaron tiene tienen falta quieren pide piden dan va soy ustedes haria antes ponerme pedir pido solicitar solicito funciona hiciera usar tener estan hacen dejan puesto quedo aqui pro todo todos").split(" "));
 
@@ -83,6 +86,10 @@ function root(word: string, known: Set<string>) {
 
 function split(text: string) {
   return normalizeText(text)
+    .replace(/\b(?:sub ?(?:[5-9]|1[0-7])|infantiles)\b/g, "menor")
+    .replace(/\b(?:ya (?:se )?termino|ha terminado|finalizado)\b/g, "vencido")
+    .replace(/\b(?:dos|2) veces\b/g, "duplicado")
+    .replace(/\b(?:cuanto cobra|cuanto cobran)\b/g, "precio")
     .replace(/\b(?:le )?hago para\b/g, " ")
     .replace(/\b(?:donde|como) encuentro\b/g, "buscar")
     .replace(/\b(?:cuanto|precio|costo) (?:es |vale |cuesta )?(?:de |la )?inscripcion\b/g, "precio inscripcion")
@@ -94,7 +101,7 @@ function split(text: string) {
     .replace(/\bno (?:tengo |hay )?(internet|conexion|senal|datos)\b/g, "sin $1")
     .replace(/\b(?:futbol|fut) (?:7|11|siete|once)\b/g, " ")
     .replace(/\b(?:dos|tres|cuatro|cinco|\d+) (?=ligas|torneos|equipos|clubes|categorias|jugadores|administradores|campeonatos)\b/g, "cantidad ")
-    .replace(/\b(?:en |de )?otra liga\b/g, "otraLiga liga")
+    .replace(/\botra liga\b/g, "adicional liga")
     .replace(/\bpor cobrar\b/g, "adeudo")
     .split(" ").filter(w => w && !filler.has(w));
 }
