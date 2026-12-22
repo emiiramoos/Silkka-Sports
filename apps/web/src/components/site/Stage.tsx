@@ -3,6 +3,12 @@ import { Pause, Play } from "lucide-react";
 import "./site.css";
 
 export const media = (file: string) => `${import.meta.env.BASE_URL}media/${file}`;
+// Los videos no caben en el Worker gratuito: en el sitio de pruebas salen del bucket público site-media
+// (scripts/hosted/upload-media.mjs sitio). Sube VIDEO_VERSION al reemplazar un video: el bucket guarda caché un día.
+const VIDEO_VERSION = 1;
+const clip = (name: string) => import.meta.env.MODE === "hosted"
+  ? `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/site-media/sitio/${name}.mp4?v=${VIDEO_VERSION}`
+  : media(name + ".mp4");
 const motion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
 const portrait = globalThis.matchMedia?.("(orientation: portrait)");
 const connection = (globalThis.navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } })?.connection;
@@ -82,7 +88,7 @@ export function StageVideo({ name, mobile }: { name: string; mobile?: string }) 
         if (!image.src.endsWith("/brand/hero-cancha.webp")) image.src = `${import.meta.env.BASE_URL}brand/hero-cancha.webp`;
       }} />
     {available && <video key={source} ref={video} muted loop autoPlay={play} playsInline preload={hero ? "auto" : "none"}
-      poster={poster} src={media(source + ".mp4")} onPlaying={(event) => event.currentTarget.setAttribute("data-ready", "")}
+      poster={poster} src={clip(source)} onPlaying={(event) => event.currentTarget.setAttribute("data-ready", "")}
       onError={() => setFailed(source)} />}
   </div>;
 }

@@ -39,10 +39,10 @@ const publishableKey = envVar("VITE_SUPABASE_ANON_KEY");
 if (!supabaseUrl?.startsWith("https://") || !publishableKey?.startsWith("sb_publishable_")) {
   throw new Error("Falta la URL o la llave publicable de Supabase en apps/web/.env.hosted");
 }
-// Los tutoriales en video pesan demasiado para un Worker gratuito: se sirven desde el bucket
+// Los videos (tutoriales y portadas) pesan demasiado para un Worker gratuito: se sirven desde el bucket
 // público site-media (scripts/hosted/upload-media.mjs).
 const files = walk(dist).filter((path) => !path.endsWith(".map") && !path.endsWith("_headers") && !path.endsWith("_redirects")
-  && !relative(dist, path).split("\\").join("/").startsWith("videos/"));
+  && !path.endsWith(".mp4") && !relative(dist, path).split("\\").join("/").startsWith("videos/"));
 const form = new FormData();
 const imports = [];
 const table = [];
