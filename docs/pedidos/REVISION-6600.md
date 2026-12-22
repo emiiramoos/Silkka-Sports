@@ -79,3 +79,36 @@ Los números de la izquierda son los del informe anterior. Las referencias a fil
 - **Acceso y 404.** Sin otro hallazgo de movimiento reducido. `Stage.tsx:48–60,78–114` conserva el póster, excluye el video con reducción de movimiento y ofrece pausa en el modo normal. `access.css:60–66` oculta el control al reducir movimiento y conserva su nombre en móvil. `NotFound.tsx:7–18` tiene un encabezado, dos enlaces con texto y una ilustración decorativa oculta al lector. `site.css:26–28,165–182` y `PageLink.tsx:4–18` contemplan foco visible y reducción de movimiento.
 - **Legal y portal.** El índice usa controles nativos y encabezados enfocables, con contorno y desplazamiento previsto para la cabecera (`Legal.tsx:73–90`, `legal.css:12–29`, `site.css:2`). Las pestañas contemplan flechas, Inicio, Fin, foco y panel etiquetado. La reducción se aplica en CSS y en el desplazamiento del indicador (`LeaguePortal.tsx:93–112`, `league-portal.css:40–42`, `useActiveSlide.ts:8–15`). Quedan las filas 22, 26 y 27.
 - **Contraste.** Sin insuficiencia evidente en los pares sólidos revisados. Cálculo de luminancia relativa a partir del CSS, sin captura. El texto blanco sobre el campo `#101310` da 18.71:1 y el borde `#777e74` contra el interior da 4.47:1 (`access.css:26–32`). El texto legal `#e4e8e1` sobre el fondo base `#0b0c0d` da 15.78:1 (`legal.css:1–7`, `packages/ui/src/tokens.css:30`). El botón de inicio del 404 da 15.05:1 (`site.css:7,94`). El portal superpone una capa oscura a los colores de la organización (`league-portal.css:2–12`). Quedan por verificar fondos compuestos, foco con teclado, zoom, lector de pantalla, comportamiento sin conexión y presentación a 360 px y en escritorio. No hubo navegador, Docker ni ejecución de pruebas.
+
+## Cierre de Claude (22 de diciembre de 2026)
+
+Comprobé los hallazgos contra el código. Base de datos en `20261231006700_review_6600.sql`. Pantallas hechas por GPT con `docs/pedidos/SEC-6700-WEB.md` y revisadas por Claude.
+
+| # | Estado | Qué se hizo | Prueba |
+|---|---|---|---|
+| 1 | Cerrado | Anular exige sesión propia y un cierre claro. Una respuesta sin estado de pago deja la orden pendiente | `stripe-test` «una pendiente solo se anula» |
+| 2 | Cerrado | Una pendiente con cobro visto se anula sin entregar (`void_charged`) y sigue hasta su reembolso. Un vencimiento o un 404 ya no borra el cobro | `stripe-test` «un cobro por otro importe» |
+| 3 | Cerrado | `finish_signup` directo toma el candado del destino antes que las filas | `stripe-test` «terminar gratis espera», con el simulador detenido |
+| 4 | Cerrado | Se entregan las categorías pagadas aunque la cantidad haya cambiado después | `stripe-test` «si se pagaron tres categorías» |
+| 5 | Cerrado | `outside_cents` guarda el importe real devuelto por fuera. Antes de registrar se consulta a Stripe | `stripe-test` «se registra lo que de verdad» |
+| 6 | Cerrado | Una reembolsada que no se pudo comprobar sale en atención | `stripe-test` «los reembolsos en proceso también cuentan» |
+| 7 | **Pendiente** | Falta guardar moneda e importe observados por separado. Silkka fija ambos al crear la sesión, así que hoy exige una respuesta anómala. **Requisito antes del modo real** | — |
+| 8, 11 | Cerrado | El evento se valida con partido y organización, y no se pasa a otro partido | Sin prueba propia |
+| 9 | Cerrado | Una ficha arbitral archivada ya no cuenta como pertenencia | `inherited-triggers` «sedes, partidos y eventos ajenos» |
+| 10 | Cerrado | Un atleta sin fichas responde igual que uno inexistente | `inherited-triggers` «un atleta compartido» |
+| 12 | Pendiente | Inversión de candados entre partido y evento. Postgres aborta un lado, sin dejar datos a medias | — |
+| 13 | Cerrado | No se borra al árbitro de un partido en juego | `concurrency` «el árbitro no se cambia» |
+| 14 | Cerrado | Los reembolsos en proceso cuentan contra lo cobrado y el importe debe ser número JSON | `stripe-test` «los reembolsos en proceso también cuentan» |
+| 15 | Cerrado en parte | La espera cubre el cierre sin excepción y usa el reloj real. Anular y la revisión automática no la comparten | Sin prueba propia |
+| 16 | Cerrado en parte | El monitor se consulta otra vez al volver a la pestaña. Falta el caso de una referencia guardada inválida | Sin prueba propia |
+| 17 | Cerrado en parte | Dice «200 o más». Sin páginas siguientes | `AdminPayments.test` |
+| 18 | Cerrado | «Ver más antiguas» descarta respuestas viejas y no repite órdenes | `AdminPayments.test` (sin repetidos) |
+| 19 | Cerrado | La prueba usa la compra real detenida en el simulador y comprueba la espera | `stripe-test` «retirar la licencia inicial espera» |
+| 20 | Cerrado en parte | Se prueba con el partido en juego, por función y por escritura directa. `concurrency` todavía usa pausas fijas | `concurrency` |
+| 21 | Cerrado | La recarga por versión nueva exige conexión y almacenamiento | Sin prueba propia |
+| 22 | Cerrado | GF:GC bajo la diferencia en celular; a 320, 360 y 390 px sin desborde y con los puntos a la vista | Capturas |
+| 23, 24 | Pendiente | Más cobertura: retirar con lista dudosa, seis páginas, las 12 tablas de `a_outsider` | — |
+| 25 | Cerrado | Un solo `h1` en acceso y foco en el título al cambiar de formulario | Navegador, 390 y 1440 px |
+| 26, 27 | Cerrado | Foco en el apartado legal diferido. `aria-controls` solo con el panel abierto | Sin prueba propia |
+
+De las secuencias de `REVISION-6400.md`: P1 y P2 cerradas. Siguen pendientes P3, P4 y Q3.

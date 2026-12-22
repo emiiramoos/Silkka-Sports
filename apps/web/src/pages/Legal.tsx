@@ -1,7 +1,7 @@
 import "./legal.css";
 import { readLocal, writeLocal } from "../lib/credentials.ts";
-import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useLocation } from "react-router";
 import { Alert, Button, Card } from "@silkka/ui";
 import type { LegalDocumentKind } from "@silkka/types";
 import { EMAILS, WEB_URL } from "../lib/contact.ts";
@@ -98,6 +98,21 @@ function Version({ document }: { document: Tables<"legal_documents"> }) {
 export function LegalPage({ kind }: { kind: keyof typeof legalPages }) {
   const doc = useAsync(async () => must(await supabase.from("legal_documents").select("*").eq("kind", kind)
     .order("version", { ascending: false }).limit(1).single()), [kind]);
+  const { hash } = useLocation();
+  const pending = useRef("");
+  useEffect(() => {
+    if (!/^#apartado-\d+$/.test(hash)) return;
+    if (doc.loading) {
+      pending.current = hash;
+      const cancel = () => { pending.current = ""; };
+      document.addEventListener("focusin", cancel, { once: true });
+      return () => document.removeEventListener("focusin", cancel);
+    }
+    if (pending.current === hash && document.activeElement === document.body) {
+      document.getElementById(hash.slice(1))?.focus({ preventScroll: true });
+    }
+    pending.current = "";
+  }, [hash, doc.loading]);
   return <section className="sk-container section legal-page legal-public">
     <h1>{doc.data?.kind === kind ? doc.data.title : legalPages[kind].label}</h1>
     {doc.loading ? <p role="status">Cargando documento…</p>

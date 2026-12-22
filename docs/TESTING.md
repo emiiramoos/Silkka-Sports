@@ -10,6 +10,13 @@
 
 ## Resultados reales registrados
 
+**2026-12-22, Claude (SEC-6700: cierre de REVISION-6600, migración 6700; pantallas de GPT)**
+- `pnpm typecheck` OK. `pnpm test`: 101 + 80. BD tras reset: 427/427. E2E completo tras reset: 52/52.
+- Las carreras de compras detienen el Stripe simulado a media petición y comprueban en `pg_locks` que la otra sesión espera.
+- Tabla del portal a 320, 360, 390 y 1440 px sin desborde. Acceso con un solo `h1` y foco en el título al cambiar de formulario (390 y 1440 px).
+- En la primera corrida fallaron tres pruebas nuevas por errores de la propia prueba (llamada sin iniciar, contador y partido sin fecha); corregidas, pasan.
+- Sin prueba propia: filas 8, 11, 15, 16, 21, 26 y 27 de `REVISION-6600.md`.
+
 **2026-12-22, Claude (SEC-6400b: cierre de REVISION-6400, migraciones 6500 y 6600; páginas D-19e)**
 - `pnpm typecheck` OK. `pnpm test`: 101 + 76. BD tras reset: 422/422 (11 nuevas). E2E completo tras reset: 52/52.
 - Pruebas nuevas: 8 de pagos en `stripe-test`, 1 de sedes, partidos y eventos ajenos, y 2 de carreras (evento contra aprobación del acta, árbitro contra cambio de estado).

@@ -19,7 +19,7 @@ export type AdminPaymentOrder = {
   payment_ref: string | null; overdue: boolean; can_check: boolean
   buyer_deleted: boolean; needs_decision: boolean; remove_block: string | null
   delivery_decision: "removed" | "kept" | null; decision_note: string | null; decided_at: string | null
-  refund_open: number; settled_at: string | null; settled_note: string | null
+  refund_open: number; settled_at: string | null; settled_note: string | null; outside_cents: number
   /** Lo que falta por devolver de una compra retirada; negativo si se devolvió de más. */
   refund_due: number | null; unverified: boolean
 }
@@ -1745,9 +1745,9 @@ my_paid_orders: { Args: never; Returns: { id: string; kind: CheckoutKind; amount
 admin_payment_orders: { Args: { p_status?: string; p_limit?: number; p_before?: string; p_before_id?: string }; Returns: AdminPaymentOrder[] },
 admin_unmatched_payments: { Args: never; Returns: { event_id: string; session_id: string | null; order_id: string | null; received_at: string }[] },
 admin_check_payment_order: { Args: { p_order: string }; Returns: { status: PaymentOrderStatus; refund: "pending" | "done" | null; error?: string } },
-admin_resolve_refund: { Args: { p_order: string; p_action: "remove" | "keep" | "settle"; p_note: string; p_refunded: number }; Returns: "removed" | "kept" | "settled" | "changed" },
+admin_resolve_refund: { Args: { p_order: string; p_action: "remove" | "keep" | "settle"; p_note: string; p_refunded: number; p_outside?: number }; Returns: "removed" | "kept" | "settled" | "changed" },
 admin_payment_monitor: { Args: never; Returns: { last_run: string | null; last_stripe: string | null; ok: boolean; problem: "key" | "stopped" | "stripe" | "late" | null } },
-admin_void_payment_order: { Args: { p_order: string; p_reason: string; p_expected: PaymentOrderStatus }; Returns: "void" | "paid" | "review" },
+admin_void_payment_order: { Args: { p_order: string; p_reason: string; p_expected: PaymentOrderStatus }; Returns: "void" | "paid" | "review" | "void_charged" },
 panel_access: { Args: { p_org: string }; Returns: string },
 signup_progress: { Args: { p_org?: string }; Returns: Json },
 save_signup: { Args: { p_step: number; p_data: Json; p_org?: string }; Returns: string },

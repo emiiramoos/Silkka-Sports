@@ -1,5 +1,5 @@
 import { cloneElement, isValidElement, useId, useState } from "react";
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode, Ref } from "react";
 import { WORDMARK_PATH, WORDMARK_VIEWBOX } from "./wordmark.ts";
 
 type Variant = "primary" | "accent" | "secondary" | "ghost" | "danger";
@@ -18,8 +18,10 @@ export function Button({
   return <button className={cls} {...rest} disabled={rest.disabled || busy} />;
 }
 
-export function Card({ title, children, flush, variant, className = "" }: {
+export function Card({ title, titleAs: Title = "h2", titleRef, children, flush, variant, className = "" }: {
   title?: ReactNode;
+  titleAs?: "h1" | "h2";
+  titleRef?: Ref<HTMLHeadingElement>;
   children: ReactNode;
   flush?: boolean;
   variant?: "metric" | "action" | "featured" | "glass";
@@ -27,7 +29,7 @@ export function Card({ title, children, flush, variant, className = "" }: {
 }) {
   return (
     <section className={`sk-card ${variant ? `sk-card--${variant}` : ""} ${flush ? "sk-card--flush" : ""} ${className}`}>
-      {title ? <h2 className="sk-card__title">{title}</h2> : null}
+      {title ? <Title className="sk-card__title" ref={titleRef} tabIndex={titleRef || Title === "h1" ? -1 : undefined}>{title}</Title> : null}
       {children}
     </section>
   );

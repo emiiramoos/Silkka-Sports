@@ -86,7 +86,7 @@ function PasteInvitation() {
     if (!token) return setInvalid(true);
     nav(invitationPath(token));
   }
-  return <div className="sk-container auth"><Card title="Abre tu invitación">
+  return <div className="sk-container auth"><Card titleAs="h1" title="Abre tu invitación">
     <form className="sk-stack" onSubmit={submit}>
       <Field label="Enlace de invitación" htmlFor="invite-link">
         <input id="invite-link" className="sk-input" name="link" required autoComplete="off" />
@@ -123,15 +123,17 @@ function InvitationDetails({ token }: { token: string }) {
 
   if (details.loading) return <p role="status" className="sk-container section">Cargando invitación…</p>;
   if (!invite) return <div className="sk-container auth">
+    <h1>Invitación</h1>
     <Alert tone="danger">La invitación ya no está disponible.</Alert>
     <Link className="sk-btn" to="/inicio" onClick={clearInvitation}>Continuar sin invitación</Link>
   </div>;
 
   if (invite.guardian_required) return <div className="sk-container auth">
+    <h1>Invitación</h1>
     <Alert tone="warning">Los perfiles de menores se gestionan con su madre, padre o tutor (próximamente).</Alert>
   </div>;
   const content = <div className="sk-container auth sk-stack">
-    <Card title={invite.organization_name}>
+    <Card titleAs="h1" title={invite.organization_name}>
       <p>{ROLE_LABELS[invite.role]} · {invite.scope_name}</p>
       {session ? <div className="sk-stack">
         {invite.email_matches ? <Button size="lg" disabled={busy} onClick={() => void accept()}>Aceptar invitación</Button>
@@ -155,7 +157,7 @@ export function ResetPassword() {
   const { session, recovery, loading } = useSession();
   const nav = useNavigate();
   if (loading) return <p className="sk-container section" role="status">Verificando enlace…</p>;
-  return <div className="sk-container auth"><Card title="Restablece tu contraseña">
+  return <div className="sk-container auth"><Card titleAs="h1" title="Restablece tu contraseña">
     {session && recovery ? <PasswordForm onSaved={async () => {
       await supabase.auth.signOut({ scope: "local" });
       nav("/entrar", { replace: true, state: { passwordReset: true } });

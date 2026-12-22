@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vitest";
 import type { AdminPaymentOrder } from "@silkka/types";
 import { PaidOrders } from "../components/PaidOrdersBanner.tsx";
-import { PaymentCard, reviewResult } from "./AdminPayments.tsx";
+import { appendOrders, outsideCents, PaymentCard, reviewResult, settleResult, unmatchedCount } from "./AdminPayments.tsx";
 
 vi.mock("../lib/step-up.tsx", () => ({ useStepUp: () => vi.fn() }));
 
@@ -14,7 +14,7 @@ const base: AdminPaymentOrder = {
   buyer_email: "persona@demo.silkka.test", created_at: "2026-12-21T18:00:00Z", paid_at: null, applied_at: null, voided_at: null,
   paid_via: null, last_error: null, void_reason: null, paid_cents: null, refund_status: null, refunded_cents: null, refunded_at: null,
   payment_ref: null, overdue: false, can_check: true, buyer_deleted: false, needs_decision: false, remove_block: null,
-  delivery_decision: null, decision_note: null, decided_at: null, refund_open: 0, settled_at: null, settled_note: null, refund_due: null, unverified: false,
+  delivery_decision: null, decision_note: null, decided_at: null, refund_open: 0, outside_cents: 0, settled_at: null, settled_note: null, refund_due: null, unverified: false,
 };
 const card = (patch: Partial<AdminPaymentOrder>, stale = false) =>
   renderToStaticMarkup(<PaymentCard order={{ ...base, ...patch }} stale={stale} onDone={vi.fn()} />);
@@ -67,6 +67,41 @@ it("una compra entregada y reembolsada pide decidir; si ya se usó explica por q
   expect(card({ status: "applied", unverified: true })).toContain("sin poder comprobar este pago");
   expect(card({ status: "applied", refund_status: "pending", refunded_cents: 100 })).toContain("Reembolso parcial");
   expect(card({ status: "applied", refund_status: "pending", refunded_cents: 0 })).toContain("Reembolso en proceso");
+});
+
+it("convierte el importe en pesos a centavos exactos y rechaza importes inválidos", () => {
+  expect(outsideCents("0.01")).toBe(1);
+  expect(outsideCents("0.29")).toBe(29);
+  expect(outsideCents(".5")).toBe(50);
+  expect(outsideCents("19.9")).toBe(1990);
+  expect(outsideCents("500")).toBe(50000);
+  for (const value of ["", "0", "0.00", "-1", "1.001", "0.000", "1e2", "abc", "9007199254740992"]) {
+    expect(outsideCents(value)).toBeNull();
+  }
+});
+
+it("distingue el abono por otro medio del saldo que ya descontó la base", () => {
+  const html = card({ status: "applied", delivery_decision: "removed", needs_decision: true,
+    refunded_cents: 25000, outside_cents: 50001, refund_due: 49999 });
+  expect(html).toContain("Devuelto por otro medio: $500.01");
+  expect(html).toContain("faltan $499.99");
+  expect(card({})).not.toContain("Devuelto por otro medio");
+  expect(settleResult(100000, 50001)).toContain("Faltan $499.99 por devolver.");
+  expect(settleResult(50001, 50001)).not.toContain("Faltan");
+  expect(settleResult(50000, 50001)).toContain("$0.01 de más");
+});
+
+it("avisa cuando se alcanza el límite de pagos sin orden", () => {
+  expect(unmatchedCount(1)).toBe("un pago");
+  expect(unmatchedCount(199)).toBe("199 pagos");
+  expect(unmatchedCount(200)).toBe("200 o más pagos");
+});
+
+it("al ver órdenes más antiguas conserva la tarjeta vigente y no repite IDs", () => {
+  const older = { ...base, id: "orden-ficticia-2" };
+  const stale = { ...base, status: "void" as const };
+  expect(appendOrders([base], [stale, older, older])).toEqual([base, older]);
+  expect(appendOrders([base, older], [stale])).toEqual([base, older]);
 });
 
 it("sin la cuenta del comprador la orden sigue a la vista", () => {

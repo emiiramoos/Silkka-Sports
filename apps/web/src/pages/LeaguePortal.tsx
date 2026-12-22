@@ -153,7 +153,13 @@ function StandingsTable({ d, rows, competition }: { d: LeagueBundle; rows: Retur
               <td className="pos">{r.position}</td>
               <th scope="row" style={{ fontWeight: 600 }}><TeamLabel team={teams.get(r.teamId) ?? { name: r.teamName }} /> {r.withdrawn && <Badge tone="danger">Retirado</Badge>}</th>
               <td className="num">{r.played}</td><td className="num">{r.won}</td><td className="num">{r.drawn}</td><td className="num">{r.lost}</td>
-              <td className="num">{r.goalsFor}</td><td className="num">{r.goalsAgainst}</td><td className="num">{r.goalDifference > 0 ? `+${r.goalDifference}` : r.goalDifference}</td>
+              <td className="num">{r.goalsFor}</td><td className="num">{r.goalsAgainst}</td>
+              <td className="num">{r.goalDifference > 0 ? `+${r.goalDifference}` : r.goalDifference}
+                <small className="portal-goals">
+                  <span aria-hidden>{r.goalsFor}:{r.goalsAgainst}</span>
+                  <span className="sk-visually-hidden">Goles a favor: {r.goalsFor}. Goles en contra: {r.goalsAgainst}.</span>
+                </small>
+              </td>
               <td className="num"><strong>{r.points}</strong></td>
             </tr>
           ))}
@@ -212,7 +218,7 @@ function PortalMatchReport({ d, m, stage }: { d: LeagueBundle; m: PublicMatch; s
   const [open, setOpen] = useState(false);
   const label = `${d.teams.find((t) => t.id === m.home_team_id)?.name ?? "Local"} contra ${d.teams.find((t) => t.id === m.away_team_id)?.name ?? "Visitante"}`;
   return <>
-    <button type="button" className="stage-round-button match-card__more" aria-expanded={open} aria-controls={`resumen-${m.id}`}
+    <button type="button" className="stage-round-button match-card__more" aria-expanded={open} aria-controls={open ? `resumen-${m.id}` : undefined}
       onClick={() => setOpen(!open)}><FileText size={15} aria-hidden />{open ? "Ocultar resumen" : <>Ver resumen <span aria-hidden>→</span></>}<span className="sk-visually-hidden">: {label}</span></button>
     {open && <div id={`resumen-${m.id}`}><PortalReportBody d={d} m={m} stage={stage} /></div>}
   </>;
@@ -237,7 +243,7 @@ function Scorers({ scorers }: { scorers: Scorer[] }) {
           {scorers.map((s, i) => [
             <tr key={s.playerId}><td className="pos">{i + 1}</td>
               <th scope="row" style={{ fontWeight: 600 }}>
-                <button type="button" className="scorer-name" aria-expanded={open === s.playerId} aria-controls={`historial-${s.playerId}`}
+                <button type="button" className="scorer-name" aria-expanded={open === s.playerId} aria-controls={open === s.playerId ? `historial-${s.playerId}` : undefined}
                   onClick={() => setOpen(open === s.playerId ? null : s.playerId)}>{s.name}<span className="sk-visually-hidden">: ver goles por torneo</span></button>
               </th>
               <td>{s.team}</td><td className="num"><strong>{s.goals}</strong></td><td className="num">{s.assists}</td></tr>,

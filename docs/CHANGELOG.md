@@ -1,5 +1,13 @@
 # Changelog
 
+## Pagos, partidos y portal: cuarta revisión de GPT
+
+- Pagos: al registrar una devolución hecha por fuera de Stripe se escribe el importe, y la tarjeta muestra cuánto falta.
+- Un pago cobrado por un importe distinto ya se puede cerrar y seguir hasta su reembolso.
+- Si alguien paga varias categorías y luego cambia la cantidad en otra pestaña, recibe las que pagó.
+- Un evento no se puede pasar a otro partido, y no se borra al árbitro de un partido en juego.
+- La tabla del portal muestra en celular los goles a favor y en contra.
+
 ## Sitio público: videos en todas las páginas
 
 - Cada página del menú y el inicio de sesión abren con su propio video de estadio.

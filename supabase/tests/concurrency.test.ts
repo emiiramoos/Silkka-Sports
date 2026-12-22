@@ -122,17 +122,25 @@ describe("dos sesiones al mismo tiempo (Q-03)", () => {
     expect(sql(`select count(*) from public.match_events where match_id='${o.match}'`)).toBe("0");
   });
 
-  it("el árbitro no se cambia si el partido empieza al mismo tiempo, tampoco con una escritura directa", async () => {
+  it("el árbitro no se cambia si el partido empieza al mismo tiempo, ni por la función ni con una escritura directa", async () => {
     const o = await submittedMatch("arbitro", "scheduled");
     const referee = must(await svc.from("referees").insert({ organization_id: o.org, display_name: "Árbitro ficticio" }).select("id").single()).id as string;
     const starting = new Promise<void>((resolve, reject) => {
-      const child = spawn("psql", [DB, "-q", "-v", "ON_ERROR_STOP=1", "-c", `begin; update public.matches set status='cancelled' where id='${o.match}'; select pg_sleep(1.5); commit;`]);
+      const child = spawn("psql", [DB, "-q", "-v", "ON_ERROR_STOP=1", "-c", `begin; set local session_replication_role = replica; update public.matches set status='in_progress' where id='${o.match}'; select pg_sleep(1.5); commit;`]);
       child.on("close", (code) => code === 0 ? resolve() : reject(new Error("No se pudo cambiar el partido")));
     });
-    const assign = await session(o.user, `update public.matches set referee_id='${referee}' where id='${o.match}';`, 500, 0);
+    const [direct, rpc] = await race(
+      () => session(o.user, `update public.matches set referee_id='${referee}' where id='${o.match}';`, 500, 0),
+      () => session(o.user, `select public.assign_match_referee('${o.match}', '${referee}');`, 500, 0),
+    );
     await starting;
-    expect(assign.out).toMatch(/partido que no ha empezado/);
+    for (const r of [direct, rpc]) expect(r.out).toMatch(/no ha empezado/);
     expect(sql(`select referee_id is null from public.matches where id='${o.match}'`)).toBe("t");
+    // En juego, tampoco se queda sin árbitro porque borren su ficha.
+    sql(`update public.matches set referee_id='${referee}' where id='${o.match}'`);
+    const removed = await session(o.user, `delete from public.referees where id='${referee}';`, 0, 0);
+    expect(removed.ok).toBe(false);
+    expect(sql(`select referee_id = '${referee}' from public.matches where id='${o.match}'`)).toBe("t");
   });
 
   it("el límite de organizaciones por usuario no se rebasa con dos altas simultáneas", async () => {

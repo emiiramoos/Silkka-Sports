@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Mail } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Alert, Button, Card, Field } from "@silkka/ui";
@@ -19,17 +19,24 @@ export function Auth() {
   const { state } = useLocation();
   return <div className="sk-container auth sk-stack">
     {state?.passwordReset && <p role="status">Contraseña actualizada. Entra con tu nueva contraseña.</p>}
-    <AuthForm key={params.toString()} initialMode={params.get("modo") === "registro" ? "registro" : "login"} plan={params.get("plan") ?? ""} playerIntent={params.get("destino") === "player-plus"}
+    <AuthForm primary key={params.toString()} initialMode={params.get("modo") === "registro" ? "registro" : "login"} plan={params.get("plan") ?? ""} playerIntent={params.get("destino") === "player-plus"}
       payment={PAYMENT_RETURN.test(state?.payment ?? "") ? state.payment : undefined} />
   </div>;
 }
 
-export function AuthForm({ initialMode, prefill = "", plan = "", invited = false, organizer = false, playerIntent = false, payment }: {
-  initialMode: "login" | "registro"; prefill?: string; plan?: string; invited?: boolean; organizer?: boolean; playerIntent?: boolean; payment?: string;
+export function AuthForm({ initialMode, primary = false, prefill = "", plan = "", invited = false, organizer = false, playerIntent = false, payment }: {
+  initialMode: "login" | "registro"; primary?: boolean; prefill?: string; plan?: string; invited?: boolean; organizer?: boolean; playerIntent?: boolean; payment?: string;
 }) {
   const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState(prefill);
   const [confirming, setConfirming] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  const step = confirming ? "confirmar" : mode;
+  const previous = useRef(step);
+  useEffect(() => {
+    if (previous.current !== step) title.current?.focus();
+    previous.current = step;
+  }, [step]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,7 +90,7 @@ export function AuthForm({ initialMode, prefill = "", plan = "", invited = false
     setMessage(failed && /captcha/i.test(failed.message) ? CAPTCHA_ERROR : "Si tu cuenta requiere confirmación, recibirás otro correo.");
   }
 
-  if (confirming) return <Card title="Revisa tu correo para confirmar tu cuenta">
+  if (confirming) return <Card titleAs={primary ? "h1" : "h2"} titleRef={title} title="Revisa tu correo para confirmar tu cuenta">
     <div className="sk-stack">
       <p className="sk-row"><Mail size={20} aria-hidden="true" /> Abre el enlace del correo para continuar.</p>
       <Captcha ref={captchaRef} action="auth" onToken={setCaptcha} onError={() => setMessage(CAPTCHA_ERROR)} />
@@ -93,7 +100,7 @@ export function AuthForm({ initialMode, prefill = "", plan = "", invited = false
     </div>
   </Card>;
 
-  return <Card title={mode === "login" ? "Entrar a Silkka" : "Crea tu cuenta"}>
+  return <Card titleAs={primary ? "h1" : "h2"} titleRef={title} title={mode === "login" ? "Entrar a Silkka" : "Crea tu cuenta"}>
     <form className="sk-stack" onSubmit={submit}>
       {mode === "registro" && <p className="sk-help">Antes de ingresar tus datos, consulta el <ShortNoticeLink />.</p>}
       {mode === "registro" && <Field label="Nombre" htmlFor="name">
@@ -150,7 +157,7 @@ export function RecoverPassword() {
     if (failed && /captcha/i.test(failed.message)) return setError(CAPTCHA_ERROR);
     setSent(true);
   }
-  return <div className="sk-container auth"><Card title="Recupera tu contraseña">
+  return <div className="sk-container auth"><Card titleAs="h1" title="Recupera tu contraseña">
     {sent ? <p role="status">Si hay una cuenta con ese correo, recibirás un enlace para restablecer tu contraseña.</p>
       : <form className="sk-stack" onSubmit={submit}>
         <Field label="Correo electrónico" htmlFor="email"><input id="email" name="email" type="email" className="sk-input" required autoComplete="email" /></Field>

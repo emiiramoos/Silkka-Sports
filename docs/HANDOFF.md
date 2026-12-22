@@ -1,6 +1,14 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-22 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400, sin las secuencias P1–P4 y Q1–Q3; falta revisar 6500 y 6600; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+**Última actualización:** 2026-12-22 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; falta revisar 6700; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+
+## SEC-6700 · Cierre de la revisión de GPT a 6500 y 6600 (2026-12-22, Claude BD + GPT pantallas)
+
+- Reporte y tabla de cierre: `docs/pedidos/REVISION-6600.md` (27 hallazgos). Migración `20261231006700_review_6600.sql`.
+- `admin_resolve_refund` recibe `p_outside` (centavos devueltos por fuera, solo con `settle`) y consulta a Stripe antes de registrar. `payment_orders.outside_cents` es el acumulado.
+- `admin_void_payment_order` puede devolver `void_charged`: anulada sin entregar, con un cobro que hay que reembolsar.
+- `finish_signup` toma `checkout-target:finish_signup:<organización>` antes que las filas.
+- **Antes del modo real:** guardar moneda e importe observados (fila 7). También pendientes: candados P3, P4 y fila 12, y la versión del QR sin señal (Q3).
 
 ## SEC-6400b · Cierre de la revisión de GPT a 5700, 5800, 6000 y 6400 (2026-12-22, Claude)
 
@@ -9,7 +17,7 @@
 - `admin_void_payment_order` puede devolver `review`: Stripe no aclaró si se cobró y la orden no se anuló.
 - `app.refund_due(orden)` es la única fuente de cuánto falta por devolver. Negativo significa que se devolvió de más.
 - Candado `checkout-org:<organización>`: compartido en `create_checkout`, exclusivo al retirar una licencia inicial.
-- Pendientes: #14 (versión del QR en registros sin señal), #17 (ciclos de bloqueo) y la elegibilidad del árbitro en escritura directa (#15).
+- Pendientes entonces: #14 (versión del QR en registros sin señal), #17 (ciclos de bloqueo) y la elegibilidad del árbitro en escritura directa (#15).
 
 ## D-19 · Rediseño del sitio público «Noche de partido» (2026-12-22, GPT páginas + Claude 3D y revisión)
 

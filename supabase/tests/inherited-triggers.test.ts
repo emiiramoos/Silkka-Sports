@@ -118,6 +118,10 @@ describe("disparadores heredados sin pistas de otra organización", () => {
     sameRlsRejection([(await addMatch(venue)).error, (await addMatch(randomUUID())).error]);
     must(await svc.from("subscriptions").update({ status: "suspended" }).eq("organization_id", b.org).select("organization_id"));
     sameRlsRejection([active.error, (await addVenue(b.org)).error, (await addVenue(randomUUID())).error]);
+    // Una ficha arbitral archivada ya no cuenta como pertenencia.
+    const former = sql(`select id from auth.users where email like 'heredados.sedes-a.%' order by created_at desc limit 1`);
+    sql(`insert into public.referees(organization_id,user_id,display_name,status) values ('${b.org}','${former}','Exárbitro ficticio','archived')`);
+    sameRlsRejection([active.error, (await addVenue(b.org)).error]);
     // El gestor de B sigue viendo el motivo real.
     expect((await b.client.from("venues").insert({ organization_id: b.org, name: "Sede propia" })).error?.hint).toBe("subscription_not_writable");
   });
@@ -190,6 +194,9 @@ describe("disparadores heredados sin pistas de otra organización", () => {
       a.client.from("players").insert({ organization_id: a.org, team_id: aTeam, athlete_id, first_name: "Atleta", last_name: "Ficticio" })));
     expect(foreign!.error).toMatchObject({ code: "42501" });
     expect(foreign!.error).toEqual(unknown!.error);
+    // Uno sin fichas (se borró la última) tampoco se puede tomar por su identificador.
+    const orphan = sql("insert into public.athletes default values returning id");
+    expect((await a.client.from("players").insert({ organization_id: a.org, team_id: aTeam, athlete_id: orphan, first_name: "Atleta", last_name: "Ficticio" })).error).toEqual(unknown!.error);
 
     // En su propia liga la regla sigue: no puede estar en dos equipos a la vez.
     const twice = await a.client.from("players").insert({ organization_id: a.org, team_id: aTeam2, athlete_id: athlete, first_name: "Atleta", last_name: "Compartido" });

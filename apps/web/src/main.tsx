@@ -28,10 +28,15 @@ const preview = import.meta.env.VITE_PREVIEW === "1";
 
 // Una versión nueva retira los módulos anteriores: quien tenía el sitio abierto recarga una vez para tomarla.
 window.addEventListener("vite:preloadError", (event) => {
-  const last = Number(sessionStorage.getItem("silkka-reload") ?? 0);
-  if (Date.now() - last < 60_000) return;
+  if (!navigator.onLine) return;
+  try {
+    const last = Number(sessionStorage.getItem("silkka-reload") ?? 0);
+    if (Date.now() - last < 60_000) return;
+    sessionStorage.setItem("silkka-reload", String(Date.now()));
+  } catch {
+    return;
+  }
   event.preventDefault();
-  sessionStorage.setItem("silkka-reload", String(Date.now()));
   window.location.reload();
 });
 

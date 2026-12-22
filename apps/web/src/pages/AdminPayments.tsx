@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { formatMXN } from "@silkka/shared";
 import type { AdminPaymentOrder, PaymentOrderStatus } from "@silkka/types";
 import { Alert, Badge, Button, Card, Field, Skeleton } from "@silkka/ui";
@@ -58,6 +58,22 @@ async function page(filter: Filter, last?: AdminPaymentOrder) {
   }));
 }
 
+export function appendOrders(current: AdminPaymentOrder[], next: AdminPaymentOrder[]) {
+  const seen = new Set(current.map((order) => order.id));
+  const orders = [...current];
+  for (const order of next) {
+    if (seen.has(order.id)) continue;
+    seen.add(order.id);
+    orders.push(order);
+  }
+  return orders;
+}
+
+export function unmatchedCount(count: number) {
+  if (count === 1) return "un pago";
+  return count === 200 ? "200 o más pagos" : `${count} pagos`;
+}
+
 const PROBLEM = {
   key: "Falta la llave de Stripe: no se pueden revisar pagos.",
   stopped: "La revisión automática de pagos está detenida.",
@@ -68,21 +84,35 @@ const PROBLEM = {
 export function AdminPayments() {
   const [filter, setFilter] = useState<Filter>("attention");
   const [message, setMessage] = useState("");
-  const [older, setOlder] = useState<{ orders: AdminPaymentOrder[]; more: boolean } | null>(null);
+  const [older, setOlder] = useState<{ orders: AdminPaymentOrder[]; cursor?: AdminPaymentOrder } | null>(null);
   const [olderError, setOlderError] = useState("");
   const [loadingOlder, setLoadingOlder] = useState(false);
+  const generation = useRef(0);
   const result = useRef<HTMLParagraphElement>(null);
   // Lo cargado recuerda su filtro: al cambiarlo no quedan en pantalla tarjetas del filtro anterior.
   const state = useAsync(async () => ({ filter, orders: await page(filter) }), [filter]);
   const unmatched = useAsync(async () => must(await supabase.rpc("admin_unmatched_payments")), []);
   const monitor = useAsync(async () => must(await supabase.rpc("admin_payment_monitor")), []);
+  const refresh = useEffectEvent(() => { if (document.visibilityState === "visible") monitor.reload(); });
+  useEffect(() => {
+    const onVisible = () => refresh();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
   const first = state.data?.filter === filter ? state.data.orders : undefined;
-  const orders = first && [...first, ...(older?.orders ?? [])];
-  const more = older ? older.more : first?.length === PAGE;
+  const orders = older?.orders ?? first;
+  const cursor = older ? older.cursor : first?.length === PAGE ? first.at(-1) : undefined;
+
+  function resetOlder() {
+    generation.current++;
+    setOlder(null);
+    setOlderError("");
+    setLoadingOlder(false);
+  }
 
   function reload(text: string) {
     setMessage(text);
-    setOlder(null);
+    resetOlder();
     state.reload();
     unmatched.reload();
     monitor.reload();
@@ -91,15 +121,19 @@ export function AdminPayments() {
   }
 
   async function loadOlder() {
+    if (!orders || !cursor) return;
+    const request = generation.current;
     setLoadingOlder(true);
     setOlderError("");
     try {
-      const next = await page(filter, orders?.at(-1));
-      setOlder((current) => ({ orders: [...(current?.orders ?? []), ...next], more: next.length === PAGE }));
+      const next = await page(filter, cursor);
+      if (request !== generation.current) return;
+      setOlder({ orders: appendOrders(orders, next), cursor: next.length === PAGE ? next.at(-1) : undefined });
     } catch (e) {
-      setOlderError(e instanceof Error ? e.message : String(e));
+      if (request === generation.current) setOlderError(e instanceof Error ? e.message : String(e));
+    } finally {
+      if (request === generation.current) setLoadingOlder(false);
     }
-    setLoadingOlder(false);
   }
 
   return <section className="sk-stack" aria-labelledby="pagos-titulo">
@@ -113,12 +147,12 @@ export function AdminPayments() {
     </Alert>}
     {(monitor.error || unmatched.error) && <Alert tone="warning">No se pudo verificar {monitor.error ? "la revisión automática" : "si hay pagos sin orden"}. Recarga la página.</Alert>}
     {!!unmatched.data?.length && <Alert tone="warning">
-      Stripe avisó de {unmatched.data.length === 1 ? "un pago" : `${unmatched.data.length} pagos`} sin orden en Silkka. Búscalo en el panel de Stripe por su sesión:{" "}
+      Stripe avisó de {unmatchedCount(unmatched.data.length)} sin orden en Silkka. Revisa estas referencias en el panel de Stripe:{" "}
       <span className="admin-payments__ref">{unmatched.data.map((e) => e.session_id ?? e.event_id).join(", ")}</span>
     </Alert>}
     <div className="sk-row" role="group" aria-label="Filtrar pagos">
       {FILTERS.map((f) => <Button key={f.key} variant={filter === f.key ? "primary" : "secondary"} aria-pressed={filter === f.key}
-        disabled={loadingOlder} onClick={() => { setFilter(f.key); setMessage(""); setOlder(null); setOlderError(""); }}>{f.label}</Button>)}
+        onClick={() => { setFilter(f.key); setMessage(""); resetOlder(); }}>{f.label}</Button>)}
     </div>
     <p ref={result} role="status" tabIndex={-1} className="admin-payments__result">{message}</p>
     {state.error ? <Alert tone="danger">{state.error}</Alert> : !orders ? <Skeleton lines={4} />
@@ -129,7 +163,7 @@ export function AdminPayments() {
         </li>)}
       </ul>}
     {olderError && <Alert tone="danger">{olderError}</Alert>}
-    {more && <Button variant="secondary" disabled={loadingOlder || state.loading} onClick={() => void loadOlder()}>Ver más antiguas</Button>}
+    {cursor && !state.error && <Button variant="secondary" disabled={loadingOlder || state.loading} onClick={() => void loadOlder()}>Ver más antiguas</Button>}
   </section>;
 }
 
@@ -141,9 +175,26 @@ const FORM: Record<Action, { label: string; help: string; submit: string }> = {
   settle: { label: "Cómo se devolvió el dinero", help: "Úsalo solo si ya le devolviste el dinero por otro medio. Solo Silkka ve esta nota.", submit: "Registrar devolución" },
 };
 
+export function outsideCents(value: string) {
+  if (!/^(?:\d+|\d*\.\d{1,2})$/.test(value)) return null;
+  const [pesos, fraction = ""] = value.split(".");
+  const cents = Number(pesos + fraction.padEnd(2, "0"));
+  return Number.isSafeInteger(cents) && cents > 0 ? cents : null;
+}
+
+export function settleResult(due: number, outside: number) {
+  const balance = due - outside;
+  const message = `Se registró una devolución de ${formatMXN(outside)} por otro medio.`;
+  if (balance > 0) return `${message} Faltan ${formatMXN(balance)} por devolver.`;
+  if (balance < 0) return `${message} Se devolvieron ${formatMXN(-balance)} de más.`;
+  return message;
+}
+
 export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaymentOrder; stale?: boolean; onDone: (message: string) => void }) {
   const confirm = useStepUp();
   const [action, setAction] = useState<Action | null>(null);
+  const [amount, setAmount] = useState("");
+  const outside = outsideCents(amount);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -167,21 +218,33 @@ export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaym
   const what = `${KIND_LABEL[order.kind]}, ${formatMXN(order.amount_cents)}, ${order.organization_name ?? "organización nueva"}`;
 
   async function resolve(choice: "remove" | "keep" | "settle") {
+    if (choice === "settle" && outside === null) return;
     const ask = {
       remove: `¿Seguro que quieres retirar la compra ${short(order.id)} (${what})? La organización dejará de tenerla.${order.kind === "start_license" ? " Es su licencia inicial: perderá el acceso hasta que vuelva a comprar." : ""}`,
       keep: `¿Seguro que la organización conserva la compra ${short(order.id)} (${what}) aunque se haya reembolsado?`,
-      settle: `¿Seguro que ya se devolvió por otro medio el dinero de la compra ${short(order.id)} (${what})?`,
+      settle: `Compra ${short(order.id)} (${what}). ¿Confirmas que ya devolviste ${formatMXN(outside ?? 0)} por otro medio?`,
     };
-    if (!(await confirm(ask[choice]))) return;
     setBusy(true);
+    if (!(await confirm(ask[choice]))) return setBusy(false);
     setError("");
     const { data, error: rpcError } = await supabase.rpc("admin_resolve_refund",
-      { p_order: order.id, p_action: choice, p_note: reason.trim(), p_refunded: order.refunded_cents ?? 0 });
+      { p_order: order.id, p_action: choice, p_note: reason.trim(), p_refunded: order.refunded_cents ?? 0,
+        ...(choice === "settle" && outside !== null ? { p_outside: outside } : {}) });
     setBusy(false);
-    if (["order_changed", "delivery_in_use", "refund_open"].includes(rpcError?.hint ?? "")) return onDone(`Orden ${short(order.id)} · ${rpcError?.message}`);
-    if (rpcError) return setError(friendlyError(rpcError) ?? rpcError.message);
-    const done = { removed: "Compra retirada.", kept: "La organización conserva su compra.", settled: "Devolución registrada.",
-      changed: "Stripe reporta otro importe devuelto. No se retiró nada: míralo y decide otra vez." };
+    if (rpcError) {
+      if (!["order_changed", "delivery_in_use", "refund_open"].includes(rpcError.hint ?? "")) return setError(friendlyError(rpcError) ?? rpcError.message);
+      setAction(null);
+      return onDone(`Orden ${short(order.id)} · ${rpcError.message}`);
+    }
+    setAction(null);
+    setReason("");
+    const done = {
+      removed: "Compra retirada.", kept: "La organización conserva su compra.",
+      settled: settleResult(order.refund_due ?? 0, outside ?? 0),
+      changed: choice === "settle"
+        ? "Stripe reportó otro importe o un reembolso en proceso. No se registró la devolución por otro medio. Revisa la orden."
+        : "Stripe reporta otro importe devuelto. No se retiró nada: míralo y decide otra vez.",
+    };
     onDone(`Orden ${short(order.id)} · ${done[data]}`);
   }
 
@@ -196,6 +259,7 @@ export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaym
     if (rpcError) return setError(friendlyError(rpcError) ?? rpcError.message);
     onDone(`Orden ${short(order.id)} · ${data === "paid" ? "El pago acaba de entrar: quedó pagada y no se anuló. Decide otra vez."
       : data === "review" ? "No se anuló: Stripe no aclaró si se cobró. Búscala en su panel antes de decidir."
+      : data === "void_charged" ? "Orden anulada sin entregar la compra. Stripe sí cobró el pago. Reembólsalo en el panel de Stripe."
       : order.status === "paid" ? "Anulada. Haz el reembolso en el panel de Stripe y luego toca «Revisar con Stripe»."
       : "Anulada. El enlace de pago quedó cerrado en Stripe."}`);
   }
@@ -225,7 +289,8 @@ export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaym
       {order.payment_ref && <><br />Pago en Stripe: <span className="admin-payments__ref">{order.payment_ref}</span></>}
     </p>
     {order.paid_cents != null && order.paid_cents !== order.amount_cents && <Alert tone="warning">Stripe cobró {formatMXN(order.paid_cents)}, no {formatMXN(order.amount_cents)}.</Alert>}
-    {order.refund_status === "pending" && !!order.refunded_cents && <p>Devuelto hasta ahora: {formatMXN(order.refunded_cents)}</p>}
+    {order.refund_status === "pending" && !!order.refunded_cents && <p>Devuelto hasta ahora por Stripe: {formatMXN(order.refunded_cents)}</p>}
+    {order.outside_cents > 0 && <p>Devuelto por otro medio: {formatMXN(order.outside_cents)}</p>}
     {order.last_error && <Alert tone="warning">{order.last_error}</Alert>}
     {order.overdue && !order.last_error && <Alert tone="warning">Ya debió vencer y Stripe no avisó. Revísala.</Alert>}
     {order.void_reason && <p>Motivo: {order.void_reason}</p>}
@@ -233,19 +298,23 @@ export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaym
     {order.settled_at && <p>Devolución registrada por otro medio {when(order.settled_at)}. Nota: {order.settled_note}</p>}
     {order.refund_open > 0 && <p>{order.refund_open === 1 ? "Hay un reembolso" : `Hay ${order.refund_open} reembolsos`} en proceso en Stripe.</p>}
     {order.needs_decision && <Alert tone="warning">{owed
-      ? <>Lo comprado ya se retiró, pero el reembolso no está completo: faltan {formatMXN(order.refund_due ?? 0)}. {order.refund_open > 0 ? "Espera a que termine el que está en proceso en Stripe." : "Repítelo en el panel de Stripe."}</>
+      ? <>Lo comprado ya se retiró, pero el reembolso no está completo: faltan {formatMXN(order.refund_due ?? 0)}. {order.refund_open > 0 ? "Espera a que termine el que está en proceso en Stripe." : "Revisa el saldo en Stripe antes de hacer otra devolución."}</>
       : <>Se devolvieron {formatMXN(order.refunded_cents ?? 0)} de una compra que ya se entregó. Decide si la organización la conserva.
         {order.remove_block && <> No se puede retirar: {order.remove_block}</>}</>}</Alert>}
-    {(order.refund_due ?? 0) < 0 && <Alert tone="warning">Se devolvieron {formatMXN(-order.refund_due!)} de más: Stripe completó un reembolso que ya se había devuelto por otro medio.</Alert>}
+    {(order.refund_due ?? 0) < 0 && <Alert tone="warning">Se devolvieron {formatMXN(-order.refund_due!)} de más entre Stripe y otro medio.</Alert>}
     {order.unverified && !order.needs_decision && <Alert tone="warning">Se acabaron las revisiones automáticas sin poder comprobar este pago. Búscalo en el panel de Stripe.</Alert>}
     {error && <Alert tone="danger">{error}</Alert>}
     {form ? <form className="sk-stack" onSubmit={(e) => { e.preventDefault(); void (form === "void" ? voidOrder() : resolve(form)); }}>
+      {form === "settle" && <Field label="Importe devuelto en pesos" htmlFor={`importe-${order.id}`} help="Escribe un importe mayor que cero con hasta dos decimales.">
+        <input className="sk-input" id={`importe-${order.id}`} type="number" inputMode="decimal" min="0.01" step="0.01"
+          required autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} />
+      </Field>}
       <Field label={FORM[form].label} htmlFor={`motivo-${order.id}`} help={FORM[form].help}>
-        <input className="sk-input" id={`motivo-${order.id}`} autoFocus required minLength={3} maxLength={300} value={reason}
+        <input className="sk-input" id={`motivo-${order.id}`} autoFocus={form !== "settle"} required minLength={3} maxLength={300} value={reason}
           onChange={(e) => setReason(e.target.value)} />
       </Field>
       <div className="sk-row">
-        <Button type="submit" variant={form === "keep" ? "primary" : "danger"} aria-describedby={title} disabled={disabled || reason.trim().length < 3}>{FORM[form].submit}</Button>
+        <Button type="submit" variant={form === "keep" ? "primary" : "danger"} aria-describedby={title} disabled={disabled || reason.trim().length < 3 || (form === "settle" && outside === null)}>{FORM[form].submit}</Button>
         <Button type="button" variant="ghost" disabled={busy} onClick={cancel}>Cancelar</Button>
       </div>
     </form> : (order.can_check || canVoid || order.needs_decision) && <div className="sk-row">
@@ -253,7 +322,10 @@ export function PaymentCard({ order, stale = false, onDone }: { order: AdminPaym
       {order.needs_decision && !owed && !order.remove_block &&
         <Button id={`remove-${order.id}`} variant="danger" aria-describedby={title} disabled={disabled} onClick={() => setAction("remove")}>Retirar lo comprado</Button>}
       {order.needs_decision && !(owed && order.refund_open > 0) && <Button id={`${owed ? "settle" : "keep"}-${order.id}`} variant="ghost" aria-describedby={title} disabled={disabled}
-        onClick={() => setAction(owed ? "settle" : "keep")}>{owed ? "Ya se devolvió por otro medio" : "Conservar la compra"}</Button>}
+        onClick={() => {
+          if (owed) setAmount(((order.refund_due ?? 0) / 100).toFixed(2));
+          setAction(owed ? "settle" : "keep");
+        }}>{owed ? "Ya se devolvió por otro medio" : "Conservar la compra"}</Button>}
       {canVoid &&
         <Button id={`void-${order.id}`} variant="ghost" aria-describedby={title} disabled={disabled} onClick={() => setAction("void")}>Anular</Button>}
     </div>}

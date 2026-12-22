@@ -33,6 +33,7 @@ let nextId = "";
 let nextUrl = "";
 let refunds: Refund[] = [];
 let refundPage: ((page: { data: unknown[]; has_more?: unknown }) => unknown) | undefined; // altera la respuesta de reembolsos
+let hold: { arrived: () => void; release: Promise<void> } | undefined; // detiene la apertura de una compra
 let rejected = ""; // referencia que Stripe rechaza con HTTP 400
 
 beforeAll(async () => {
@@ -52,6 +53,13 @@ beforeAll(async () => {
           currency: form.get("line_items[0][price_data][currency]") ?? "", client_reference_id: form.get("client_reference_id") ?? "",
           status: "open", payment_status: "unpaid", payment_intent: null, livemode: false, expires_at: Number(form.get("expires_at")) });
         calls.push(call);
+        if (hold) {
+          const { arrived, release } = hold;
+          hold = undefined;
+          arrived();
+          void release.then(() => res.end(JSON.stringify({ ...sessions.get(id), url: `https://checkout.stripe.com/c/pay/${id}` })));
+          return;
+        }
         res.end(JSON.stringify({ ...sessions.get(id), url: nextUrl || `https://checkout.stripe.com/c/pay/${id}#fragmento` }));
         nextUrl = "";
         return;
@@ -121,6 +129,22 @@ type Checkout = { status: string; order?: string; url?: string; error?: string }
 type Applied = { status: string; kind: string; result?: { id: string; org: string }; error?: string };
 const checkout = async (client: SupabaseClient, kind: string, params: Record<string, unknown>) =>
   must(await client.rpc("create_checkout", { p_kind: kind, p_params: params })) as Checkout;
+/** Abre una compra y la detiene mientras Stripe «responde»: su orden aún no se confirma en la BD. */
+async function openingCheckout(client: SupabaseClient, kind: string, params: Record<string, unknown>) {
+  let release = () => {};
+  const arrived = new Promise<void>((resolve) => { hold = { arrived: resolve, release: new Promise((r) => { release = r; }) }; });
+  const result = checkout(client, kind, params);
+  await Promise.race([arrived, result]);
+  return { result, release };
+}
+/** Hasta que otra sesión esté esperando de verdad un candado de aviso. */
+async function someoneWaits() {
+  for (let i = 0; i < 60; i += 1) {
+    if (sql("select count(*) from pg_locks where locktype = 'advisory' and not granted") !== "0") return;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  throw new Error("Nadie esperó el candado");
+}
 // Cada orden se consulta en Stripe como mucho cada 3 s; en las pruebas se libera antes de consultar.
 const apply = async (client: SupabaseClient, order: string) => {
   sql(`update public.payment_orders set checked_at = null where id = '${order}'`);
@@ -723,7 +747,7 @@ const refunded = async (order: string, amount = PRICE) => {
   expect((await hook(refundEvent(order))).data).toEqual({ ok: true });
   await reconcile();
 };
-type AdminRow = { id: string; status: string; needs_decision: boolean; remove_block: string | null; delivery_decision: string | null; buyer_deleted: boolean; buyer_email: string | null; refund_open: number; last_error: string | null; refund_due: number | null; unverified: boolean };
+type AdminRow = { id: string; status: string; needs_decision: boolean; remove_block: string | null; delivery_decision: string | null; buyer_deleted: boolean; buyer_email: string | null; refund_open: number; last_error: string | null; refund_due: number | null; unverified: boolean; outside_cents: number };
 
 describe("Pendientes de pagos (6300)", () => {
   let admin: SupabaseClient;
@@ -1195,13 +1219,77 @@ describe("Pendientes de pagos (6300)", () => {
     expect(row(started.order!, "refunded_cents, last_error is null")).toBe("62500|t");
   });
 
-  it("6600 · no se anula una pendiente si Stripe dice que se cobró pero no lo aclara", async () => {
+  it("6700 · una pendiente solo se anula con un cierre claro o con un cobro ya visto", async () => {
     const owner = await account("ambigua");
     const a = await start(owner.client, "Org ficticia ambigua");
-    pay(sessionOf(a.order!), { payment_intent: null });
+    const real = { ...sessions.get(sessionOf(a.order!))! };
+    // Otra sesión o una respuesta sin el estado del pago: no se sabe si se cobró.
+    sessions.set(real.id, { ...real, id: "cs_test_otra", status: "complete" });
     expect((await voidOrder(admin, a.order!, "pending")).data).toBe("review");
-    expect(row(a.order!, "status")).toBe("pending");
-    expect(await listed(a.order!)).toMatchObject({ last_error: "Stripe confirmó el pago sin su referencia: revisar." });
+    sql(`update public.payment_orders set last_error = null where id = '${a.order}'`);
+    sessions.set(real.id, { ...real, status: "complete", payment_status: undefined as unknown as string });
+    expect((await voidOrder(admin, a.order!, "pending")).error?.hint).toBe("stripe_error");
+    expect(row(a.order!, "status, paid_cents is null")).toBe("pending|t");
+    // Cobrada sin referencia: se cierra sin entregar, y un 404 posterior no borra la evidencia.
+    sessions.set(real.id, { ...real, status: "complete", payment_status: "paid" });
+    due(a.order!);
+    await reconcile();
+    sessions.delete(real.id);
+    sql(`update public.payment_orders set expires_at = now() - interval '1 minute' where id = '${a.order}'`);
+    due(a.order!);
+    await reconcile();
+    expect(row(a.order!, "status, paid_cents")).toBe(`pending|${PRICE}`);
+    expect((await voidOrder(admin, a.order!, "pending")).data).toBe("void_charged");
+    expect(row(a.order!, "status, refund_status")).toBe("void|pending");
+    expect(await listed(a.order!)).toBeDefined();
+  });
+
+  it("6700 · un cobro por otro importe se puede cerrar y seguir hasta su reembolso", async () => {
+    const owner = await account("otroimporte");
+    const a = await start(owner.client, "Org ficticia otro importe");
+    pay(sessionOf(a.order!), { amount_total: 1000 });
+    expect(await apply(owner.client, a.order!)).toMatchObject({ status: "pending" });
+    expect((await voidOrder(admin, a.order!, "pending")).data).toBe("void_charged");
+    await refunded(a.order!, 1000);
+    expect(row(a.order!, "status, refund_status, refunded_cents")).toBe("void|done|1000");
+    // Ya no aparta la compra.
+    expect((await start(owner.client, "Org ficticia otro importe")).order).not.toBe(a.order);
+  });
+
+  it("6700 · se registra lo que de verdad se devolvió por fuera, y nada si Stripe cambió", async () => {
+    const owner = await licensed("parcialfuera");
+    const pack = await buy(owner, "credentials", { p_quantity: 25 });
+    await refunded(pack.order, 125000);
+    expect((await resolve(pack.order, "remove", 125000)).data).toBe("removed");
+    refunds = [];
+    await hook(refundEvent(pack.order, "refund.failed"));
+    await reconcile();
+    const settle = (outside: number, seen = 0) => admin.rpc("admin_resolve_refund",
+      { p_order: pack.order, p_action: "settle", p_note: "Motivo ficticio", p_refunded: seen, p_outside: outside });
+    expect((await settle(0)).error?.code).toBe("22023");
+    expect((await settle(125001)).error?.code).toBe("22023");
+    expect((await settle(50000)).data).toBe("settled");
+    expect(await listed(pack.order)).toMatchObject({ needs_decision: true, refund_due: 75000, outside_cents: 50000 });
+    // Stripe ya devolvió algo y Silkka no lo sabía: primero se actualiza.
+    giveBack(pack.order, 25000);
+    expect((await settle(75000)).data).toBe("changed");
+    expect(await listed(pack.order)).toMatchObject({ refund_due: 50000, outside_cents: 50000 });
+    expect((await settle(50000, 25000)).data).toBe("settled");
+    expect(await listed(pack.order)).toBeUndefined();
+    expect(row(pack.order, "outside_cents")).toBe("100000");
+  });
+
+  it("6700 · los reembolsos en proceso también cuentan contra lo cobrado, y uno completo sin comprobar sale en atención", async () => {
+    const owner = await licensed("completo");
+    const pack = await buy(owner, "credentials", { p_quantity: 25 });
+    await refunded(pack.order, 125000);
+    expect((await resolve(pack.order, "remove", 125000)).data).toBe("removed");
+    expect(await listed(pack.order)).toBeUndefined();
+    giveBack(pack.order, 1000, "pending");
+    sql(`update public.payment_orders set checks = 4, next_check_at = now() - interval '1 minute' where id = '${pack.order}'`);
+    await reconcile();
+    expect(row(pack.order, "refund_status, refund_open, next_check_at is null")).toBe("done|0|t");
+    expect(await listed(pack.order)).toMatchObject({ unverified: true });
   });
 
   it("6600 · lo devuelto por otro medio cuenta: se pide solo la diferencia y se avisa si sobra", async () => {
@@ -1238,22 +1326,16 @@ describe("Pendientes de pagos (6300)", () => {
     expect(await listed(pack.order)).toMatchObject({ needs_decision: false, refund_due: -50000 });
   });
 
-  it("6600 · retirar la licencia inicial espera a la compra que se está abriendo", async () => {
+  it("6700 · retirar la licencia inicial espera a la compra que se está abriendo", async () => {
     const owner = await licensed("abriendo");
     const initial = sql(`select id from public.payment_orders where organization_id = '${owner.org}' and kind = 'start_license'`);
     await refunded(initial);
-    // La otra compra conserva su candado mientras no confirme.
-    const opening = promisify(execFile)("psql", [DB, "-q", "-v", "ON_ERROR_STOP=1", "-c", `
-      begin;
-      select pg_advisory_xact_lock_shared(hashtextextended('checkout-org:${owner.org}', 0));
-      select pg_sleep(1.2);
-      insert into public.payment_orders (organization_id, user_id, kind, params, amount_cents, target, expires_at)
-        values ('${owner.org}', '${owner.id}', 'credentials', '{}', 125000, 'ficticio:${owner.org}', now() + interval '30 minutes');
-      commit;`]);
-    await new Promise((r) => setTimeout(r, 400));
-    const removed = await resolve(initial, "remove", PRICE);
-    await opening;
-    expect(removed.error?.message).toContain("tiene otras compras");
+    const opening = await openingCheckout(owner.client, "credentials", { p_org: owner.org, p_quantity: 25 });
+    const removing = resolve(initial, "remove", PRICE).then((r) => r);
+    await someoneWaits();
+    opening.release();
+    expect((await opening.result).status).toBe("checkout");
+    expect((await removing).error?.message).toContain("tiene otras compras");
     expect(sql(`select status from public.subscriptions where organization_id = '${owner.org}'`)).toBe("active");
   });
 
@@ -1276,6 +1358,40 @@ describe("Pendientes de pagos (6300)", () => {
     expect(await checkout(owner.client, "finish_signup", free)).toEqual({ status: "free" });
     expect(sessions.get(sessionOf(extras.order!))!.status).toBe("expired");
     expect((await owner.client.rpc("finish_signup", free)).error).toBeNull();
+  });
+
+  const signup = async (owner: { client: SupabaseClient; org: string }, quantity: number) => {
+    for (const [step, data] of [[1, { fullName: "Persona ficticia", phone: "55 1234 5678" }],
+      [2, { name: "Liga ficticia alta", city: "Ciudad ficticia", country: "México" }],
+      [3, { modality: "rapido", gender: "mixto", days: ["Dom"], grounds: "Cancha ficticia", social: "" }], [4, { quantity }]] as const) {
+      expect((await owner.client.rpc("save_signup", { p_step: step, p_org: owner.org, p_data: data })).error).toBeNull();
+    }
+  };
+  const threeCents = () => Number(sql(`select 2 * (category_price_cents::bigint * (100 - app.volume_discount(id, 3)) / 100) from public.plans where id = 'silkka_pro'`));
+
+  it("6700 · terminar gratis espera a la compra de la misma alta que se está abriendo", async () => {
+    const owner = await licensed("altacarrera");
+    await signup(owner, 3);
+    const opening = await openingCheckout(owner.client, "finish_signup", { p_org: owner.org, p_quantity: 3, p_total_cents: threeCents() });
+    expect((await owner.client.rpc("save_signup", { p_step: 4, p_org: owner.org, p_data: { quantity: 1 } })).error).toBeNull();
+    const finishing = owner.client.rpc("finish_signup", { p_org: owner.org, p_quantity: 1, p_total_cents: 0 }).then((r) => r);
+    await someoneWaits();
+    opening.release();
+    expect((await opening.result).status).toBe("checkout");
+    expect((await finishing).error?.hint).toBe("checkout_open");
+    expect(sql(`select step from app.organizer_signup where organization_id = '${owner.org}'`)).toBe("5");
+  });
+
+  it("6700 · si se pagaron tres categorías y luego se guardó una, se entregan las tres", async () => {
+    const owner = await licensed("altacantidad");
+    await signup(owner, 3);
+    const extras = await checkout(owner.client, "finish_signup", { p_org: owner.org, p_quantity: 3, p_total_cents: threeCents() });
+    pay(sessionOf(extras.order!));
+    await signup(owner, 1);
+    expect(await checkout(owner.client, "finish_signup", { p_org: owner.org, p_quantity: 1, p_total_cents: 0 })).toMatchObject({ status: "paid", order: extras.order });
+    expect((await apply(owner.client, extras.order!)).status).toBe("applied");
+    expect(sql(`select step, quantity from app.organizer_signup where organization_id = '${owner.org}'`)).toBe("6|3");
+    expect(sql(`select count(*) from public.category_licenses where order_id = '${extras.order}' and voided_at is null`)).toBe("2");
   });
 
   it("6600 · una entregada que no se pudo comprobar sale en atención, y una tardía completa su referencia", async () => {
