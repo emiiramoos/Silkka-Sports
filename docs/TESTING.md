@@ -10,6 +10,13 @@
 
 ## Resultados reales registrados
 
+**2026-12-22, Claude (T-36 bot de ayuda y T-37 editor de reglas, migración 6800; pantallas y motor de GPT)**
+- `pnpm typecheck` OK. `pnpm test`: 105 + 418. BD tras reset: 435/435 (8 nuevas en `rulebook`). E2E completo tras reset: 54/54, con un paso nuevo para cada tarea.
+- La primera corrida completa dio 51/53. Las reglas del árbitro quitaban espacio a la plantilla a 360 px (corregido en la pantalla) y el paso de T-37 dependía de datos de otros pasos (corregido en la prueba).
+- Bot con preguntas que el motor no había visto: en la primera vuelta, 54 preguntas dieron cerca de 31 fallas. Tras corregir, una lista final de 30 dio unas 20 respuestas directas, 6 con opciones y 4 equivocadas o sin respuesta. Tres de esas cuatro ya quedaron corregidas; «como veo quien va primero» sigue sin respuesta.
+- Sitio de pruebas: migración 6800 aplicada, `anon` sin permiso para `save_rulebook` ni `match_rulebook`, y el portal muestra Reglas a 390 px. El editor y el bot no se probaron ahí con sesión, porque el acceso pide Turnstile.
+- Sin claves privadas en el paquete web: la única coincidencia es el prefijo `sb_secret_` dentro de la librería de Supabase.
+
 **2026-12-22, Claude (SEC-6700: cierre de REVISION-6600, migración 6700; pantallas de GPT)**
 - `pnpm typecheck` OK. `pnpm test`: 101 + 80. BD tras reset: 427/427. E2E completo tras reset: 52/52.
 - Las carreras de compras detienen el Stripe simulado a media petición y comprueban en `pg_locks` que la otra sesión espera.
