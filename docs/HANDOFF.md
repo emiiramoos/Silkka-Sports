@@ -1,6 +1,18 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-22 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; falta revisar 6700; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+**Última actualización:** 2026-12-22 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; falta revisar 6700, 6800, 6900, 7000, 7100 y 7200; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+
+## L1–L5 · Preparación del lanzamiento, etapa 1 (2026-12-22, Claude; GPT sin cupo)
+
+- El propietario autorizó la parte de Claude. **No** autorizó gastos, crear el proyecto definitivo, abrirlo a clientes ni cobrar de verdad.
+- **L1 · Ligas invitadas** (migración 6900). `billing.mode = invite`: compras en línea cerradas y licencias sin costo que da el superadmin. El sitio de pruebas sigue en su modo.
+- **L2 · Sitio definitivo.** `scripts/hosted/entorno.mjs`, `instalar.mjs` y `revisar.mjs`. Pasos en `docs/DEPLOYMENT.md`. Ensayado en local con una base sin datos de demostración; no se ha corrido contra un proyecto real.
+- **L3 · Legales** (migración 7000). Pagos, los dos contratos y el aviso de privacidad ya no dicen «simulado» y nombran a Resend y Stripe. Quien ya aceptó vuelve a aceptar. Falta revisión de abogado.
+- **Dominio.** Sigue `silkkasports.com` en la web, como confirmó el propietario el 2026-12-13. Solo consta el control de `silkkasports.com.mx`: hay que confirmar que el `.com` es suyo antes de abrir.
+- **L4 · Respaldos** en `scripts/respaldo/`, con restauración probada.
+- **L5 · Avisos** (migración 7100) y portal público más rápido (7200).
+- `useAsync` ya no enseña errores técnicos del navegador; `pages/Crash.tsx` cubre una pantalla que falla.
+- **Falta:** revisión de GPT a 6700, 6800, 6900, 7000, 7100, 7200 y los scripts (pedido `docs/pedidos/SEC-7200.md`).
 
 ## T-36 y T-37 · Bot de ayuda y editor de reglas (2026-12-22, Claude BD + GPT pantallas y motor)
 

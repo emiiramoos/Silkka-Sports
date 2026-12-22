@@ -1,6 +1,7 @@
 import { AdminTournaments } from "./AdminTournaments.tsx";
 import { AdminCourtesies } from "./AdminCourtesies.tsx";
 import { AdminContact } from "./AdminContact.tsx";
+import { SystemStatus } from "../components/SystemStatus.tsx";
 import { AdminPayments } from "./AdminPayments.tsx";
 import { AdminClient, SUBSCRIPTION, subscriptionTone } from "./AdminClient.tsx";
 import { useEffect, useRef, useState } from "react";
@@ -111,6 +112,7 @@ function AdminNav({ openTickets, section }: { openTickets: number; section: Sect
 function Business({ metrics: m, audit }: { metrics: Metrics; audit: Array<{ id: number | string; action: string; entity: string; created_at: string }> }) {
   return <>
     <h1 style={{ margin: 0 }}>Negocio</h1>
+    <SystemStatus />
     <div className="kpis">
       <Kpi icon={TrendingUp} label="MRR" value={formatMXN(m.mrr_cents)} />
       <Kpi icon={CircleDollarSign} label="ARR" value={formatMXN(m.arr_cents)} />

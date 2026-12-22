@@ -13,6 +13,8 @@ import { Layout, RequireAuth } from "./components/Layout.tsx";
 import { SessionProvider } from "./lib/session.tsx";
 import { AccessStage } from "./components/site/AccessStage.tsx";
 import { NotFound } from "./pages/NotFound.tsx";
+import { Crash } from "./pages/Crash.tsx";
+import { watchErrors } from "./lib/report-error.ts";
 import { Auth, RecoverPassword } from "./pages/Auth.tsx";
 import { AccountHome, Invitation, MyAccount, ResetPassword } from "./pages/Account.tsx";
 import { ProfilePage, ReceiptsPage, SecurityPage } from "./pages/AccountPages.tsx";
@@ -25,6 +27,8 @@ import { Prices } from "./pages/Pricing.tsx";
 import { Onboarding } from "./pages/Onboarding.tsx";
 import { RedeemCodePage } from "./components/CoachPasses.tsx";
 const preview = import.meta.env.VITE_PREVIEW === "1";
+
+watchErrors();
 
 // Una versión nueva retira los módulos anteriores: quien tenía el sitio abierto recarga una vez para tomarla.
 window.addEventListener("vite:preloadError", (event) => {
@@ -78,7 +82,7 @@ const PreviewAccount = preview ? lazy(() => import("./preview/Pages.tsx").then((
 const PreviewDirectory = preview ? lazy(() => import("./preview/Pages.tsx").then((m) => ({ default: m.PreviewDirectory }))) : () => null;
 
 const router = createRouter(createRoutesFromElements(
-  <Route element={<Layout />}>
+  <Route element={<Layout />} errorElement={<Crash />}>
     <Route index element={<Home />} />
     <Route path="como-funciona" element={<HowItWorks />} />
     <Route path="precios" element={<Prices />} />

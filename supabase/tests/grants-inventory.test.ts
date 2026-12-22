@@ -18,10 +18,14 @@ const rows = (query: string) => execFileSync("psql", [DB, "-q", "-v", "ON_ERROR_
 
 /** Cada función de esta lista se revisó: no revela datos privados y valida su entrada. */
 const ANON_RPC = [
+  // L5: dice solo sí o no, para un vigilante externo.
+  "health",
   "preview_invitation",
   "preview_team_registration",
   "public_player_history",
   "registration_full_message",
+  // L5: guarda una falla de pantalla sin datos personales, con límite por conexión.
+  "report_client_error",
   "store_price_quote",
   // T-11b: la llama el Worker con el aviso de Stripe; sin firma HMAC válida no hace nada (stripe-test).
   "stripe_webhook",

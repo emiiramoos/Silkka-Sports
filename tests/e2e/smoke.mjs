@@ -388,6 +388,27 @@ for (const width of [360, 1440]) {
   await ctx.close();
 }
 
+await step("L5 · Una pantalla que falla ofrece recargar y avisa a Silkka sin detalles técnicos", async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+  try {
+    const page = await context.newPage();
+    const headers = { "access-control-allow-origin": "*", "content-range": "0-0/1" };
+    await page.route("**/rest/v1/public_organizations*", (route) => route.fulfill({ contentType: "application/json", headers, body: "[null]" }));
+    const report = page.waitForRequest((r) => r.url().endsWith("/rpc/report_client_error") && r.method() === "POST");
+    await page.goto(`${BASE}/ligas`);
+    await page.getByText("No pudimos mostrar esta información.").waitFor();
+    if (JSON.parse((await report).postData()).p_page !== "/ligas") throw new Error("El reporte no trae la sección");
+    // El archivo de la pantalla no llega: tras recargar una vez, aparece la pantalla de falla.
+    await page.route(/\/assets\/LeaguePortal-[^/]+\.js/, (route) => route.fulfill({ status: 500, body: "" }));
+    await page.goto(`${BASE}/ligas`);
+    await page.getByRole("heading", { name: "Esta pantalla falló" }).waitFor();
+    await shot(page, "pantalla-fallo");
+    await page.unrouteAll();
+    await page.getByRole("button", { name: "Volver a cargar" }).click();
+    await page.getByRole("heading", { name: /liga/i }).first().waitFor();
+  } finally { await context.close(); }
+});
+
 await step("planes en móvil y tablet (360, 390 y 768 px)", async () => {
   const page = await browser.newPage();
   try {

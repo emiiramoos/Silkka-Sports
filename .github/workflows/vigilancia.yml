@@ -1,0 +1,50 @@
+# Vigilancia y respaldo del sitio definitivo. Apagado hasta que el propietario lo autorice:
+#   - Variable SITIO_URL + SUPABASE_URL + SUPABASE_PUBLISHABLE_KEY → revisa cada hora que el sitio y la base respondan.
+#     Si no, el trabajo falla y GitHub le escribe al dueño del repositorio.
+#   - Variable RESPALDO=si + secretos → respaldo diario cifrado (90 días). Nunca corre si el repositorio es público.
+# GitHub solo corre los horarios desde la rama principal.
+name: Vigilancia
+on:
+  schedule:
+    - cron: "23 * * * *"
+    - cron: "41 8 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sitio:
+    if: vars.SITIO_URL != '' && github.event.schedule != '41 8 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITIO_URL: ${{ vars.SITIO_URL }}
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      LLAVE: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: El sitio responde
+        run: curl -fsS --retry 3 --retry-all-errors --retry-delay 20 -m 20 -o /dev/null "$SITIO_URL"
+      - name: La base responde y su revisión automática sigue corriendo
+        run: |
+          curl -fsS --retry 3 --retry-all-errors --retry-delay 20 -m 20 -X POST "$SUPABASE_URL/rest/v1/rpc/health" -H "apikey: $LLAVE" | grep -Eq '"ok" ?: ?true'
+  respaldo:
+    if: vars.RESPALDO == 'si' && github.event.repository.private && github.event.schedule != '23 * * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Cliente de Postgres 17
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Respaldo cifrado
+        run: node scripts/respaldo/respaldar.mjs respaldo
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      - uses: actions/upload-artifact@v4
+        with: { name: respaldo, path: respaldo/*.tar.gpg, retention-days: 90, if-no-files-found: error }

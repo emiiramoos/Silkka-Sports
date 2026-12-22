@@ -238,3 +238,8 @@
 .night :is(.night-section, .result-ribbon, [data-scene]):not(.on-field) :is(*, *::before, *::after) {
   animation-play-state: paused;
 }
+
+/* Pantalla de falla: sin menú ni pie, ocupa toda la altura. */
+main.offside { display: grid; align-items: center; min-height: 100svh; }
+main.offside button.h-btn { border: 0; }
+main.offside p { margin-top: 12px; }

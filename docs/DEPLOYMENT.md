@@ -1,24 +1,51 @@
 # Despliegue
 
-> **No hay despliegue en producción.** Publicar requiere aprobación del propietario (gasto y decisión).
+> **No hay sitio definitivo todavía.** Crearlo, publicarlo y abrirlo requiere el visto bueno del propietario en cada paso marcado con 🔒.
 
 ## Entornos
 | Entorno | Infraestructura | Estado |
 |---|---|---|
-| Local | Supabase CLI (Docker) + Vite | ✅ |
-| CI | GitHub Actions: Supabase local efímero | ✅ (workflow `ci.yml`) |
-| Staging | Supabase (Free o rama) + Cloudflare Pages Free | ⏳ Sin costo; requiere crear cuentas (decisión del propietario) |
-| Producción | Supabase Pro + Cloudflare Pages + Workers | ⏳ Requiere gasto aprobado |
+| Local y CI | Supabase CLI (Docker) + Vite; GitHub Actions | ✅ |
+| Pruebas | Supabase Free + Worker `silkka-pruebas`, datos ficticios (`docs/HOSTING.md`) | ✅ |
+| Definitivo | Supabase Pro + Worker `silkka-sports`, sin datos de demostración | 🔒 preparado, no creado |
 
-## Procedimiento previsto (producción)
-1. Crear el proyecto de Supabase (región más cercana a MX) y guardar los secretos solo en el gestor de Cloudflare y GitHub.
-2. `supabase link` y `supabase db push`, aplicando únicamente migraciones versionadas. El seed **no** se carga en producción.
-3. Crear al primer superadmin manualmente (`insert into platform_admins`), con registro en auditoría.
-4. Cloudflare Pages: build `pnpm --filter @silkka/web build && node scripts/hosted/write-headers.mjs apps/web/dist`, salida `apps/web/dist`, variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`, y fallback SPA. El script genera `_headers` con CSP (hash del script en línea y origen de Supabase calculados del build), HSTS, COOP y demás encabezados; es la misma política que ya usa el sitio de pruebas.
-5. Auth: URL del sitio, redirecciones, SMTP (Resend), confirmación de email y rate limits.
-6. Respaldos: PITR o diarios en Supabase, más un dump lógico diario cifrado a R2 (Worker con cron).
-7. **Restauración probada:** restaurar mensualmente el último dump en un proyecto temporal y verificar conteos (documentar el resultado).
-8. Monitoreo: Sentry y alertas de uso de Supabase y Cloudflare.
+`scripts/hosted/entorno.mjs` decide a cuál va cada script. Sin nada, va a pruebas. Para el definitivo hacen falta `SILKKA_ENTORNO=definitivo` y `SILKKA_APROBADO=si`. Los candados impiden cruzar las bases, cargar el seed en el definitivo y mostrar la versión de pruebas a los buscadores.
 
-## Rollback
-Las migraciones son solo hacia adelante: un error se corrige con una nueva migración. El frontend se revierte al deploy anterior en Cloudflare Pages (un clic).
+## Abrir el sitio definitivo (etapa 1: ligas invitadas, sin cobro en línea)
+1. 🔒 El propietario contrata Supabase Pro, crea el proyecto y confirma el dominio web.
+2. Crear `apps/web/.env.definitivo` (no se versiona) con `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (llave publicable) y `VITE_BILLING_MODE=simulated`.
+3. Preparar la terminal y la base:
+   ```bash
+   export SILKKA_ENTORNO=definitivo SILKKA_APROBADO=si SUPABASE_PROJECT_REF=<proyecto> SITE_URL=https://<dominio> CLOUDFLARE_ACCOUNT_ID=<cuenta>
+   node scripts/hosted/deploy-db.mjs
+   node scripts/hosted/instalar.mjs
+   ```
+   `instalar.mjs` cierra las compras en línea (`billing.mode = invite`), apaga Player Plus, guarda la dirección del sitio, enciende los candados y ajusta el acceso.
+4. El propietario pega sus llaves en Supabase: `resend_api_key` en Vault y SMTP de Resend en Auth. Nunca pasan por el chat ni por el código.
+5. Publicar la web, todavía escondida de los buscadores, y encender el anti-bots:
+   ```bash
+   node scripts/hosted/setup-turnstile.mjs
+   (cd apps/web && npx vite build --mode definitivo --outDir dist-definitivo --emptyOutDir)
+   node scripts/hosted/deploy-worker.mjs
+   node scripts/hosted/setup-turnstile.mjs --enable
+   node scripts/hosted/upload-media.mjs sitio
+   ```
+6. La persona superadmin crea y confirma su cuenta en el sitio. Después: `node scripts/hosted/instalar.mjs --superadmin <correo>`.
+7. `node scripts/hosted/revisar.mjs` debe terminar en «Todo listo». No imprime secretos.
+8. 🔒 Con el visto bueno: `node scripts/hosted/deploy-worker.mjs --abrir`. Se niega si queda algún pendiente.
+9. En Supabase Pro, subir el límite de espacio que vigila el sistema: `database.limit_mb` a `8192`.
+
+## Respaldos
+- **Diarios de Supabase:** incluidos en Pro. No copian las fotos ni los escudos.
+- **Propio, cifrado:** `scripts/respaldo/respaldar.mjs` copia datos, cuentas y archivos en un `.tar.gpg` (AES-256). `restaurar.mjs` lo carga en una base **nueva** con las mismas migraciones y compara tabla por tabla. Requiere el cliente de PostgreSQL 17.
+- No copia sesiones, códigos de verificación ni llaves de Vault: al restaurar se vuelven a poner y todos entran de nuevo con su contraseña.
+- La clave `RESPALDO_CLAVE` va en un gestor de contraseñas del propietario. Sin ella no hay forma de abrir el archivo.
+- Horario: `.github/workflows/vigilancia.yml`, apagado. 🔒 Encenderlo guarda copias cifradas de datos reales en GitHub; exige repositorio privado y decisión del propietario.
+- Una vez al mes, restaurar el último respaldo en una base temporal y anotar el resultado en `docs/TESTING.md`.
+
+## Avisos de fallas
+- Cada 10 minutos `app.check_system()` revisa pagos, tareas automáticas, correos, espacio y fallas de pantalla. Si algo dura 10 minutos, escribe a los superadmins, máximo una vez al día por problema. Se ve en Superadmin → Negocio.
+- Si se cae la base completa, ella misma no puede avisar. Para eso está la revisión externa por hora de `vigilancia.yml` (apagada) o un servicio gratuito como UptimeRobot que pregunte a `rpc/health`.
+
+## Volver atrás
+Las migraciones van solo hacia adelante: un error se corrige con otra migración. La web se regresa a la versión anterior desde Cloudflare → Workers → Deployments.

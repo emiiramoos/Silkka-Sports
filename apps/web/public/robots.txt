@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /panel
+Disallow: /admin
+Disallow: /cuenta
+Disallow: /arbitro
+Disallow: /partido
+Disallow: /pago
+Disallow: /invitacion
+Disallow: /inscripcion
+Disallow: /restablecer

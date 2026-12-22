@@ -1,5 +1,13 @@
 # Changelog
 
+## Preparación del lanzamiento
+
+- Superadmin puede invitar ligas y darles licencias sin costo mientras no haya cobros en línea.
+- El sistema se revisa cada 10 minutos y avisa por correo si algo falla. El estado se ve en Superadmin → Negocio.
+- Si una pantalla falla, ofrece recargar en vez de mostrar un error técnico.
+- El portal público responde más rápido.
+- Textos legales actualizados: pagos, contratos y aviso de privacidad.
+
 ## Editor de reglas y ayuda que conversa
 
 - Reglas: cada liga ajusta tiempo de juego, cambios, tarjetas, espera y más, y puede agregar reglas propias. Un torneo puede tener excepciones.

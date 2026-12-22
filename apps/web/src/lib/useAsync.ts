@@ -1,10 +1,22 @@
 import { useCallback, useEffect, useState, type DependencyList } from "react";
+import { reportError } from "./report-error.ts";
 
 export interface AsyncState<T> {
   data: T | undefined;
   error: string | null;
   loading: boolean;
   reload: () => void;
+}
+
+/** Mensaje para la persona: nunca el error técnico del navegador. Una falla nuestra, además, se reporta. */
+export function readable(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  if (/Failed to fetch|Load failed|NetworkError/i.test(message)) return "Sin conexión. Revisa tu internet e intenta de nuevo.";
+  if (error instanceof TypeError || error instanceof ReferenceError || error instanceof RangeError || error instanceof SyntaxError) {
+    reportError(error);
+    return "No pudimos mostrar esta información. Vuelve a cargar la página.";
+  }
+  return message;
 }
 
 /** Hook mínimo para cargar datos (evita dependencias extra en el MVP). */
@@ -21,7 +33,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: DependencyList): AsyncSt
     setLoading(true);
     run()
       .then((d) => alive && (setData(d), setError(null)))
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
+      .catch((e: unknown) => alive && setError(readable(e)))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
