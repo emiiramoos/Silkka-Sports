@@ -100,6 +100,7 @@ Ya comprado por el propietario: dominio, Google Workspace y la suscripción de C
 | Facturama (CFDI) | Cuando se facture a clientes | Pendiente de cotizar | — |
 
 - **Plan Starter de Higgsfield:** no aparece en la lista de planes de la herramienta (solo Plus y Ultra).
+- **2026-12-23: el propietario decidió contratar Supabase Pro** para el sitio definitivo. Lo contrata él, en una organización nueva: el plan se cobra por organización y un segundo proyecto en la misma suma unos $10 USD al mes. El sitio de pruebas se queda en la organización gratuita. El límite de gasto (spend cap) se deja encendido.
 - **Recomendación de Claude:** comprar solo Supabase Pro, al pasar a clientes reales, y Higgsfield Plus por un mes para producir el material del sitio. Todo lo demás arranca gratis.
 
 ## Lista "sí o sí" (propietario, 2026-12-14)

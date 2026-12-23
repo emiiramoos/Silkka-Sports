@@ -12,7 +12,7 @@
 `scripts/hosted/entorno.mjs` decide a cuál va cada script. Sin nada, va a pruebas. Para el definitivo hacen falta `SILKKA_ENTORNO=definitivo` y `SILKKA_APROBADO=si`. Los candados impiden cruzar las bases, cargar el seed en el definitivo y mostrar la versión de pruebas a los buscadores.
 
 ## Abrir el sitio definitivo (etapa 1: ligas invitadas, sin cobro en línea)
-1. 🔒 El propietario contrata Supabase Pro, y crea el proyecto. El dominio web es `silkkasports.com` (confirmado).
+1. 🔒 El propietario contrata Supabase Pro en una organización **nueva** (la gratuita se queda con el sitio de pruebas) y crea el proyecto en `us-east-2`. El dominio web es `silkkasports.com` (confirmado).
 2. Crear `apps/web/.env.definitivo` (no se versiona) con `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (llave publicable) y `VITE_BILLING_MODE=simulated`.
 3. Preparar la terminal y la base:
    ```bash
