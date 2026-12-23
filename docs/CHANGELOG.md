@@ -5,7 +5,7 @@
 - Al abrir la página y al entrar al panel aparece la pantalla con el logo, al menos 2 segundos. El video del inicio empieza cuando se quita. En las pantallas del árbitro y la credencial no hay espera mínima.
 - Cuando una sección tarda en cargar aparece el logo en vez de barras grises.
 - El gol del inicio va más rápido y se repite sin detenerse. Se quitó el botón para pausar animaciones.
-- El video del inicio va más oscuro.
+- El video del inicio es más nítido (1080p en computadora) y va más oscuro.
 - Cambiar la contraseña pide un código por correo si la sesión lleva más de un día. Siempre llega un aviso del cambio.
 - El servidor exige contraseñas de 10 caracteres con letras y números.
 - La dirección con `http://` manda siempre a `https://`.

@@ -9,6 +9,7 @@ Cierre propuesto por Claude: la celebración termina en luz verde, vuelven los m
 - Trabajos en Higgsfield: clip 1 `092dca20-1dcc-45dd-b5ba-f2d40dfdaecc`, clip 2 `171521a1-00f8-412f-bb67-9916d1500dab`.
 - Correcciones hechas con ffmpeg y Python, sin gastar créditos: rivales de rojo y azul a blanco en la toma aérea, escudos inventados del rival borrados y una palomita blanca (parecida a la de una marca real) borrada de la playera del 10 en el dribleo.
 - Montaje: clip 1, clip 2 y los primeros 2.6 s del clip 1 en reversa (los ojos se cierran). 26.1 s, 24 fps, sin audio. `hero.mp4` 1280×720, 7.7 MB. `hero-m.mp4` 608×1080, 4.3 MB, con encuadre propio en cada toma.
+- **2026-12-23, más nítido y sin gastar créditos.** Los 578 cuadros distintos se ampliaron en el contenedor con Real-ESRGAN (`realesr-animevideov3-x2`, licencia BSD-3): 70 % mejorado y 30 % ampliación normal. Hoy `hero.mp4` es 1920×1080, 9.3 MB, y `hero-m.mp4` 720×1280, 5.5 MB. `golazo.mp4` y `golazo-m.mp4` duran 4 s, sin pausa después del gol.
 - Para rehacerlo en 1080p: 48 créditos por clip y repetir las correcciones. Pedir permiso antes.
 
 ## Ajustes (guion original, para MAGI-2)

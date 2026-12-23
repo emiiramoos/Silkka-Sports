@@ -10,6 +10,14 @@
 
 ## Resultados reales registrados
 
+**2026-12-23, Claude (pantalla de carga, gol sin pausa, video nítido y lista de seguridad; migración 7500)**
+- `pnpm typecheck` OK. `pnpm test`: 105 + 423. BD tras reset: 447/447. E2E completo tras otro reset: 56/56.
+- GitHub Actions: primera corrida verde (65d5bab) después de más de 100 sin pasar.
+- Contraseña en local con una sesión de 2 días: pide código, rechaza uno falso y acepta el del correo.
+- Sitio de pruebas sin sesión: editar o borrar tablas da 401, subir una foto da 403 por RLS, y registrarse o entrar sin anti-bots da `captcha_failed`. `http://` responde 308 a `https://`. `created_by` de los comunicados da 401.
+- Inicio publicado: la pantalla de carga dura 2.5 s en computadora y 2.8 s en celular, el video empieza al quitarse y no hay errores de consola. El gol corre 9.5 s seguidos sin un cuadro detenido.
+- No se probó el inicio de sesión en el sitio publicado, porque el anti-bots no deja entrar a un navegador automático.
+
 **2026-12-22, Claude (tienda y Player Plus con sesión, migración 7400)**
 - `pnpm typecheck` OK. `pnpm test`: 105 + 423. BD tras reset: 446/446.
 - E2E completo tras otro reset: 52/56. Tres fallas eran un selector que ahora encontraba dos secciones en el inicio; la cuarta esperaba la dirección completa en el aviso de fallas, que ya solo lleva la sección. Corregidas y repetidas tras otro reset, junto con tienda y Player Plus: 9/9. No se repitió la batería completa.
