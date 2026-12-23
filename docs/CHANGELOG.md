@@ -6,6 +6,7 @@
 - Cuando una sección tarda en cargar aparece el logo en vez de barras grises.
 - El gol del inicio va más rápido y se repite sin detenerse. Se quitó el botón para pausar animaciones.
 - El video del inicio es más nítido (1080p en computadora) y va más oscuro.
+- Árbitro con señal lenta: lo anotado mientras se envía lo anterior ya no se queda en «Enviando…», y un gol deshecho durante el envío ya no regresa al marcador.
 - Inicio: el título va con letra de marcador LED y fallas tipo glitch, sin la frase de abajo. Los dos botones van sin fondo verde y con una estela neón que recorre su contorno.
 - Cambiar la contraseña pide un código por correo si la sesión lleva más de un día. Siempre llega un aviso del cambio.
 - El servidor exige contraseñas de 10 caracteres con letras y números.

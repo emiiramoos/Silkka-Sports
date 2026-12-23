@@ -334,6 +334,10 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
   const [editAdded, setEditAdded] = useState(false);
   const [penalties, setPenalties] = useState({ home: "", away: "" });
   const syncing = useRef(false);
+  // Algo cambió mientras se enviaba lo anterior: al terminar se envía otra vez.
+  const again = useRef(false);
+  // Eventos que ya salieron hacia el servidor, aunque no haya llegado la respuesta.
+  const attempted = useRef(new Set<string>());
   const localRef = useRef(local);
   localRef.current = local;
 
@@ -418,8 +422,12 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
   }, []);
 
   async function flush(snapshot: CaptureSnapshot) {
-    if (syncing.current) return;
+    if (syncing.current) {
+      again.current = true;
+      return;
+    }
     syncing.current = true;
+    again.current = false;
     setBusy(true);
     setError(null);
     try {
@@ -492,6 +500,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
         const eligible = events.filter((event) => !snapshot.requiresCheckin || !event.playerId || !rejected.has(event.playerId));
         omitted = events.length - eligible.length;
         if (eligible.length) {
+          for (const event of eligible) attempted.current.add(event.clientEventId);
           const { error } = await supabase.from("match_events").upsert(
             eligible.map((e) => ({ organization_id: snapshot.match.organization_id, match_id: e.matchId, client_event_id: e.clientEventId, type: e.type, team_id: e.teamId, player_id: e.playerId, minute: e.minute ?? null })),
             { onConflict: "match_id,client_event_id", ignoreDuplicates: true },
@@ -527,6 +536,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
     } finally {
       syncing.current = false;
       setBusy(false);
+      if (again.current) setRetry((current) => current + 1);
     }
   }
 
@@ -624,9 +634,10 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
 
   function removeEvent(id: string) {
     const event = all.find((e) => e.clientEventId === id);
-    if (queue.remove(id)) {
-      setPending(queue.pending());
-    } else {
+    const queued = queue.remove(id);
+    if (queued) setPending(queue.pending());
+    // Si ya salió (o va en camino), quitarlo del teléfono no basta: también se anula en el servidor.
+    if (!queued || attempted.current.has(id)) {
       const next = [...new Set([...(preview ? voids : readLocal<string[]>(voidKey) ?? []), id])];
       if (!preview && !writeLocal(voidKey, next)) return setError("No se pudo guardar el cambio en este dispositivo.");
       setVoids(next);

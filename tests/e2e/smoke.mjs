@@ -35,7 +35,7 @@ async function step(name, fn) {
     await fn();
     results.push(["✔", name]);
   } catch (e) {
-    results.push(["✘", name, process.env.STEP ? e.message : e.message.split("\n")[0]]);
+    results.push(["✘", name, process.env.STEP ? e.message : e.message.split("\n").slice(0, 3).join(" · ")]);
   }
 }
 const shot = async (page, name) => SHOTS && page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: false });
@@ -528,6 +528,34 @@ await step("Reloj del árbitro: iniciar, quitar gol, tiempo agregado y finalizar
     await page.reload();
     await score.waitFor();
     if ((await score.textContent()).trim() !== start) throw new Error("El gol quitado regresó al recargar");
+
+    // Señal lenta: lo anotado o deshecho mientras se envía lo anterior también se manda, sin tocar nada más.
+    const slowEvents = async (route) => { if (route.request().method() === "POST") await new Promise((r) => setTimeout(r, 1500)); await route.continue(); };
+    await page.route("**/rest/v1/match_events*", slowEvents);
+    const quickGoal = async () => {
+      const sending = page.waitForRequest((r) => r.url().includes("/match_events") && r.method() === "POST");
+      await goal.click();
+      await sending;
+    };
+    const removeLast = async () => {
+      await page.getByRole("button", { name: /^Quitar gol de / }).first().click();
+      await page.getByRole("button", { name: "Sí, quitar" }).click();
+    };
+    await quickGoal();
+    await page.getByRole("button", { name: "Deshacer" }).click();
+    await page.getByText("Todo guardado").waitFor({ timeout: 10_000 });
+    if ((await score.textContent()).trim() !== start) throw new Error("El gol deshecho durante el envío regresó");
+    await quickGoal();
+    await goal.click();
+    await page.getByText("Todo guardado").waitFor({ timeout: 10_000 });
+    if ((await score.textContent()).trim() !== `${h0 + 2} – ${a0}`) throw new Error("Falta un gol anotado durante el envío");
+    await removeLast();
+    await removeLast();
+    await page.getByText("Todo guardado").waitFor({ timeout: 10_000 });
+    await page.unroute("**/rest/v1/match_events*", slowEvents);
+    await page.reload();
+    await score.waitFor();
+    if ((await score.textContent()).trim() !== start) throw new Error("El servidor no quedó igual que el teléfono");
 
     // Tiempo agregado: se pregunta 2 minutos antes del final del primer tiempo.
     await page.clock.fastForward("24:00");
