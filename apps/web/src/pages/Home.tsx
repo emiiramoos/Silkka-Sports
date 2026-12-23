@@ -3,8 +3,10 @@ import { money } from "../lib/license-price.ts";
 import { ExampleRankings } from "../components/ExampleRankings.tsx";
 import { ResultRibbon } from "../components/Stadium.tsx";
 import { LedBoard } from "../components/site/LedBoard.tsx";
+import { LedTitle } from "../components/site/LedTitle.tsx";
 import { MatchObject } from "../components/site/MatchObject.tsx";
 import { StageVideo, useScenes } from "../components/site/Stage.tsx";
+import { Trail } from "../components/site/Trail.tsx";
 import { MatchStory } from "../components/site/Match.tsx";
 import { PanelTour } from "../components/site/PanelShots.tsx";
 import { PageLink } from "../components/PageLink.tsx";
@@ -79,11 +81,10 @@ export function Home() {
     <section className="night-stage h-hero" data-enter aria-labelledby="h-title">
       <StageVideo name="hero" mobile="hero-m" />
       <div className="night-wrap stage-copy">
-        <h1 id="h-title">Administra tu liga <br />de fútbol como <br />un profesional</h1>
-        <p>Calendario, credenciales y actas desde tu celular.</p>
+        <LedTitle id="h-title" lines={["Administra tu liga", "de fútbol como", "un profesional"]} />
         <div className="h-actions">
-          <PageLink className="h-btn h-btn--volt" to={signup}>Arma tu torneo <ArrowRight size={18} aria-hidden /></PageLink>
-          <PageLink className="h-btn h-btn--line" to="/como-funciona">Ver cómo funciona</PageLink>
+          <PageLink className="h-btn h-btn--trail" to={signup}>Arma tu torneo <ArrowRight size={18} aria-hidden /><Trail /></PageLink>
+          <PageLink className="h-btn h-btn--trail" to="/como-funciona">Ver cómo funciona<Trail /></PageLink>
         </div>
       </div>
     </section>

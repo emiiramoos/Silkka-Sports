@@ -10,6 +10,10 @@
 
 ## Resultados reales registrados
 
+**2026-12-23, Claude (título LED con glitch y botones con estela en el inicio)**
+- `pnpm typecheck` OK, `pnpm test` 105 + 423, y los 2 pasos de «Portada» del E2E. El E2E completo corre en GitHub.
+- A 1440, 844×390, 390 y 320 px no hay desborde. Con «reducir movimiento» no hay animación. El lector de pantalla lee el título una sola vez.
+
 **2026-12-23, Claude (pantalla de carga, gol sin pausa, video nítido y lista de seguridad; migración 7500)**
 - `pnpm typecheck` OK. `pnpm test`: 105 + 423. BD tras reset: 447/447. E2E completo tras otro reset: 56/56.
 - GitHub Actions: primera corrida verde (65d5bab) después de más de 100 sin pasar.
