@@ -1,6 +1,15 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-22 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; 6700–7200 en REVISION-7200 y 7400 en REVISION-7400; falta revisar 7300; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+**Última actualización:** 2026-12-23 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; 6700–7200 en REVISION-7200 y 7400 en REVISION-7400; falta revisar 7300 y 7500; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+
+## D-23 · Pantalla de carga, gol sin pausa y lista de seguridad (2026-12-23, Claude)
+
+- El propietario aprobó el diseño del sitio. Pidió quitar «Pausar animaciones», un gol sin tiempo muerto, el video del inicio más nítido u oscuro y una pantalla de carga de 2 a 3 segundos.
+- **Pantalla de carga** en `apps/web/src/lib/splash.ts` (el marcado sigue en `index.html`). `MIN` 2 s y `MAX` 5 s. Sale al abrir la página y la primera vez que se entra al panel de cada organización. `useCovered()` avisa a los videos cuándo empezar. El router va con `useTransitions={false}` para que el logo aparezca mientras llega una página.
+- **Gol.** `golazo.mp4` dura 4 s y se repite. `Match.tsx` sigue al tiempo del video (`GOAL_AT`, `STEPS`).
+- **CI en verde.** Llevaba más de 100 corridas sin pasar: dos pruebas dejaban administradores en la liga de demostración y el E2E no tenía `.env.local` ni base limpia. Hay que mirar GitHub Actions después de cada push.
+- **Seguridad.** La lista del propietario está punto por punto en `docs/SECURITY.md`. Las reglas de acceso de los dos sitios viven en `ACCESO` (`scripts/hosted/entorno.mjs`) y las aplica `deploy-db.mjs`. Migración 7500: comunicados sin el identificador del autor.
+- **Falta del propietario:** encender las alertas de Dependabot en GitHub (Settings → Advanced Security).
 
 ## SEC-7400 · Cierre de la revisión de GPT al lanzamiento (2026-12-22, GPT revisó, Claude corrigió)
 
@@ -83,7 +92,7 @@
 - El directorio de ligas ahora lee ligas públicas activas con sus categorías (`public_category_results`), sin cambios en la BD.
 - Los nueve videos del sitio son finales. Pasos de publicación y de reemplazo: `docs/pedidos/D-19-SITIO.md` §Estado.
 - Acceso, recuperación, invitación, 404, legales y portal de liga ya usan el diseño nuevo (`AccessStage`, `NotFound`).
-- Video del inicio «Los ojos» instalado (Happy Wan, 26 s): `docs/pedidos/D-22-OJOS-HIGGSFIELD.md`. Al reemplazar un video hay que subirlo con `upload-media.mjs sitio` y aumentar `VIDEO_VERSION` en `Stage.tsx` (va en 2).
+- Video del inicio «Los ojos» instalado (Happy Wan, 26 s): `docs/pedidos/D-22-OJOS-HIGGSFIELD.md`. Al reemplazar un video hay que subirlo con `upload-media.mjs sitio` y aumentar `VIDEO_VERSION` en `Stage.tsx`.
 
 ## SEC-6400 · Cierre de la revisión de GPT a 6200 y 6300 (2026-12-21, Claude)
 

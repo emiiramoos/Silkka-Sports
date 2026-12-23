@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
 import "./org-notices.css";
 import { Bell, CheckCircle2, Mail, MailCheck, MailWarning, Send } from "lucide-react";
-import { Alert, Badge, Button, Card, EmptyState, Skeleton } from "@silkka/ui";
+import { Alert, Badge, Button, Card, EmptyState } from "@silkka/ui";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { useAsync } from "../lib/useAsync.ts";
+import { BrandLoader } from "./BrandLoader.tsx";
 
 /** Tipos de aviso de Silkka (mismos valores que el check de `org_notices.kind`). */
 export const NOTICE_KIND: Record<string, { label: string; tone?: "warning" | "danger" | "info" }> = {
@@ -69,7 +70,7 @@ export function OrgNoticesInbox({ orgId }: { orgId: string }) {
     setJustRead(new Set(pending.map((n) => n.id)));
     return data;
   }, [orgId]);
-  if (state.loading && !state.data) return <Skeleton lines={5} />;
+  if (state.loading && !state.data) return <BrandLoader />;
   if (state.error || !state.data) return <Alert tone="danger">No se pudieron cargar los avisos.</Alert>;
   if (state.data.notices.length === 0) return <EmptyState icon={<Bell size={28} aria-hidden />} title="Sin avisos por ahora">
     Aquí verás los recordatorios y avisos que te mande el equipo de Silkka, por ejemplo cuando tu plan esté por terminar.

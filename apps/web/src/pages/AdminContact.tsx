@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { Archive, CheckCircle2, CircleDot, Mail, RotateCcw, Send } from "lucide-react";
 import { useSearchParams } from "react-router";
-import { Alert, Badge, Button, Skeleton } from "@silkka/ui";
+import { Alert, Badge, Button } from "@silkka/ui";
 import { friendlyError, supabase, type Tables } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { CONTACT_KINDS } from "./Contact.tsx";
 import { mailtoHref } from "../lib/contact.ts";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 type Kind = keyof typeof CONTACT_KINDS;
 type Status = "new" | "answered" | "archived";
@@ -69,7 +70,7 @@ export function AdminContact({ openByKind, emailReady }: { openByKind: Partial<R
       ? "Las respuestas salen por correo desde el buzón de cada tipo (privacidad@, facturacion@, soporte@, ventas@ o contacto@) y le llegan a la persona."
       : "Mientras se conecta el envío automático, al responder se abre Gmail con la respuesta lista; el mensaje queda como atendido."}</p>
 
-    {state.loading && !state.data ? <Skeleton lines={4} /> : state.error ? <Alert tone="danger">No se pudieron cargar los mensajes.</Alert> : <>
+    {state.loading && !state.data ? <BrandLoader /> : state.error ? <Alert tone="danger">No se pudieron cargar los mensajes.</Alert> : <>
       {!state.data?.messages.length && <p className="sk-muted">
         {status === "new" ? "No hay mensajes abiertos" : status === "answered" ? "No hay mensajes atendidos" : "No hay mensajes archivados"}
         {kind ? ` de «${CONTACT_KINDS[kind]}».` : "."}

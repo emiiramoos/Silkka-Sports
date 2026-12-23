@@ -6,7 +6,7 @@
 // El sitio definitivo exige SILKKA_ENTORNO=definitivo y el visto bueno del propietario (entorno.mjs).
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { consulta, literal, proyecto, supabase } from "./entorno.mjs";
+import { ACCESO, consulta, literal, proyecto, supabase } from "./entorno.mjs";
 
 const { ref, live } = proyecto();
 if (live && process.argv.includes("--seed")) throw new Error("El sitio definitivo nunca lleva datos de demostración");
@@ -45,13 +45,15 @@ const emails = {
   invite: "Te invitaron a Silkka Sports",
   magic_link: "Tu enlace para entrar a Silkka Sports",
   email_change: "Confirma tu nuevo correo en Silkka Sports",
+  reauthentication: "{{ .Token }} es tu código de Silkka Sports",
+  password_changed_notification: "Cambió la contraseña de tu cuenta de Silkka Sports",
 };
-const auth = {};
+const auth = { ...ACCESO };
 for (const [kind, subject] of Object.entries(emails)) {
   auth[`mailer_subjects_${kind}`] = subject;
   auth[`mailer_templates_${kind}_content`] = readFileSync(join(root, "templates", `${kind}.html`), "utf8");
 }
-process.stdout.write("Correos de autenticación en español… ");
+process.stdout.write("Reglas de acceso y correos en español… ");
 try {
   await supabase("PATCH", `/projects/${ref}/config/auth`, auth);
   console.log("ok");

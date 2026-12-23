@@ -41,5 +41,13 @@ export async function supabase(method, path, body) {
   if (!response.ok) throw new Error(`Supabase ${method} ${path.replace(/[a-z]{20}/, "…")}: HTTP ${response.status} ${text.slice(0, 1500)}`);
   return text ? JSON.parse(text) : [];
 }
+/** Reglas de acceso de los dos sitios. La pantalla pide lo mismo, pero quien las hace cumplir es el servidor. */
+export const ACCESO = {
+  mailer_autoconfirm: false, external_anonymous_users_enabled: false, mailer_secure_email_change_enabled: true,
+  refresh_token_rotation_enabled: true,
+  password_min_length: 10, password_required_characters: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789",
+  // Con una sesión de más de un día, cambiar la contraseña pide un código por correo. Y siempre se avisa del cambio.
+  security_update_password_require_reauthentication: true, mailer_notifications_password_changed_enabled: true,
+};
 export const consulta = (ref) => (query) => supabase("POST", `/projects/${ref}/database/query`, { query });
 export const literal = (value) => `'${String(value).replaceAll("'", "''")}'`;

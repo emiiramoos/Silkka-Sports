@@ -17,6 +17,7 @@ import {
   CalendarPreview, CalendarRulesFields, Check, CompetitionFields, EditorSection, TimeZoneField, KnockoutPreview, LeagueFields,
   SeasonFields, Select, TeamFields, validateVenue, VenueFields,
 } from "./LeagueBuilderFields.tsx";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 export function SaveForm({ children, label = "Guardar cambios", save }: { children: ReactNode; label?: string; save: () => Promise<void> }) {
   const [status, setStatus] = useState("");
@@ -75,7 +76,7 @@ function EditableLeague({ data, leagueId, reloadBuilder }: { data: BuilderData; 
   const refresh = () => { state.reload(); reloadBuilder(); };
 
   if (state.error) return <Alert tone="danger">{state.error}</Alert>;
-  if (!state.data) return <Skeleton lines={6} />;
+  if (!state.data) return <BrandLoader />;
   const { league, seasons, competitions, teams } = state.data;
   const season = seasons.find((item) => item.id === seasonId);
   const venue = data.venues.find((item) => item.id === venueId);

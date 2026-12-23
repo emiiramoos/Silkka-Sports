@@ -4,13 +4,14 @@ import { shortDate } from "../lib/tournament-term.ts";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ArrowRight, ImagePlus, Trophy } from "lucide-react";
-import { Alert, Button, Card, Field, Skeleton } from "@silkka/ui";
+import { Alert, Button, Card, Field } from "@silkka/ui";
 import { extraPrice, loadCompetitionSlots } from "../components/CompetitionSlots.tsx";
 import { readAll } from "../lib/league-data.ts";
 import { prepareLogo } from "../lib/team-logos.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import "./tournaments.css";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 async function loadOptions(org: string) {
   const [leagues, seasons, terms, slots, months] = await Promise.all([
@@ -30,7 +31,7 @@ export function TournamentBuilder() {
   return <div className="sk-container section sk-stack tournament-builder">
     <BackLink fallback={`/panel/${orgId}/torneos`} />
     {state.error ? <Alert tone="danger">{state.error}</Alert> : state.data?.org === orgId
-      ? <Wizard key={orgId} options={state.data} /> : <Skeleton lines={5} />}
+      ? <Wizard key={orgId} options={state.data} /> : <BrandLoader />}
   </div>;
 }
 

@@ -10,6 +10,7 @@ import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { LegalGate, ShortNoticeLink } from "./Legal.tsx";
 import "./players.css";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 type Photo = Awaited<ReturnType<typeof preparePhoto>> & { filename: string };
 
@@ -62,7 +63,7 @@ function RegistrationDetails({ token, signedIn }: { token: string; signedIn: boo
   return <section className="sk-container section sk-stack registration-page">
     <h1>Inscripción al equipo</h1>
     {state.error ? <><Alert tone="danger">{state.error}</Alert><Button onClick={state.reload}>Reintentar</Button></>
-      : !state.data ? <Skeleton lines={4} /> : !team ? <>{unavailable}
+      : !state.data ? <BrandLoader /> : !team ? <>{unavailable}
         {!signedIn && <div><p>Si ya enviaste una solicitud, entra para consultar su estado.</p>{login}</div>}
       </> : <>
         <div className="sk-row"><Crest size="lg" team={{ name: team.team_name, logo_path: team.logo_path }} />

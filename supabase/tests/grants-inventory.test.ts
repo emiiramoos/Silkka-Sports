@@ -33,6 +33,11 @@ const ANON_RPC = [
 ];
 
 describe("inventario de permisos", () => {
+  it("el visitante lee los comunicados sin saber quién los escribió", async () => {
+    expect((await anon().from("announcements").select("id, title, body, published_at").limit(1)).error).toBeNull();
+    expect((await anon().from("announcements").select("created_by").limit(1)).error?.code).toBe("42501");
+  });
+
   it("todas las tablas de public tienen RLS", () => {
     expect(rows(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relrowsecurity`)).toEqual([]);

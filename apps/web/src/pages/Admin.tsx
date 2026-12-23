@@ -11,7 +11,7 @@ import {
   CreditCard, UserRound, Zap, type LucideIcon,
 } from "lucide-react";
 import { formatMXN } from "@silkka/shared";
-import { Alert, Badge, Card, Skeleton } from "@silkka/ui";
+import { Alert, Badge, Card } from "@silkka/ui";
 import { supabase } from "../lib/supabase.ts";
 import { useSession } from "../lib/session.tsx";
 import { must, useAsync } from "../lib/useAsync.ts";
@@ -19,6 +19,7 @@ import { AdminStore } from "./AdminStore.tsx";
 import { AdminPlans } from "./AdminPlans.tsx";
 import { StepUpProvider } from "../lib/step-up.tsx";
 import "./admin.css";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 export interface Metrics {
   organizations_total: number;
@@ -71,7 +72,7 @@ export function Admin() {
       <div className="sk-container section admin-shell">
         <AdminNav openTickets={m?.open_tickets ?? 0} section={section} />
         <div className="sk-stack admin-shell__main">
-          {state.loading && !state.data ? <Skeleton lines={8} /> : state.error || !state.data || !m ? <Alert tone="danger">{state.error}</Alert> : <>
+          {state.loading && !state.data ? <BrandLoader /> : state.error || !state.data || !m ? <Alert tone="danger">{state.error}</Alert> : <>
             {section === "negocio" && <Business metrics={m} audit={state.data.audit} />}
             {section === "mensajes" && <AdminContact openByKind={m.open_by_kind ?? {}} emailReady={Boolean(m.email_configured)} />}
             {section === "clientes" && (orgId ? <AdminClient orgId={orgId} /> : <Clients orgs={state.data.orgs} plans={state.data.plans} />)}

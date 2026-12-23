@@ -1,11 +1,12 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { formatMXN } from "@silkka/shared";
 import type { AdminPaymentOrder, PaymentOrderStatus } from "@silkka/types";
-import { Alert, Badge, Button, Card, Field, Skeleton } from "@silkka/ui";
+import { Alert, Badge, Button, Card, Field } from "@silkka/ui";
 import { KIND_LABEL } from "../lib/billing.ts";
 import { useStepUp } from "../lib/step-up.tsx";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 /** T-11b · Pagos con Stripe (modo de prueba): revisar pagos y reembolsos, anular lo que no debe aplicarse y
  *  decidir qué pasa con una compra ya entregada que se reembolsó. */
@@ -155,7 +156,7 @@ export function AdminPayments() {
         onClick={() => { setFilter(f.key); setMessage(""); resetOlder(); }}>{f.label}</Button>)}
     </div>
     <p ref={result} role="status" tabIndex={-1} className="admin-payments__result">{message}</p>
-    {state.error ? <Alert tone="danger">{state.error}</Alert> : !orders ? <Skeleton lines={4} />
+    {state.error ? <Alert tone="danger">{state.error}</Alert> : !orders ? <BrandLoader />
       : !orders.length ? <p className="sk-help">{filter === "attention" ? "Sin pagos que requieran atención en este filtro." : "No hay pagos con este filtro."}</p>
       : <ul className="sk-stack admin-payments" aria-label="Órdenes de pago">
         {orders.map((order) => <li key={order.id} aria-labelledby={`orden-${order.id}`}>

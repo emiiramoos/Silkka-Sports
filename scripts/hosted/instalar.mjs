@@ -5,7 +5,7 @@
 //   … instalar.mjs --superadmin correo@dominio   (la persona ya creó y confirmó su cuenta en el sitio)
 // Las llaves (Resend, Turnstile) las pega el propietario en Supabase; este script no las pide ni las imprime.
 import { pathToFileURL } from "node:url";
-import { consulta, literal, proyecto, supabase } from "./entorno.mjs";
+import { ACCESO, consulta, literal, proyecto, supabase } from "./entorno.mjs";
 
 export const ajustes = (site) => `
 update public.platform_settings set value = '"invite"' where key = 'billing.mode' and value <> '"invite"';
@@ -38,9 +38,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     if (!/^https:\/\/[a-z0-9.-]+$/.test(site ?? "")) throw new Error("Falta SITE_URL (https://… sin diagonal al final)");
     await sql(`begin;${ajustes(site)}\ncommit;`);
     await supabase("PATCH", `/projects/${ref}/config/auth`, {
-      site_url: site, uri_allow_list: `${site}/**`, mailer_autoconfirm: false,
-      external_anonymous_users_enabled: false, password_min_length: 10, refresh_token_rotation_enabled: true,
-      mailer_secure_email_change_enabled: true,
+      site_url: site, uri_allow_list: `${site}/**`, ...ACCESO,
     });
     console.log("Ajustes del sitio definitivo listos. El registro sigue cerrado hasta encender el anti-bots (setup-turnstile.mjs --enable).");
   }

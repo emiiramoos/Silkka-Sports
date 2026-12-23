@@ -172,23 +172,39 @@ export function RecoverPassword() {
 export function PasswordForm({ onSaved }: { onSaved: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Con una sesión de más de un día, el servidor pide un código por correo antes de aceptar el cambio.
+  const [askCode, setAskCode] = useState(false);
+  async function sendCode() {
+    const { error } = await supabase.auth.reauthenticate();
+    if (error) return setError(friendlyError(error));
+    setAskCode(true);
+  }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    const password = String(new FormData(form).get("password"));
+    const values = new FormData(form);
+    const password = String(values.get("password"));
+    const nonce = String(values.get("code") ?? "").trim();
     if (invalidPassword(password)) return setError(passwordHelp);
     setError(null);
     setBusy(true);
-    const result = await supabase.auth.updateUser({ password });
+    const result = await supabase.auth.updateUser(nonce ? { password, nonce } : { password });
+    if (result.error?.code === "reauthentication_needed") await sendCode();
     setBusy(false);
+    if (result.error?.code === "reauthentication_needed") return;
     if (result.error) return setError(friendlyError(result.error));
     form.reset();
+    setAskCode(false);
     onSaved();
   }
   return <form className="sk-stack" onSubmit={submit}>
     <Field label="Nueva contraseña" htmlFor="new-password" help={passwordHelp}>
       <input id="new-password" name="password" className="sk-input" type="password" minLength={10} required autoComplete="new-password" />
     </Field>
+    {askCode && <Field label="Código de tu correo" htmlFor="password-code" help="Te lo acabamos de enviar para confirmar que eres tú.">
+      <input id="password-code" name="code" className="sk-input" inputMode="numeric" autoComplete="one-time-code" required autoFocus />
+    </Field>}
+    {askCode && <Button type="button" variant="ghost" disabled={busy} onClick={() => void sendCode()}>Enviar otro código</Button>}
     {error && <Alert tone="danger">{error}</Alert>}
     <Button type="submit" size="lg" disabled={busy}>Guardar contraseña</Button>
   </form>;

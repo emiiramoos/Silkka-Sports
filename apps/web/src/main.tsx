@@ -15,7 +15,7 @@ import { AccessStage } from "./components/site/AccessStage.tsx";
 import { NotFound } from "./pages/NotFound.tsx";
 import { Crash } from "./pages/Crash.tsx";
 import { watchErrors } from "./lib/report-error.ts";
-import { hideSplash } from "./lib/splash.ts";
+import { openWithSplash } from "./lib/splash.ts";
 import { LEAGUES_OPEN, STORE_OPEN } from "./lib/site-sections.ts";
 import { BrandLoader } from "./components/BrandLoader.tsx";
 import { Auth, RecoverPassword } from "./pages/Auth.tsx";
@@ -153,7 +153,8 @@ createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <SessionProvider>
       <Suspense fallback={<BrandLoader />}>
-        <RouterProvider router={router} />
+        {/* Sin transición: si una página tarda en llegar se ve el logo y no la página anterior congelada. */}
+        <RouterProvider router={router} useTransitions={false} />
       </Suspense>
     </SessionProvider>
   </StrictMode>,
@@ -163,4 +164,4 @@ if (!preview && "serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js"));
 }
 
-hideSplash();
+openWithSplash();

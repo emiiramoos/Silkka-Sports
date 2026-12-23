@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { bucketMedia } from "../../lib/media-origin.ts";
+import { useCovered } from "../../lib/splash.ts";
 import "./site.css";
 
 export const media = (file: string) => `${import.meta.env.BASE_URL}media/${file}`;
@@ -65,7 +66,10 @@ export function useScenes() {
 export function StageVideo({ name, mobile, lazy = false }: { name: string; mobile?: string; lazy?: boolean }) {
   const stage = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const play = usePlaying(stage);
+  const onScreen = usePlaying(stage);
+  // Detrás de la pantalla de carga el video se descarga, pero empieza cuando ya se puede ver.
+  const covered = useCovered();
+  const play = onScreen && !covered;
   const source = useSyncExternalStore(subscribe, () => mobile && portrait?.matches ? mobile : name);
   const still = useSyncExternalStore(subscribe, () => motion?.matches || !!connection?.saveData);
   const [failed, setFailed] = useState<string>();
@@ -75,12 +79,12 @@ export function StageVideo({ name, mobile, lazy = false }: { name: string; mobil
   const available = !still && failed !== source && ready === source;
   // Dale al póster un cuadro completo de pintura antes de pedir el MP4.
   useEffect(() => {
-    if (!play || still || loaded !== source || ready === source) return;
+    if (!onScreen || still || loaded !== source || ready === source) return;
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => setReady(source));
     });
     return () => cancelAnimationFrame(frame);
-  }, [play, still, loaded, ready, source]);
+  }, [onScreen, still, loaded, ready, source]);
   useEffect(() => {
     const node = video.current;
     if (!node || !play) return;
@@ -96,7 +100,7 @@ export function StageVideo({ name, mobile, lazy = false }: { name: string; mobil
         if (!image.src.endsWith("/brand/hero-cancha.webp")) image.src = `${import.meta.env.BASE_URL}brand/hero-cancha.webp`;
         else setLoaded(source);
       }} />
-    {available && <video key={source} ref={video} muted loop playsInline preload="none"
+    {available && <video key={source} ref={video} muted loop playsInline preload="auto"
       src={clip(source)} onPlaying={(event) => event.currentTarget.setAttribute("data-ready", "")}
       onError={() => setFailed(source)} />}
   </div>;

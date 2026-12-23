@@ -3,12 +3,13 @@ import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useParams } from "react-router";
-import { Alert, Badge, Button, Card, EmptyState, Field, Skeleton } from "@silkka/ui";
+import { Alert, Badge, Button, Card, EmptyState, Field } from "@silkka/ui";
 import { normalizeText } from "@silkka/shared";
 import type { Database } from "@silkka/types";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import "./players.css";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
 
@@ -87,7 +88,7 @@ export function OrganizerSanctions() {
       </div>
       {preview && <Alert tone="warning">Vista previa: los cambios solo se ven en pantalla.</Alert>}
       {message && <div className={message.tone === "ok" ? "sk-alert import-ok" : "sk-alert sk-alert--danger"} role={message.tone === "ok" ? "status" : "alert"}>{message.text}</div>}
-      {state.error ? <Alert tone="danger">{state.error}</Alert> : !state.data ? <Skeleton lines={6} /> : <>
+      {state.error ? <Alert tone="danger">{state.error}</Alert> : !state.data ? <BrandLoader /> : <>
         <Card title={`Suspendidos ahora (${active.length})`}>
           {active.length === 0 ? <EmptyState icon={<ShieldCheck size={28} aria-hidden />} title="Nadie suspendido">Cuando un acta aprobada traiga rojas o amarillas acumuladas, aparecerán aquí.</EmptyState>
             : <ul className="plain-list sanction-list">

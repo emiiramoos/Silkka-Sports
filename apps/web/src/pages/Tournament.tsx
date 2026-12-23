@@ -6,7 +6,7 @@ import { Trophy } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ChoiceStrip } from "../components/TournamentFilters.tsx";
-import { Alert, Badge, Button, Card, EmptyState, Skeleton } from "@silkka/ui";
+import { Alert, Badge, Button, Card, EmptyState } from "@silkka/ui";
 import {
   DEFAULT_STANDINGS_CONFIG, buildBracket, computeStandings, playoffRoundName, playoffWinner, qualifiers,
   type MatchResult, type StandingRow, type StandingsConfig,
@@ -18,6 +18,7 @@ import { TournamentCategories } from "../components/TournamentCategories.tsx";
 import { TournamentRankings } from "../components/TournamentRankings.tsx";
 import "./players.css";
 import "./tournaments.css";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 async function coverUrl(org: string, competition: string) {
   const folder = `${org}/${competition}`;
@@ -63,7 +64,7 @@ export function Tournament() {
   const { orgId = "", competitionId = "" } = useParams();
   const state = useAsync(() => load(orgId, competitionId), [orgId, competitionId]);
   if (state.error) return <div className="sk-container section"><Alert tone="danger">{state.error}</Alert></div>;
-  if (state.data?.orgId !== orgId || state.data.competition.id !== competitionId) return <div className="sk-container section"><Skeleton lines={8} /></div>;
+  if (state.data?.orgId !== orgId || state.data.competition.id !== competitionId) return <BrandLoader />;
   return <TournamentView key={competitionId} data={state.data} orgId={orgId} reload={state.reload} />;
 }
 
@@ -86,7 +87,7 @@ function tournamentStats({ matches, competition, teams, league }: Awaited<Return
 export function RankingView({ orgId, competitionId }: { orgId: string; competitionId: string }) {
   const state = useAsync(() => load(orgId, competitionId), [orgId, competitionId]);
   if (state.error) return <Alert tone="danger">{state.error}</Alert>;
-  if (!state.data) return <Skeleton lines={6} />;
+  if (!state.data) return <BrandLoader />;
   const { org, competition, league, teams, matches } = state.data;
   return <TournamentRankings org={orgId} organization={org.name} competition={competition.id}
     title={[league.name, competition.name, competition.season?.name].filter(Boolean).join(" · ")}

@@ -1,11 +1,12 @@
 import { BackLink } from "../components/BackLink.tsx";
 import { useState, type FormEvent } from "react";
 import { useParams } from "react-router";
-import { Alert, Button, Card, Skeleton } from "@silkka/ui";
+import { Alert, Button, Card } from "@silkka/ui";
 import { fmtDate } from "../lib/league-data.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import "./credentials.css";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
 
@@ -65,7 +66,7 @@ function ReviewQueue({ orgId }: { orgId: string }) {
     <Alert tone="warning">Si rechazas, revisa el acta: los eventos de ese jugador siguen registrados.</Alert>
     <div aria-live="polite">{message && <Alert>{message}</Alert>}</div>
     {error && <div role="alert"><Alert tone="danger">{error}</Alert></div>}
-    {state.loading ? <Skeleton /> : state.error ? <Alert tone="danger">{state.error}</Alert> : <>
+    {state.loading ? <BrandLoader /> : state.error ? <Alert tone="danger">{state.error}</Alert> : <>
       {!state.data?.items.length && <p>No hay registros pendientes.</p>}
       {state.data?.items.map((item) => <Card key={item.id} title={item.player}>
         <p>{item.match}</p>

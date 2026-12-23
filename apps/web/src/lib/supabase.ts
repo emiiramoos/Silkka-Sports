@@ -30,6 +30,9 @@ export function friendlyError(err: { code?: string; message?: string; hint?: str
   if (err.code === "over_email_send_rate_limit") return "Enviamos muchos correos en poco tiempo. Espera unos minutos e inténtalo de nuevo.";
   if (err.code === "captcha_failed" || /captcha/i.test(err.message ?? ""))
     return "No pudimos comprobar que eres una persona. Espera la verificación e intenta de nuevo.";
+  if (err.code === "reauthentication_not_valid") return "Ese código no es correcto o ya venció. Pide otro.";
+  if (err.code === "same_password") return "Esa ya es tu contraseña. Elige una distinta.";
+  if (err.code === "weak_password") return "Usa al menos 10 caracteres, con letras y números.";
   if (err.code === "user_already_exists") return "Ya hay una cuenta con ese correo. Entra con tu contraseña.";
   if (err.hint === "verificacion_requerida") return "Por seguridad, confirma el cambio con el código que te enviamos por correo y vuelve a guardar.";
   if (err.code === "42501") return "No tienes permiso para realizar esta acción.";

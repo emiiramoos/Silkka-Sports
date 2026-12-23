@@ -15,7 +15,7 @@
 | Idempotencia offline | `UNIQUE (match_id, client_event_id)` | test BD + E2E |
 | Auditoría | Triggers en tablas críticas e intervenciones de superadmin | "bloquea escrituras…" |
 | Secretos | `.env*` ignorados; llaves locales leídas de `supabase status`; sin service role en frontend | `.gitignore` |
-| Contraseñas | Mínimo 10 caracteres con letras y dígitos (GoTrue) | config |
+| Contraseñas | Mínimo 10 caracteres con letras y dígitos, exigido por el servidor en los dos sitios | `entorno.mjs` (`ACCESO`) y `revisar.mjs` |
 | Lectura pública por proyección | Vistas con columnas explícitas; sin acceso anónimo a tablas base de partidos, eventos y sedes | `review-001.test.ts` [H1] |
 | Roles acotados | Membresías con liga/equipo no heredan poderes de la organización (fallan cerrado) | [H2] |
 | Coherencia de partidos y eventos | Triggers: equipos de la liga de la competición; evento con equipo del partido y jugador de ese equipo | [H2] |
@@ -30,19 +30,43 @@
 | Vistas de solo lectura | Sin `INSERT/UPDATE/DELETE` para los roles de API (verificado con `has_table_privilege`) | [002-M6] |
 | Catálogo | `FORCE RLS` en todas las tablas de `public`, sin escritura de `anon` y `search_path` fijo en `SECURITY DEFINER` (verificado por consulta al catálogo) | [L15] |
 
-## Pendiente antes de producción (BACKLOG)
-- **Rate limiting:** límites de GoTrue (configurables en `config.jsonc`), más Cloudflare (WAF/rate limit) frente a los endpoints públicos y un límite por usuario en las RPC sensibles.
-- Validación de archivos en Storage: tipos MIME permitidos, tamaño máximo, ruta `org_id/…` y políticas por organización.
-- Headers de seguridad (CSP estricta, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) mediante `_headers` de Cloudflare Pages.
-- MFA opcional para propietarios y obligatorio para superadmins.
-- Verificación de email obligatoria en producción (`enable_confirmations`).
-- Monitoreo (Sentry plan gratuito) y alertas.
-- Dependabot y `pnpm audit` en la CI.
-- Proyecciones públicas también para ligas, temporadas, competiciones, equipos y comunicados (hoy anónimo lee sus tablas base; columnas no sensibles) (S-04).
-- Ejecución por función en el esquema `app` en vez de grant general (S-05).
-- Política de retención de la auditoría.
-- Revisión externa de seguridad (presupuesto $5,000 MXN, Fase 7) y pentest de RLS.
-- Política de retención y derechos ARCO (LFPDPPP), aviso de privacidad, consentimiento de tutores: revisión legal (Fase 7).
+## Lista del propietario (revisada el 2026-12-23)
+
+Cada punto se comprobó en el código, en la base local o contra el sitio de pruebas publicado, sin sesión.
+
+| Punto | Estado | Cómo está |
+|---|---|---|
+| Ocultar API keys | ✅ | El paquete publicado solo lleva la llave pública. Las menciones a `service_role` y `sb_secret_` son texto de la librería de Supabase |
+| Eliminar secretos de Git | ✅ | Historial completo (241 commits) sin llaves; GitHub bloquea subir secretos (secret scanning y push protection encendidos) |
+| Llave pública para la BD | ✅ | `VITE_SUPABASE_ANON_KEY`; nunca la privilegiada |
+| Row level security | ✅ | 62 de 62 tablas con RLS habilitado y forzado |
+| Encriptar datos sensibles | ✅ | CURP: solo HMAC con pimienta y versión enmascarada. Enlaces y códigos: hash. En disco cifra Supabase (AES-256). Respaldos cifrados con GPG. Teléfono y fecha de nacimiento quedan legibles para quien tiene permiso en su liga |
+| Forzar la autenticación | ✅ | 53 de 72 tablas y vistas rechazan por completo al visitante; las 19 restantes son las públicas (planes, ligas, resultados) |
+| Restringir el acceso a registros | ✅ | `tenant-isolation`, `review-001`, `review-002` y otras |
+| Bloquear manipulación de campos | ✅ | Permisos por columna, disparadores y RPC; `organization_id` inmutable |
+| Proteger la sesión y las cookies | ✅ | No hay cookies de sesión: Supabase la guarda en el navegador y vence cada hora con renovación rotativa. La CSP impide ejecutar scripts ajenos, que es como se roba una sesión guardada así. «Cerrar sesión en todos los dispositivos» |
+| Contraseñas con hash | ✅ | bcrypt en Supabase Auth; Silkka nunca las ve |
+| Contraseña mínima | ✅ corregido | El servidor de pruebas aceptaba 6 caracteres; ahora exige 10 con letras y números (`ACCESO` en `scripts/hosted/entorno.mjs`) |
+| Cambiar la contraseña | ✅ nuevo | Con una sesión de más de un día pide un código por correo, y siempre avisa por correo del cambio |
+| Rate limiting | ✅ | Límites de Supabase Auth, contacto, avisos de falla, correos y webhook |
+| Bots | ✅ | Turnstile en registro, entrada, recuperación y contacto. Sin él el servidor responde `captcha_failed` |
+| Parametrizar consultas | ✅ | PostgREST y RPC; ninguna función con SQL dinámico de datos de usuario |
+| Validar entradas | ✅ | Restricciones y RPC en la BD; la pantalla solo ayuda |
+| Sanitizar contenido | ✅ | React escapa todo; no hay `dangerouslySetInnerHTML`, `innerHTML` ni `eval` |
+| Restringir archivos | ✅ | Tipos y tamaño por bucket (200–300 KB, solo imágenes) y políticas por organización; fotos de jugadores privadas |
+| Devolver solo lo necesario | ✅ corregido | Vistas públicas por proyección. Los comunicados ya no revelan el identificador de quien los escribió (migración 7500) |
+| Security headers | ✅ | CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, COOP |
+| Forzar HTTPS | ✅ corregido | `http://` respondía la página; ahora redirige a `https://`. La base también exige conexión cifrada |
+| Escanear dependencias | ✅ | `pnpm audit` en cada subida (0 vulnerabilidades) y Dependabot semanal. Las alertas de Dependabot las enciende el propietario en GitHub |
+| Recortar la REST API | ✅ | Lista cerrada de funciones anónimas (`grants-inventory`); GraphQL apagado y sin índice público de la API |
+| Aviso de cookies | ✅ | Sin cookies de rastreo ni publicidad: basta «Almacenamiento y cookies» en el pie. Si algún día se agrega analítica o publicidad, hay que pedir permiso antes |
+
+## Pendiente
+- Contraseñas filtradas (HIBP) y vencimiento de sesión por inactividad: requieren Supabase Pro.
+- MFA para propietarios; el superadmin ya confirma los cambios públicos con un código por correo.
+- Proyecciones públicas también para ligas, temporadas, competiciones y equipos (S-04; columnas no sensibles).
+- Ejecución por función en el esquema `app` (S-05) y política de retención de la auditoría.
+- Revisión externa de seguridad (presupuesto $5,000 MXN) y revisión legal de los textos.
 
 ## Reporte de vulnerabilidades
 Durante el desarrollo, reportar al propietario por un canal privado. No abrir issues públicos con detalles explotables (el repositorio es público).

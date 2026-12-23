@@ -77,7 +77,7 @@ export interface LeagueBundle {
   config: StandingsConfig;
   events: MatchEvent[];
   players: Map<string, { display_name: string; team_id: string | null }>;
-  announcements: Tables<"announcements">[];
+  announcements: Pick<Tables<"announcements">, "id" | "title" | "body" | "published_at">[];
   sponsors: Views<"public_sponsors">[];
 }
 
@@ -118,7 +118,7 @@ export async function loadLeague(orgSlug: string, leagueSlug: string): Promise<L
   const [teams, seasons, announcements, sponsors] = await Promise.all([
     supabase.from("teams").select("*").eq("league_id", league.id).order("name"),
     supabase.from("seasons").select("id, name, starts_on, created_at, competitions(id, name, created_at, rules, playoff_seeds, champion_team_id)").eq("league_id", league.id),
-    supabase.from("announcements").select("*").eq("league_id", league.id).order("published_at", { ascending: false }).limit(5),
+    supabase.from("announcements").select("id, title, body, published_at").eq("league_id", league.id).order("published_at", { ascending: false }).limit(5),
     supabase.from("public_sponsors").select("*").eq("league_id", league.id),
   ]);
   type CompetitionRow = { id: string; name: string; created_at: string; rules: PublicCompetition["rules"]; playoff_seeds: string[] | null; champion_team_id: string | null };

@@ -2,7 +2,7 @@ import { BackLink } from "../components/BackLink.tsx";
 import { loadLetters } from "../components/TournamentLetters.tsx";
 import { shortDate, expiredOn } from "../lib/tournament-term.ts";
 import { Link, useParams, useSearchParams } from "react-router";
-import { Alert, Card, Skeleton } from "@silkka/ui";
+import { Alert, Card } from "@silkka/ui";
 import { categoryIndex, LicenseStatus } from "../components/TournamentCategories.tsx";
 import { readAll } from "../lib/league-data.ts";
 import { supabase } from "../lib/supabase.ts";
@@ -10,6 +10,7 @@ import { must, useAsync } from "../lib/useAsync.ts";
 import { RankingView } from "./Tournament.tsx";
 import { ExampleRankings } from "../components/ExampleRankings.tsx";
 import "./tournaments.css";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 async function directory(org: string) {
   if (import.meta.env.VITE_PREVIEW === "1") {
@@ -37,7 +38,7 @@ export function Tournaments({ rankings = false }: { rankings?: boolean }) {
   const state = useAsync(() => directory(orgId), [orgId]);
   const base = `/panel/${orgId}`;
   if (state.error) return <Alert tone="danger">{state.error}</Alert>;
-  if (state.data?.org !== orgId) return <Skeleton lines={5} />;
+  if (state.data?.org !== orgId) return <BrandLoader />;
   const { events, categories } = state.data;
   const active = events.filter((c) => !c.ended && !c.blocked && !c.expired);
   const frozen = events.filter((c) => !c.ended && (c.blocked || c.expired));

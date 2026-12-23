@@ -2,7 +2,7 @@ import { BackLink } from "../components/BackLink.tsx";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ChevronDown, Search } from "lucide-react";
-import { Alert, Button, Card, Skeleton } from "@silkka/ui";
+import { Alert, Button, Card } from "@silkka/ui";
 import { payOrRun, useBillingInfo } from "../lib/billing.ts";
 import { BillingNotice } from "../components/BillingNotice.tsx";
 import { formatMXN } from "@silkka/shared";
@@ -16,6 +16,7 @@ import { must, useAsync } from "../lib/useAsync.ts";
 import { useTournamentScope } from "../components/TournamentFilters.tsx";
 import { competitionDirectory } from "../lib/competition-directory.ts";
 import "./credentials.css";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
 const days30 = 30 * 24 * 60 * 60 * 1000;
@@ -161,7 +162,7 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
     <BackLink fallback={`/panel/${orgId}`} />
     <h1>Credenciales</h1>
     {state.error && <Alert tone="danger">{state.error}</Alert>}
-    {state.loading && !state.data && <Skeleton />}
+    {state.loading && !state.data && <BrandLoader />}
     <div aria-live="polite">{message && <Alert>{message}</Alert>}</div>
     {error && <div role="alert"><Alert tone="danger">{error}</Alert></div>}
     {balance && <section className="cred-balance" aria-label="Saldo de credenciales">
@@ -294,7 +295,7 @@ function PrintCard({ orgId, playerId }: { orgId: string; playerId: string }) {
   return <div className="sk-container section sk-stack credentials credential-print">
     <BackLink className="credential-print__actions" fallback={`/panel/${orgId}/credenciales`} />
     <h1 className="credential-print__actions">Credencial imprimible</h1>
-    {state.loading ? <Skeleton /> : state.error ? <Alert tone="danger">{state.error}</Alert> : player && <>
+    {state.loading ? <BrandLoader /> : state.error ? <Alert tone="danger">{state.error}</Alert> : player && <>
       <SilkkaPass organization={player.organization} name={player.name} playerId={playerId} team={player.team}
         number={player.number} until={player.until} photo={player.photo}
         token={isCurrentCredential(player.until) ? player.token : null} />
@@ -335,7 +336,7 @@ function PlayerCredential({ userId }: { userId: string }) {
   const player = rows.find((row) => row.player_id === selected) ?? rows[0];
   return <div className="sk-container section sk-stack credentials">
     <h1>Mi credencial</h1>
-    {state.loading ? <Skeleton /> : state.error ? <Alert tone="danger">{state.error}</Alert> : player ? <>
+    {state.loading ? <BrandLoader /> : state.error ? <Alert tone="danger">{state.error}</Alert> : player ? <>
       {state.data?.cached && <Alert tone="warning">Sin conexión · credencial descargada en este dispositivo</Alert>}
       {rows.length > 1 && <label className="sk-stack">Credencial
         <select className="sk-input" value={player.player_id} onChange={(event) => select(event.target.value)}>

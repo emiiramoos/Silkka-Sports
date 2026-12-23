@@ -13,6 +13,7 @@ import { ProfileAvatar } from "./AccountPages.tsx";
 import { AuthForm, PasswordForm } from "./Auth.tsx";
 import { EMAILS } from "../lib/contact.ts";
 import { LegalGate, legalPages } from "./Legal.tsx";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 function accountAppPath(path: string) {
   return path === "/player-plus" ? "/player-plus?app=1" : path;
@@ -73,7 +74,7 @@ export function Invitation() {
   const { session, loading } = useSession();
   const token = invitationToken(`/invitacion${hash}`);
   if (!token) return <PasteInvitation />;
-  if (loading) return <p role="status" className="sk-container section">Cargando invitación…</p>;
+  if (loading) return <BrandLoader />;
   return <InvitationDetails key={`${token}:${session?.user.id ?? "public"}`} token={token} />;
 }
 
@@ -121,7 +122,7 @@ function InvitationDetails({ token }: { token: string }) {
     nav(accountAppPath(rolePath(role, organization_id)), { replace: true });
   }
 
-  if (details.loading) return <p role="status" className="sk-container section">Cargando invitación…</p>;
+  if (details.loading) return <BrandLoader />;
   if (!invite) return <div className="sk-container auth">
     <h1>Invitación</h1>
     <Alert tone="danger">La invitación ya no está disponible.</Alert>

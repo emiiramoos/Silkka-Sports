@@ -1,4 +1,4 @@
-import { Alert, Skeleton } from "@silkka/ui";
+import { Alert } from "@silkka/ui";
 import type { MatchEvent, StandingRow } from "@silkka/shared";
 import { readAll } from "../lib/league-data.ts";
 import { nameRankings, rankingStats } from "../lib/rankings.ts";
@@ -7,6 +7,7 @@ import { must, useAsync } from "../lib/useAsync.ts";
 import { PlayerAvatar } from "./CredentialCard.tsx";
 import { RankingsPoster } from "./RankingsPoster.tsx";
 import type { CrestTeam } from "./Scoreboard.tsx";
+import { BrandLoader } from "./BrandLoader.tsx";
 
 type Props = {
   org: string; organization: string; competition: string; title: string; standings: StandingRow[];
@@ -38,7 +39,7 @@ export function TournamentRankings({ org, organization, competition, title, stan
     return { named, players };
   }, [org, competition, matches, teams]);
   if (state.error) return <Alert tone="danger">{state.error}</Alert>;
-  if (!state.data || state.loading) return <Skeleton lines={6} />;
+  if (!state.data || state.loading) return <BrandLoader />;
   const { named, players } = state.data;
   return <RankingsPoster org={organization} title={title} teams={teams} standings={standings} {...named}
     portrait={(s) => <PlayerAvatar path={players.find((p) => p.id === s.playerId)?.photo_path} name={s.name} />} />;

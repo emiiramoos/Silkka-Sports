@@ -14,6 +14,7 @@ import { BuilderPage } from "./LeagueBuilder.tsx";
 import { EditorSection, POINTS, TIEBREAKERS } from "./LeagueBuilderFields.tsx";
 import { CompetitionForm, Regenerate } from "./LeagueEditor.tsx";
 import "./tournaments.css";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 /** Editor del torneo: todo lo del día a día, ordenado por categoría. La liga solo organiza. */
 export function TournamentEditor() {
@@ -44,7 +45,7 @@ function EditableTournament({ data, competitionId, reloadBuilder }: { data: Buil
   const [params, setParams] = useSearchParams();
   const state = useAsync(() => load(orgId, competitionId), [orgId, competitionId]);
   if (state.error) return <Alert tone="danger">{state.error}</Alert>;
-  if (!state.data) return <Skeleton lines={6} />;
+  if (!state.data) return <BrandLoader />;
   const { competition, season, league, seasons, teams, categories, blocked, terms } = state.data;
   const expired = expiredOn(competition.ends_on, data.org.timezone);
   const open = competition.status === "active" && !competition.finished_at && !competition.champion_team_id && !blocked.has(null) && !expired;

@@ -5,7 +5,7 @@ import {
   ADDED_TIME_OPTIONS, MemoryStorage, OfflineEventQueue, advance, formatClock, parseClock, phaseRank, playFormatLabel, readClock,
   scoreFromEvents, setAddedTime, startMatch, type MatchClock, type MatchEvent, type MatchEventType, type QueueStorage,
 } from "@silkka/shared";
-import { Alert, Badge, Button, Card, EmptyState, Skeleton } from "@silkka/ui";
+import { Alert, Badge, Button, Card, EmptyState } from "@silkka/ui";
 import { fmtDate } from "../lib/league-data.ts";
 import { friendlyError, supabase, type Tables } from "../lib/supabase.ts";
 import { useSession } from "../lib/session.tsx";
@@ -21,6 +21,7 @@ import { RulesList } from "../components/RulesList.tsx";
 import { loadMatchRulebook, type MatchRulebook } from "../lib/match-report.ts";
 import { TeamLabel, ScoreRow, type CrestTeam } from "../components/Scoreboard.tsx";
 import "./referee.css";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 /** Persistencia local de la cola (sobrevive recargas y cortes de red). */
 class LocalStorageQueue implements QueueStorage {
@@ -122,7 +123,7 @@ export function RefereeHome() {
   return (
     <div className="sk-container sk-stack match-stage referee-home">
       <h1 style={{ margin: 0 }}>Mis partidos</h1>
-      {state.loading ? <Skeleton /> : state.error ? <Alert tone="danger">{state.error}</Alert> : !all.length ? <EmptyState icon={<Flag size={28} aria-hidden />} title="No tienes partidos asignados" /> : <>
+      {state.loading ? <BrandLoader /> : state.error ? <Alert tone="danger">{state.error}</Alert> : !all.length ? <EmptyState icon={<Flag size={28} aria-hidden />} title="No tienes partidos asignados" /> : <>
         <div className="ref-summary">
           <div className={`ref-summary__item${pendingTotal ? " is-featured" : ""}`}>
             <span className="ref-summary__icon"><ClipboardPen size={18} aria-hidden /></span>
@@ -557,7 +558,7 @@ function MatchWorkspace({ matchId, userId }: { matchId: string; userId: string }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [online, state.loading, state.error, state.data, retry]);
 
-  if (!state.data && state.loading) return <div className="sk-container section"><Skeleton lines={6} /></div>;
+  if (!state.data && state.loading) return <BrandLoader />;
   if (state.error || !state.data) return <div className="sk-container section"><Alert tone="danger">{state.error}</Alert></div>;
   const { match, teams, roster, synced, requiresCheckin, downloadedAt } = state.data;
   const playMinutes = state.data.playMinutes ?? 60;

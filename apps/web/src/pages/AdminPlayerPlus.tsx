@@ -7,6 +7,7 @@ import { supabase } from "../lib/supabase.ts";
 import { useSession } from "../lib/session.tsx";
 import { must, useAsync } from "../lib/useAsync.ts";
 import "./player-plus.css";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 type Content = Tables<"wellness_content">;
 type Document = Tables<"wellness_documents">;
@@ -54,7 +55,7 @@ function PlayerPlusManagement() {
         <Link to="/admin">Volver a superadministración</Link>
         <h1>Administrar Player Plus</h1>
         {state.error && <Alert tone="danger">{state.error}</Alert>}
-        {state.loading ? <Skeleton lines={5} /> : state.data && <>
+        {state.loading ? <BrandLoader /> : state.data && <>
           <Card title="Contenido del plan">
             <div className="sk-stack">
               <div className="pp-editor-list">

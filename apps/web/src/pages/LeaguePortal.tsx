@@ -15,6 +15,7 @@ import { loadPublicMatchReport } from "../lib/match-report.ts";
 import { DirectoryView } from "../components/site/DirectoryView.tsx";
 import { useAsync } from "../lib/useAsync.ts";
 import "./league-portal.css";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 type Tab = "tabla" | "rankings" | "liguilla" | "calendario" | "resultados" | "goleadores" | "jornada" | "equipos";
 const TAB_LABEL: Record<Tab, string> = { tabla: "Tabla", rankings: "Rankings", liguilla: "Liguilla", calendario: "Calendario", resultados: "Resultados", goleadores: "Goleadores", jornada: "Imágenes", equipos: "Equipos" };
@@ -28,7 +29,7 @@ export function LeaguePortal() {
   const [tab, setTab] = useState<Tab | null>(null);
 
   const selection = useMemo(() => state.data && portalSelection(state.data, params.get("torneo"), params.get("ver")), [state.data, params]);
-  if (state.loading) return <div className="sk-container section"><Skeleton lines={8} /></div>;
+  if (state.loading) return <BrandLoader />;
   if (state.error || !selection) return <div className="sk-container section"><Alert tone="danger">{state.error ?? "No disponible"}</Alert></div>;
   const { scoped: d, competition, category, view } = selection;
   const tabs: Tab[] = ["tabla", "rankings", ...(competition?.seeds ? ["liguilla" as const] : []), "calendario", "resultados", "goleadores", ...(competition ? ["jornada" as const] : []), "equipos"];
@@ -231,7 +232,7 @@ function PortalMatchReport({ d, m, stage }: { d: LeagueBundle; m: PublicMatch; s
 
 function PortalReportBody({ d, m, stage }: { d: LeagueBundle; m: PublicMatch; stage?: string }) {
   const state = useAsync(() => loadPublicMatchReport(d, m), [d, m]);
-  if (state.loading) return <Skeleton lines={4} />;
+  if (state.loading) return <BrandLoader />;
   if (state.error || !state.data) return <Alert tone="danger">{state.error ?? "No disponible"}</Alert>;
   return <MatchReportView report={state.data} timezone={d.org.timezone} stage={stage} compact />;
 }

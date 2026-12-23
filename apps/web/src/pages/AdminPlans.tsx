@@ -1,11 +1,12 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { formatMXN } from "@silkka/shared";
-import { Alert, Badge, Button, Card, Skeleton } from "@silkka/ui";
+import { Alert, Badge, Button, Card } from "@silkka/ui";
 import { readTiers, type VolumeTier } from "../lib/license-price.ts";
 import { friendlyError, supabase, type Tables } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { useStepUp } from "../lib/step-up.tsx";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 type Plan = Tables<"plans">;
 
@@ -27,7 +28,7 @@ export function AdminPlans({ mrrByPlan }: { mrrByPlan: Record<string, number> })
     <p className="sk-muted" style={{ margin: 0 }}>
       Lo que cambies aquí se ve en la página de precios y aplica a las compras nuevas. Las licencias que ya se pagaron no cambian.
     </p>
-    {state.loading && !state.data && <Skeleton lines={6} />}
+    {state.loading && !state.data && <BrandLoader />}
     {state.error && <Alert tone="danger">{state.error}</Alert>}
     {selling.map((p) => <PlanEditor key={p.id} plan={p} mrr={mrrByPlan[p.id] ?? 0} onSaved={state.reload} />)}
     {state.data && !selling.length && <Alert tone="warning">No hay ningún plan a la venta. La página de precios no mostrará Silkka Pro.</Alert>}

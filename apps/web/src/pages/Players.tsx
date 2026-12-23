@@ -16,6 +16,7 @@ import { removePlayerPhoto } from "../lib/player-photos.ts";
 import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import "./players.css";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
 
@@ -183,7 +184,7 @@ function PlayersForOrg({ orgId, category }: { orgId: string; category: string | 
       </div>}
       {preview && <Alert tone="warning">Vista previa: puedes probar la importación con tu archivo, pero nada se guarda.</Alert>}
       {state.error ? <Alert tone="danger">{state.error}</Alert>
-        : !state.data ? <Skeleton lines={6} />
+        : !state.data ? <BrandLoader />
         : teams.length === 0 ? <>
           <EmptyState title="Primero crea equipos">Arma tu torneo y registra los equipos para importar a sus jugadores.</EmptyState>
           {!preview && <Link className="sk-btn sk-btn--accent" to={`/panel/${orgId}/equipos${categoryQuery}`}>Agregar equipos</Link>}

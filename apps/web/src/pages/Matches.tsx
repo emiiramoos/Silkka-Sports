@@ -3,7 +3,7 @@ import { useActiveSlide } from "../components/useActiveSlide.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { Alert, Badge, Button, EmptyState, Field, Skeleton } from "@silkka/ui";
+import { Alert, Badge, Button, EmptyState, Field } from "@silkka/ui";
 import { isoToZonedInput, normalizeText, playoffRoundName, zonedInputToIso } from "@silkka/shared";
 import type { Database } from "@silkka/types";
 import { fmtDate, readAll } from "../lib/league-data.ts";
@@ -13,6 +13,7 @@ import { must, useAsync } from "../lib/useAsync.ts";
 import { CalendarClock, CalendarDays, ChevronDown, Ellipsis, ChevronsLeft, ChevronsRight, Search, Trophy, CircleCheck, CirclePause, ClipboardCheck, Radio } from "lucide-react";
 import { ScoreRow, type CrestTeam } from "../components/Scoreboard.tsx";
 import "./players.css";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
 type Status = Database["public"]["Enums"]["match_status"];
@@ -200,7 +201,7 @@ function OrganizationMatchList({ orgId }: { orgId: string }) {
       </header>
       {preview && <Alert tone="warning">Vista previa: los cambios solo se ven en pantalla.</Alert>}
       {message && <div className={message.tone === "ok" ? "sk-alert import-ok" : "sk-alert sk-alert--danger"} role={message.tone === "ok" ? "status" : "alert"}>{message.text}</div>}
-      {state.error ? <Alert tone="danger">{state.error}</Alert> : !state.data ? <Skeleton lines={6} /> : <>
+      {state.error ? <Alert tone="danger">{state.error}</Alert> : !state.data ? <BrandLoader /> : <>
         <div className="stage-controls">
           <div className="stage-toolbar">
             {Boolean(counts.live) && <button className="stage-live" type="button" onClick={() => { selectTab("live"); setSearch(""); }}>

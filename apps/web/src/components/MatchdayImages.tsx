@@ -5,6 +5,7 @@ import { matchdayRounds, matchdaySummary, type MatchdaySummary } from "../lib/ma
 import { CARD_LABEL, cardFileName, renderMatchdayCard, type MatchdayCard } from "../lib/matchday-image.ts";
 import { supabase } from "../lib/supabase.ts";
 import { useAsync } from "../lib/useAsync.ts";
+import { BrandLoader } from "./BrandLoader.tsx";
 
 const CARDS: MatchdayCard[] = ["resultados", "tabla", "goleo"];
 
@@ -41,7 +42,7 @@ export function MatchdayImages({ d, competition }: { d: LeagueBundle; competitio
           {summary.complete ? "Jornada completa." : "Jornada parcial: faltan resultados por aprobar."} Tabla y goleo hasta la jornada {round}. Descárgalas o compártelas en tus redes.
         </p>
       </div>
-      {names.loading || !names.data ? <Skeleton lines={6} /> : (
+      {names.loading || !names.data ? <BrandLoader /> : (
         <div className="matchday-grid">
           {CARDS.map((kind) => <MatchdayFigure key={kind} kind={kind} d={d} competition={competition} summary={summary} names={names.data!} />)}
         </div>

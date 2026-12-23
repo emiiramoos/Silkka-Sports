@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useBeforeUnload, useBlocker, useParams, useSearchParams } from "react-router";
 import { Minus, Plus, Trash2 } from "lucide-react";
-import { Alert, Badge, Button, Card, EmptyState, Field, Skeleton } from "@silkka/ui";
+import { Alert, Badge, Button, Card, EmptyState, Field } from "@silkka/ui";
 import {
   isIfabRule, MAX_NOTES, MAX_NOTE_LENGTH, resolveRulebook, RULE_LIMITS, RULEBOOK_DEFAULTS, rulebookChanges, ruleText, sameRule,
   type Rulebook, type RuleModality,
@@ -13,6 +13,7 @@ import { friendlyError, supabase } from "../lib/supabase.ts";
 import { expiredOn } from "../lib/tournament-term.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import "./rules.css";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 const modalities = { f11: "Fútbol 11", f7: "Fútbol 7", rapido: "Fútbol rápido" };
 
@@ -59,7 +60,7 @@ export function Rules() {
     <h1>Reglas</h1>
     {saved && saved === scope && <Alert>Reglas guardadas. Aplican a los partidos que empiecen desde ahora.</Alert>}
     {state.error ? <Alert tone="danger">{state.error}</Alert>
-      : state.loading || !data ? <Skeleton lines={5} />
+      : state.loading || !data ? <BrandLoader />
       : !data.leagues.length ? <EmptyState title="Todavía no hay ligas" />
       : !league || invalid ? <Alert tone="danger">No encontramos la liga o el torneo.</Alert>
       : <RuleSelection key={scope} data={data} league={league} tournament={tournament} clearNotice={() => setSaved("")}

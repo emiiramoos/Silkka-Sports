@@ -15,6 +15,7 @@ import { supabase, supabaseConfigured } from "../lib/supabase.ts";
 import { orgLinks, useOrgAccess, type OrgLink } from "../lib/orgAccess.ts";
 import { LEAGUES_OPEN } from "../lib/site-sections.ts";
 import { BrandLoader } from "./BrandLoader.tsx";
+import { usePanelSplash } from "../lib/splash.ts";
 import { EMAILS } from "../lib/contact.ts";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
@@ -46,6 +47,7 @@ export function Layout() {
   const inApp = Boolean(session) && (/^\/(?:inicio|cuenta|onboarding|panel|arbitro|partido|admin|mi-credencial)(?:\/|$)/.test(pathname)
     || (["/tienda", "/player-plus"].includes(pathname) && new URLSearchParams(search).get("app") === "1"));
   const home = pathname === "/" && !inApp;
+  usePanelSplash(pathname);
   const destination = useMemo(() => accountDestination(isPlatformAdmin, memberships, isReferee), [isPlatformAdmin, memberships, isReferee]);
 
   const [workspace, setWorkspace] = useState<{ role: OrgRole; organizationId?: string }>();

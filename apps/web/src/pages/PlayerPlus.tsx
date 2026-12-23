@@ -13,6 +13,7 @@ import { Ball, StageHeader } from "../components/site/Stage.tsx";
 import { LedBoard } from "../components/site/LedBoard.tsx";
 import { STORE_OPEN } from "../lib/site-sections.ts";
 import "./player-plus.css";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 type Document = Database["public"]["Tables"]["wellness_documents"]["Row"];
 type PlanPiece = Pick<Database["public"]["Tables"]["wellness_content"]["Row"],
@@ -167,7 +168,7 @@ function PlayerAccount({ userId, soon }: { userId: string; soon: boolean }) {
     else state.reload();
   }
 
-  if (state.loading) return <Skeleton lines={5} />;
+  if (state.loading) return <BrandLoader />;
   if (!state.data || state.error) return <Alert tone="danger">{state.error ?? "No se pudo cargar tu cuenta."}</Alert>;
   const { profile, terms } = state.data;
   if (soon && !profile.membership_active) return <>
@@ -292,7 +293,7 @@ function WeeklyPlan({ position }: { position: string | null }) {
     return { matches, plan };
   }, [position]);
 
-  if (state.loading) return <Skeleton lines={7} />;
+  if (state.loading) return <BrandLoader />;
   if (state.error || !state.data) return <Alert tone="danger">{state.error ?? "No se pudo cargar el plan."}</Alert>;
   const { plan, matches } = state.data;
   const matchDay = plan.findIndex((day) => day.offset === 0) + 1;

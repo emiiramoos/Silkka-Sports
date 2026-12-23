@@ -1,5 +1,15 @@
 # Changelog
 
+## Pantalla de carga, portada y seguridad
+
+- Al abrir la página y al entrar al panel aparece la pantalla con el logo, al menos 2 segundos. El video del inicio empieza cuando se quita. En las pantallas del árbitro y la credencial no hay espera mínima.
+- Cuando una sección tarda en cargar aparece el logo en vez de barras grises.
+- El gol del inicio va más rápido y se repite sin detenerse. Se quitó el botón para pausar animaciones.
+- El video del inicio va más oscuro.
+- Cambiar la contraseña pide un código por correo si la sesión lleva más de un día. Siempre llega un aviso del cambio.
+- El servidor exige contraseñas de 10 caracteres con letras y números.
+- La dirección con `http://` manda siempre a `https://`.
+
 ## Video nuevo del inicio
 
 - El inicio abre con unos ojos y un destello verde. Siguen el túnel, la afición, el silbatazo, la cancha con el logo, el gol en cámara lenta y la copa. Al final los ojos se cierran y el video vuelve a empezar.

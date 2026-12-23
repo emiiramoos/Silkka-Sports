@@ -52,6 +52,7 @@ export function evaluar(e, { auth, backups, migraciones, sitio } = {}) {
     check(auth.security_captcha_enabled, "Anti-bots en registro e inicio de sesión", "setup-turnstile.mjs --enable");
     check(auth.smtp_host, "Los correos de acceso salen por Resend", "Configurar SMTP");
     check(!sitio || auth.site_url === sitio, "Los correos de acceso regresan al sitio", `Hoy regresan a ${auth.site_url}`);
+    check(auth.security_update_password_require_reauthentication && auth.password_required_characters, "Contraseñas con letras y números, y código para cambiarlas", "deploy-db.mjs");
     check(auth.password_min_length >= 10, "Contraseñas de 10 letras o más", `Hoy piden ${auth.password_min_length}`);
   }
   if (auth) {

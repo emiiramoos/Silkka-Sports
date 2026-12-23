@@ -1,12 +1,13 @@
 import { ArrowLeft, CheckCircle2, CircleDashed, Eye, Flag, Layers, Shield, Trophy, UserRound, Users } from "lucide-react";
 import { Link } from "react-router";
 import { formatMXN } from "@silkka/shared";
-import { Alert, Badge, Card, Skeleton } from "@silkka/ui";
+import { Alert, Badge, Card } from "@silkka/ui";
 import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { mailtoHref } from "../lib/contact.ts";
 import { AdminCourtesies } from "./AdminCourtesies.tsx";
 import { AdminNoticeComposer } from "../components/OrgNotices.tsx";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 type Category = {
   id: string; name: string; paid_at: string | null; finished_at: string | null; price_cents: number | null;
@@ -67,7 +68,7 @@ export const subscriptionTone = (status?: string) =>
 export function AdminClient({ orgId }: { orgId: string }) {
   const state = useAsync(async () => must(await supabase.rpc("admin_org_overview", { p_org: orgId })) as unknown as OrgOverview, [orgId]);
   const back = <Link to="/admin/clientes" className="admin-back"><ArrowLeft size={16} aria-hidden /> Clientes</Link>;
-  if (state.loading && !state.data) return <>{back}<Skeleton lines={8} /></>;
+  if (state.loading && !state.data) return <>{back}<BrandLoader /></>;
   if (state.error || !state.data) return <>{back}<Alert tone="danger">No se pudo abrir esta organización.</Alert></>;
   const { organization: org, subscription: sub, staff, totals, leagues, recent } = state.data;
 

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Link2, ShieldPlus } from "lucide-react";
-import { Alert, Button, Card, Skeleton } from "@silkka/ui";
+import { Alert, Button, Card } from "@silkka/ui";
 import { newTeam } from "../lib/league-builder.ts";
 import { readAll } from "../lib/league-data.ts";
 import { uploadTeamLogo } from "../lib/team-logos.ts";
@@ -15,6 +15,7 @@ import { useTournamentScope } from "./TournamentFilters.tsx";
 import { competitionDirectory } from "../lib/competition-directory.ts";
 import "../pages/league-builder.css";
 import "../pages/players.css";
+import { BrandLoader } from "./BrandLoader.tsx";
 
 type Props = {
   orgId: string;
@@ -74,7 +75,7 @@ export function OrganizationTeams(props: Props) {
   }
 
   if (state.error) return <Alert tone="danger">{state.error}</Alert>;
-  if (!state.data) return <Skeleton lines={4} />;
+  if (!state.data) return <BrandLoader />;
   const { categories, teams, directory } = state.data;
   const base = `/panel/${orgId}`;
   const category = categories.find((c) => c.id === categoryId) ?? (scope.category && { ...scope.category, paid_at: null, price_cents: 0 });

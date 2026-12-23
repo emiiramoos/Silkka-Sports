@@ -94,6 +94,7 @@ const PUBLISHABLE_KEY = ${JSON.stringify(publishableKey)};
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.protocol === "http:") { url.protocol = "https:"; return Response.redirect(url.href, 308); }
     if (request.method === "POST" && url.pathname === "/api/stripe/webhook") return stripeWebhook(request, { url: SUPABASE_URL, key: PUBLISHABLE_KEY, token: env.STRIPE_WORKER_TOKEN, limiter: env.STRIPE_LIMIT, headers: BASE });
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Método no permitido", { status: 405, headers: BASE });
     let path = decodeURIComponent(url.pathname);

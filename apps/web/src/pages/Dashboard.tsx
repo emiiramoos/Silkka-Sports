@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { ArrowRight, BadgeCheck, Bell, Building2, CalendarCheck, ClipboardCheck, FileCheck2, Award, IdCard, BookOpen, Shield, ShieldAlert, Trophy, UserRound, Users, type LucideIcon } from "lucide-react";
 import { ROLE_LABELS, formatMXN, isWritable, type SubscriptionStatus } from "@silkka/shared";
-import { Alert, Badge, Button, Card, EmptyState, GradientMeter, Skeleton, meterStatusFor } from "@silkka/ui";
+import { Alert, Badge, Button, Card, EmptyState, GradientMeter, meterStatusFor } from "@silkka/ui";
 import { CompetitionSlots, loadCompetitionSlots } from "../components/CompetitionSlots.tsx";
 import { LeagueOverviewCard, ResultsCard, StatPills, TasksCard, TeamsCard, UpcomingCard, useOrgOverview } from "../components/OrgOverview.tsx";
 import { OrganizationTeams } from "../components/OrganizationTeams.tsx";
@@ -16,6 +16,7 @@ import { friendlyError, supabase } from "../lib/supabase.ts";
 import { useSession } from "../lib/session.tsx";
 import { readAll } from "../lib/league-data.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 const STATUS_LABEL: Record<SubscriptionStatus, string> = {
   trialing: "Periodo de prueba", active: "Activa", past_due: "Pago pendiente", grace: "Periodo de gracia", suspended: "Suspendida (solo lectura)", canceled: "Cancelada", incomplete: "Pendiente de pago",
@@ -23,7 +24,7 @@ const STATUS_LABEL: Record<SubscriptionStatus, string> = {
 
 export function DashboardIndex() {
   const { memberships, loading } = useSession();
-  if (loading) return <div className="sk-container section"><Skeleton /></div>;
+  if (loading) return <BrandLoader />;
   if (memberships.length === 1) return <Navigate to={`/panel/${memberships[0]?.organizationId}`} replace />;
   return (
     <div className="sk-container section sk-stack">
@@ -150,7 +151,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
   const current = state.data?.orgId === orgId ? state.data.competitions.find((c) => c.phase === "Fase regular" || c.phase === "Liguilla") : undefined;
   const overview = useOrgOverview(orgId, current, viewCredentials, view === "panel" && state.data?.orgId === orgId);
   if (access.error) return <div className="sk-container section"><Alert tone="danger">{access.error}</Alert></div>;
-  if (!orgAccess || (state.loading && state.data?.orgId !== orgId)) return <div className="sk-container section"><Skeleton lines={6} /></div>;
+  if (!orgAccess || (state.loading && state.data?.orgId !== orgId)) return <BrandLoader />;
   if (membership && !orgRoles.length && (state.error || !state.data)) return <section className="sk-container section sk-stack">
     <h1>{membership.organizationName}</h1>
     <p>{roles.map((role) => ROLE_LABELS[role]).join(" · ")}</p>

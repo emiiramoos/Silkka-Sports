@@ -4,7 +4,7 @@ import { TermNotice } from "../components/TournamentDates.tsx";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { extraPrice } from "../components/CompetitionSlots.tsx";
 import { Link, useParams, useSearchParams } from "react-router";
-import { Alert, Button, Card, Skeleton } from "@silkka/ui";
+import { Alert, Button, Card } from "@silkka/ui";
 import {
   checkSaved, generateCalendar, loadBuilder, newDraft, newVenue, schedulePayload, validateTimezone,
   type BuilderData, type Calendar, type Draft,
@@ -18,6 +18,7 @@ import {
   TimeZoneField, LeagueFields, SeasonFields, validateVenue, VenueFields,
 } from "./LeagueBuilderFields.tsx";
 import "./league-builder.css";
+import { BrandLoader } from "../components/BrandLoader.tsx";
 
 const STEPS = ["Liga", "Temporada", "Competición", "Sedes y horarios", "Equipos", "Calendario", "Revisión y publicación"];
 
@@ -30,7 +31,7 @@ export function BuilderPage({ title, back, children }: { title: string; back?: s
     <BackLink className="builder__back" fallback={back ?? `/panel/${orgId}/${parent}`} />
     <h1>{title}</h1>
     {state.error ? <Alert tone="danger">{state.error}</Alert>
-      : state.data?.org.id === orgId ? children(state.data, state.reload) : <Skeleton lines={6} />}
+      : state.data?.org.id === orgId ? children(state.data, state.reload) : <BrandLoader />}
   </section>;
 }
 

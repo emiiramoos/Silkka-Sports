@@ -260,7 +260,7 @@
       // If enabled, users need to confirm their email address before signing in.
       "enable_confirmations": true,
       // If enabled, users will need to reauthenticate or have logged in recently to change their password.
-      "secure_password_change": false,
+      "secure_password_change": true,
       // If enabled, users will need to provide their current password to change their password, unless
       // they signed in with a one-time password, magic link, or recovery link.
       // "require_current_password": true,
@@ -289,7 +289,8 @@
         "recovery": { "subject": "Restablece tu contraseña de Silkka Sports", "content_path": "./supabase/templates/recovery.html" },
         "invite": { "subject": "Te invitaron a Silkka Sports", "content_path": "./supabase/templates/invite.html" },
         "magic_link": { "subject": "Tu enlace para entrar a Silkka Sports", "content_path": "./supabase/templates/magic_link.html" },
-        "email_change": { "subject": "Confirma tu nuevo correo en Silkka Sports", "content_path": "./supabase/templates/email_change.html" }
+        "email_change": { "subject": "Confirma tu nuevo correo en Silkka Sports", "content_path": "./supabase/templates/email_change.html" },
+        "reauthentication": { "subject": "{{ .Token }} es tu código de Silkka Sports", "content_path": "./supabase/templates/reauthentication.html" }
       },
 
       // Uncomment to customize notification email template
