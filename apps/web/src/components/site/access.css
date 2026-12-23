@@ -3,7 +3,6 @@
 .access-scene { position: absolute; inset: 0; clip-path: inset(0); }
 .access-scene .stage-video { position: sticky; top: 0; z-index: 0; height: 100svh; }
 .access-scene::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%,#06080699 25%,#06080633 75%); }
-.access-scene .motion-control { z-index: 2; background: #060806db; }
 .access-content { position: relative; z-index: 1; place-self: center; width: min(100% - 2rem, 34rem); min-width: 0; padding-block: clamp(1.5rem,5svh,4rem); }
 .access-content > .sk-container { width: 100%; padding: clamp(1.4rem,3.4vw,2.75rem); border-radius: 28px; background: #070a07d9; border: 1px solid #ffffff3b; box-shadow: 0 40px 90px -30px #000; backdrop-filter: blur(14px); }
 .access-content .auth > .sk-card {
@@ -45,11 +44,4 @@
 @media (max-width: 359px) {
   .access-content .account-links { flex-direction: column; align-items: stretch; }
   .access-content .account-links > * { justify-content: center; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .access-scene .motion-control { display: none; }
-}
-@media (max-width: 819px) {
-  .access-scene .motion-control { width: 44px; padding: 0; }
-  .access-scene .motion-control span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }

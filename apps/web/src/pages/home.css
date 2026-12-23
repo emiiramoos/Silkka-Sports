@@ -2,7 +2,7 @@
 .h-hero .stage-copy h1 { text-wrap: initial; }
 .h-hero { --subject: 85% 55%; }
 @media (orientation: landscape) {
-  .h-hero::before { background: linear-gradient(68deg,#020302f2,#02030291 38%,transparent 65%); }
+  .h-hero::before { background: linear-gradient(68deg,#020302f2,#02030291 38%,transparent 65%),#02030252; }
 }
 @media (orientation: landscape) and (min-height: 541px) {
   .h-hero .stage-copy h1 { font-size: min(6.65vw,11.5svh,8rem); }
@@ -10,11 +10,11 @@
 @media (orientation: portrait) {
   .h-hero { --subject: 50% 70%; }
   .h-hero::before {
-    background: linear-gradient(0deg,#010301f2,#010301a8 min(45svh,22rem),transparent min(68svh,36rem));
+    background: linear-gradient(0deg,#010301f2,#010301a8 min(45svh,22rem),transparent min(68svh,36rem)),#02030242;
   }
 }
 @media (orientation: portrait) and (max-height: 660px) {
-  .h-hero::before { background: linear-gradient(0deg,#010301f2,#0103019e 52%,transparent 74%); }
+  .h-hero::before { background: linear-gradient(0deg,#010301f2,#0103019e 52%,transparent 74%),#02030242; }
 }
 .result-ribbon { position: relative; overflow: hidden; background: radial-gradient(#ffffff16 1px,transparent 1.5px) 0 0/4px 4px,#101210; border-block: 1px solid var(--line); }
 .result-ribbon :is(div,ul,li) { display: flex; align-items: center; width: max-content; }

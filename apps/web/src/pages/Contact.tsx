@@ -3,7 +3,7 @@ import { ShortNoticeLink } from "./Legal.tsx";
 import { ArrowRight, Handshake, Headset, Mail } from "lucide-react";
 import { Alert, Button, Field } from "@silkka/ui";
 import { supabase } from "../lib/supabase.ts";
-import { StageVideo, MotionControl, media } from "../components/site/Stage.tsx";
+import { StageVideo, useScenes, media } from "../components/site/Stage.tsx";
 import "./landing.css";
 import { EMAILS } from "../lib/contact.ts";
 import { Captcha, CAPTCHA_ERROR, captchaEnabled, type CaptchaHandle } from "../components/Captcha.tsx";
@@ -95,7 +95,6 @@ export function Contact() {
           </p>}
         </form>
       </div>
-      <MotionControl />
     </section>
   </div>;
 }

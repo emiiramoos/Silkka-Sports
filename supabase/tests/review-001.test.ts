@@ -101,6 +101,7 @@ describe("[H5] vista pública de jugadores", () => {
 
 describe("[H2] alcance por liga y coherencia de eventos", () => {
   let scoped: SupabaseClient;
+  let scopedId: string;
   beforeAll(async () => {
     const mail = `liga.acotada.${Date.now()}@demo.silkka.test`;
     const { data: u, error } = await svc.auth.admin.createUser({ email: mail, password: PASSWORD, email_confirm: true });
@@ -112,7 +113,9 @@ describe("[H2] alcance por liga y coherencia de eventos", () => {
     const login = await scoped.auth.signInWithPassword({ email: mail, password: PASSWORD });
     if (login.error) throw login.error;
     expect(login.data.user?.id).toBe(u.user.id);
+    scopedId = u.user.id;
   });
+  afterAll(async () => { expect((await svc.from("memberships").delete().eq("user_id", scopedId)).error).toBeNull(); });
 
   it("un rol acotado a una liga no obtiene poderes de toda la organización", async () => {
     const { data: players } = await scoped.from("players").select("id").limit(1);

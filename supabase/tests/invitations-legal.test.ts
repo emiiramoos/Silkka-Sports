@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../packages/types/src/database.ts";
 import { ORG, activatePro, anon, confirmedFixture, email, service, signIn, licenseTeams } from "./env.ts";
 
@@ -14,6 +14,7 @@ let admin: Client;
 let referee: Client;
 let coordinator: Client;
 let foreign: Client;
+let leagueAdminId: string;
 let leagueAdmin: Client;
 
 function must<T>(result: { data: T; error: { message: string } | null }): NonNullable<T> {
@@ -71,7 +72,11 @@ beforeAll(async () => {
   const staff = await fixture();
   expect((await svc.from("memberships").insert({ organization_id: org, user_id: staff.id, role: "league_admin" })).error).toBeNull();
   leagueAdmin = staff.client;
+  leagueAdminId = staff.id;
 });
+
+// La liga demo tiene cupo para 3 administradores: hay que dejarlo como estaba para las demás pruebas.
+afterAll(async () => { expect((await svc.from("memberships").delete().eq("user_id", leagueAdminId)).error).toBeNull(); });
 
 describe("Invitaciones de un solo uso", () => {
   it("verifica correo normalizado, versiones legales y uso único, con reintento idempotente", async () => {

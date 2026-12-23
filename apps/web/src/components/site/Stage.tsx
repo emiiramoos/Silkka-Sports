@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
-import { Pause, Play } from "lucide-react";
 import { bucketMedia } from "../../lib/media-origin.ts";
 import "./site.css";
 
 export const media = (file: string) => `${import.meta.env.BASE_URL}media/${file}`;
 // Los videos no caben en el Worker gratuito: en el sitio de pruebas salen del bucket público site-media
 // (scripts/hosted/upload-media.mjs sitio). Sube VIDEO_VERSION al reemplazar un video: el bucket guarda caché un día.
-const VIDEO_VERSION = 2;
+const VIDEO_VERSION = 3;
 const clip = (name: string) => bucketMedia
   ? `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/site-media/sitio/${name}.mp4?v=${VIDEO_VERSION}`
   : media(name + ".mp4");
@@ -15,19 +14,15 @@ const portrait = globalThis.matchMedia?.("(orientation: portrait)");
 const connection = (globalThis.navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } })?.connection;
 
 function subscribe(notify: () => void) {
-  const observer = new MutationObserver(notify);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-rest"] });
   const sources = [motion, portrait, connection];
   sources.forEach((s) => s?.addEventListener?.("change", notify));
   document.addEventListener("visibilitychange", notify);
   return () => {
-    observer.disconnect();
     sources.forEach((s) => s?.removeEventListener?.("change", notify));
     document.removeEventListener("visibilitychange", notify);
   };
 }
 
-const resting = () => document.hidden || document.documentElement.hasAttribute("data-rest");
 // Los objetos conservan su espacio y su URL tras la primera aparición.
 export function useInView(ref: RefObject<HTMLElement | null>, once = false) {
   const [visible, setVisible] = useState(false);
@@ -48,17 +43,12 @@ export function useInView(ref: RefObject<HTMLElement | null>, once = false) {
 
 export function usePlaying(ref: RefObject<HTMLElement | null>) {
   const visible = useInView(ref);
-  const stopped = useSyncExternalStore(subscribe, () => resting() || motion?.matches);
+  const stopped = useSyncExternalStore(subscribe, () => document.hidden || motion?.matches);
   return visible && !stopped;
 }
 
-export function MotionControl() {
-  const [paused, setPaused] = useState(false);
-  useEffect(() => {
-    const root = document.documentElement;
-    root.toggleAttribute("data-rest", paused);
-    return () => root.removeAttribute("data-rest");
-  }, [paused]);
+/** Marca las secciones que están en pantalla. Las animaciones solo se detienen con «menos movimiento» del sistema. */
+export function useScenes() {
   useEffect(() => {
     if (!("IntersectionObserver" in window)) return;
     const observer = new IntersectionObserver((entries) => {
@@ -70,13 +60,9 @@ export function MotionControl() {
     document.querySelectorAll(".night-section, .result-ribbon, [data-scene]").forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, []);
-  return <button type="button" className="motion-control" aria-pressed={paused} onClick={() => setPaused(!paused)}>
-    {paused ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />}
-    <span>{paused ? "Reanudar animaciones" : "Pausar animaciones"}</span>
-  </button>;
 }
 
-export function StageVideo({ name, mobile, lazy = false, loop = true }: { name: string; mobile?: string; lazy?: boolean; loop?: boolean }) {
+export function StageVideo({ name, mobile, lazy = false }: { name: string; mobile?: string; lazy?: boolean }) {
   const stage = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const play = usePlaying(stage);
@@ -110,17 +96,17 @@ export function StageVideo({ name, mobile, lazy = false, loop = true }: { name: 
         if (!image.src.endsWith("/brand/hero-cancha.webp")) image.src = `${import.meta.env.BASE_URL}brand/hero-cancha.webp`;
         else setLoaded(source);
       }} />
-    {available && <video key={source} ref={video} muted loop={loop} playsInline preload="none"
+    {available && <video key={source} ref={video} muted loop playsInline preload="none"
       src={clip(source)} onPlaying={(event) => event.currentTarget.setAttribute("data-ready", "")}
       onError={() => setFailed(source)} />}
   </div>;
 }
 
 export function StageHeader({ name, children }: { name: string; children: ReactNode }) {
+  useScenes();
   return <header className={`night-stage stage-${name}`} data-enter>
     <StageVideo name={name} />
     <div className="night-wrap stage-copy">{children}</div>
-    <MotionControl />
   </header>;
 }
 

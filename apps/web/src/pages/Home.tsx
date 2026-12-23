@@ -4,7 +4,7 @@ import { ExampleRankings } from "../components/ExampleRankings.tsx";
 import { ResultRibbon } from "../components/Stadium.tsx";
 import { LedBoard } from "../components/site/LedBoard.tsx";
 import { MatchObject } from "../components/site/MatchObject.tsx";
-import { StageVideo, MotionControl } from "../components/site/Stage.tsx";
+import { StageVideo, useScenes } from "../components/site/Stage.tsx";
 import { MatchStory } from "../components/site/Match.tsx";
 import { PanelTour } from "../components/site/PanelShots.tsx";
 import { PageLink } from "../components/PageLink.tsx";
@@ -74,6 +74,7 @@ function Features() {
 
 const signup = "/entrar?modo=registro&plan=silkka_pro";
 export function Home() {
+  useScenes();
   return <div className="night">
     <section className="night-stage h-hero" data-enter aria-labelledby="h-title">
       <StageVideo name="hero" mobile="hero-m" />
@@ -85,7 +86,6 @@ export function Home() {
           <PageLink className="h-btn h-btn--line" to="/como-funciona">Ver cómo funciona</PageLink>
         </div>
       </div>
-      <MotionControl />
     </section>
     <ResultRibbon />
     <MatchStory />

@@ -27,6 +27,7 @@ jobs:
         run: pnpm audit --prod --audit-level high
       - run: pnpm -r --filter "!@silkka/db-tests" typecheck
       - run: pnpm --filter @silkka/shared test
+      - run: pnpm --filter @silkka/web test
       - run: pnpm --filter @silkka/web build
         env:
           VITE_SUPABASE_URL: http://127.0.0.1:54321
@@ -35,7 +36,7 @@ jobs:
   database:
     name: Migraciones + RLS + aislamiento (Supabase local)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -49,7 +50,12 @@ jobs:
       - name: Build web contra Supabase local
         run: |
           eval "$(pnpm exec supabase status -o env | grep -E '^(API_URL|ANON_KEY)=')"
-          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="$ANON_KEY" pnpm --filter @silkka/web build
+          # El E2E también lee este archivo. Son las llaves públicas del Supabase local de la prueba.
+          printf 'VITE_SUPABASE_URL=%s\nVITE_SUPABASE_ANON_KEY=%s\nVITE_BILLING_MODE=simulated\n' "$API_URL" "$ANON_KEY" > apps/web/.env.local
+          pnpm --filter @silkka/web build
+      # Las pruebas de BD dejan datos; el E2E parte de la semilla limpia, igual que en local.
+      - name: Reiniciar la base antes del E2E
+        run: pnpm exec supabase db reset
       - name: Instalar Playwright
         run: |
           npm i -g playwright@1.63.0

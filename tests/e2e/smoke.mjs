@@ -162,14 +162,13 @@ for (const width of [360, 1440]) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
 
-  await step("la portada muestra los rankings y pausa sus animaciones; no anuncia ligas todavía", async () => {
+  await step("la portada muestra los rankings; no anuncia ligas todavía", async () => {
     await page.goto(BASE);
     if (await page.locator('a[href$="/ligas"]').count()) throw new Error("Ligas sigue en el sitio público");
     const poster = page.locator("#rankings .rank-poster");
     if (await poster.locator(".rank-list li").count() !== 5 || await poster.locator(".rank-medal").count() !== 3 ||
       await poster.locator("img").count()) throw new Error("Ranking ficticio incompleto o con foto");
-    await page.getByRole("button", { name: "Pausar animaciones" }).click();
-    await page.getByRole("button", { name: "Reanudar animaciones" }).click();
+    if (await page.getByRole("button", { name: /animaciones/ }).count()) throw new Error("Volvió el botón de pausar animaciones");
     await shot(page, "01-landing");
   });
 

@@ -2,11 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ScoreRow, TeamLabel } from "../Scoreboard.tsx";
 import { StageVideo, usePlaying } from "./Stage.tsx";
 
-/** Segundo del clip en que el balón pega en la red. Si cambia `golazo.mp4`, ajústalo aquí. */
-const GOAL_AT = 3.05;
-// Pasos: 0 tiro · 1 gol · 2 acta por aprobar · 3 acta aprobada · 4 tabla al día. Tiempos en ms desde el gol.
-const AFTER = [0, 2300, 3700, 4500] as const;
-const REST = 9000;
+// Segundos del clip `golazo`, que se repite sin pausa. Si cambia el video, ajústalos aquí.
+// Pasos: 0 tiro · 1 gol · 2 acta por aprobar · 3 acta aprobada · 4 tabla al día.
+const GOAL_AT = 2.1;
+const STEPS = [GOAL_AT, 2.85, 3.35, 3.55] as const;
+/** El panel conserva el resultado al empezar la repetición, para que dé tiempo de leerlo. */
+const PANEL_RESET = 1.1;
 const DONE = 4;
 
 const before = [["Real Unión", 5, 6, 13], ["Deportivo Norte", 5, 5, 13], ["Atlético Maya", 6, 4, 12], ["Club Brisa", 5, 2, 10]] as const;
@@ -48,41 +49,31 @@ function Standings({ approved, animate }: { approved: boolean; animate: boolean 
 export function MatchStory() {
   const stage = useRef<HTMLDivElement>(null);
   const playing = usePlaying(stage);
+  const [scene, setScene] = useState(DONE);
   const [step, setStep] = useState(DONE);
   useEffect(() => {
     const node = stage.current;
-    if (!playing || !node) { setStep(DONE); return; }
-    let frame = 0;
-    let timers: number[] = [];
-    const goal = () => {
-      timers = AFTER.map((ms, index) => window.setTimeout(() => setStep(index + 1), ms));
-      timers.push(window.setTimeout(() => {
-        const video = node.querySelector("video");
-        if (video) { video.currentTime = 0; void video.play().catch(() => {}); }
-        begin();
-      }, REST));
-    };
-    // El gol sigue al video, no a un reloj: si el video tarda en cargar, el marcador espera.
-    const watch = () => {
-      const video = node.querySelector("video");
-      if (video && video.currentTime >= GOAL_AT) goal();
-      else frame = requestAnimationFrame(watch);
-    };
-    function begin() { setStep(0); frame = requestAnimationFrame(watch); }
-    const current = node.querySelector("video");
-    if (current && current.currentTime >= GOAL_AT) current.currentTime = 0;
+    if (!playing || !node) return;
+    // Todo sigue al video, no a un reloj: si tarda en cargar, el marcador espera.
     // Sin video (ahorro de datos o falla) se queda el resultado final sobre la imagen.
-    const waiting = window.setInterval(() => {
-      if (!node.querySelector("video[data-ready]")) return;
-      clearInterval(waiting);
-      begin();
-    }, 120);
-    return () => { clearInterval(waiting); cancelAnimationFrame(frame); timers.forEach(clearTimeout); };
+    let frame = 0;
+    const follow = () => {
+      const video = node.querySelector<HTMLVideoElement>("video[data-ready]");
+      if (video) {
+        const time = video.currentTime;
+        const now = STEPS.filter((at) => time >= at).length;
+        setScene(now);
+        setStep(time < PANEL_RESET ? DONE : now);
+      }
+      frame = requestAnimationFrame(follow);
+    };
+    frame = requestAnimationFrame(follow);
+    return () => { cancelAnimationFrame(frame); setScene(DONE); setStep(DONE); };
   }, [playing]);
   const status = step < 2 ? "En juego" : step < 3 ? "Acta por aprobar" : "Acta aprobada";
   return <section id="gol" className="night-section goal-story" aria-labelledby="h-goal-title">
-    <div className="goal-stage" ref={stage} data-step={step}>
-      <StageVideo name="golazo" mobile="golazo-m" loop={false} lazy />
+    <div className="goal-stage" ref={stage} data-step={scene}>
+      <StageVideo name="golazo" mobile="golazo-m" lazy />
       <div className="goal-word" aria-hidden="true"><b>G</b><b>O</b><b>L</b></div>
       <div className="goal-by" aria-hidden="true"><b>66′</b><span>Iván Robles<small>Deportivo Norte</small></span></div>
     </div>
