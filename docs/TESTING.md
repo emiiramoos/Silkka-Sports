@@ -10,6 +10,11 @@
 
 ## Resultados reales registrados
 
+**2026-12-23, Claude (árbitro con señal lenta)**
+- GitHub falló en «Reloj del árbitro» (54/55, corrida 51404958679): la pantalla se quedó en «Enviando…». Se reprodujo en local retrasando 1.5 s el envío de eventos.
+- Dos fallas de la app: lo anotado durante un envío no se mandaba al terminar, y un gol deshecho durante el envío regresaba. Cada una se vio fallar antes de corregirla; el caso quedó en ese mismo paso del E2E.
+- Después del arreglo: unitarias 105 + 423, BD 447/447, E2E 56/56 y GitHub en verde.
+
 **2026-12-23, Claude (título LED con glitch y botones con estela en el inicio)**
 - `pnpm typecheck` OK, `pnpm test` 105 + 423, y los 2 pasos de «Portada» del E2E. El E2E completo corre en GitHub.
 - A 1440, 844×390, 390 y 320 px no hay desborde. Con «reducir movimiento» no hay animación. El lector de pantalla lee el título una sola vez.
