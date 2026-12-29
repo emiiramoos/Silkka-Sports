@@ -10,6 +10,14 @@
 
 ## Resultados reales registrados
 
+**2026-12-29, Claude (links de prueba y publicación del definitivo)**
+- Batería completa con la base limpia y la migración 7600: unitarias 105 + 425, base de datos 456, E2E 57 de 57. Tipos OK.
+- La primera corrida falló en un caso: el inventario de funciones sin sesión no conocía `trial_link`. Se revisó y se anotó.
+- Cuatro cuentas usando el mismo link a la vez, tres rondas: siempre lo ganó una sola.
+- GPT revisó la migración (`docs/pedidos/REVISION-7600.md`). Los hallazgos corregidos tienen su prueba; GPT no ha revisado las correcciones.
+- Publicado en pruebas y en el definitivo. `revisar.mjs`: 24 de 25; falta la cuenta superadmin. En el definitivo, sin sesión, un link inventado se rechaza y no se pueden crear ni tomar links.
+- No probado en el definitivo: crear y activar un link real, porque hace falta la cuenta superadmin.
+
 **2026-12-29, Claude (base del sitio definitivo)**
 - `deploy-db.mjs`: 76 de 76 migraciones y ajustes de acceso, sin errores, sobre una base comprobada vacía.
 - Permisos del esquema `public` comparados con la base local: 794 iguales. Solo faltan los 3 de actualizar `audit_log_id_seq`, por el ajuste «Grant API access» apagado; ya se había probado así en local.
