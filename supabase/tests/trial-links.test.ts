@@ -185,11 +185,70 @@ describe("links de prueba gratis", () => {
       expect((await admin.rpc("admin_create_trial_link", { p_credentials: 200, p_days: 30, p_note: "Liga ficticia" })).error?.hint).toBe("verificacion_requerida");
       expect((await admin.rpc("admin_cancel_invite", { p_id: pending.id })).error?.hint).toBe("verificacion_requerida");
       expect((await admin.rpc("admin_set_trial", { p_org: trial, p_days: 5, p_seen: until(trial), p_note: "Más tiempo" })).error?.hint).toBe("verificacion_requerida");
+      expect((await admin.rpc("admin_set_subscription_status", { p_org: trial, p_status: "active", p_reason: "Motivo ficticio" })).error?.hint).toBe("verificacion_requerida");
       // A quien recibe el link no se le pide ese código.
       const v = await account("sin-codigo");
       expect((await claim(v.client, pending.token)).error).toBeNull();
       expect((await start(v.client)).error).toBeNull();
     } finally { sql("delete from vault.secrets where name = 'resend_api_key'"); }
+  });
+
+  it("una cuenta no junta dos pruebas: ni cambiando de correo, ni activando una mientras toma otra", async () => {
+    const u = await account("junta");
+    const [a, b] = [await link(), await link()];
+    expect((await claim(u.client, a.token)).error).toBeNull();
+    // El link sigue a la cuenta, no al correo: con otro correo tampoco puede tomar el segundo.
+    sql(`update auth.users set email = 'otro.${u.address}' where id = '${u.id}'`);
+    expect((await claim(u.client, b.token)).error?.hint).toBe("invite_ready");
+    // Otra persona con el correo anterior no hereda la prueba.
+    const heir = await account("hereda");
+    sql(`update auth.users set email = '${u.address}' where id = '${heir.id}'`);
+    expect((await heir.client.rpc("billing_info")).data).toMatchObject({ invite: null });
+
+    const [started, second] = await Promise.all([start(u.client), claim(u.client, b.token)]);
+    expect(started.error).toBeNull();
+    expect(["invite_ready", "trial_used"]).toContain(second.error?.hint);
+    expect(await status(anon(), b.token)).toBe("open");
+    // Última barrera, aunque falle otra función.
+    expect(() => sql(`update app.courtesy_grants set claimed_by = '${u.id}', claimed_at = now(), used_at = now() where id = '${b.id}'`)).toThrow();
+
+    // Con link guardado y una invitación por correo, activa la del correo y el link deja de servir.
+    const both = await account("ambas");
+    expect((await claim(both.client, b.token)).error).toBeNull();
+    expect((await admin.rpc("admin_invite_league", { p_email: both.address, p_categories: 2, p_credentials: 0, p_note: "Liga ficticia" })).error).toBeNull();
+    const { data: org } = await start(both.client);
+    expect(until(org as string)).toBe("");
+    expect((await both.client.rpc("billing_info")).data).toMatchObject({ invite: null });
+
+    // Borrar la cuenta que lo tomó no lo vuelve a abrir.
+    const c = await link();
+    // Sin textos legales aceptados: una cuenta que ya los aceptó no se puede borrar.
+    const gone = await confirmedFixture(`prueba.borrada.${randomUUID().slice(0, 8)}@demo.silkka.test`);
+    expect((await claim(gone.client, c.token)).error).toBeNull();
+    sql(`delete from auth.users where id = '${gone.id}'`);
+    expect(await status(heir.client, c.token)).toBe("used");
+    expect((await claim(heir.client, c.token)).error?.hint).toBe("link_used");
+  });
+
+  it("al vencer también se cierran el alta a medias y los pases sin canjear", async () => {
+    const [u, coach] = await Promise.all([account("alta"), account("coach")]);
+    expect((await claim(u.client, (await link()).token)).error).toBeNull();
+    const org = (await start(u.client)).data as string;
+    const save = () => u.client.rpc("save_signup", { p_step: 1, p_org: org, p_data: { fullName: "Persona ficticia", phone: "55 1234 5678" } });
+    const logo = (name: string) => sql(`begin; select set_config('request.jwt.claims', '{"sub":"${u.id}","role":"authenticated"}', true); select app.manage_league_logo('${name}'); rollback;`).split("\n").pop();
+    const path = sql(`select organization_id || '/' || league_id || '/logo' from app.organizer_signup where organization_id = '${org}'`);
+    expect((await save()).error).toBeNull();
+    expect(logo(path)).toBe("t");
+    const code = sql(`select code from public.category_licenses where organization_id = '${org}'`);
+    const redeem = () => coach.client.rpc("redeem_coach_pass", { p_code: code, p_email: coach.address });
+    sql(`update public.subscriptions set free_until = now() - interval '1 second' where organization_id = '${org}'`);
+    expect((await save()).error?.hint).toBe("subscription_not_writable");
+    expect(logo(path)).toBe("f");
+    expect((await redeem()).error?.hint).toBe("subscription_not_writable");
+    expect(sql(`select app.link_is_licensed('${org}', gen_random_uuid())`)).toBe("f");
+    expect((await admin.rpc("admin_set_trial", { p_org: org, p_days: 5, p_seen: until(org), p_note: "Pidió más tiempo" })).error).toBeNull();
+    expect((await save()).error).toBeNull();
+    expect((await redeem()).data).toBe("saved");
   });
 
   it("fuera del modo de invitación los links no hacen nada", async () => {

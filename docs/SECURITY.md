@@ -78,10 +78,11 @@ Las cinco tablas nuevas tienen RLS habilitado y forzado. Las RPC con privilegios
 ## Links de prueba gratis (migración 7600)
 
 - 32 bytes al azar en el fragmento `#t=`. La base guarda solo SHA-256, con índice único que se conserva para siempre: un link no se repite ni se puede volver a leer.
-- Se gasta en `claim_trial_link`, con la fila apartada (`for update`): si varias personas lo usan a la vez, lo gana una. Exige correo confirmado y una sola prueba por cuenta.
+- Se gasta en `claim_trial_link`, con la fila apartada (`for update`): si varias personas lo usan a la vez, lo gana una. Exige correo confirmado. El link queda ligado a la cuenta, no al correo, y un índice único deja una sola prueba por cuenta. Tomar un link y activar el alta comparten candado.
 - El trigger `courtesy_spent` impide reabrir una fila tomada, usada o cancelada, aunque falle otra función.
-- Crear, cancelar, alargar y dejar activa piden el código del superadmin. La bitácora guarda cantidades y motivo, nunca el link.
-- La prueba termina en `subscriptions.free_until`. La liga puede leer la fecha, no cambiarla.
+- Crear, cancelar, alargar, dejar activa y cambiar el estado de una suscripción piden el código del superadmin. La bitácora guarda cantidades y motivo, nunca el link.
+- La prueba termina en `subscriptions.free_until`. La liga puede leer la fecha, no cambiarla. Al vencer también se cierran el alta a medias, los pases de Coach Pro sin canjear y las fotos de solicitudes pendientes.
+- Revisión de GPT en `docs/reviews/REVISION-7600.md`. Riesgos aceptados: el botón de WhatsApp pone el link en la dirección de `wa.me` (es el medio que pidió el propietario), el navegador recuerda el link hasta un día para retomarlo tras confirmar el correo, y quien pierde la respuesta al crear un link debe cancelarlo en la lista.
 
 ## Invitaciones y aceptación legal (migración 1000)
 

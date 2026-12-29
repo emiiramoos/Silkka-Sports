@@ -2,6 +2,7 @@ const tokenPattern = /^[0-9a-f]{64}$/;
 const invitationKey = "silkka.invitation";
 const registrationKey = "silkka.registration";
 const planKey = "silkka.signup-plan";
+// Un día basta para confirmar el correo; después se abre otra vez el link que le mandaron.
 const trialKey = "silkka.trial";
 
 export function invitationToken(value: string) {
@@ -93,7 +94,7 @@ export function rememberTrial(token: string) {
 
 export function rememberedTrial() {
   const [at, token = ""] = (localStorage.getItem(trialKey) ?? "").split(":");
-  if (Date.now() - Number(at) < 15 * 86400000 && tokenPattern.test(token)) return token;
+  if (Date.now() - Number(at) < 86400000 && tokenPattern.test(token)) return token;
   clearTrial();
   return "";
 }
