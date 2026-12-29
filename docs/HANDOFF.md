@@ -2,6 +2,17 @@
 
 **Última actualización:** 2026-12-29 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; 6700–7200 en REVISION-7200 y 7400 en REVISION-7400; falta revisar 7300 y 7500; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
 
+## L8 · Definitivo publicado (escondido) y links de prueba gratis (2026-12-29, Claude con el propietario)
+
+- El sitio definitivo está en `https://silkka-sports.emiliorp-srch-uni.workers.dev`, escondido de los buscadores. Tiene correos por Resend, anti-bots, registro abierto, compras cerradas y los 11 videos.
+- `SITE_URL` apunta por ahora a esa dirección para que los correos lleven a un sitio que ya abre. Al conectar `silkkasports.com` hay que volver a correr `instalar.mjs` con el dominio.
+- **Links de prueba** (migración 7600, pedido del propietario): Superadmin → Clientes → «Link de prueba gratis». Lo normal es un torneo de una categoría, 200 credenciales y 30 días desde que la liga se activa.
+- Cada link es único (256 bits al azar; la base solo guarda su huella) y sirve **una sola vez**. Lo gasta la primera cuenta con correo confirmado que lo usa. Vence en 15 días, se puede cancelar y cada cuenta usa una sola prueba.
+- La liga ve cuántos días le quedan. Al terminar pasa a solo lectura, sin días de gracia (`subscriptions.free_until`, revisado en `app.org_is_writable`).
+- En la ficha del cliente: «Alargar prueba» y «Ya pagó: dejar activa». Piden el código por correo y quedan en la bitácora.
+- La invitación por correo sigue igual, para ligas que ya pagaron: no vence.
+- **Falta:** cuenta superadmin en el definitivo (sin ella no se pueden crear links), dominio y revisión de una persona abogada antes de cargar jugadores reales.
+
 ## L7 · Base del sitio definitivo instalada (2026-12-29, Claude con el propietario)
 
 - Organización **Silkka Sports** (Supabase Pro, 25 dólares al mes con un solo proyecto) y proyecto `mtevxzmpzwpgxlvobjcj` (us-east-2). El de pruebas sigue en NEXUZ Studios, gratis.

@@ -7,7 +7,7 @@ import { ArrowRight, ChevronDown, PanelLeftClose, PanelLeftOpen, ClipboardCheck,
 import { accountDestination, ROLE_LABELS, type OrgRole } from "@silkka/shared";
 import { Brand } from "@silkka/ui";
 import { useSession } from "../lib/session.tsx";
-import { clearInvitation, clearPlan } from "../lib/account-flow.ts";
+import { clearInvitation, clearPlan, clearTrial } from "../lib/account-flow.ts";
 import { readLocal, writeLocal } from "../lib/credentials.ts";
 import { LegalGate, legalPages } from "../pages/Legal.tsx";
 import { HomeClose } from "../pages/Home.tsx";
@@ -161,6 +161,7 @@ export function Layout() {
     setSignOutError(false);
     clearInvitation();
     clearPlan();
+    clearTrial();
     nav("/");
   }
 

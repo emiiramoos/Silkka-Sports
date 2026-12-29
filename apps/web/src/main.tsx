@@ -28,6 +28,7 @@ import { Home } from "./pages/Home.tsx";
 
 import { Prices } from "./pages/Pricing.tsx";
 import { Onboarding } from "./pages/Onboarding.tsx";
+import { TrialLink } from "./pages/TrialLink.tsx";
 import { RedeemCodePage } from "./components/CoachPasses.tsx";
 const preview = import.meta.env.VITE_PREVIEW === "1";
 
@@ -107,6 +108,7 @@ const router = createRouter(createRoutesFromElements(
     <Route path="cuenta/documentos" element={preview ? <PreviewUnavailable /> : <RequireAuth><ReceiptsPage /></RequireAuth>} />
     <Route path="inscripcion" element={preview ? <PreviewUnavailable /> : <AccessStage guestOnly><TeamRegistration /></AccessStage>} />
     <Route path="invitacion" element={preview ? <PreviewUnavailable /> : <AccessStage guestOnly><Invitation /></AccessStage>} />
+    <Route path="prueba" element={preview ? <PreviewUnavailable /> : <AccessStage guestOnly><TrialLink /></AccessStage>} />
     <Route path="recuperar" element={preview ? <PreviewUnavailable /> : <AccessStage><RecoverPassword /></AccessStage>} />
     <Route path="restablecer" element={preview ? <PreviewUnavailable /> : <AccessStage><ResetPassword /></AccessStage>} />
     {(Object.keys(legalPages) as (keyof typeof legalPages)[]).map((kind) =>

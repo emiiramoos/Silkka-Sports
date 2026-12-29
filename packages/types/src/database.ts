@@ -4,7 +4,8 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type CheckoutKind = "start_license" | "finish_signup" | "license_category" | "credentials" | "extra_competition"
 export type Courtesy = {
   id: string; email: string | null; organization_id: string | null; organization: string | null; categories: number; credentials: number
-  note: string; created_at: string; expires_at: string | null; status: "open" | "used" | "cancelled" | "expired"
+  note: string; created_at: string; expires_at: string | null; status: "open" | "claimed" | "used" | "cancelled" | "expired"
+  trial_days: number | null; link: boolean
 }
 export type PaidOrder = { kind: CheckoutKind } & (
   | { status: "applied"; result: { id: string; org: string } }
@@ -1268,14 +1269,14 @@ isOneToOne: false
                   ]
                 },"subscriptions": {
                   Row: {
-                    "cancel_at_period_end": boolean,"created_at": string,"current_period_end": string | null,"current_period_start": string | null,"grace_ends_at": string | null,"id": string,"organization_id": string,"plan_id": string,"provider": string,"provider_customer_id": string | null,"provider_subscription_id": string | null,"status": Database["public"]['Enums']["subscription_status"],"trial_ends_at": string | null,"updated_at": string
+                    "cancel_at_period_end": boolean,"created_at": string,"current_period_end": string | null,"current_period_start": string | null,"free_until": string | null,"grace_ends_at": string | null,"id": string,"organization_id": string,"plan_id": string,"provider": string,"provider_customer_id": string | null,"provider_subscription_id": string | null,"status": Database["public"]['Enums']["subscription_status"],"trial_ends_at": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancel_at_period_end"?: boolean,"created_at"?: string,"current_period_end"?: string | null,"current_period_start"?: string | null,"grace_ends_at"?: string | null,"id"?: string,"organization_id": string,"plan_id": string,"provider"?: string,"provider_customer_id"?: string | null,"provider_subscription_id"?: string | null,"status"?: Database["public"]['Enums']["subscription_status"],"trial_ends_at"?: string | null,"updated_at"?: string
+                    "cancel_at_period_end"?: boolean,"created_at"?: string,"current_period_end"?: string | null,"current_period_start"?: string | null,"free_until"?: string | null,"grace_ends_at"?: string | null,"id"?: string,"organization_id": string,"plan_id": string,"provider"?: string,"provider_customer_id"?: string | null,"provider_subscription_id"?: string | null,"status"?: Database["public"]['Enums']["subscription_status"],"trial_ends_at"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "cancel_at_period_end"?: boolean,"created_at"?: string,"current_period_end"?: string | null,"current_period_start"?: string | null,"grace_ends_at"?: string | null,"id"?: string,"organization_id"?: string,"plan_id"?: string,"provider"?: string,"provider_customer_id"?: string | null,"provider_subscription_id"?: string | null,"status"?: Database["public"]['Enums']["subscription_status"],"trial_ends_at"?: string | null,"updated_at"?: string
+                    "cancel_at_period_end"?: boolean,"created_at"?: string,"current_period_end"?: string | null,"current_period_start"?: string | null,"free_until"?: string | null,"grace_ends_at"?: string | null,"id"?: string,"organization_id"?: string,"plan_id"?: string,"provider"?: string,"provider_customer_id"?: string | null,"provider_subscription_id"?: string | null,"status"?: Database["public"]['Enums']["subscription_status"],"trial_ends_at"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1742,9 +1743,13 @@ isOneToOne: false
                 }
           }
           Functions: {
-billing_info: { Args: never; Returns: { mode: "simulated" | "stripe_test" | "invite"; ready: boolean; invite?: { categories: number; credentials: number } | null } },
+billing_info: { Args: never; Returns: { mode: "simulated" | "stripe_test" | "invite"; ready: boolean; invite?: { categories: number; credentials: number; trial_days: number | null } | null } },
 admin_courtesies: { Args: { p_org?: string }; Returns: Courtesy[] },
 admin_invite_league: { Args: { p_email: string; p_categories: number; p_credentials: number; p_note: string }; Returns: string },
+admin_create_trial_link: { Args: { p_credentials: number; p_days: number; p_note: string }; Returns: { id: string; token: string; expires_at: string } },
+admin_set_trial: { Args: { p_org: string; p_days: number | null; p_seen: string; p_note: string }; Returns: string | null },
+trial_link: { Args: { p_token: string }; Returns: { status: "invalid" | "cancelled" | "used" | "expired" } | { status: "open" | "mine"; categories: number; credentials: number; days: number } },
+claim_trial_link: { Args: { p_token: string }; Returns: undefined },
 admin_cancel_invite: { Args: { p_id: string }; Returns: undefined },
 admin_grant_courtesy: { Args: { p_org: string; p_categories: number; p_credentials: number; p_note: string; p_request: string }; Returns: string },
 create_checkout: { Args: { p_kind: CheckoutKind; p_params: Json }; Returns: { status: "free" } | { status: "checkout"; order: string; url: string } | { status: "paid"; order: string } | { status: "unavailable"; error?: string } },

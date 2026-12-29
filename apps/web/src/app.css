@@ -382,3 +382,8 @@ details[open] > .settings-row .settings-row__chev { transform: rotate(90deg); }
 @keyframes loader-late { from { opacity: 0; } }
 @keyframes loader-fill { 0% { transform: translateY(101%); } 55%, 70% { transform: none; } 100% { transform: translateY(-101%); } }
 @media (prefers-reduced-motion: reduce) { .brand-loader, .brand-loader i::after { animation: none; } }
+
+/* L8 · Link de prueba gratis */
+.trial-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.trial-list li { display: flex; align-items: center; gap: 10px; }
+.trial-list svg { flex: none; }

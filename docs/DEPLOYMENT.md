@@ -1,13 +1,13 @@
 # Despliegue
 
-> **La base definitiva ya está instalada (2026-12-29), con el registro cerrado. La web definitiva no está publicada.** Crearlo, publicarlo y abrirlo requiere el visto bueno del propietario en cada paso marcado con 🔒.
+> **El sitio definitivo ya está publicado, escondido de los buscadores (2026-12-29): `https://silkka-sports.emiliorp-srch-uni.workers.dev`.** Faltan la cuenta superadmin (paso 7) y el dominio (paso 6). Crearlo, publicarlo y abrirlo requiere el visto bueno del propietario en cada paso marcado con 🔒.
 
 ## Entornos
 | Entorno | Infraestructura | Estado |
 |---|---|---|
 | Local y CI | Supabase CLI (Docker) + Vite; GitHub Actions | ✅ |
 | Pruebas | Supabase Free + Worker `silkka-pruebas`, datos ficticios (`docs/HOSTING.md`) | ✅ |
-| Definitivo | Supabase Pro + Worker `silkka-sports`, sin datos de demostración | 🔧 base `mtevxzmpzwpgxlvobjcj` instalada; falta web, correos y dominio |
+| Definitivo | Supabase Pro + Worker `silkka-sports`, sin datos de demostración | 🔧 publicado y escondido (base `mtevxzmpzwpgxlvobjcj`); falta superadmin y dominio |
 
 `scripts/hosted/entorno.mjs` decide a cuál va cada script. Sin nada, va a pruebas. Para el definitivo hacen falta `SILKKA_ENTORNO=definitivo` y `SILKKA_APROBADO=si`. Los candados impiden cruzar las bases, cargar el seed en el definitivo y mostrar la versión de pruebas a los buscadores.
 
@@ -31,7 +31,7 @@
    node scripts/hosted/upload-media.mjs sitio
    ```
    `setup-turnstile.mjs --enable` abre el registro de cuentas y rechaza hacerlo si el anti-bots no quedó listo.
-6. Conectar el dominio: agregar `silkkasports.com` a Cloudflare en plan gratuito, cambiar los servidores de nombres donde se compró y asignarlo al Worker `silkka-sports` (Workers → Settings → Domains). Antes, revisar si el `.com` tiene correos o páginas en uso y copiar esos registros.
+6. Conectar el dominio: agregar `silkkasports.com` a Cloudflare en plan gratuito, cambiar los servidores de nombres donde se compró y asignarlo al Worker `silkka-sports` (Workers → Settings → Domains). Después, repetir `instalar.mjs` con `SITE_URL=https://silkkasports.com`: mientras tanto los correos apuntan a la dirección `workers.dev`. Antes, revisar si el `.com` tiene correos o páginas en uso y copiar esos registros.
 7. La persona superadmin crea y confirma su cuenta en el sitio. Después: `node scripts/hosted/instalar.mjs --superadmin <correo>`.
 8. `node scripts/hosted/revisar.mjs` debe terminar en «Todo listo». No imprime secretos.
 9. 🔒 Con el visto bueno: `node scripts/hosted/deploy-worker.mjs --abrir`. Se niega si queda algún pendiente.

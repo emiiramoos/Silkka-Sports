@@ -75,6 +75,14 @@ Durante el desarrollo, reportar al propietario por un canal privado. No abrir is
 
 Las cinco tablas nuevas tienen RLS habilitado y forzado. Las RPC con privilegios usan search_path vacío y derivan la identidad de auth.uid(). La elegibilidad se comprueba en todos los registros del atleta y la fecha desconocida se trata como menor. El acceso al plan exige una membresía individual sin vencer, una declaración y la aceptación de los términos vigentes. Los partidos se limitan a los equipos de los registros activos del atleta, en sus propias organizaciones, y la sede se obtiene de la vista pública. El navegador conserva las respuestas de aptitud solo en memoria. La BD registra únicamente la fecha de la declaración y la excluye de la auditoría, igual que el consentimiento y la membresía individual. La auditoría de contenido omite el nombre y la cédula del revisor.
 
+## Links de prueba gratis (migración 7600)
+
+- 32 bytes al azar en el fragmento `#t=`. La base guarda solo SHA-256, con índice único que se conserva para siempre: un link no se repite ni se puede volver a leer.
+- Se gasta en `claim_trial_link`, con la fila apartada (`for update`): si varias personas lo usan a la vez, lo gana una. Exige correo confirmado y una sola prueba por cuenta.
+- El trigger `courtesy_spent` impide reabrir una fila tomada, usada o cancelada, aunque falle otra función.
+- Crear, cancelar, alargar y dejar activa piden el código del superadmin. La bitácora guarda cantidades y motivo, nunca el link.
+- La prueba termina en `subscriptions.free_until`. La liga puede leer la fecha, no cambiarla.
+
 ## Invitaciones y aceptación legal (migración 1000)
 
 - La BD genera 32 bytes aleatorios. Persiste SHA-256 y entrega el valor original solo al crear el enlace. El enlace pone el token en el fragmento `#t=`, que el navegador omite en la solicitud HTTP inicial y en el encabezado `Referer`. La app lo envía en el cuerpo de las RPC de consulta y aceptación. El navegador que inició el flujo conserva temporalmente el enlace para continuar al confirmar el correo y lo borra al aceptar o continuar sin invitación.

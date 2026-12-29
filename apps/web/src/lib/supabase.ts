@@ -20,7 +20,7 @@ export type Views<T extends keyof Database["public"]["Views"]> = Database["publi
 /** Traduce errores de Postgres/RLS a mensajes comprensibles. */
 export function friendlyError(err: { code?: string; message?: string; hint?: string; reasons?: string[] } | null | undefined): string | null {
   if (!err) return null;
-  if (err.hint === "subscription_not_writable") return "Tu suscripción está suspendida: puedes consultar y exportar tu información, pero no hacer cambios.";
+  if (err.hint === "subscription_not_writable") return "La prueba gratis terminó o la suscripción está suspendida: puedes consultar y exportar tu información, pero no hacer cambios.";
   if (err.hint === "plan_limit_competitions") return `${err.message} desde tu panel, o cambia de plan.`;
   if (err.hint?.startsWith("plan_limit")) return `${err.message}. Cambia de plan para ampliar el límite.`;
   if (err.hint?.startsWith("curp_") || err.hint?.startsWith("registration_") || err.hint === "guardian_consent_required") return err.message ?? "Revisa el CURP y el consentimiento.";

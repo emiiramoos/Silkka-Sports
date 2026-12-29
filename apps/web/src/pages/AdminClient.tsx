@@ -6,6 +6,8 @@ import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 import { mailtoHref } from "../lib/contact.ts";
 import { AdminCourtesies } from "./AdminCourtesies.tsx";
+import { AdminTrial } from "./AdminTrial.tsx";
+import { trialDaysLeft } from "../lib/trial.ts";
 import { AdminNoticeComposer } from "../components/OrgNotices.tsx";
 import { BrandLoader } from "../components/BrandLoader.tsx";
 
@@ -23,7 +25,7 @@ type League = {
 };
 export type OrgOverview = {
   organization: { id: string; name: string; slug: string; city: string | null; status: string; contact_email: string | null; contact_phone: string | null; timezone: string | null; created_at: string };
-  subscription: { plan_id: string; plan_name: string | null; status: string; trial_ends_at: string | null; current_period_end: string | null; grace_ends_at: string | null; cancel_at_period_end: boolean } | null;
+  subscription: { plan_id: string; plan_name: string | null; status: string; trial_ends_at: string | null; current_period_end: string | null; grace_ends_at: string | null; free_until?: string | null; cancel_at_period_end: boolean } | null;
   staff: Array<{ role: string; name: string | null; email: string | null; league: string | null; since: string }>;
   totals: { leagues: number; teams: number; players: number; tournaments: number; categories: number; active_categories: number };
   leagues: League[];
@@ -55,6 +57,7 @@ function activity(action: string, entity: string) {
     "payment.refunded": "Pago reembolsado", "payment.refund_partial": "Reembolso parcial", "payment.refund_failed": "Reembolso no completado",
     "payment.debt_settled": "Devolución resuelta por otro medio", "payment.delivery_removed": "Compra retirada por reembolso", "payment.delivery_kept": "Compra conservada tras un reembolso",
     "courtesy.grant": "Silkka agregó licencias o credenciales sin costo", "license.courtesy": "Liga activada con invitación",
+    "trial.extend": "Silkka alargó la prueba gratis", "trial.activate": "Silkka dejó activa la liga después de la prueba",
     admin_set_subscription_status: "Silkka cambió el estado de la suscripción",
   };
   return special[action] ?? `${action} · ${what}`;
@@ -63,6 +66,12 @@ function activity(action: string, entity: string) {
 const date = (iso: string | null) => iso ? new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }) : "—";
 export const subscriptionTone = (status?: string) =>
   status === "active" ? "success" as const : status === "suspended" || status === "canceled" ? "danger" as const : "warning" as const;
+
+export function SubscriptionBadge({ status, until }: { status: string; until?: string | null }) {
+  const left = status === "active" ? trialDaysLeft(until) : null;
+  return left === null ? <Badge tone={subscriptionTone(status)}>{SUBSCRIPTION[status] ?? status}</Badge>
+    : <Badge tone={left ? "warning" : "danger"}>{left ? `En prueba · ${left === 1 ? "1 día" : `${left} días`}` : "Prueba terminada"}</Badge>;
+}
 
 /** Una organización por dentro, solo lectura. La BD registra cada consulta en la bitácora. */
 export function AdminClient({ orgId }: { orgId: string }) {
@@ -84,7 +93,7 @@ export function AdminClient({ orgId }: { orgId: string }) {
         <span className="admin-readonly"><Eye size={15} aria-hidden /> Solo lectura</span>
       </div>
     </header>
-    <p className="sk-help" style={{ margin: 0 }}>Ves lo mismo que la liga, sin poder cambiar nada (solo mandarle avisos o agregarle licencias sin costo). Cada vez que abres esta vista queda registrada. De los jugadores solo se muestran cantidades.</p>
+    <p className="sk-help" style={{ margin: 0 }}>Ves lo mismo que la liga, sin poder cambiar nada (solo mandarle avisos, agregarle licencias sin costo o manejar su prueba gratis). Cada vez que abres esta vista queda registrada. De los jugadores solo se muestran cantidades.</p>
 
     <div className="kpis">
       <Stat icon={Trophy} label="Ligas" value={totals.leagues} />
@@ -98,7 +107,7 @@ export function AdminClient({ orgId }: { orgId: string }) {
       <Card title="Suscripción">
         {sub ? <dl className="admin-facts">
           <div><dt>Plan</dt><dd>{sub.plan_name ?? sub.plan_id}</dd></div>
-          <div><dt>Estado</dt><dd><Badge tone={subscriptionTone(sub.status)}>{SUBSCRIPTION[sub.status] ?? sub.status}</Badge></dd></div>
+          <div><dt>Estado</dt><dd><SubscriptionBadge status={sub.status} until={sub.free_until} /></dd></div>
           {sub.status === "trialing" && <div><dt>Prueba termina</dt><dd>{date(sub.trial_ends_at)}</dd></div>}
           {sub.status === "grace" && <div><dt>Gracia termina</dt><dd>{date(sub.grace_ends_at)}</dd></div>}
           <div><dt>Periodo actual hasta</dt><dd>{date(sub.current_period_end)}{sub.cancel_at_period_end ? " · se cancela al terminar" : ""}</dd></div>
@@ -126,6 +135,7 @@ export function AdminClient({ orgId }: { orgId: string }) {
         </table></div>}
     </Card>
 
+    {sub?.free_until && <AdminTrial key={sub.free_until} org={org.id} name={org.name} until={sub.free_until} onChanged={state.reload} />}
     {sub?.plan_id === "silkka_pro" && sub.status === "active" && <AdminCourtesies org={org.id} name={org.name} />}
 
     <AdminNoticeComposer orgId={org.id} orgName={org.name} />

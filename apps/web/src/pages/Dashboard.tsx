@@ -16,6 +16,8 @@ import { friendlyError, supabase } from "../lib/supabase.ts";
 import { useSession } from "../lib/session.tsx";
 import { readAll } from "../lib/league-data.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { TrialNotice } from "../components/TrialNotice.tsx";
+import { trialDaysLeft } from "../lib/trial.ts";
 import { BrandLoader } from "../components/BrandLoader.tsx";
 
 const STATUS_LABEL: Record<SubscriptionStatus, string> = {
@@ -113,7 +115,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
     if (import.meta.env.VITE_PREVIEW === "1") return (await import("../preview/data.ts")).dashboard(orgId);
     const [org, sub, leagues, teams, players, pending, finance, competitions, letters, playoffCategories] = await Promise.all([
       supabase.from("organizations").select("*").eq("id", orgId).single(),
-      supabase.from("subscriptions").select("status, trial_ends_at, current_period_end, plans(name, max_admins, max_teams, max_players)").eq("organization_id", orgId).maybeSingle(),
+      supabase.from("subscriptions").select("status, free_until, trial_ends_at, current_period_end, plans(name, max_admins, max_teams, max_players)").eq("organization_id", orgId).maybeSingle(),
       readAll((a, b) => supabase.from("leagues").select("id, slug, name, status, is_public").eq("organization_id", orgId).order("name").order("id").range(a, b)),
       supabase.from("teams").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
       supabase.from("players").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
@@ -163,6 +165,8 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
   const d = state.data;
   const plan = d.sub?.plans as unknown as { name: string; max_admins: number; max_teams: number; max_players: number } | null;
   const status = d.sub?.status as SubscriptionStatus | undefined;
+  const freeUntil = d.sub && "free_until" in d.sub ? d.sub.free_until : null;
+  const trialLeft = trialDaysLeft(freeUntil);
   const canBuild = orgAccess.editTeams && (owner || orgAccess.organizationAdmin.includes("sports.manage"));
   const tournaments = owner || orgAccess.organizationAdmin.includes("sports.manage") || import.meta.env.VITE_PREVIEW === "1";
   const showTeams = import.meta.env.VITE_PREVIEW !== "1" && (owner || orgRoles.includes("league_admin") || orgRoles.includes("coordinator"));
@@ -195,7 +199,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
           <h1 id="org-hero-title">{d.org.name}</h1>
         </div>
         <div className="org-hero__badges">{roles.map((role) => <Badge key={role}>{ROLE_LABELS[role]}</Badge>)}
-        {status && <Badge tone={isWritable(status) ? (status === "active" ? "success" : "warning") : "danger"}>{plan?.name} · {STATUS_LABEL[status]}</Badge>}</div>
+        {status && <Badge tone={!isWritable(status) || trialLeft === 0 ? "danger" : status === "active" && trialLeft === null ? "success" : "warning"}>{plan?.name} · {trialLeft === null || status !== "active" ? STATUS_LABEL[status] : trialLeft ? "Prueba gratis" : "Prueba terminada"}</Badge>}</div>
         {canBuild && <Link className="sk-btn sk-btn--accent" to={`/panel/${orgId}/torneos/nuevo`}>Armar torneo <ArrowRight size={17} aria-hidden /></Link>}
       </header>
       <PaidOrdersBanner />
@@ -210,6 +214,8 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
       {"letters" in d && d.letters.map((l) => <LetterView key={l.id} letter={l} />)}
       {status === "incomplete" && <ActivateSubscription orgId={orgId as string} planName={plan?.name ?? ""} isOwner={roles.includes("owner")} onPaid={() => location.reload()} />}
       {status && status !== "incomplete" && !isWritable(status) && <Alert tone="danger">Tu suscripción está {STATUS_LABEL[status].toLowerCase()}. Tus datos están a salvo: puedes consultarlos y exportarlos.</Alert>}
+
+      {status === "active" && <TrialNotice until={freeUntil} />}
 
       {unreadNotices.data ? <Link className="org-notice-banner" to={`/panel/${orgId}/avisos`}>
         <span className="org-notice-banner__icon" aria-hidden><Bell size={18} /></span>

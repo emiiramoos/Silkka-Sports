@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from "react";
-import { CheckCircle2, MailPlus, Ticket } from "lucide-react";
+import { CheckCircle2, Link2, MailPlus, Ticket } from "lucide-react";
 import { Alert, Badge, Button, Card, Skeleton } from "@silkka/ui";
 import type { Courtesy } from "@silkka/types";
+import { trialPath } from "../lib/account-flow.ts";
 import { useBillingInfo } from "../lib/billing.ts";
 import { mailtoHref } from "../lib/contact.ts";
 import { useStepUp } from "../lib/step-up.tsx";
@@ -9,13 +10,67 @@ import { friendlyError, supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
 
 const STATUS: Record<Courtesy["status"], [string, "success" | "warning" | undefined]> = {
-  open: ["Sin usar", "warning"], used: ["Activada", "success"], cancelled: ["Cancelada", undefined], expired: ["Vencida", undefined],
+  open: ["Sin usar", "warning"], claimed: ["Falta que active", "warning"], used: ["Activada", "success"], cancelled: ["Cancelada", undefined], expired: ["Vencida", undefined],
 };
+const live = (c: Courtesy) => c.status === "open" || c.status === "claimed";
 const day = (iso: string) => new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
 const amounts = (c: Pick<Courtesy, "categories" | "credentials">) => [
   c.categories && `${c.categories} ${c.categories === 1 ? "categoría" : "categorías"}`,
   c.credentials && `${c.credentials} credenciales`,
 ].filter(Boolean).join(" y ");
+
+/** L8 · Link de prueba gratis: único, de un solo uso y cancelable. La BD solo guarda su huella, así que el link
+ *  completo se muestra una vez, al crearlo. */
+function TrialLinks({ onCreated }: { onCreated: () => void }) {
+  const confirm = useStepUp();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [created, setCreated] = useState<{ link: string; note: string; days: number; expires: string }>();
+  const [copied, setCopied] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const values = { p_credentials: Number(data.get("credentials")), p_days: Number(data.get("days")), p_note: String(data.get("note")).trim() };
+    setError(null); setCreated(undefined); setCopied("");
+    setBusy(true);
+    try {
+      if (!(await confirm(`¿Crear un link para ${values.p_note} con ${amounts({ categories: 1, credentials: values.p_credentials })}, gratis por ${values.p_days} días? Sirve una sola vez.`))) return;
+      const result = await supabase.rpc("admin_create_trial_link", values);
+      if (result.error) return setError(friendlyError(result.error));
+      setCreated({ link: new URL(trialPath(result.data.token), location.origin).href, note: values.p_note, days: values.p_days, expires: result.data.expires_at });
+      form.reset();
+      onCreated();
+    } finally { setBusy(false); }
+  }
+
+  return <Card title="Link de prueba gratis">
+    <p className="sk-help" style={{ marginTop: 0 }}>Un link por liga. Sirve una sola vez, vence en 15 días si nadie lo usa y lo puedes cancelar. Incluye un torneo de una categoría.</p>
+    <form className="sk-stack" onSubmit={(event) => void submit(event)}>
+      <div className="admin-form-grid">
+        <label className="sk-field" htmlFor="prueba-note"><span className="sk-label">¿Para quién es?</span>
+          <input className="sk-input" id="prueba-note" name="note" required minLength={3} maxLength={300} pattern="[^@]*" title="No escribas correos" placeholder="Ej. Liga del parque" autoComplete="off" /></label>
+        <label className="sk-field" htmlFor="prueba-credentials"><span className="sk-label">Credenciales</span>
+          <input className="sk-input" id="prueba-credentials" name="credentials" type="number" inputMode="numeric" required min={0} max={1000} defaultValue={200} /></label>
+        <label className="sk-field" htmlFor="prueba-days"><span className="sk-label">Días de prueba</span>
+          <input className="sk-input" id="prueba-days" name="days" type="number" inputMode="numeric" required min={1} max={90} defaultValue={30} /></label>
+      </div>
+      {error && <Alert tone="danger">{error}</Alert>}
+      <div className="sk-row"><Button type="submit" variant="accent" disabled={busy}><Link2 size={16} aria-hidden /> {busy ? "Creando…" : "Crear link"}</Button></div>
+    </form>
+    {created && <div className="sk-stack admin-link">
+      <label className="sk-field" htmlFor="prueba-link"><span className="sk-label">Link para {created.note}</span>
+        <input className="sk-input" id="prueba-link" readOnly value={created.link} onFocus={(event) => event.currentTarget.select()} /></label>
+      <p className="sk-help">Cópialo ahora: por seguridad no se vuelve a mostrar. Si lo pierdes, cancélalo abajo y crea otro. Vence el {day(created.expires)}.</p>
+      <div className="sk-row">
+        <Button type="button" onClick={() => void navigator.clipboard.writeText(created.link).then(() => setCopied("Link copiado."), () => setCopied("No se pudo copiar. Selecciona el texto del link."))}>Copiar link</Button>
+        <a className="sk-btn sk-btn--ghost" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`Prueba Silkka Sports gratis ${created.days} días con tu liga. Este link es solo para ti y sirve una sola vez: ${created.link}`)}`}>Mandar por WhatsApp</a>
+      </div>
+      <p role="status" style={{ margin: 0 }}>{copied}</p>
+    </div>}
+  </Card>;
+}
 
 /** L1 · Licencias sin cobro. Sin `org`: invitar una liga nueva por correo. Con `org`: agregarle categorías
  *  o credenciales. La BD exige superadmin y el código por correo, y deja todo en la bitácora. */
@@ -67,10 +122,10 @@ export function AdminCourtesies({ org, name }: { org?: string; name?: string }) 
 
   if (!visible) return null;
   const id = org ? "cortesia" : "invitar";
-  return <Card title={org ? "Licencias sin costo" : "Invitar una liga"}>
+  return <>{!org && <TrialLinks onCreated={state.reload} />}<Card title={org ? "Licencias sin costo" : "Invitar por correo"}>
     <p className="sk-help" style={{ marginTop: 0 }}>{org
       ? "Agrega categorías o credenciales sin cobrarlas. Quedan en $0 y en la bitácora."
-      : "Las compras en línea están cerradas. Solo quien invites aquí puede activar su liga, con una cuenta de ese mismo correo."}</p>
+      : "Sin fecha de fin: para ligas que ya pagaron o que regalas completas. Solo se activa con una cuenta de ese mismo correo."}</p>
     <form className="sk-stack" onSubmit={(event) => void submit(event)}>
       <div className="admin-form-grid">
         {!org && <label className="sk-field" htmlFor={`${id}-email`}><span className="sk-label">Correo del dueño de la liga</span>
@@ -89,17 +144,18 @@ export function AdminCourtesies({ org, name }: { org?: string; name?: string }) 
     </form>
     {state.loading && !state.data && <Skeleton lines={2} />}
     {state.error && <Alert tone="danger">{state.error}</Alert>}
-    {!!state.data?.length && <ul className="admin-courtesies" ref={list} tabIndex={-1} aria-label={org ? "Licencias sin costo entregadas" : "Invitaciones"}>{state.data.map((c) => {
+    {!org && !!state.data?.length && <h3 className="sk-label">Links e invitaciones</h3>}
+    {!!state.data?.length && <ul className="admin-courtesies" ref={list} tabIndex={-1} aria-label={org ? "Licencias sin costo entregadas" : "Links e invitaciones"}>{state.data.map((c) => {
       const [label, tone] = STATUS[c.status];
       return <li key={c.id}>
         <span className="admin-courtesies__who">
-          <b>{c.email ? <a href={mailtoHref(c.email)}>{c.email}</a> : org ? amounts(c) : c.organization ?? "Correo borrado"}</b>
-          <span className="sk-meta">{[!org && amounts(c), day(c.created_at), c.status === "open" && c.expires_at && `vence ${day(c.expires_at)}`, c.note].filter(Boolean).join(" · ")}</span>
+          <b>{c.email ? <a href={mailtoHref(c.email)}>{c.email}</a> : org ? amounts(c) : c.organization ?? (c.link ? c.note : "Correo borrado")}</b>
+          <span className="sk-meta">{[c.link && "Link de prueba", c.trial_days && `${c.trial_days} días`, !org && amounts(c), day(c.created_at), live(c) && c.expires_at && `vence ${day(c.expires_at)}`, c.note].filter(Boolean).join(" · ")}</span>
         </span>
         {!org && <Badge tone={tone}>{label}</Badge>}
-        {c.status === "open" && <Button type="button" variant="ghost" disabled={busy} aria-label={`Cancelar la invitación de ${c.email}`}
-          onClick={() => void run(`¿Cancelar la invitación de ${c.email}?`, () => supabase.rpc("admin_cancel_invite", { p_id: c.id }), "Invitación cancelada.").then((ok) => { if (ok) list.current?.focus(); })}>Cancelar</Button>}
+        {live(c) && <Button type="button" variant="ghost" disabled={busy} aria-label={`Cancelar ${c.link ? "el link" : "la invitación"} de ${c.email ?? c.note}`}
+          onClick={() => void run(`¿Cancelar ${c.link ? "el link" : "la invitación"} de ${c.email ?? c.note}? Ya no podrá usarse.`, () => supabase.rpc("admin_cancel_invite", { p_id: c.id }), c.link ? "Link cancelado." : "Invitación cancelada.").then((ok) => { if (ok) list.current?.focus(); })}>Cancelar</Button>}
       </li>;
     })}</ul>}
-  </Card>;
+  </Card></>;
 }

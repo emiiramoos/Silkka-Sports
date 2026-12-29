@@ -1,5 +1,12 @@
 # Changelog
 
+## Links de prueba gratis
+
+- Superadmin puede crear un link de prueba para una liga y mandarlo por WhatsApp. Sirve una sola vez, vence en 15 días si nadie lo usa y se puede cancelar.
+- Quien lo abre crea su cuenta y activa su liga sin pagar: un torneo de una categoría y 200 credenciales por 30 días.
+- El panel de la liga avisa cuántos días quedan. Al terminar la prueba todo se puede ver, pero no cambiar.
+- Superadmin puede alargar la prueba o dejar activa a la liga cuando paga.
+
 ## Base del sitio definitivo
 
 - La base definitiva está instalada, sin ligas de demostración y con el registro cerrado.

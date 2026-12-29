@@ -2485,6 +2485,117 @@ await step("T-11 · Stripe en modo de prueba: salir del pago, volver a pagar, pa
   }
 });
 
+await step("L8 · Link de prueba gratis: se crea, se usa una sola vez, avisa los días y vence en solo lectura (390 px)", async () => {
+  const sql = (query) => execFileSync("psql", ["postgresql://postgres:postgres@127.0.0.1:54322/postgres", "-q", "-v", "ON_ERROR_STOP=1", "-Atc", query], { encoding: "utf8" }).trim();
+  const size = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 };
+  const admin = await browser.newPage(size);
+  const league = await browser.newContext(size);
+  const late = await browser.newPage(size);
+  const page = await league.newPage();
+  const photo = async (target, name) => {
+    await target.waitForFunction(() => { const splash = document.getElementById("splash"); return !splash || getComputedStyle(splash).visibility === "hidden"; });
+    await shot(target, name);
+  };
+  const tag = randomUUID().slice(0, 8);
+  const address = `prueba.e2e.${tag}@demo.silkka.test`;
+  admin.on("dialog", (dialog) => void dialog.accept());
+  sql(`update public.platform_settings set value = '"invite"' where key = 'billing.mode'`);
+  try {
+    await login(admin, "superadmin@demo.silkka.test", /\/admin$/);
+    await admin.goto(`${BASE}/admin/clientes`);
+    await admin.getByLabel("¿Para quién es?").fill(`Liga ficticia ${tag}`);
+    if (await admin.getByLabel("Días de prueba").inputValue() !== "30" || await admin.locator("#prueba-credentials").inputValue() !== "200") throw new Error("Lo normal es 30 días y 200 credenciales");
+    await admin.getByRole("button", { name: "Crear link" }).click();
+    const input = admin.locator("#prueba-link");
+    await input.waitFor();
+    const link = await input.inputValue();
+    if (!/\/prueba#t=[a-f0-9]{64}$/.test(link)) throw new Error("El link no trae su clave en el fragmento");
+    await withinViewport(admin);
+    await input.scrollIntoViewIfNeeded();
+    await photo(admin, "l8-crear-link");
+
+    // Dos personas abren el mismo link; la primera que lo usa se lo queda.
+    await late.goto(link);
+    await late.getByRole("heading", { name: "Prueba Silkka gratis 30 días" }).waitFor();
+    await page.goto(link);
+    await page.getByRole("heading", { name: "Prueba Silkka gratis 30 días" }).waitFor();
+    await withinViewport(page);
+    await photo(page, "l8-link");
+    await page.getByRole("button", { name: "Crear cuenta" }).click();
+    await page.getByLabel("Nombre", { exact: true }).fill("Organizador ficticio L8");
+    await page.getByLabel("Correo electrónico").fill(address);
+    await page.getByLabel("Contraseña").fill(PASSWORD);
+    await page.getByRole("checkbox", { name: /Acepto el Aviso de privacidad/ }).check();
+    await page.getByRole("checkbox", { name: /Acepto los Términos para organizadores/ }).check();
+    await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+    await page.getByRole("heading", { name: "Revisa tu correo para confirmar tu cuenta" }).waitFor();
+    await page.goto(await authMailLink(address, "signup"));
+    await page.getByRole("button", { name: "Usar mi link" }).waitFor();
+    await withinViewport(page);
+    await photo(page, "l8-usar");
+    await page.getByRole("button", { name: "Usar mi link" }).click();
+    await page.getByText(/Prueba gratis de 30 días/).waitFor();
+    await late.reload();
+    await late.getByRole("heading", { name: "Este link ya se usó" }).waitFor();
+    await withinViewport(late);
+    await photo(late, "l8-ya-usado");
+
+    await page.getByLabel("Nombre de la organización").fill(`Organización ficticia ${tag}`);
+    await page.locator(".signup-form button[type=submit]").click();
+    await page.getByRole("heading", { name: "Bienvenido a Silkka Sports" }).waitFor();
+    for (let i = 0; i < 6; i++) await page.getByRole("button", { name: "Siguiente", exact: true }).click();
+    await page.getByRole("button", { name: "Configurar mi liga" }).click();
+    await page.getByLabel("Nombre completo").fill("Organizador ficticio L8");
+    await page.getByLabel("Teléfono").fill("5512345678");
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await page.getByLabel("Nombre de la liga").fill(`Liga ficticia ${tag}`);
+    await page.getByLabel("Ciudad").fill("Ciudad ficticia");
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await page.getByText("Sáb", { exact: true }).click();
+    await page.getByLabel("Sede o canchas").fill("Sede ficticia");
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await page.getByText("Tus categorías ya están incluidas").waitFor();
+    await page.locator(".signup-form button[type=submit]").click();
+    await page.getByRole("heading", { name: "Todo listo" }).waitFor();
+    await page.getByText("te quedan 30 días").waitFor();
+    await page.locator(".signup-form button[type=submit]").click();
+    await page.getByRole("button", { name: "Entrar al panel" }).click();
+    await page.waitForURL(/\/panel\/[0-9a-f-]{36}$/);
+    await page.getByText("te quedan 30 días").waitFor();
+    await withinViewport(page);
+    await photo(page, "l8-panel");
+    const org = page.url().split("/").pop();
+    // El mismo link ya no le sirve ni a quien lo usó.
+    await page.goto(link);
+    await page.getByRole("heading", { name: "Este link ya se usó" }).waitFor();
+
+    // Vence: la liga lo ve todo, sin poder cambiarlo. El superadmin la deja activa cuando paga.
+    sql(`update public.subscriptions set free_until = now() - interval '1 minute' where organization_id = '${org}'`);
+    await page.goto(`${BASE}/panel/${org}`);
+    await page.getByText(/Tu prueba gratis terminó/).waitFor();
+    if (await page.getByRole("main").getByRole("link", { name: "Armar torneo", exact: true }).count()) throw new Error("La prueba terminada todavía deja armar torneos");
+    await withinViewport(page);
+    await photo(page, "l8-vencida");
+    await admin.goto(`${BASE}/admin/clientes/${org}`);
+    await admin.getByText("Prueba terminada").first().waitFor();
+    await admin.getByLabel("Motivo").first().fill("Pidió unos días más");
+    await admin.getByRole("button", { name: "Alargar prueba" }).click();
+    await admin.getByText("Le quedan 15 días.").waitFor();
+    await admin.locator("#trial-note").scrollIntoViewIfNeeded();
+    await withinViewport(admin);
+    await photo(admin, "l8-alargar");
+    await admin.locator("#trial-note").fill("Pagó por transferencia");
+    await admin.getByRole("button", { name: "Ya pagó: dejar activa" }).click();
+    await admin.locator("#trial-note").waitFor({ state: "detached" });
+    await page.reload();
+    await page.getByRole("main").getByRole("link", { name: "Armar torneo", exact: true }).waitFor();
+    if (await page.getByText(/prueba gratis/i).count()) throw new Error("La liga pagada sigue viendo el aviso de prueba");
+  } finally {
+    sql(`update public.platform_settings set value = '"simulated"' where key = 'billing.mode'`);
+    await admin.close(); await late.close(); await league.close();
+  }
+});
+
 await browser.close();
 for (const r of results) console.log(r.join("  "));
 const failed = results.filter((r) => r[0] === "✘").length;

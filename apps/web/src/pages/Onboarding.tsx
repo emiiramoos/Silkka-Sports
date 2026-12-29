@@ -5,6 +5,7 @@ import { BadgeCheck, CalendarDays, Gift, MailCheck, Minus, Plus, Shirt, Shopping
 import { Alert, BrandMark, Button, Field } from "@silkka/ui";
 import { payOrRun, useBillingInfo } from "../lib/billing.ts";
 import { BillingNotice } from "../components/BillingNotice.tsx";
+import { TrialNotice } from "../components/TrialNotice.tsx";
 import { PaidOrdersBanner } from "../components/PaidOrdersBanner.tsx";
 import { clearPlan } from "../lib/account-flow.ts";
 import { licensePrice, readTiers } from "../lib/license-price.ts";
@@ -75,6 +76,8 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
+  const trial = useAsync(async () => org && step === 5
+    ? must(await supabase.from("subscriptions").select("free_until").eq("organization_id", org).single()).free_until : null, [org, step === 5]);
   const price = licensePrice(plan.category_price_cents, readTiers(plan.volume_discounts));
   // Con las compras cerradas no se piden categorías extra: las de la invitación ya están en la liga.
   const quote = price.quote(closed ? "1" : quantity, 1);
@@ -157,12 +160,12 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
         <h1 tabIndex={-1} ref={title}>{closed ? closedTitles[step] ?? titles[step] : titles[step]}</h1>
         {step === 0 && <>
           <p className="signup-lead">Con tu primera licencia de Silkka Pro abres el panel. Después te damos la bienvenida y configuramos tu liga juntos.</p>
-          {closed && !billing.invite && !billing.loading && <Alert tone="warning">Por ahora Silkka abre por invitación. Si ya hablaste con nosotros, revisa que entraste con el mismo correo. Si no, <Link to="/contacto">escríbenos</Link> y activamos tu liga.</Alert>}
+          {closed && !billing.invite && !billing.loading && <Alert tone="warning">Por ahora Silkka abre por invitación. Si te mandamos un link, ábrelo de nuevo con esta cuenta. Si te invitamos por correo, revisa que entraste con ese mismo. Si no, <Link to="/contacto">escríbenos</Link> y activamos tu liga.</Alert>}
           <div className="license-ticket">
             <div className="license-ticket__head"><span>Silkka Pro</span><b>Licencia de categoría</b></div>
             <ul>{included.map(([Icon, text]) => <li key={text}><Icon aria-hidden />{text}</li>)}</ul>
             {billing.invite ? <div className="license-ticket__price"><b>{billing.invite.categories}</b><span>{billing.invite.categories === 1 ? "categoría incluida" : "categorías incluidas"}<br />
-              {billing.invite.credentials ? `y ${billing.invite.credentials} credenciales, sin costo` : "en tu invitación, sin costo"}</span></div>
+              {billing.invite.credentials ? `y ${billing.invite.credentials} credenciales, sin costo` : "en tu invitación, sin costo"}{billing.invite.trial_days ? <><br />Prueba gratis de {billing.invite.trial_days} días</> : null}</span></div>
               : <div className="license-ticket__price"><b>{price.amount}</b><span>MXN · pago único<br />dura lo que dura tu torneo</span></div>}
           </div>
           <p className={`signup-mail${confirmed ? "" : " is-missing"}`}><MailCheck aria-hidden />
@@ -231,6 +234,7 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
           <dl><div><dt>Liga, torneo y las categorías de tu invitación</dt><dd><BadgeCheck aria-hidden /> Incluidas</dd></div></dl>
           <p className="receipt__total"><span>Total de hoy</span><strong>$0 MXN</strong></p>
           <p className="sk-help">Cada licencia se usa al crear una categoría y dura hasta el final de ese torneo.</p>
+          <TrialNotice until={trial.data} />
         </div>}
         {step === 5 && !closed && quote && <div className="receipt">
           <p className="receipt__league"><b>{name}</b> · {info.city}, {info.country}</p>

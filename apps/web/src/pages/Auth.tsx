@@ -3,7 +3,7 @@ import { Mail } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Alert, Button, Card, Field } from "@silkka/ui";
 import { friendlyError, supabase } from "../lib/supabase.ts";
-import { clearInvitation, clearPlan, clearRegistration, rememberPlan, rememberedRegistration, registrationPath } from "../lib/account-flow.ts";
+import { clearInvitation, clearTrial, clearPlan, clearRegistration, rememberPlan, rememberedRegistration, registrationPath } from "../lib/account-flow.ts";
 import { legalPages, rememberSignupConsent, ShortNoticeLink } from "./Legal.tsx";
 import { Captcha, CAPTCHA_ERROR, captchaEnabled, type CaptchaHandle } from "../components/Captcha.tsx";
 
@@ -56,6 +56,7 @@ export function AuthForm({ initialMode, primary = false, prefill = "", plan = ""
     if (!invited && (mode === "registro" || plan || playerIntent)) {
       clearInvitation();
       clearPlan();
+      clearTrial();
       if (plan) rememberPlan(plan);
     }
     if (plan || playerIntent || invited) clearRegistration();

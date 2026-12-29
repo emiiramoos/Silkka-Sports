@@ -3,7 +3,7 @@ import { AdminCourtesies } from "./AdminCourtesies.tsx";
 import { AdminContact } from "./AdminContact.tsx";
 import { SystemStatus } from "../components/SystemStatus.tsx";
 import { AdminPayments } from "./AdminPayments.tsx";
-import { AdminClient, SUBSCRIPTION, subscriptionTone } from "./AdminClient.tsx";
+import { AdminClient, SUBSCRIPTION, SubscriptionBadge } from "./AdminClient.tsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useParams } from "react-router";
 import {
@@ -58,7 +58,7 @@ export function Admin() {
   const state = useAsync(async () => {
     const [metrics, orgs, plans, audit] = await Promise.all([
       supabase.rpc("platform_metrics"),
-      supabase.from("organizations").select("id, name, slug, status, city, subscriptions(status, plan_id)").order("name"),
+      supabase.from("organizations").select("id, name, slug, status, city, subscriptions(status, plan_id, free_until)").order("name"),
       supabase.from("plans").select("*").eq("is_public", true).eq("is_active", true).order("sort_order"),
       supabase.from("audit_log").select("id, action, entity, created_at, actor_is_platform_admin").eq("actor_is_platform_admin", true).neq("action", "admin_view_organization").order("created_at", { ascending: false }).limit(10),
     ]);
@@ -143,7 +143,7 @@ function Clients({ orgs, plans }: { orgs: Org[]; plans: Array<{ id: string; name
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const planName = new Map(plans.map((p) => [p.id, p.name]));
-  const sub = (o: Org) => (Array.isArray(o.subscriptions) ? o.subscriptions[0] : o.subscriptions) as { status: string; plan_id: string } | null;
+  const sub = (o: Org) => (Array.isArray(o.subscriptions) ? o.subscriptions[0] : o.subscriptions) as { status: string; plan_id: string; free_until: string | null } | null;
   const needle = query.trim().toLocaleLowerCase("es-MX");
   const shown = orgs.filter((o) => (!needle || `${o.name} ${o.city ?? ""} ${o.slug}`.toLocaleLowerCase("es-MX").includes(needle))
     && (!status || sub(o)?.status === status));
@@ -172,7 +172,7 @@ function Clients({ orgs, plans }: { orgs: Org[]; plans: Array<{ id: string; name
           return <li key={o.id}><Link to={`/admin/clientes/${o.id}`} className="admin-org">
             <span className="admin-org__name">{o.name}{o.city && <span className="sk-meta"> · {o.city}</span>}</span>
             <span className="admin-org__plan sk-meta">{s ? planName.get(s.plan_id) ?? s.plan_id : "Sin plan"}</span>
-            {s && <Badge tone={subscriptionTone(s.status)}>{SUBSCRIPTION[s.status] ?? s.status}</Badge>}
+            {s && <SubscriptionBadge status={s.status} until={s.free_until} />}
             <ChevronRight size={18} aria-hidden />
           </Link></li>;
         })}

@@ -4,7 +4,7 @@ import { Fragment, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { accountDestination, ROLE_LABELS, rolePath } from "@silkka/shared";
 import { Alert, Button, Card, Field } from "@silkka/ui";
-import { rememberedRegistration, registrationPath, clearInvitation, invitationPath, invitationToken, rememberedInvitation, rememberedPlan, rememberInvitation } from "../lib/account-flow.ts";
+import { rememberedRegistration, registrationPath, clearInvitation, invitationPath, invitationToken, rememberedInvitation, rememberedTrial, trialPath, rememberedPlan, rememberInvitation } from "../lib/account-flow.ts";
 import { useSession } from "../lib/session.tsx";
 import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
@@ -24,9 +24,11 @@ export function AccountHome() {
   const [params] = useSearchParams();
   const token = import.meta.env.VITE_PREVIEW === "1" ? null : rememberedInvitation();
   const plan = import.meta.env.VITE_PREVIEW === "1" ? null : rememberedPlan();
+  const trial = import.meta.env.VITE_PREVIEW === "1" ? null : rememberedTrial();
   const registration = import.meta.env.VITE_PREVIEW !== "1" && rememberedRegistration();
   if (registration) return <Navigate to={registrationPath(registration)} replace />;
   if (token) return <Navigate to={invitationPath(token)} replace />;
+  if (trial) return <Navigate to={trialPath(trial)} replace />;
   if (plan) return <Navigate to={`/onboarding?plan=${encodeURIComponent(plan)}`} replace />;
   const destination = accountDestination(isPlatformAdmin, memberships, isReferee);
   if (destination.kind === "redirect") {
