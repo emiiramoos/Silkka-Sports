@@ -82,7 +82,7 @@ Las cinco tablas nuevas tienen RLS habilitado y forzado. Las RPC con privilegios
 - El trigger `courtesy_spent` impide reabrir una fila tomada, usada o cancelada, aunque falle otra función.
 - Crear, cancelar, alargar, dejar activa y cambiar el estado de una suscripción piden el código del superadmin. La bitácora guarda cantidades y motivo, nunca el link.
 - La prueba termina en `subscriptions.free_until`. La liga puede leer la fecha, no cambiarla. Al vencer también se cierran el alta a medias, los pases de Coach Pro sin canjear y las fotos de solicitudes pendientes.
-- Revisión de GPT en `docs/reviews/REVISION-7600.md`. Riesgos aceptados: el botón de WhatsApp pone el link en la dirección de `wa.me` (es el medio que pidió el propietario), el navegador recuerda el link hasta un día para retomarlo tras confirmar el correo, y quien pierde la respuesta al crear un link debe cancelarlo en la lista.
+- Revisión de GPT en `docs/pedidos/REVISION-7600.md`. Riesgos aceptados: el botón de WhatsApp pone el link en la dirección de `wa.me` (es el medio que pidió el propietario), el navegador recuerda el link hasta un día para retomarlo tras confirmar el correo, y quien pierde la respuesta al crear un link debe cancelarlo en la lista.
 
 ## Invitaciones y aceptación legal (migración 1000)
 
