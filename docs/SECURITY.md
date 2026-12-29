@@ -62,7 +62,7 @@ Cada punto se comprobó en el código, en la base local o contra el sitio de pru
 | Aviso de cookies | ✅ | Sin cookies de rastreo ni publicidad: basta «Almacenamiento y cookies» en el pie. Si algún día se agrega analítica o publicidad, hay que pedir permiso antes |
 
 ## Pendiente
-- Contraseñas filtradas (HIBP) y vencimiento de sesión por inactividad: requieren Supabase Pro.
+- Contraseñas filtradas (HIBP): encendido en el sitio definitivo desde el 2026-12-29. Falta decidir el vencimiento de sesión por inactividad (incluido en Pro).
 - MFA para propietarios; el superadmin ya confirma los cambios públicos con un código por correo.
 - Proyecciones públicas también para ligas, temporadas, competiciones y equipos (S-04; columnas no sensibles).
 - Ejecución por función en el esquema `app` (S-05) y política de retención de la auditoría.

@@ -1,13 +1,13 @@
 # Despliegue
 
-> **No hay sitio definitivo todavía.** Crearlo, publicarlo y abrirlo requiere el visto bueno del propietario en cada paso marcado con 🔒.
+> **La base definitiva ya está instalada (2026-12-29), con el registro cerrado. La web definitiva no está publicada.** Crearlo, publicarlo y abrirlo requiere el visto bueno del propietario en cada paso marcado con 🔒.
 
 ## Entornos
 | Entorno | Infraestructura | Estado |
 |---|---|---|
 | Local y CI | Supabase CLI (Docker) + Vite; GitHub Actions | ✅ |
 | Pruebas | Supabase Free + Worker `silkka-pruebas`, datos ficticios (`docs/HOSTING.md`) | ✅ |
-| Definitivo | Supabase Pro + Worker `silkka-sports`, sin datos de demostración | 🔒 preparado, no creado |
+| Definitivo | Supabase Pro + Worker `silkka-sports`, sin datos de demostración | 🔧 base `mtevxzmpzwpgxlvobjcj` instalada; falta web, correos y dominio |
 
 `scripts/hosted/entorno.mjs` decide a cuál va cada script. Sin nada, va a pruebas. Para el definitivo hacen falta `SILKKA_ENTORNO=definitivo` y `SILKKA_APROBADO=si`. Los candados impiden cruzar las bases, cargar el seed en el definitivo y mostrar la versión de pruebas a los buscadores.
 
@@ -20,8 +20,8 @@
    node scripts/hosted/deploy-db.mjs
    node scripts/hosted/instalar.mjs
    ```
-   La base definitiva nace con el registro de cuentas cerrado: se abre solo en el paso 5, cuando el anti-bots ya funciona. `instalar.mjs` cierra las compras en línea (`billing.mode = invite`), apaga Player Plus, guarda la dirección del sitio, enciende los candados y ajusta el acceso.
-4. El propietario pega sus llaves en Supabase: `resend_api_key` en Vault y SMTP de Resend en Auth. Nunca pasan por el chat ni por el código.
+   La base definitiva nace con el registro de cuentas cerrado: se abre solo en el paso 5, cuando el anti-bots ya funciona. `instalar.mjs` cierra las compras en línea (`billing.mode = invite`), apaga Player Plus, sube a 8 GB el espacio que vigila el sistema, rechaza contraseñas filtradas, guarda la dirección del sitio, enciende los candados y ajusta el acceso.
+4. El propietario pega sus llaves en Supabase: `resend_api_key` en Vault. Nunca pasa por el chat ni por el código. Después, `node scripts/hosted/instalar.mjs --correos` conecta los correos de acceso a Resend.
 5. Publicar la web, todavía escondida de los buscadores, y encender el anti-bots:
    ```bash
    node scripts/hosted/setup-turnstile.mjs
@@ -35,7 +35,6 @@
 7. La persona superadmin crea y confirma su cuenta en el sitio. Después: `node scripts/hosted/instalar.mjs --superadmin <correo>`.
 8. `node scripts/hosted/revisar.mjs` debe terminar en «Todo listo». No imprime secretos.
 9. 🔒 Con el visto bueno: `node scripts/hosted/deploy-worker.mjs --abrir`. Se niega si queda algún pendiente.
-10. En Supabase Pro, subir el límite de espacio que vigila el sistema: `database.limit_mb` a `8192`.
 
 ## Respaldos
 - **Diarios de Supabase:** incluidos en Pro. No copian las fotos ni los escudos.

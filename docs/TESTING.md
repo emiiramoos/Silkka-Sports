@@ -10,6 +10,13 @@
 
 ## Resultados reales registrados
 
+**2026-12-29, Claude (base del sitio definitivo)**
+- `deploy-db.mjs`: 76 de 76 migraciones y ajustes de acceso, sin errores, sobre una base comprobada vacía.
+- Permisos del esquema `public` comparados con la base local: 794 iguales. Solo faltan los 3 de actualizar `audit_log_id_seq`, por el ajuste «Grant API access» apagado; ya se había probado así en local.
+- `revisar.mjs`: 19 de 25. Los 6 pendientes son superadmin, llave de correos, SMTP, anti-bots (2) y registro.
+- Supabase ya tiene el primer respaldo completo.
+- `pnpm typecheck` OK y `pnpm test` 105 + 423. No se corrieron `test:db` ni E2E: no cambió el esquema.
+
 **2026-12-23, Claude (árbitro con señal lenta)**
 - GitHub falló en «Reloj del árbitro» (54/55, corrida 51404958679): la pantalla se quedó en «Enviando…». Se reprodujo en local retrasando 1.5 s el envío de eventos.
 - Dos fallas de la app: lo anotado durante un envío no se mandaba al terminar, y un gol deshecho durante el envío regresaba. Cada una se vio fallar antes de corregirla; el caso quedó en ese mismo paso del E2E.

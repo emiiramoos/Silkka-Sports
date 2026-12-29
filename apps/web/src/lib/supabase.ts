@@ -18,7 +18,7 @@ export type Tables<T extends keyof Database["public"]["Tables"]> = Database["pub
 export type Views<T extends keyof Database["public"]["Views"]> = Database["public"]["Views"][T]["Row"];
 
 /** Traduce errores de Postgres/RLS a mensajes comprensibles. */
-export function friendlyError(err: { code?: string; message?: string; hint?: string } | null | undefined): string | null {
+export function friendlyError(err: { code?: string; message?: string; hint?: string; reasons?: string[] } | null | undefined): string | null {
   if (!err) return null;
   if (err.hint === "subscription_not_writable") return "Tu suscripción está suspendida: puedes consultar y exportar tu información, pero no hacer cambios.";
   if (err.hint === "plan_limit_competitions") return `${err.message} desde tu panel, o cambia de plan.`;
@@ -32,6 +32,7 @@ export function friendlyError(err: { code?: string; message?: string; hint?: str
     return "No pudimos comprobar que eres una persona. Espera la verificación e intenta de nuevo.";
   if (err.code === "reauthentication_not_valid") return "Ese código no es correcto o ya venció. Pide otro.";
   if (err.code === "same_password") return "Esa ya es tu contraseña. Elige una distinta.";
+  if (err.code === "weak_password" && err.reasons?.includes("pwned")) return "Esa contraseña ya se filtró en internet y es fácil de adivinar. Elige otra.";
   if (err.code === "weak_password") return "Usa al menos 10 caracteres, con letras y números.";
   if (err.code === "user_already_exists") return "Ya hay una cuenta con ese correo. Entra con tu contraseña.";
   if (err.hint === "verificacion_requerida") return "Por seguridad, confirma el cambio con el código que te enviamos por correo y vuelve a guardar.";

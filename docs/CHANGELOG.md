@@ -1,5 +1,10 @@
 # Changelog
 
+## Base del sitio definitivo
+
+- La base definitiva está instalada, sin ligas de demostración y con el registro cerrado.
+- Si alguien elige una contraseña que ya se filtró en internet, la página se lo dice y le pide otra (sitio definitivo).
+
 ## Pantalla de carga, portada y seguridad
 
 - Al abrir la página y al entrar al panel aparece la pantalla con el logo, al menos 2 segundos. El video del inicio empieza cuando se quita. En las pantallas del árbitro y la credencial no hay espera mínima.
