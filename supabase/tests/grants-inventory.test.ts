@@ -30,6 +30,8 @@ const ANON_RPC = [
   // T-11b: la llama el Worker con el aviso de Stripe; sin firma HMAC válida no hace nada (stripe-test).
   "stripe_webhook",
   "submit_contact_message",
+  // L8: con el link completo (256 bits) dice si sigue disponible y qué incluye; nunca de quién es ni quién lo usó.
+  "trial_link",
 ];
 
 describe("inventario de permisos", () => {
