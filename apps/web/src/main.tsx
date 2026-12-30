@@ -71,6 +71,7 @@ const Tournaments = lazy(() => import("./pages/Tournaments.tsx").then((m) => ({ 
 const Tournament = lazy(() => import("./pages/Tournament.tsx").then((m) => ({ default: m.Tournament })));
 const Rules = lazy(() => import("./pages/Rules.tsx").then((m) => ({ default: m.Rules })));
 const OrganizerSanctions = lazy(() => import("./pages/Sanctions.tsx").then((m) => ({ default: m.OrganizerSanctions })));
+const DeleteAccount = lazy(() => import("./pages/DeleteAccount.tsx").then((m) => ({ default: m.DeleteAccount })));
 const Install = lazy(() => import("./pages/Install.tsx").then((m) => ({ default: m.Install })));
 const TeamRegistration = lazy(() => import("./pages/TeamRegistration.tsx"));
 const OrganizerPlayers = lazy(() => import("./pages/Players.tsx").then((m) => ({ default: m.OrganizerPlayers })));
@@ -111,6 +112,7 @@ const router = createRouter(createRoutesFromElements(
     <Route path="invitacion" element={preview ? <PreviewUnavailable /> : <AccessStage guestOnly><Invitation /></AccessStage>} />
     <Route path="prueba" element={preview ? <PreviewUnavailable /> : <AccessStage guestOnly><TrialLink /></AccessStage>} />
     <Route path="instalar" element={preview ? <PreviewUnavailable /> : <AccessStage><Install /></AccessStage>} />
+    <Route path="eliminar-cuenta" element={preview ? <PreviewUnavailable /> : <AccessStage><DeleteAccount /></AccessStage>} />
     <Route path="recuperar" element={preview ? <PreviewUnavailable /> : <AccessStage><RecoverPassword /></AccessStage>} />
     <Route path="restablecer" element={preview ? <PreviewUnavailable /> : <AccessStage><ResetPassword /></AccessStage>} />
     {(Object.keys(legalPages) as (keyof typeof legalPages)[]).map((kind) =>

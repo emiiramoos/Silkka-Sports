@@ -16,6 +16,26 @@ export const currentPlatform = () => installPlatform(navigator.userAgent, naviga
 export const openedAsApp = () => typeof window !== "undefined"
   && (window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
 
+/** Identificador de Silkka en Google Play. No se puede cambiar después de subirla. */
+export const PLAY_PACKAGE = "com.silkkasports.app";
+const PLAY_KEY = "silkka.origen";
+
+/** La app de Google Play abre en `/inicio?origen=play`; un enlace abierto con ella llega con su nombre como origen. */
+export const cameFromPlay = (search: string, referrer: string) =>
+  new URLSearchParams(search).get("origen") === "play" || referrer.startsWith(`android-app://${PLAY_PACKAGE}`);
+
+// La marca dura lo que la pestaña: el navegador comparte lo demás con la app y ahí sí se puede comprar.
+let fromPlay = false;
+if (typeof window !== "undefined") {
+  fromPlay = cameFromPlay(window.location.search, document.referrer);
+  try {
+    if (fromPlay) sessionStorage.setItem(PLAY_KEY, "play");
+    else fromPlay = sessionStorage.getItem(PLAY_KEY) === "play";
+  } catch { /* sin almacenamiento solo vale para esta carga */ }
+}
+/** true dentro de la app de Google Play, que no puede vender licencias ni credenciales por fuera de Google. */
+export const inPlayApp = () => fromPlay;
+
 /** Al cerrar sesión: en el navegador, al sitio; desde el icono, a Entrar. */
 export const signedOutPath = () => openedAsApp() ? "/entrar" : "/";
 

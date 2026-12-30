@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.silkkasports.app",
+      "sha256_cert_fingerprints": [
+        "5F:81:A3:26:19:BE:18:3E:F8:97:A8:2A:30:E6:67:DF:37:89:A0:6B:69:D6:A5:FE:D9:FF:31:69:5F:A1:A0:4E"
+      ]
+    }
+  }
+]

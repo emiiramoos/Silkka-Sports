@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { installPlatform } from "./install.ts";
+import { cameFromPlay, installPlatform, PLAY_PACKAGE } from "./install.ts";
 import { savedMatches } from "./saved-matches.ts";
 import { storedSession } from "./session.tsx";
 
@@ -44,4 +44,16 @@ test("la sesión guardada solo se acepta si está completa", () => {
   expect(storedSession(storage(JSON.stringify({ user: { id: "ana" }, refresh_token: "r" })))?.user.id).toBe("ana");
   expect(storedSession(storage(JSON.stringify({ user: null })))).toBeNull();
   expect(storedSession(storage("roto"))).toBeNull();
+});
+
+test("la app de Google Play se reconoce y su archivo de enlace coincide con el proyecto de Android", () => {
+  expect(cameFromPlay("?origen=play", "")).toBe(true);
+  expect(cameFromPlay("", "android-app://com.silkkasports.app/")).toBe(true);
+  expect(cameFromPlay("", "https://silkkasports.com/")).toBe(false);
+  const read = (path: string) => readFileSync(new URL(`../../../../${path}`, import.meta.url), "utf8");
+  const [link] = JSON.parse(read("apps/web/public/.well-known/assetlinks.json"));
+  expect(link.target.package_name).toBe(PLAY_PACKAGE);
+  for (const print of link.target.sha256_cert_fingerprints) expect(print).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  expect(read("android/app/build.gradle")).toContain(`applicationId "${PLAY_PACKAGE}"`);
+  expect(read("android/app/build.gradle")).toContain("/inicio?origen=play");
 });

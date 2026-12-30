@@ -1,0 +1,10 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="partidos" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/matches">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.silkkasports.app"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://silkkasports.com/arbitro?origen=play" />
+    </shortcut>
+    <shortcut android:shortcutId="credencial" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/credential">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.silkkasports.app"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://silkkasports.com/mi-credencial?origen=play" />
+    </shortcut>
+</shortcuts>

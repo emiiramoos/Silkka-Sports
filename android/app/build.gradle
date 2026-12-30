@@ -1,0 +1,28 @@
+// Silkka para Google Play: abre la web publicada a pantalla completa (Trusted Web Activity).
+// Los cambios de la web se ven sin subir otra versión; aquí solo cambia el icono, el nombre o el sistema mínimo.
+plugins { id "com.android.application" }
+
+def host = "silkkasports.com"
+
+android {
+    namespace "com.silkkasports.app"
+    compileSdk 36
+    defaultConfig {
+        applicationId "com.silkkasports.app" // Definitivo: Google no deja cambiarlo.
+        minSdk 24
+        targetSdk 36
+        versionCode 1      // Sube de uno en uno con cada archivo que se mande a Google Play.
+        versionName "1.0.0"
+        resValue "string", "host", host
+        resValue "string", "launch_url", "https://${host}/inicio?origen=play"
+        resValue "string", "asset_statements", '[{\\"relation\\": [\\"delegate_permission/common.handle_all_urls\\"], \\"target\\": {\\"namespace\\": \\"web\\", \\"site\\": \\"https://' + host + '\\"}}]'
+        manifestPlaceholders = [host: host]
+    }
+    buildTypes {
+        // Sale sin firmar: la llave de subida no vive en el repositorio ni en GitHub.
+        release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile("proguard-android-optimize.txt") }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies { implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.8.0" }

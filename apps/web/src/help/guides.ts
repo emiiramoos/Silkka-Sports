@@ -386,10 +386,11 @@ export const guides = [
   ], "Consultar el aviso integral", "/legal/privacidad", "borrar privacidad contacto"),
 
   guide("borrar", "¿Cómo solicito borrar mis datos?", "darme baja|dar baja cuenta|borrar datos|borrar datos personales|eliminar datos|borrar cuenta|eliminar cuenta|cerrar cuenta|cancelacion datos|baja cuenta|olvido datos", [
-    "Solicita la cancelación a " + EMAILS.privacy + " e indica qué datos quieres borrar y cómo contactarte.",
+    "Para eliminar tu cuenta, entra a Mi cuenta y elige Eliminar mi cuenta.",
+    "Para otros datos, escribe a " + EMAILS.privacy + " e indica qué quieres borrar y cómo contactarte.",
     "Para la ficha deportiva, contacta también a la organización.",
     "Puede haber obligaciones de conservación que impidan el borrado inmediato.",
-  ], "Consultar el aviso integral", "/legal/privacidad", "arco privacidad baja"),
+  ], "Eliminar mi cuenta", "/eliminar-cuenta", "arco privacidad baja"),
 
   guide("terminos", "¿Cuáles son las condiciones de uso?", "terminos|condiciones|contrato|legal|responsabilidad|obligaciones|terminos uso|condiciones uso", [
     "Como organizador, administras las competencias y eres responsable de tus cuotas, premios y comprobantes.",
