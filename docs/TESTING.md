@@ -10,6 +10,13 @@
 
 ## Resultados reales registrados
 
+**2026-12-30, Claude (app instalable)**
+- Batería completa con la base limpia: unitarias 105 + 429, base de datos 456, E2E 58 de 58 (paso nuevo «L9»). Tipos OK.
+- La primera prueba encontró una falla: tras una sola visita la app no abría sin señal, porque los archivos principales llegaban antes de activarse el service worker y la copia no se reconocía por la cabecera `Vary`. Corregido.
+- Con la sesión vencida y sin señal pedía entrar o esperaba medio minuto. Ahora se ve en unos 2 segundos (lo que dura la pantalla del logo) y el partido se puede seguir capturando.
+- Chrome no reporta errores de instalación en ninguno de los dos sitios publicados. Se emularon iPhone 15, Pixel 7 y 320 px.
+- **Sin probar:** la instalación en un Android y un iPhone reales.
+
 **2026-12-30, Claude con el propietario (alta en el definitivo)**
 - El propietario creó y confirmó su cuenta en el sitio definitivo. El correo de confirmación tardó unos 19 minutos porque el dominio estaba suspendido.
 - `revisar.mjs` en el definitivo: 25 de 25.
