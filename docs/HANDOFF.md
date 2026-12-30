@@ -2,6 +2,15 @@
 
 **Última actualización:** 2026-12-29 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; 6700–7200 en REVISION-7200 y 7400 en REVISION-7400; 7600 en REVISION-7600; falta revisar 7300, 7500 y las correcciones de 7600; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
 
+## L10 · Paquete de Google Play (2026-12-30, Claude; pedido del propietario)
+
+- **Guía completa para subirla:** `docs/GOOGLE_PLAY.md` (cuenta, ficha, formularios, llave). Imágenes en `docs/tienda/google-play/`, con datos ficticios.
+- **Proyecto:** `android/`, Trusted Web Activity de `https://silkkasports.com`, identificador `com.silkkasports.app`. El flujo `.github/workflows/android.yml` la arma **sin firmar** y la abre en un emulador; no publica nada.
+- **Llave de subida:** entregada en privado al propietario. No está en el repositorio, que es público. `apps/web/public/.well-known/assetlinks.json` lleva su huella; tras la primera subida hay que **agregar la huella de la firma de Google** y publicar la web.
+- **Dentro de la app no se vende:** `inPlayApp()` (`lib/install.ts`) se activa con `?origen=play`, cierra compras (`useBillingInfo`, `payOrRun`) y quita Precios. Es por política de Google, no una barrera de seguridad.
+- **`/eliminar-cuenta`** (`pages/DeleteAccount.tsx`) es pública y envía un mensaje de privacidad desde la sesión. El borrado lo atiende una persona; no hay borrado automático.
+- **Falta:** cuenta de Google Play (25 USD, solo con autorización del propietario), huella de Google, cuentas ficticias para la revisión en el definitivo y prueba en un teléfono real.
+
 ## L9 · App instalable (2026-12-30, Claude; pedido del propietario)
 
 - **Qué es:** la misma web instalada desde el navegador (PWA). No hay apps en Google Play ni en App Store todavía.

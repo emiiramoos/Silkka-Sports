@@ -1,5 +1,11 @@
 # Changelog
 
+## Paquete para Google Play
+
+- La app de Android está lista para subirse a Google Play. Abre Silkka a pantalla completa y se actualiza sola con la página.
+- Nueva página «Eliminar mi cuenta», en Mi cuenta y en `silkkasports.com/eliminar-cuenta`. La solicitud llega a los mensajes de Superadmin.
+- Dentro de la app de Google Play no aparecen precios ni compras, porque Google exige cobrarlas con su sistema.
+
 ## App instalable en Android, iPhone y computadora
 
 - Silkka se instala desde el navegador, gratis y sin tienda. Los pasos para cada celular están en `silkkasports.com/instalar`, un link que se puede mandar por WhatsApp a los árbitros.

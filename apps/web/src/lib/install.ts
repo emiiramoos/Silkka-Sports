@@ -14,7 +14,7 @@ export const currentPlatform = () => installPlatform(navigator.userAgent, naviga
 
 /** true cuando Silkka se abrió desde su icono y no desde una pestaña del navegador. */
 export const openedAsApp = () => typeof window !== "undefined"
-  && (window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
+  && (inPlayApp() || window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
 
 /** Identificador de Silkka en Google Play. No se puede cambiar después de subirla. */
 export const PLAY_PACKAGE = "com.silkkasports.app";
@@ -37,7 +37,7 @@ if (typeof window !== "undefined") {
 export const inPlayApp = () => fromPlay;
 
 /** Al cerrar sesión: en el navegador, al sitio; desde el icono, a Entrar. */
-export const signedOutPath = () => openedAsApp() || inPlayApp() ? "/entrar" : "/";
+export const signedOutPath = () => openedAsApp() ? "/entrar" : "/";
 
 interface InstallPrompt extends Event { prompt(): Promise<unknown>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> }
 
