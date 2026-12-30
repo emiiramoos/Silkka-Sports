@@ -3,7 +3,6 @@
 .install-steps li::before { content: counter(paso); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #8bfb1b; color: #0e1116; font-weight: 700; }
 .install-steps li > span { padding-top: 4px; }
 .install-steps svg { display: inline-block; vertical-align: -4px; }
-.access-content .auth > h2 { margin: 0; font-size: 1.25rem; }
 .install-others { display: grid; border-top: 1px solid #ffffff2e; }
 .install-others details { border-bottom: 1px solid #ffffff2e; }
 .install-others summary { display: flex; align-items: center; min-height: 48px; font-weight: 600; cursor: pointer; }

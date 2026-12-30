@@ -12,6 +12,7 @@
   font-size: clamp(2.5rem, 4.45vw, 4rem);
   margin-bottom: clamp(1.25rem, 2vw, 2rem);
 }
+.access-content .auth > h2 { margin: 0; font-size: 1.25rem; }
 .access-content .registration-page h2, .access-content .auth > .sk-card + .sk-card h2 { font-size: 2rem; }
 .access-content .auth > .sk-card + .sk-card { padding-top: 1.5rem; border-top: 1px solid var(--line); }
 .access-content .sk-stack { gap: 1rem; }

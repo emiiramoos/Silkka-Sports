@@ -450,6 +450,36 @@ await step("L9 · App instalada: abre en Entrar, y sin señal y con la sesión v
   } finally { await app.close(); }
 });
 
+await step("L10 · App de Google Play: sin compras dentro, y la cuenta se puede pedir borrar", async () => {
+  const play = await browser.newContext({ ...devices["Pixel 7"], serviceWorkers: "block" });
+  try {
+    const page = await play.newPage();
+    // La página para borrar la cuenta es pública: Google la revisa sin entrar.
+    await page.goto(`${BASE}/eliminar-cuenta`);
+    await page.getByRole("link", { name: "Entrar para pedirlo" }).waitFor();
+    await page.goto(`${BASE}/precios`);
+    if (!page.url().endsWith("/precios")) throw new Error("En el navegador, Precios debe abrir");
+    await page.goto(`${BASE}/inicio?origen=play`);
+    await page.waitForURL(/\/entrar$/);
+    await page.goto(`${BASE}/precios`);
+    await page.waitForURL(/\/entrar$/);
+    await login(page, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
+    const org = page.url().match(/\/panel\/([^/?]+)/)[1];
+    await page.goto(`${BASE}/panel/${org}/credenciales`);
+    await page.getByRole("button", { name: "Pedir más" }).click();
+    await page.getByText("Las compras en línea todavía no están abiertas.").first().waitFor();
+    if (await page.getByRole("button", { name: /^(Comprar|Pagar)/ }).count()) throw new Error("La app de Google Play no debe vender");
+    await page.goto(`${BASE}/cuenta`);
+    await page.getByRole("link", { name: "Eliminar mi cuenta" }).click();
+    const ask = page.getByRole("button", { name: "Pedir que eliminen mi cuenta" });
+    if (!(await ask.isDisabled())) throw new Error("Debe pedir confirmación");
+    await page.getByRole("checkbox").check();
+    await shot(page, "eliminar-cuenta");
+    await ask.click();
+    await page.getByRole("heading", { name: "Recibimos tu solicitud" }).waitFor();
+  } finally { await play.close(); }
+});
+
 await step("planes en móvil y tablet (360, 390 y 768 px)", async () => {
   const page = await browser.newPage();
   try {

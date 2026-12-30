@@ -37,7 +37,7 @@ if (typeof window !== "undefined") {
 export const inPlayApp = () => fromPlay;
 
 /** Al cerrar sesión: en el navegador, al sitio; desde el icono, a Entrar. */
-export const signedOutPath = () => openedAsApp() ? "/entrar" : "/";
+export const signedOutPath = () => openedAsApp() || inPlayApp() ? "/entrar" : "/";
 
 interface InstallPrompt extends Event { prompt(): Promise<unknown>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> }
 

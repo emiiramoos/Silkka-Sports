@@ -15,6 +15,7 @@ import { AccessStage } from "./components/site/AccessStage.tsx";
 import { NotFound } from "./pages/NotFound.tsx";
 import { Crash } from "./pages/Crash.tsx";
 import { watchErrors } from "./lib/report-error.ts";
+import { inPlayApp } from "./lib/install.ts";
 import { openWithSplash } from "./lib/splash.ts";
 import { LEAGUES_OPEN, STORE_OPEN } from "./lib/site-sections.ts";
 import { BrandLoader } from "./components/BrandLoader.tsx";
@@ -97,7 +98,7 @@ const router = createRouter(createRoutesFromElements(
   <Route element={<Layout />} errorElement={<Crash />}>
     <Route index element={<Home />} />
     <Route path="como-funciona" element={<HowItWorks />} />
-    <Route path="precios" element={<Prices />} />
+    <Route path="precios" element={inPlayApp() ? <Navigate to="/inicio" replace /> : <Prices />} />
     <Route path="nosotros" element={<About />} />
     <Route path="contacto" element={<Contact />} />
     <Route path="entrar" element={<AccessStage><Auth /></AccessStage>} />
