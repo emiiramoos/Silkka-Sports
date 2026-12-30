@@ -1,13 +1,13 @@
 # Despliegue
 
-> **El sitio definitivo ya está publicado, escondido de los buscadores (2026-12-29): `https://silkka-sports.emiliorp-srch-uni.workers.dev`.** Faltan la cuenta superadmin (paso 7) y el dominio (paso 6). Crearlo, publicarlo y abrirlo requiere el visto bueno del propietario en cada paso marcado con 🔒.
+> **El sitio definitivo ya está publicado, escondido de los buscadores (2026-12-29): `https://silkkasports.com`.** Superadmin (paso 7) y dominio (paso 6) listos el 2026-12-30; falta abrirlo a los buscadores (paso 9). Crearlo, publicarlo y abrirlo requiere el visto bueno del propietario en cada paso marcado con 🔒.
 
 ## Entornos
 | Entorno | Infraestructura | Estado |
 |---|---|---|
 | Local y CI | Supabase CLI (Docker) + Vite; GitHub Actions | ✅ |
 | Pruebas | Supabase Free + Worker `silkka-pruebas`, datos ficticios (`docs/HOSTING.md`) | ✅ |
-| Definitivo | Supabase Pro + Worker `silkka-sports`, sin datos de demostración | 🔧 publicado y escondido (base `mtevxzmpzwpgxlvobjcj`); falta superadmin y dominio |
+| Definitivo | Supabase Pro + Worker `silkka-sports`, sin datos de demostración | ✅ publicado en `silkkasports.com`, escondido de buscadores (base `mtevxzmpzwpgxlvobjcj`) |
 
 `scripts/hosted/entorno.mjs` decide a cuál va cada script. Sin nada, va a pruebas. Para el definitivo hacen falta `SILKKA_ENTORNO=definitivo` y `SILKKA_APROBADO=si`. Los candados impiden cruzar las bases, cargar el seed en el definitivo y mostrar la versión de pruebas a los buscadores.
 

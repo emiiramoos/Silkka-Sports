@@ -13,6 +13,8 @@
 **2026-12-30, Claude con el propietario (alta en el definitivo)**
 - El propietario creó y confirmó su cuenta en el sitio definitivo. El correo de confirmación tardó unos 19 minutos porque el dominio estaba suspendido.
 - `revisar.mjs` en el definitivo: 25 de 25.
+- `silkkasports.com` conectado: nueve rutas responden 200 por https con `noindex` y CSP; `www` manda a la dirección principal. `revisar.mjs` con la dirección nueva: 25 de 25. El anti-bots acepta el dominio (comprobado en Cloudflare). Pendiente: probarlo en navegador ahí.
+- `silkkasports.com.mx`: a las 16:33 UTC las consultas aún no eran parejas (de 2/8 a 8/8 según el registro).
 
 **2026-12-29, Claude (links de prueba y publicación del definitivo)**
 - Batería completa con la base limpia y la migración 7600: unitarias 105 + 425, base de datos 456, E2E 57 de 57. Tipos OK.
