@@ -13,7 +13,8 @@
 **2026-12-30, Claude con el propietario (alta en el definitivo)**
 - El propietario creó y confirmó su cuenta en el sitio definitivo. El correo de confirmación tardó unos 19 minutos porque el dominio estaba suspendido.
 - `revisar.mjs` en el definitivo: 25 de 25.
-- `silkkasports.com` conectado: nueve rutas responden 200 por https con `noindex` y CSP; `www` manda a la dirección principal. `revisar.mjs` con la dirección nueva: 25 de 25. El anti-bots acepta el dominio (comprobado en Cloudflare). Pendiente: probarlo en navegador ahí.
+- `silkkasports.com` conectado: nueve rutas responden 200 por https con `noindex` y CSP; `www` manda a la dirección principal. `revisar.mjs` con la dirección nueva: 25 de 25. El anti-bots acepta el dominio (comprobado en Cloudflare).
+- En navegador (1440 y 390 px, cinco rutas) salió una falla: Cloudflare metía su medidor de visitas al activar el dominio, la CSP lo bloqueaba y la página se recargaba sola hasta mostrar «No pudimos abrir Silkka». Arreglado con `no-transform` y contando solo archivos propios. Simulado en local: script ajeno bloqueado, 1 carga; archivo propio caído, recarga una vez y avisa. Unitarias web 425, tipos OK. En el dominio real, después: las cinco rutas abren y el anti-bots se dibuja; el entorno de prueba no puede completar la casilla.
 - `silkkasports.com.mx`: a las 16:33 UTC las consultas aún no eran parejas (de 2/8 a 8/8 según el registro).
 
 **2026-12-29, Claude (links de prueba y publicación del definitivo)**

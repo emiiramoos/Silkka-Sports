@@ -112,7 +112,8 @@ export default {
     }
     const headers = new Headers(BASE);
     headers.set("content-type", file[1]);
-    headers.set("cache-control", path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache");
+    // «no-transform»: Cloudflare no debe meter su medidor de visitas en la página (el aviso de privacidad dice que no hay analítica de terceros).
+    headers.set("cache-control", path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache, no-transform");
     return new Response(request.method === "HEAD" ? null : file[0], { headers });
   },
 };

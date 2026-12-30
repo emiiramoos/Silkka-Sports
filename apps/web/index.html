@@ -18,7 +18,8 @@
     <script>performance.mark("silkka-splash");document.documentElement.classList.add("m-enter");setTimeout(()=>document.documentElement.classList.add("m-enter-done"),700);if (/^\/(panel|inicio|cuenta|arbitro|admin|partido|mi-credencial|onboarding|codigo|pago)(\/|$)/.test(location.pathname)) document.documentElement.dataset.splash = "app";
       // Si el archivo principal no llega (mala señal o una publicación en curso), recarga una vez y después ofrece hacerlo a mano.
       addEventListener("error", (e) => {
-        if (e.target?.tagName !== "SCRIPT" || e.target.type !== "module") return;
+        // Solo cuentan los archivos propios: un script ajeno bloqueado (extensiones, Cloudflare) no impide abrir Silkka.
+        if (e.target?.tagName !== "SCRIPT" || e.target.type !== "module" || !e.target.src.startsWith(location.origin + "/")) return;
         let again = true;
         try { again = !!sessionStorage.getItem("silkka-recarga"); sessionStorage.setItem("silkka-recarga", "1"); } catch { /* sin almacenamiento no recarga sola */ }
         if (!again) return setTimeout(() => location.reload(), 3000);
