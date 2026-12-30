@@ -88,12 +88,13 @@ export function AuthForm({ initialMode, primary = false, prefill = "", plan = ""
     const { error: failed } = await supabase.auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: callbackUrl("/inicio"), captchaToken } });
     captchaRef.current?.reset();
     setBusy(false);
-    setMessage(failed && /captcha/i.test(failed.message) ? CAPTCHA_ERROR : "Si tu cuenta requiere confirmación, recibirás otro correo.");
+    setMessage(failed && /captcha/i.test(failed.message) ? CAPTCHA_ERROR : "Si tu cuenta requiere confirmación, recibirás otro correo. Sale uno por minuto como máximo.");
   }
 
   if (confirming) return <Card titleAs={primary ? "h1" : "h2"} titleRef={title} title="Revisa tu correo para confirmar tu cuenta">
     <div className="sk-stack">
       <p className="sk-row"><Mail size={20} aria-hidden="true" /> Abre el enlace del correo para continuar.</p>
+      <p className="sk-help">Lo mandamos a <strong style={{ overflowWrap: "anywhere" }}>{email.trim()}</strong>. Puede tardar unos minutos; si no lo ves, revisa Spam.</p>
       <Captcha ref={captchaRef} action="auth" onToken={setCaptcha} onError={() => setMessage(CAPTCHA_ERROR)} />
       <Button onClick={() => void resend()} disabled={busy || waiting}>{waiting ? "Verificando…" : "Reenviar correo"}</Button>
       {message && <p role="status">{message}</p>}
