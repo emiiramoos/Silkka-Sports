@@ -5,6 +5,8 @@
 ## L8 · Definitivo publicado (escondido) y links de prueba gratis (2026-12-29, Claude con el propietario)
 
 - El sitio definitivo está en `https://silkka-sports.emiliorp-srch-uni.workers.dev`, escondido de los buscadores. Tiene correos por Resend, anti-bots, registro abierto, compras cerradas y los 11 videos.
+- ⛔ **2026-12-30: `silkkasports.com.mx` sin DNS.** Sus servidores de nombres son `ns1/ns2.emailverification.info` (los que ponen los registradores cuando no se verifica el correo del titular) y ya no hay MX, DKIM, SPF ni DMARC. No entra correo a ese dominio y los envíos de Resend quedan sin autenticar. Afecta confirmaciones de cuenta y códigos de superadmin en los dos sitios. El propietario debe verificar el correo del titular en Squarespace. Después: comprobar MX, `resend._domainkey`, `send`, `rsend` y `_dmarc`, y que Resend siga «Verified»; luego confirmar `admin@silkkasports.com.mx`, correr `instalar.mjs --superadmin` y `revisar.mjs`.
+- `silkkasports.com` está registrado en Akky desde el 2026-12-11 y todavía no tiene servidores de nombres.
 - `SITE_URL` apunta por ahora a esa dirección para que los correos lleven a un sitio que ya abre. Al conectar `silkkasports.com` hay que volver a correr `instalar.mjs` con el dominio.
 - **Links de prueba** (migración 7600, pedido del propietario): Superadmin → Clientes → «Link de prueba gratis». Lo normal es un torneo de una categoría, 200 credenciales y 30 días desde que la liga se activa.
 - Cada link es único (256 bits al azar; la base solo guarda su huella) y sirve **una sola vez**. Lo gasta la primera cuenta con correo confirmado que lo usa. Vence en 15 días, se puede cancelar y cada cuenta usa una sola prueba.
