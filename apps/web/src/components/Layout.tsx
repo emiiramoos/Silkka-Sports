@@ -17,6 +17,8 @@ import { LEAGUES_OPEN } from "../lib/site-sections.ts";
 import { BrandLoader } from "./BrandLoader.tsx";
 import { usePanelSplash } from "../lib/splash.ts";
 import { EMAILS } from "../lib/contact.ts";
+import { openedAsApp, signedOutPath } from "../lib/install.ts";
+import { OfflineMatches, useOffline } from "./OfflineMatches.tsx";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
 
@@ -162,7 +164,7 @@ export function Layout() {
     clearInvitation();
     clearPlan();
     clearTrial();
-    nav("/");
+    nav(signedOutPath());
   }
 
   const organizationName = memberships.find((item) => item.organizationId === orgId)?.organizationName;
@@ -254,7 +256,7 @@ export function Layout() {
       <div className="night-wrap">
         <div className="app-footer__grid">
           <div><span onClickCapture={(event) => { if (preview) { event.preventDefault(); nav("/"); } }}><Brand href="/" /></span><p>Gestión de ligas de fútbol.</p></div>
-          <nav aria-label="Producto"><strong>Producto</strong><PageLink to="/como-funciona">Cómo funciona</PageLink><PageLink to="/precios">Precios</PageLink>{LEAGUES_OPEN && <PageLink to="/ligas">Ligas</PageLink>}<PageLink to="/player-plus">Player Plus</PageLink></nav>
+          <nav aria-label="Producto"><strong>Producto</strong><PageLink to="/como-funciona">Cómo funciona</PageLink><PageLink to="/precios">Precios</PageLink>{LEAGUES_OPEN && <PageLink to="/ligas">Ligas</PageLink>}<PageLink to="/player-plus">Player Plus</PageLink><PageLink to="/instalar">Instalar app</PageLink></nav>
           <nav aria-label="Empresa"><strong>Empresa</strong><PageLink to="/nosotros">Nosotros</PageLink><PageLink to="/tienda">Tienda</PageLink></nav>
           <nav aria-label="Legal"><strong>Legal</strong>{Object.values(legalPages).map(({ path, label }) => <PageLink key={path} to={path}>{label}</PageLink>)}</nav>
           <nav aria-label="Contacto"><strong>Contacto</strong><PageLink to="/contacto">Escríbenos</PageLink>
@@ -410,10 +412,14 @@ function SideOrgLink({ link, active, labelClass }: { link: OrgLink; active: bool
 }
 
 export function RequireAuth({ children, organizer = false, offline = false }: { children: React.ReactNode; organizer?: boolean; offline?: boolean }) {
-  const { session, loading } = useSession();
+  const { session, loading, waitingSignal } = useSession();
   const location = useLocation();
+  const cut = useOffline();
   if (loading) return <BrandLoader />;
+  // Desde el icono se abre siempre la app: sin sesión se va directo a Entrar.
+  if (!session && openedAsApp()) return <Navigate to="/entrar" replace state={{ payment: location.pathname + location.search }} />;
   if (!session) return <div className="sk-container sk-stack"><p>Necesitas iniciar sesión.</p><PageLink className="sk-btn sk-btn--primary" to="/entrar" state={{ payment: location.pathname + location.search }}>Entrar</PageLink></div>;
+  if ((cut || waitingSignal) && !preview && ["/inicio", "/arbitro"].includes(location.pathname)) return <OfflineMatches userId={session.user.id} />;
   const org = location.pathname.match(/^\/panel\/([0-9a-f-]{36})(?:\/|$)/)?.[1];
   return <LegalGate key={location.pathname} organizer={organizer} offline={offline}>
     {org && !preview && !offline ? <PanelGate org={org}>{children}</PanelGate> : children}</LegalGate>;

@@ -10,6 +10,7 @@ import { fmtDate } from "../lib/league-data.ts";
 import { friendlyError, supabase, type Tables } from "../lib/supabase.ts";
 import { useSession } from "../lib/session.tsx";
 import { MatchCheckin, type CheckinResult, type Registration, type RosterPlayer } from "../components/MatchCheckin.tsx";
+import { InstallNotice } from "../components/InstallNotice.tsx";
 import { enqueueCheckin, isCurrentCredential, readLocal, writeLocal, type CheckinItem } from "../lib/credentials.ts";
 import { downloadRosterPhotos } from "../lib/roster-photos.ts";
 import { CHECKIN_OPENS_MINUTES, checkinReadiness, type Readiness } from "../lib/match-readiness.ts";
@@ -123,6 +124,7 @@ export function RefereeHome() {
   return (
     <div className="sk-container sk-stack match-stage referee-home">
       <h1 style={{ margin: 0 }}>Mis partidos</h1>
+      <InstallNotice />
       {state.loading ? <BrandLoader /> : state.error ? <Alert tone="danger">{state.error}</Alert> : !all.length ? <EmptyState icon={<Flag size={28} aria-hidden />} title="No tienes partidos asignados" /> : <>
         <div className="ref-summary">
           <div className={`ref-summary__item${pendingTotal ? " is-featured" : ""}`}>

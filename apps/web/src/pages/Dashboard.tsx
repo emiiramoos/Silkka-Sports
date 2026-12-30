@@ -16,6 +16,7 @@ import { friendlyError, supabase } from "../lib/supabase.ts";
 import { useSession } from "../lib/session.tsx";
 import { readAll } from "../lib/league-data.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
+import { InstallNotice } from "../components/InstallNotice.tsx";
 import { TrialNotice } from "../components/TrialNotice.tsx";
 import { trialDaysLeft } from "../lib/trial.ts";
 import { BrandLoader } from "../components/BrandLoader.tsx";
@@ -203,6 +204,7 @@ export function OrgDashboard({ view = "panel" }: { view?: "panel" | "team" | "te
         {canBuild && <Link className="sk-btn sk-btn--accent" to={`/panel/${orgId}/torneos/nuevo`}>Armar torneo <ArrowRight size={17} aria-hidden /></Link>}
       </header>
       <PaidOrdersBanner />
+      <InstallNotice />
       <StatPills items={[
         { icon: Trophy, value: d.leagues.length, label: d.leagues.length === 1 ? "Liga" : "Ligas" },
         { icon: Users, value: d.teams, label: "Equipos", ...usage(d.teams, plan?.max_teams) },

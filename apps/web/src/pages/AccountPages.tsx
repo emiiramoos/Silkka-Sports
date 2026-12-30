@@ -5,6 +5,7 @@ import { Avatar } from "../components/Avatar.tsx";
 import { BackLink } from "../components/BackLink.tsx";
 import { avatarUrl, removeAvatar, uploadAvatar } from "../lib/avatar.ts";
 import { clearInvitation, clearTrial } from "../lib/account-flow.ts";
+import { signedOutPath } from "../lib/install.ts";
 import { useSession } from "../lib/session.tsx";
 import { supabase } from "../lib/supabase.ts";
 import { maybe, must, useAsync } from "../lib/useAsync.ts";
@@ -147,7 +148,7 @@ export function SecurityPage() {
     if (result.error) return setError("No pudimos cerrar tus sesiones. Intenta de nuevo.");
     clearInvitation();
     clearTrial();
-    nav("/");
+    nav(signedOutPath());
   }
   return <AccountPage title="Contraseña y seguridad">
     {message && <p role="status" className="settings__note">{message}</p>}

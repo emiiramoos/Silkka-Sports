@@ -2,6 +2,15 @@
 
 **Última actualización:** 2026-12-29 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; 6700–7200 en REVISION-7200 y 7400 en REVISION-7400; 7600 en REVISION-7600; falta revisar 7300, 7500 y las correcciones de 7600; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
 
+## L9 · App instalable (2026-12-30, Claude; pedido del propietario)
+
+- **Qué es:** la misma web instalada desde el navegador (PWA). No hay apps en Google Play ni en App Store todavía.
+- `public/manifest.webmanifest` abre en `/inicio`. Iconos PNG en `public/icons/`, hechos con `icon.svg`. Página pública `/instalar` (`pages/Install.tsx`), aviso en el celular (`components/InstallNotice.tsx`) y fila en Mi cuenta. `lib/install.ts` detecta el celular y si se abrió desde el icono (`openedAsApp`).
+- **Sin señal:** `sw.js` guarda también lo que se bajó antes de activarse, así que basta una visita. `/inicio` y `/arbitro` muestran los partidos guardados (`OfflineMatches.tsx`). `session.tsx` abre con la sesión guardada en el teléfono aunque haya vencido y completa los permisos al volver la señal; el servidor sigue validando cada petición.
+- **En iPhone** la app instalada no comparte la sesión con Safari: hay que entrar una vez desde el icono.
+- **Falta probar en un Android y un iPhone reales** (aquí solo se emulan).
+- **Tiendas, para después y solo con autorización de gasto:** Google Play 25 USD una vez (cuenta personal nueva: 12 personas probando 14 días) y Apple 99 USD al año. Apple rechaza una web envuelta sin funciones propias.
+
 ## L8 · Definitivo publicado (escondido) y links de prueba gratis (2026-12-29, Claude con el propietario)
 
 - El sitio definitivo está en `https://silkkasports.com`, escondido de los buscadores. Tiene correos por Resend, anti-bots, registro abierto, compras cerradas y los 11 videos.

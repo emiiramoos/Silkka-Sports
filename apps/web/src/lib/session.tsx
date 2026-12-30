@@ -19,6 +19,8 @@ interface SessionState {
   isPlatformAdmin: boolean;
   isReferee: boolean;
   recovery: boolean;
+  /** Se abrió sin señal: los permisos se consultan en cuanto vuelva. */
+  waitingSignal: boolean;
   refresh: () => Promise<void>;
 }
 
@@ -33,8 +35,21 @@ function PreviewSessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => { void import("../preview/data.ts").then(setData); }, []);
   return <Ctx.Provider value={{
     session: data?.demoSession ?? null, memberships: data?.memberships ?? [], loading: !data,
-    isPlatformAdmin: false, isReferee: Boolean(data), recovery: false, refresh: async () => {},
+    isPlatformAdmin: false, isReferee: Boolean(data), recovery: false, waitingSignal: false, refresh: async () => {},
   }}>{children}</Ctx.Provider>;
+}
+
+/** La sesión guardada en este dispositivo. Solo sirve para abrir sin señal: el servidor sigue validando cada petición. */
+export function storedSession(storage: Pick<Storage, "length" | "key" | "getItem"> = localStorage): Session | null {
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i);
+    if (!key || !/^sb-.+-auth-token$/.test(key)) continue;
+    try {
+      const saved = JSON.parse(storage.getItem(key) ?? "") as Session;
+      if (saved?.user?.id && saved.refresh_token) return saved;
+    } catch { /* guardado dañado: se pide entrar */ }
+  }
+  return null;
 }
 
 function LiveSessionProvider({ children }: { children: ReactNode }) {
@@ -44,6 +59,7 @@ function LiveSessionProvider({ children }: { children: ReactNode }) {
   const [isPlatformAdmin, setAdmin] = useState(false);
   const [isReferee, setReferee] = useState(false);
   const [recovery, setRecovery] = useState(false);
+  const [waitingSignal, setWaiting] = useState(false);
   const request = useRef(0);
 
   async function loadProfile(s: Session | null) {
@@ -52,8 +68,10 @@ function LiveSessionProvider({ children }: { children: ReactNode }) {
       setMemberships([]);
       setAdmin(false);
       setReferee(false);
+      setWaiting(false);
       return;
     }
+    if (!navigator.onLine) { setWaiting(true); return; }
     const [mem, admin, refs] = await Promise.all([
       supabase.rpc("my_organization_roles"),
       supabase.from("platform_admins").select("user_id").eq("user_id", s.user.id).maybeSingle(),
@@ -76,12 +94,22 @@ function LiveSessionProvider({ children }: { children: ReactNode }) {
     setMemberships([...byOrg.values()]);
     setAdmin(Boolean(admin.data));
     setReferee((refs.data?.length ?? 0) > 0);
+    setWaiting(false);
   }
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     let activeUser: string | undefined;
+    // Sin señal, una sesión vencida no se puede renovar y se tomaría como cerrada: el árbitro perdería el acceso a su partido.
+    const offline = navigator.onLine ? null : storedSession();
+    if (offline) {
+      activeUser = offline.user.id;
+      setSession(offline);
+      setWaiting(true);
+      setLoading(false);
+    }
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (offline && event === "INITIAL_SESSION") return;
       setSession(s);
       if (event === "PASSWORD_RECOVERY") setRecovery(true);
       if (!s) setRecovery(false);
@@ -104,8 +132,16 @@ function LiveSessionProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Al volver la señal se completa lo que faltó, sin quitar de la pantalla lo que se esté haciendo.
+  useEffect(() => {
+    if (!waitingSignal) return;
+    const retry = () => void supabase.auth.getSession().then(({ data }) => { if (data.session) return loadProfile(data.session); });
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [waitingSignal]);
+
   return (
-    <Ctx.Provider value={{ session, loading, memberships, isPlatformAdmin, isReferee, recovery, refresh: async () => loadProfile((await supabase.auth.getSession()).data.session) }}>
+    <Ctx.Provider value={{ session, loading, memberships, isPlatformAdmin, isReferee, recovery, waitingSignal, refresh: async () => loadProfile((await supabase.auth.getSession()).data.session) }}>
       {children}
     </Ctx.Provider>
   );

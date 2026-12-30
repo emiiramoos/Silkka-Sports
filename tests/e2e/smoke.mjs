@@ -407,6 +407,49 @@ await step("L5 · Una pantalla que falla ofrece recargar y avisa a Silkka sin de
   } finally { await context.close(); }
 });
 
+await step("L9 · App instalada: abre en Entrar, y sin señal y con la sesión vencida deja seguir el partido", async () => {
+  const browserTab = await browser.newContext({ ...devices["iPhone 15"], serviceWorkers: "block" });
+  try {
+    const page = await browserTab.newPage();
+    await login(page, "arbitro.liga-del-valle@demo.silkka.test", /\/arbitro$/);
+    await page.getByRole("link", { name: "Instala Silkka en tu celular" }).click();
+    await page.getByRole("heading", { name: "Instala Silkka" }).waitFor();
+    await page.getByText("Agregar a inicio").first().waitFor();
+    await shot(page, "instalar-iphone");
+  } finally { await browserTab.close(); }
+  const app = await browser.newContext({ ...devices["iPhone 15"] });
+  await app.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+  try {
+    let page = await app.newPage();
+    await page.goto(`${BASE}/inicio`);
+    await page.waitForURL(/\/entrar$/);
+    await login(page, "arbitro.liga-del-valle@demo.silkka.test", /\/arbitro$/);
+    const match = page.locator('.referee-home a[href^="/arbitro/partido/"]').first();
+    await match.click();
+    await page.waitForFunction(() => Object.keys(localStorage).some((key) => key.startsWith("silkka.match.")));
+    if (await page.getByRole("complementary", { name: "Instalar app" }).count()) throw new Error("La app instalada no debe ofrecer instalarse");
+    // La primera visita ya debe bastar para abrir sin señal.
+    await page.waitForFunction(async () => (await Promise.all((await caches.keys()).map(async (key) => (await (await caches.open(key)).keys()).map((r) => r.url)))).flat().some((url) => /\/assets\/index-.+\.js$/.test(url)));
+    await page.evaluate(() => {
+      const key = Object.keys(localStorage).find((item) => item.endsWith("-auth-token"));
+      localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), expires_at: 1000 }));
+    });
+    await page.close();
+    await app.setOffline(true);
+    page = await app.newPage();
+    await page.goto(`${BASE}/inicio`);
+    await page.getByRole("heading", { name: "Estás sin señal" }).waitFor();
+    await page.waitForFunction(() => document.getElementById("splash").hasAttribute("data-done"));
+    await shot(page, "app-sin-senal");
+    await page.locator('main a[href^="/arbitro/partido/"]').first().click();
+    await page.getByText("Sin señal · se guarda en tu teléfono").first().waitFor();
+    await page.goto(`${BASE}/inicio`);
+    await page.getByRole("heading", { name: "Estás sin señal" }).waitFor();
+    await app.setOffline(false);
+    await page.waitForURL(/\/arbitro$/);
+  } finally { await app.close(); }
+});
+
 await step("planes en móvil y tablet (360, 390 y 768 px)", async () => {
   const page = await browser.newPage();
   try {

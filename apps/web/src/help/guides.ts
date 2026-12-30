@@ -720,9 +720,11 @@ export const guides = [
   ], "Abrir Contacto", "/contacto", "portal imagenes contacto"),
 
   guide("app", "¿Hay aplicación para el celular?", "aplicacion|app celular|celular|iphone|android|ios|instalar|descargar aplicacion|tablet|computadora", [
-    "Silkka se usa desde el navegador del celular, la tableta o la computadora. No hace falta descargarla de una tienda.",
-    "Para tenerla a la mano, abre el menú de tu navegador y elige Agregar a pantalla de inicio.",
-  ], "Entrar", "/entrar", "empezar offline cuenta"),
+    "Sí. Silkka se instala desde el navegador, gratis y sin tienda de apps. Queda con su icono en Android, iPhone y computadora.",
+    "En Android, abre el menú de Chrome y elige Agregar a la pantalla principal o Instalar app.",
+    "En iPhone, abre Silkka en Safari, toca Compartir y elige Agregar a inicio.",
+    "La primera vez, entra con tu correo y contraseña desde el icono.",
+  ], "Instalar app", "/instalar", "empezar offline cuenta"),
 
   guide("exportar", "¿Puedo descargar la tabla o los resultados?", "exportar|exportar tabla|exportar excel|tabla excel|descargar tabla|descargar excel|excel resultados|exportar resultado", [
     "No hay descarga de la tabla en Excel. Puedes compartir el portal público, que se actualiza al aprobar cada acta.",

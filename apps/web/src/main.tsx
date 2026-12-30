@@ -71,6 +71,7 @@ const Tournaments = lazy(() => import("./pages/Tournaments.tsx").then((m) => ({ 
 const Tournament = lazy(() => import("./pages/Tournament.tsx").then((m) => ({ default: m.Tournament })));
 const Rules = lazy(() => import("./pages/Rules.tsx").then((m) => ({ default: m.Rules })));
 const OrganizerSanctions = lazy(() => import("./pages/Sanctions.tsx").then((m) => ({ default: m.OrganizerSanctions })));
+const Install = lazy(() => import("./pages/Install.tsx").then((m) => ({ default: m.Install })));
 const TeamRegistration = lazy(() => import("./pages/TeamRegistration.tsx"));
 const OrganizerPlayers = lazy(() => import("./pages/Players.tsx").then((m) => ({ default: m.OrganizerPlayers })));
 const CheckinReview = lazy(() => import("./pages/CheckinReview.tsx").then((m) => ({ default: m.CheckinReview })));
@@ -109,6 +110,7 @@ const router = createRouter(createRoutesFromElements(
     <Route path="inscripcion" element={preview ? <PreviewUnavailable /> : <AccessStage guestOnly><TeamRegistration /></AccessStage>} />
     <Route path="invitacion" element={preview ? <PreviewUnavailable /> : <AccessStage guestOnly><Invitation /></AccessStage>} />
     <Route path="prueba" element={preview ? <PreviewUnavailable /> : <AccessStage guestOnly><TrialLink /></AccessStage>} />
+    <Route path="instalar" element={preview ? <PreviewUnavailable /> : <AccessStage><Install /></AccessStage>} />
     <Route path="recuperar" element={preview ? <PreviewUnavailable /> : <AccessStage><RecoverPassword /></AccessStage>} />
     <Route path="restablecer" element={preview ? <PreviewUnavailable /> : <AccessStage><ResetPassword /></AccessStage>} />
     {(Object.keys(legalPages) as (keyof typeof legalPages)[]).map((kind) =>
@@ -163,7 +165,13 @@ createRoot(document.getElementById("root") as HTMLElement).render(
 );
 
 if (!preview && "serviceWorker" in navigator && import.meta.env.PROD) {
-  window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js"));
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker.register("/sw.js");
+    // En la primera visita los archivos principales llegan antes de que el service worker los pueda guardar.
+    void navigator.serviceWorker.ready.then((ready) => ready.active?.postMessage({
+      assets: performance.getEntriesByType("resource").map(({ name }) => name).filter((name) => name.startsWith(`${location.origin}/assets/`)),
+    }));
+  });
 }
 
 openWithSplash();

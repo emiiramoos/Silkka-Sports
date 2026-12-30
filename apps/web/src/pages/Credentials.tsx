@@ -1,3 +1,4 @@
+import type { Database } from "@silkka/types";
 import { BackLink } from "../components/BackLink.tsx";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -314,10 +315,10 @@ function PlayerCredential({ userId }: { userId: string }) {
   const [selected, select] = useState("");
   const state = useAsync(async () => {
     if (preview) return { rows: (await import("../preview/credentials.ts")).myDemoCredentials, cached: false };
-    const response = await supabase.rpc("my_credentials");
-    if (response.error) {
-      if (response.status !== 0 && navigator.onLine) throw new Error(response.error.message);
-      const cached = readLocal<NonNullable<typeof response.data>>(key);
+    const response = navigator.onLine ? await supabase.rpc("my_credentials") : null;
+    if (!response || response.error) {
+      if (response && response.status !== 0 && navigator.onLine) throw new Error(response.error.message);
+      const cached = readLocal<Database["public"]["Functions"]["my_credentials"]["Returns"]>(key);
       if (!cached) throw new Error("Conéctate para descargar tu credencial.");
       return { rows: cached, cached: true };
     }

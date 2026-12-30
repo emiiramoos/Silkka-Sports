@@ -130,6 +130,8 @@ export function LegalGate({ children, organizer = false, offline = false }: { ch
 
 function SignedInLegalGate({ children, organizer, offlineKey, email }: { children: ReactNode; organizer: boolean; offlineKey?: string; email?: string }) {
   const pending = useAsync(async () => {
+    // Sin señal no se espera al servidor: con la sesión vencida cada consulta tarda medio minuto en fallar.
+    if (!navigator.onLine && offlineKey && readLocal<boolean>(offlineKey) === true) return { documents: [], cached: true };
     const result = await supabase.rpc("my_pending_legal", { p_organizer: organizer });
     if (result.error && result.status === 0 && offlineKey && readLocal<boolean>(offlineKey) === true) return { documents: [], cached: true };
     let documents = must(result);

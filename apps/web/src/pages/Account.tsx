@@ -5,6 +5,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 import { accountDestination, ROLE_LABELS, rolePath } from "@silkka/shared";
 import { Alert, Button, Card, Field } from "@silkka/ui";
 import { rememberedRegistration, registrationPath, clearInvitation, invitationPath, invitationToken, rememberedInvitation, rememberedTrial, trialPath, rememberedPlan, rememberInvitation } from "../lib/account-flow.ts";
+import { openedAsApp, signedOutPath } from "../lib/install.ts";
 import { useSession } from "../lib/session.tsx";
 import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
@@ -232,11 +233,12 @@ export function MyAccount() {
       <button type="button" className="settings-row" aria-haspopup="dialog" onClick={openHelp}>
         <span className="settings-row__text">Ayuda y soporte</span><ChevronRight className="settings-row__chev" size={18} aria-hidden />
       </button>
+      {!openedAsApp() && row("/instalar", "Instalar app")}
       {row("/", "Sitio público de Silkka")}
     </div>
 
     <div className="settings-group">
-      <button type="button" className="settings-row settings-row--danger" disabled={busy} onClick={() => { setBusy(true); void supabase.auth.signOut().then(() => { clearInvitation(); nav("/"); }); }}>
+      <button type="button" className="settings-row settings-row--danger" disabled={busy} onClick={() => { setBusy(true); void supabase.auth.signOut().then(() => { clearInvitation(); nav(signedOutPath()); }); }}>
         <span className="settings-row__text">Cerrar sesión</span>
       </button>
     </div>

@@ -1,5 +1,12 @@
 # Changelog
 
+## App instalable en Android, iPhone y computadora
+
+- Silkka se instala desde el navegador, gratis y sin tienda. Los pasos para cada celular están en `silkkasports.com/instalar`, un link que se puede mandar por WhatsApp a los árbitros.
+- Icono propio para cada sistema. Al abrirla desde el icono entra directo a tu panel o a tus partidos, no al sitio público.
+- En el celular, el árbitro y el organizador ven un aviso para instalarla. Se puede cerrar y no regresa.
+- Sin señal, la app abre y muestra los partidos que el árbitro ya había abierto en ese teléfono, aunque la sesión haya vencido. Antes podía quedarse sin abrir o pedir la contraseña.
+
 ## Links de prueba gratis
 
 - Superadmin puede crear un link de prueba para una liga y mandarlo por WhatsApp. Sirve una sola vez, vence en 15 días si nadie lo usa y se puede cancelar.

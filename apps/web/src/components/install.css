@@ -1,0 +1,21 @@
+.install-steps { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; counter-reset: paso; }
+.install-steps li { display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: start; counter-increment: paso; line-height: 1.5; }
+.install-steps li::before { content: counter(paso); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #8bfb1b; color: #0e1116; font-weight: 700; }
+.install-steps li > span { padding-top: 4px; }
+.install-steps svg { display: inline-block; vertical-align: -4px; }
+.access-content .auth > h2 { margin: 0; font-size: 1.25rem; }
+.install-others { display: grid; border-top: 1px solid #ffffff2e; }
+.install-others details { border-bottom: 1px solid #ffffff2e; }
+.install-others summary { display: flex; align-items: center; min-height: 48px; font-weight: 600; cursor: pointer; }
+.install-others summary::after { content: "+"; margin-left: auto; font-size: 1.4rem; font-weight: 400; }
+.install-others details[open] summary::after { content: "–"; }
+.install-others .install-steps { padding-block: 6px 18px; }
+.install-done { display: flex; gap: 10px; align-items: center; }
+.install-done svg { flex: none; color: #8bfb1b; }
+.install-notice { display: flex; align-items: center; border-radius: 16px; background: #0e1116; color: #fff; }
+.install-notice a { display: flex; flex: 1; align-items: center; gap: 12px; min-height: 52px; padding: 8px 4px 8px 16px; color: #fff; font-weight: 600; text-decoration: none; }
+.install-notice a > span { flex: 1; }
+.install-notice a > svg:first-child { color: #8bfb1b; }
+.install-notice button { display: grid; place-items: center; width: 48px; min-height: 52px; border: 0; background: none; color: #ffffffb3; cursor: pointer; }
+.install-notice :is(a, button):focus-visible { outline: 2px solid #8bfb1b; outline-offset: -4px; border-radius: 14px; }
+.install-intro { margin: 0; }
