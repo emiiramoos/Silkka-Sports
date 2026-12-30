@@ -10,6 +10,13 @@
 
 ## Resultados reales registrados
 
+**2026-12-30, Claude (paquete de Google Play)**
+- Batería completa con la base limpia: unitarias 105 + 430, base de datos 456, E2E 59 de 59 (paso nuevo «L10»). Tipos OK.
+- Emulador Android 15 en GitHub: la primera versión se cerraba al abrir porque faltaba declarar `ManageDataLauncherActivity`. Corregido; ahora abre `silkkasports.com` y se lee la pantalla de Entrar.
+- El emulador usa la firma de desarrollo, así que ahí se ve la barra del navegador. Con la llave de subida, el servicio Digital Asset Links de Google responde `linked: true` para `silkkasports.com`.
+- `silkka-1.0.0.aab` firmado y verificado: `com.silkkasports.app`, versión 1, API 36, sin permisos del teléfono.
+- **Sin probar:** en un teléfono real, a pantalla completa y con cámara, y la subida a Play Console.
+
 **2026-12-30, Claude (app instalable)**
 - Batería completa con la base limpia: unitarias 105 + 429, base de datos 456, E2E 58 de 58 (paso nuevo «L9»). Tipos OK.
 - La primera prueba encontró una falla: tras una sola visita la app no abría sin señal, porque los archivos principales llegaban antes de activarse el service worker y la copia no se reconocía por la cabecera `Vary`. Corregido.
