@@ -10,6 +10,10 @@
 
 ## Resultados reales registrados
 
+**2026-12-30, Claude con el propietario (alta en el definitivo)**
+- El propietario creó y confirmó su cuenta en el sitio definitivo. El correo de confirmación tardó unos 19 minutos porque el dominio estaba suspendido.
+- `revisar.mjs` en el definitivo: 25 de 25.
+
 **2026-12-29, Claude (links de prueba y publicación del definitivo)**
 - Batería completa con la base limpia y la migración 7600: unitarias 105 + 425, base de datos 456, E2E 57 de 57. Tipos OK.
 - La primera corrida falló en un caso: el inventario de funciones sin sesión no conocía `trial_link`. Se revisó y se anotó.
