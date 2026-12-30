@@ -18,19 +18,27 @@ Todo lo que se sube está listo. Falta abrir la cuenta de Google, que cuesta y l
 | Icono, gráfico y capturas (datos ficticios) | `docs/tienda/google-play/` |
 | Enlace entre la app y el dominio | `apps/web/public/.well-known/assetlinks.json` |
 
-## Paso 1 · La cuenta (propietario)
+## Paso 1 · La cuenta de la empresa (propietario)
 
-Cuesta 25 USD, una sola vez. Se abre en `play.google.com/console/signup`. Hay dos tipos:
+Decidido el 2026-12-30: va a nombre de **Sublimados Silkka S. de R.L. de C.V.** Cuesta 25 USD, una sola vez, y lo paga el propietario.
 
-| | Empresa (recomendada) | Personal |
-|---|---|---|
-| A nombre de | Sublimados Silkka S. de R.L. de C.V. | Una persona |
-| Pide | Número D-U-N-S (gratis, hasta 30 días), correo y teléfono verificados | Identificación, correo |
-| Antes de publicar | La regla de los 12 probadores es para cuentas personales nuevas | 12 personas con la app en prueba 14 días seguidos |
+**1a. Número D-U-N-S (gratis).** Sin él Google no deja crear la cuenta de empresa.
 
-- El número D-U-N-S se pide gratis a Dun & Bradstreet. El nombre y la dirección deben quedar **idénticos** en los dos lados.
-- Usa un correo de la empresa, no uno personal: la cuenta es dueña de la app.
-- Algunas personas reportan en el foro de Google que a cuentas de empresa también les pidieron los 12 probadores. Conviene tener la lista a la mano.
+1. Entra a `https://www.dnb.com/duns/get-a-duns.html`. Primero busca la empresa: puede que ya tenga número.
+2. Si no aparece, pide uno nuevo con la razón social y el domicilio **tal como están en la constancia de situación fiscal**.
+3. Puede tardar hasta 30 días. Si ofrecen un trámite rápido o un paquete de pago, no hace falta.
+
+**1b. Ten a la mano**
+
+- Constancia de situación fiscal o acta constitutiva, con el mismo nombre que en Dun & Bradstreet.
+- Identificación oficial de quien representa a la empresa.
+- Correo para entrar a la cuenta: uno de la empresa, no uno personal.
+- Correo y teléfono públicos: se verifican con un código y se ven en la tienda. Correo sugerido: `soporte@silkkasports.com.mx`.
+- Sitio web: `https://silkkasports.com`.
+
+**1c. Abre la cuenta** en `play.google.com/console/signup`, tipo **Organización**. Nombre y dirección deben quedar **idénticos** a los de Dun & Bradstreet.
+
+La regla de 12 personas probando 14 días es para cuentas personales nuevas. En el foro de Google hay quien reporta que también se la pidieron a su empresa, así que conviene tener la lista a la mano.
 
 ## Paso 2 · Crear la app
 

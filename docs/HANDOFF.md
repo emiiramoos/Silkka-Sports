@@ -9,7 +9,7 @@
 - **Llave de subida:** entregada en privado al propietario. No está en el repositorio, que es público. `apps/web/public/.well-known/assetlinks.json` lleva su huella; tras la primera subida hay que **agregar la huella de la firma de Google** y publicar la web.
 - **Dentro de la app no se vende:** `inPlayApp()` (`lib/install.ts`) se activa con `?origen=play`, cierra compras (`useBillingInfo`, `payOrRun`) y quita Precios. Es por política de Google, no una barrera de seguridad.
 - **`/eliminar-cuenta`** (`pages/DeleteAccount.tsx`) es pública y envía un mensaje de privacidad desde la sesión. El borrado lo atiende una persona; no hay borrado automático.
-- **Falta:** cuenta de Google Play (25 USD, solo con autorización del propietario), huella de Google, cuentas ficticias para la revisión en el definitivo y prueba en un teléfono real.
+- **Falta:** cuenta de Google Play a nombre de la empresa (decidido por el propietario; él la abre y paga 25 USD, antes necesita el número D-U-N-S), huella de Google, cuentas ficticias para la revisión en el definitivo y prueba en un teléfono real.
 
 ## L9 · App instalable (2026-12-30, Claude; pedido del propietario)
 
