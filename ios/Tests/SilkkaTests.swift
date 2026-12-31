@@ -94,10 +94,12 @@ final class SilkkaTests: XCTestCase {
         XCTAssertEqual(controller.web.url?.host(), before?.host())
     }
 
-    /// Diagnóstico: el anti-bots con y sin las opciones de la app. La página deja su respuesta en el título,
-    /// lo único que se puede leer de un navegador sin dominios propios. La llave del sitio es pública.
-    private func antiBots(_ name: String, _ configuration: WKWebViewConfiguration) async throws {
-        setbuf(stdout, nil)
+    /// Con las opciones de la app, el anti-bots tiene que cargar y resolver o pedir un toque: sin él nadie entra.
+    /// En el simulador pide el toque, igual que un navegador sin opciones. La llave del sitio es pública.
+    func test7ElAntiBotsFuncionaConLasOpcionesDeLaApp() async throws {
+        let configuration = WKWebViewConfiguration()
+        configuration.limitsNavigationsToAppBoundDomains = true
+        configuration.applicationNameForUserAgent = "SilkkaiOS/1.0"
         let web = WKWebView(frame: controller.view.bounds, configuration: configuration)
         controller.view.addSubview(web)
         defer { web.removeFromSuperview() }
@@ -112,21 +114,7 @@ final class SilkkaTests: XCTestCase {
             try await Task.sleep(for: .seconds(1))
             if ["PASO", "ERROR", "PIDE-TOQUE", "NO-CARGO"].contains(where: { web.title?.contains($0) == true }) { break }
         }
-        print("SILKKA anti-bots \(name):", web.title ?? "-")
-    }
-
-    func test7AntiBotsSinOpciones() async throws { try await antiBots("sin opciones", WKWebViewConfiguration()) }
-
-    func test8AntiBotsConDominios() async throws {
-        let configuration = WKWebViewConfiguration()
-        configuration.limitsNavigationsToAppBoundDomains = true
-        try await antiBots("con dominios", configuration)
-    }
-
-    func test9AntiBotsComoLaApp() async throws {
-        let configuration = WKWebViewConfiguration()
-        configuration.limitsNavigationsToAppBoundDomains = true
-        configuration.applicationNameForUserAgent = "SilkkaiOS/1.0"
-        try await antiBots("como la app", configuration)
+        let answer = web.title ?? ""
+        XCTAssertTrue(answer.contains("PASO") || answer.contains("PIDE-TOQUE"), answer)
     }
 }

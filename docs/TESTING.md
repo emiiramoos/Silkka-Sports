@@ -14,6 +14,9 @@
 - Batería completa con la base limpia: unitarias 105 + 431, base de datos 456, E2E 60 de 60 (paso nuevo «L11», que hace el papel del iPhone). Tipos OK.
 - Publicada en los dos sitios; `revisar.mjs` en el definitivo: 25 de 25.
 - iPhone simulado en GitHub, primera vuelta: compila y pasan 4 de 6. Las otras dos fallaban porque la web publicada todavía no reconocía la app.
+- Con la web ya publicada pasan las 6: abre en Entrar respetando la franja de la hora, no vende, guarda la página para abrir sin señal, recibe partidos, programa el aviso una hora antes y solo abre rutas propias. Dos pruebas revisaban la página anterior y podían pasar en falso; corregido.
+- El anti-bots se quedaba en «Verificando…». Se comparó con un navegador sin las opciones de la app: en los dos carga y pide un toque. No lo bloquea la app; es el simulador. Quedó como séptima prueba.
+- **Sin probar:** iniciar sesión, cámara, vibración, widget, avisos e impresión en un iPhone real, y la subida a App Store Connect.
 
 **2026-12-30, Claude (paquete de Google Play)**
 - Batería completa con la base limpia: unitarias 105 + 430, base de datos 456, E2E 59 de 59 (paso nuevo «L10»). Tipos OK.

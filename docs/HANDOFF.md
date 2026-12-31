@@ -8,6 +8,7 @@
 - **Proyecto:** `ios/`, Swift sin librerías. Muestra `https://silkkasports.com` y agrega avisos locales de partido, widget, accesos directos, brillo en la credencial, impresión y descargas. Se genera con `xcodegen`; el flujo `.github/workflows/ios.yml` la compila y la prueba en un simulador.
 - **Puente:** `apps/web/src/lib/native.ts` ↔ `WebViewController.swift`. Solo contesta al marco principal de `silkkasports.com`. Al cerrar sesión se borran partidos, avisos y widget del teléfono.
 - **Los avisos se programan en el teléfono** cuando el árbitro abre «Mis partidos»: si le cambian un partido, se corrige la próxima vez que entre.
+- **Hay otra versión** de esta misma app en la rama `claude/ios-app-store`, hecha en paralelo por otra sesión. No se tocó ni se mezcló; de ahí se tomó la idea de la vibración. No tiene avisos, widget ni brillo. **Falta que el propietario decida cuál queda**: usan los mismos archivos.
 - **Riesgo:** Apple puede rechazarla por la regla 4.2 (web empaquetada). Las funciones propias lo reducen, no lo quitan.
 - **Falta:** cuenta de Apple de la empresa (99 USD al año, la decide y paga el propietario; usa el mismo D-U-N-S), los cuatro secretos en GitHub, probar la subida y un iPhone real, cuentas ficticias para la revisión y `apple-app-site-association` con el Team ID.
 
