@@ -1,13 +1,22 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-29 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; 6700–7200 en REVISION-7200 y 7400 en REVISION-7400; 7600 en REVISION-7600; falta revisar 7300, 7500 y las correcciones de 7600; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+**Última actualización:** 2026-12-31 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; 6700–7200 en REVISION-7200 y 7400 en REVISION-7400; 7600 en REVISION-7600; falta revisar 7300, 7500 y las correcciones de 7600; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+
+## L11 · App de iPhone (2026-12-31, Claude; pedido del propietario)
+
+- **Guía completa para subirla:** `docs/APP_STORE.md` (cuenta, secretos, ficha, privacidad, notas de revisión). Capturas en `docs/tienda/app-store/`, con datos ficticios.
+- **Proyecto:** `ios/`, Swift sin librerías. Muestra `https://silkkasports.com` y agrega avisos locales de partido, widget, accesos directos, brillo en la credencial, impresión y descargas. Se genera con `xcodegen`; el flujo `.github/workflows/ios.yml` la compila y la prueba en un simulador.
+- **Puente:** `apps/web/src/lib/native.ts` ↔ `WebViewController.swift`. Solo contesta al marco principal de `silkkasports.com`. Al cerrar sesión se borran partidos, avisos y widget del teléfono.
+- **Los avisos se programan en el teléfono** cuando el árbitro abre «Mis partidos»: si le cambian un partido, se corrige la próxima vez que entre.
+- **Riesgo:** Apple puede rechazarla por la regla 4.2 (web empaquetada). Las funciones propias lo reducen, no lo quitan.
+- **Falta:** cuenta de Apple de la empresa (99 USD al año, la decide y paga el propietario; usa el mismo D-U-N-S), los cuatro secretos en GitHub, probar la subida y un iPhone real, cuentas ficticias para la revisión y `apple-app-site-association` con el Team ID.
 
 ## L10 · Paquete de Google Play (2026-12-30, Claude; pedido del propietario)
 
 - **Guía completa para subirla:** `docs/GOOGLE_PLAY.md` (cuenta, ficha, formularios, llave). Imágenes en `docs/tienda/google-play/`, con datos ficticios.
 - **Proyecto:** `android/`, Trusted Web Activity de `https://silkkasports.com`, identificador `com.silkkasports.app`. El flujo `.github/workflows/android.yml` la arma **sin firmar** y la abre en un emulador; no publica nada.
 - **Llave de subida:** entregada en privado al propietario. No está en el repositorio, que es público. `apps/web/public/.well-known/assetlinks.json` lleva su huella; tras la primera subida hay que **agregar la huella de la firma de Google** y publicar la web.
-- **Dentro de la app no se vende:** `inPlayApp()` (`lib/install.ts`) se activa con `?origen=play`, cierra compras (`useBillingInfo`, `payOrRun`) y quita Precios. Es por política de Google, no una barrera de seguridad.
+- **Dentro de la app no se vende:** `inStoreApp()` (`lib/install.ts`) vale para Google Play (`?origen=play`) y para la app de iPhone; cierra compras (`useBillingInfo`, `payOrRun`) y quita Precios. Es por política de las tiendas, no una barrera de seguridad.
 - **`/eliminar-cuenta`** (`pages/DeleteAccount.tsx`) es pública y envía un mensaje de privacidad desde la sesión. El borrado lo atiende una persona; no hay borrado automático.
 - **Falta:** cuenta de Google Play a nombre de la empresa (decidido por el propietario; él la abre y paga 25 USD, antes necesita el número D-U-N-S), huella de Google, cuentas ficticias para la revisión en el definitivo y prueba en un teléfono real.
 

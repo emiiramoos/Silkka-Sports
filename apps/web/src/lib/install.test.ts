@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { cameFromPlay, installPlatform, PLAY_PACKAGE } from "./install.ts";
+import { cameFromPlay, inStoreApp, installPlatform, PLAY_PACKAGE } from "./install.ts";
 import { savedMatches } from "./saved-matches.ts";
 import { storedSession } from "./session.tsx";
 
@@ -56,4 +56,12 @@ test("la app de Google Play se reconoce y su archivo de enlace coincide con el p
   for (const print of link.target.sha256_cert_fingerprints) expect(print).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
   expect(read("android/app/build.gradle")).toContain(`applicationId "${PLAY_PACKAGE}"`);
   expect(read("android/app/build.gradle")).toContain("/inicio?origen=play");
+});
+
+test("la app de iPhone abre solo el dominio de Silkka y usa el mismo identificador que la de Android", () => {
+  const project = readFileSync(new URL("../../../../ios/project.yml", import.meta.url), "utf8");
+  expect(project).toContain(`PRODUCT_BUNDLE_IDENTIFIER: ${PLAY_PACKAGE} `);
+  expect(project).toContain("WKAppBoundDomains: [silkkasports.com, www.silkkasports.com]");
+  // Sin el puente del iPhone, el navegador sigue vendiendo.
+  expect(inStoreApp()).toBe(false);
 });

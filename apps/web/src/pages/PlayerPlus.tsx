@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { Crest } from "../components/Scoreboard.tsx";
 import { CalendarDays, Droplets, Moon, Utensils } from "lucide-react";
 import { Alert, Button, Card, Disclosure, GradientMeter, Skeleton } from "@silkka/ui";
+import { inStoreApp } from "../lib/install.ts";
 import { buildWeeklyPlan, formatMXN, WELLNESS_CATEGORIES, WELLNESS_REFERENCES } from "@silkka/shared";
 import type { Database } from "@silkka/types";
 import { useSession } from "../lib/session.tsx";
@@ -98,7 +99,7 @@ export function PlayerPlus() {
         <h1>Player Plus</h1>
         <p>Tu plan semanal de entrenamiento, alimentación, hidratación, recuperación y sueño se ajusta a tus partidos y a tu posición.</p>
         <div className="pp-offer">
-          {price != null && <span><LedBoard value={formatMXN(price)} /> MXN al mes</span>}
+          {price != null && !inStoreApp() && <span><LedBoard value={formatMXN(price)} /> MXN al mes</span>}
           <strong>{AGE_NOTICE}</strong>
         </div>
         {program.error && <Alert tone="danger">{program.error}</Alert>}

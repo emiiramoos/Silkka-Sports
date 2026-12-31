@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { formatMXN } from "@silkka/shared";
+import { inStoreApp } from "../lib/install.ts";
 import { Alert, Button, Card } from "@silkka/ui";
 import { payOrRun, useBillingInfo } from "../lib/billing.ts";
 import { BillingNotice } from "./BillingNotice.tsx";
@@ -47,6 +48,7 @@ export function BuyExtraCompetition({ orgId, price, onBought }: { orgId: string;
       setError(cause instanceof Error ? cause.message : "No se pudo completar la compra.");
     } finally { setBusy(false); }
   }
+  if (inStoreApp()) return null;
   if (!confirming) return <Button variant="accent" onClick={() => setConfirming(true)}>Comprar torneo extra ({extraPrice(price)})</Button>;
   return <div className="sk-stack slot-confirm" role="group" aria-label="Confirmar compra de torneo extra">
     <p>Un torneo más por <strong>{extraPrice(price)} MXN</strong>. Es un pago único: se usa en el próximo torneo que crees y trae sus propias credenciales incluidas.</p>

@@ -466,9 +466,8 @@ await step("L10 · App de Google Play: sin compras dentro, y la cuenta se puede 
     await login(page, "owner.liga-del-valle@demo.silkka.test", /\/panel\//);
     const org = page.url().match(/\/panel\/([^/?]+)/)[1];
     await page.goto(`${BASE}/panel/${org}/credenciales`);
-    await page.getByRole("button", { name: "Pedir más" }).click();
-    await page.getByText("Las compras en línea todavía no están abiertas.").first().waitFor();
-    if (await page.getByRole("button", { name: /^(Comprar|Pagar)/ }).count()) throw new Error("La app de Google Play no debe vender");
+    await page.getByLabel("Saldo de credenciales").waitFor();
+    if (await page.getByRole("button", { name: /^(Comprar|Pagar|Pedir más)/ }).count()) throw new Error("La app de Google Play no debe vender");
     await page.goto(`${BASE}/cuenta`);
     await page.getByRole("link", { name: "Eliminar mi cuenta" }).click();
     const ask = page.getByRole("button", { name: "Pedir que eliminen mi cuenta" });
@@ -478,6 +477,41 @@ await step("L10 · App de Google Play: sin compras dentro, y la cuenta se puede 
     await ask.click();
     await page.getByRole("heading", { name: "Recibimos tu solicitud" }).waitFor();
   } finally { await play.close(); }
+});
+
+await step("L11 · App de iPhone: avisos de partido, sin compras y limpieza al salir", async () => {
+  const phone = await browser.newContext({ ...devices["iPhone 15"], serviceWorkers: "block" });
+  try {
+    // Hace el papel de la app: guarda lo que la web le manda y contesta como el iPhone.
+    await phone.addInitScript(() => {
+      let on = false;
+      const sent = JSON.parse(sessionStorage.getItem("enviado") ?? "[]");
+      window.webkit = { messageHandlers: { silkka: { postMessage: async (message) => {
+        sent.push(message);
+        sessionStorage.setItem("enviado", JSON.stringify(sent));
+        if (message.type === "reminders") on = message.on;
+        return { on, denied: false };
+      } } } };
+    });
+    const page = await phone.newPage();
+    const sent = (type) => page.evaluate((wanted) => JSON.parse(sessionStorage.getItem("enviado") ?? "[]").filter((item) => item.type === wanted), type);
+    await page.goto(`${BASE}/precios`);
+    await page.waitForURL(/\/entrar$/);
+    await login(page, "arbitro.liga-del-valle@demo.silkka.test", /\/arbitro/);
+    const toggle = page.getByRole("switch", { name: "Avisarme una hora antes de cada partido" });
+    await toggle.waitFor();
+    if (await page.getByText("Instala Silkka en tu celular").count()) throw new Error("Dentro de la app no se ofrece instalar");
+    const { matches } = (await sent("matches")).at(-1);
+    if (!matches.length || matches.some((m) => m.at <= Date.now() || !m.title.includes(" vs ") || !m.path.startsWith("/arbitro/partido/"))) throw new Error(`Partidos mal enviados: ${JSON.stringify(matches[0])}`);
+    await toggle.check();
+    if (!(await sent("reminders")).at(-1).on) throw new Error("El aviso no se encendió");
+    await shot(page, "iphone-avisos");
+    await page.goto(`${BASE}/cuenta`);
+    if (await page.getByText("Tengo un código").count()) throw new Error("La app de iPhone no debe canjear códigos");
+    await page.getByRole("button", { name: "Cerrar sesión" }).click();
+    await page.waitForURL(/\/entrar$/);
+    if ((await sent("matches")).at(-1).matches.length) throw new Error("Al salir deben borrarse los partidos del iPhone");
+  } finally { await phone.close(); }
 });
 
 await step("planes en móvil y tablet (360, 390 y 768 px)", async () => {

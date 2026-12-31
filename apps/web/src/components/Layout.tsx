@@ -99,8 +99,9 @@ export function Layout() {
   useLayoutEffect(() => {
     document.documentElement.dataset.shell = inApp ? "app" : "site";
     document.documentElement.dataset.theme = printCredential ? "paper" : "night";
-    const canvas = getComputedStyle(document.documentElement).getPropertyValue("--sk-bg").trim();
-    if (canvas) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", canvas);
+    // La franja de la hora toma el color del fondo: claro dentro de la app, oscuro en el sitio.
+    const canvas = getComputedStyle(document.body).backgroundColor;
+    if (!canvas.endsWith(", 0)")) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", canvas);
   }, [inApp, printCredential]);
 
   useEffect(() => {

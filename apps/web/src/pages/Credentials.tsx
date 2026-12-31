@@ -7,6 +7,7 @@ import { Alert, Button, Card } from "@silkka/ui";
 import { payOrRun, useBillingInfo } from "../lib/billing.ts";
 import { BillingNotice } from "../components/BillingNotice.tsx";
 import { formatMXN } from "@silkka/shared";
+import { inStoreApp } from "../lib/install.ts";
 import { PlayerPhoto, SilkkaPass } from "../components/CredentialCard.tsx";
 import { MyHistory } from "../components/MyHistory.tsx";
 import { credentialDate, isCurrentCredential, readLocal, writeLocal } from "../lib/credentials.ts";
@@ -170,7 +171,7 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
     {balance && <section className="cred-balance" aria-label="Saldo de credenciales">
       <div className="cred-balance__stat"><strong>{included}</strong><span>incluidas libres de {balance.included_total}</span></div>
       <div className="cred-balance__stat"><strong>{purchased}</strong><span>{purchased} {billing.closed ? "disponibles" : "compradas disponibles"}</span></div>
-      {state.data?.finance && <Button variant={buying ? "ghost" : "accent"} aria-expanded={buying} onClick={() => buying ? setBuying(false) : openPurchase()}>{buying ? "Cerrar" : billing.closed ? "Pedir más" : "Comprar más"}</Button>}
+      {state.data?.finance && !inStoreApp() && <Button variant={buying ? "ghost" : "accent"} aria-expanded={buying} onClick={() => buying ? setBuying(false) : openPurchase()}>{buying ? "Cerrar" : billing.closed ? "Pedir más" : "Comprar más"}</Button>}
       {balance.included_per_competition > 0 && <p className="sk-help">Tu plan incluye {balance.included_per_competition} por torneo en curso o jugado en los últimos 12 meses ({balance.competitions_counted} ahora).</p>}
     </section>}
     {balance && state.data?.finance && buying && <section id="comprar-credenciales"><Card title={billing.closed ? "Más credenciales" : "Comprar paquete"} className="sk-stack">
@@ -256,7 +257,7 @@ function CredentialDirectory({ orgId }: { orgId: string }) {
       })}
       {selected.length > 0 && <div className="cred-activate" role="region" aria-label="Activar credenciales">
         <span>{selected.length} seleccionad{selected.length === 1 ? "o" : "os"}
-          {shortfall > 0 && <> · te faltan {shortfall}. {state.data.finance && <button type="button" className="link-btn" onClick={openPurchase}>Comprar credenciales</button>}</>}
+          {shortfall > 0 && <> · te faltan {shortfall}. {state.data.finance && !inStoreApp() && <button type="button" className="link-btn" onClick={openPurchase}>Comprar credenciales</button>}</>}
           {selected.length > 500 && " · máximo 500 por operación"}</span>
         <Button disabled={preview || busy || state.loading || selected.length > 500 || !balance || shortfall > 0} onClick={() => void run(
           () => supabase.rpc("activate_player_credentials", { p_org: orgId, p_players: selected }),

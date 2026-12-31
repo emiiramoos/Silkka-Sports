@@ -1,5 +1,12 @@
 # Changelog
 
+## App para iPhone
+
+- La app de iPhone está armada y probada en un iPhone simulado. Falta la cuenta de Apple para subirla.
+- Avisa una hora antes de cada partido, trae un widget con el próximo partido y sube el brillo al mostrar la credencial.
+- En las apps de las tiendas ya no aparece «Pedir más» credenciales, el torneo extra ni el precio de Player Plus.
+- La franja de la hora toma el color de la pantalla: clara dentro de la app, oscura en el sitio.
+
 ## Paquete para Google Play
 
 - La app de Android está lista para subirse a Google Play. Abre Silkka a pantalla completa y se actualiza sola con la página.

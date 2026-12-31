@@ -23,7 +23,7 @@ final class SilkkaTests: XCTestCase {
             try await Task.sleep(for: .seconds(1))
         }
         let seen = (try? await text()) ?? "nada"
-        XCTFail("No se cumplió: \(condition) | \(controller.web.url?.absoluteString ?? "-") | \(seen.prefix(300))")
+        XCTFail("No se cumplió: \(condition) | \(controller.web.url?.absoluteString ?? "-") | \(seen.replacingOccurrences(of: "\n", with: " / ").prefix(300))")
         throw CancellationError()
     }
 
@@ -36,6 +36,13 @@ final class SilkkaTests: XCTestCase {
         XCTAssertGreaterThan(view.safeAreaInsets.top, 0)
         // El anti-bots tiene que poder dibujarse: sin él nadie puede entrar.
         try await wait("window.turnstile")
+        // Solo informativo: en un simulador el anti-bots puede pedir más comprobación que en un teléfono.
+        var answered = false
+        for _ in 0..<20 where !answered {
+            answered = try await js("return Boolean(document.querySelector('[name=cf-turnstile-response]')?.value)") as? Bool ?? false
+            try await Task.sleep(for: .seconds(1))
+        }
+        print("SILKKA anti-bots contestó:", answered)
         print("SILKKA pantalla:", try await text().replacingOccurrences(of: "\n", with: " | ").prefix(400))
     }
 
