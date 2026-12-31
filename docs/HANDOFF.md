@@ -1,6 +1,15 @@
 # HANDOFF — Estado del proyecto
 
-**Última actualización:** 2026-12-29 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; 6700–7200 en REVISION-7200 y 7400 en REVISION-7400; 7600 en REVISION-7600; falta revisar 7300, 7500 y las correcciones de 7600; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+**Última actualización:** 2026-12-31 · **Por:** Claude · **Revisión pendiente:** ChatGPT (3900, 4000, 4100, 4200, 4300, 4400; 4500–5600 revisadas en REVISION-5600; 5700, 5800, 6000 y 6400 revisadas en REVISION-6400; 6500 y 6600 en REVISION-6600; 6700–7200 en REVISION-7200 y 7400 en REVISION-7400; 7600 en REVISION-7600; falta revisar 7300, 7500 y las correcciones de 7600; 5900 revisada en REVISION-5900 y 6100 en REVISION-6100)
+
+## L11 · App de iPhone para App Store (2026-12-31, Claude; pedido del propietario)
+
+- **Guía completa:** `docs/APP_STORE.md` (cuenta, subida sin Mac, ficha, privacidad, revisión). Capturas en `docs/tienda/app-store/`, con datos ficticios.
+- **Proyecto:** `ios/`, app nativa en Swift que abre `https://silkkasports.com` (`WKWebView`), identificador `com.silkkasports.app`. `ios/project.yml` (XcodeGen) genera el proyecto; `Silkka.xcodeproj` no se guarda.
+- **Funciones del teléfono** para la regla 4.2 de Apple: dominios propios (service worker y partidos sin señal), accesos rápidos del icono, vibración nativa (`navigator.vibrate`), hoja de compartir y descargas, pantalla sin conexión, avisos `confirm()` nativos.
+- **Web:** `cameFromPlay` también reconoce `?origen=ios` y el agente `SilkkaiOS/`, así que la app de iPhone tampoco vende ni muestra precios. **Falta publicar la web** con este cambio (visto bueno del propietario).
+- **Flujos:** `ios.yml` la arma sin firmar en una Mac de GitHub y la abre en un simulador; `ios-subir.yml` (solo a mano) la firma y la sube a TestFlight con cuatro secretos de la cuenta de Apple.
+- **Falta:** cuenta de Apple a nombre de la empresa (99 USD al año, mismo D-U-N-S), secretos, cuentas ficticias para la revisión, prueba en un iPhone real y publicar la web.
 
 ## L10 · Paquete de Google Play (2026-12-30, Claude; pedido del propietario)
 

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { cameFromPlay, installPlatform, PLAY_PACKAGE } from "./install.ts";
+import { cameFromPlay, installPlatform, IOS_AGENT, PLAY_PACKAGE } from "./install.ts";
 import { savedMatches } from "./saved-matches.ts";
 import { storedSession } from "./session.tsx";
 
@@ -50,10 +50,21 @@ test("la app de Google Play se reconoce y su archivo de enlace coincide con el p
   expect(cameFromPlay("?origen=play", "")).toBe(true);
   expect(cameFromPlay("", "android-app://com.silkkasports.app/")).toBe(true);
   expect(cameFromPlay("", "https://silkkasports.com/")).toBe(false);
+  expect(cameFromPlay("?origen=ios", "")).toBe(true);
+  expect(cameFromPlay("", "", "Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 SilkkaiOS/1.0")).toBe(true);
+  expect(cameFromPlay("?origen=otro", "", "Mozilla/5.0 (iPhone) Safari/604.1")).toBe(false);
   const read = (path: string) => readFileSync(new URL(`../../../../${path}`, import.meta.url), "utf8");
   const [link] = JSON.parse(read("apps/web/public/.well-known/assetlinks.json"));
   expect(link.target.package_name).toBe(PLAY_PACKAGE);
   for (const print of link.target.sha256_cert_fingerprints) expect(print).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
   expect(read("android/app/build.gradle")).toContain(`applicationId "${PLAY_PACKAGE}"`);
   expect(read("android/app/build.gradle")).toContain("/inicio?origen=play");
+});
+
+test("la app de iPhone usa el mismo identificador y el agente que la web reconoce", () => {
+  const read = (path: string) => readFileSync(new URL(`../../../../${path}`, import.meta.url), "utf8");
+  expect(read("ios/project.yml")).toContain(`PRODUCT_BUNDLE_IDENTIFIER: ${PLAY_PACKAGE}`);
+  const swift = read("ios/Silkka/Silkka.swift");
+  expect(swift).toContain(`userAgent = "${IOS_AGENT}`);
+  expect(swift).toContain(`URLQueryItem(name: "origen", value: "ios")`);
 });

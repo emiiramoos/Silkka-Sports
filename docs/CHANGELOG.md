@@ -1,5 +1,12 @@
 # Changelog
 
+## App de iPhone para App Store
+
+- La app de iPhone está lista para subirse a App Store en cuanto exista la cuenta de Apple de la empresa. Se puede subir desde GitHub, sin Mac.
+- Al mantener presionado el icono aparecen «Mis partidos» y «Mi credencial». El teléfono vibra al escanear una credencial.
+- Las imágenes de la jornada y el portal de la liga se comparten con el menú del iPhone, y la app guarda los partidos para anotar sin señal.
+- Dentro de la app de iPhone tampoco aparecen precios ni compras, porque Apple exige cobrarlas con su sistema.
+
 ## Paquete para Google Play
 
 - La app de Android está lista para subirse a Google Play. Abre Silkka a pantalla completa y se actualiza sola con la página.

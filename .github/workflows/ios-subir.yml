@@ -1,0 +1,60 @@
+# Sube la app de iPhone a App Store Connect (TestFlight). Solo corre a mano, desde Actions → «iOS · subir».
+# Necesita la cuenta de Apple de la empresa y cuatro secretos del repositorio (docs/APP_STORE.md, Paso 3).
+# Subir no publica: la versión queda en TestFlight y se manda a revisión desde App Store Connect.
+name: iOS · subir
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Número de archivo (CURRENT_PROJECT_VERSION). Sube de uno en uno."
+        required: true
+        default: "1"
+permissions:
+  contents: read
+jobs:
+  subir:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Revisar secretos
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for v in TEAM KEY_ID ISSUER KEY; do [ -n "${!v}" ] || { echo "::error title=Falta un secreto::$v (ver docs/APP_STORE.md)"; exit 1; }; done
+      - name: Elegir Xcode 26 o más nuevo
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_2[6-9]*.app | sort -V | tail -1)" && xcodebuild -version
+      - name: Generar el proyecto
+        run: brew install xcodegen && cd ios && xcodegen generate
+      - name: Archivar, firmar y subir
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          cd ios
+          key="$RUNNER_TEMP/AuthKey.p8"; printf '%s' "$KEY" > "$key"
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          xcodebuild -project Silkka.xcodeproj -scheme Silkka -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Silkka.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$BUILD" "${auth[@]}" archive | tail -30
+          cat > "$RUNNER_TEMP/opciones.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Silkka.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/opciones.plist" -exportPath "$RUNNER_TEMP/salida" "${auth[@]}" | tail -30
+          rm -f "$key"
+          echo "::notice title=Listo::Versión $BUILD subida. Aparece en App Store Connect → TestFlight en unos minutos."

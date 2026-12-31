@@ -64,3 +64,9 @@ apps/web/dist-e2e/
 
 # Tutoriales: capturas y renders intermedios (se regeneran con tools/tutoriales)
 tools/tutoriales/salida/
+
+# App de iPhone: el proyecto de Xcode se genera con XcodeGen
+ios/Silkka.xcodeproj/
+ios/build/
+ios/capturas/
+*.p8

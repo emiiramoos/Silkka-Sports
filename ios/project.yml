@@ -1,0 +1,63 @@
+# Silkka para App Store. XcodeGen arma Silkka.xcodeproj con este archivo: `xcodegen generate` dentro de ios/.
+# El proyecto de Xcode no se guarda en el repositorio; se regenera cada vez.
+name: Silkka
+options:
+  bundleIdPrefix: com.silkkasports
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"      # La versión que ve la gente.
+    CURRENT_PROJECT_VERSION: "1"    # Sube de uno en uno con cada archivo que se mande a Apple.
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: ""            # Se llena al firmar (equipo de la cuenta de Apple de la empresa).
+targets:
+  Silkka:
+    type: application
+    platform: iOS
+    sources:
+      - path: Silkka
+    info:
+      path: Silkka/Info.plist
+      properties:
+        CFBundleDisplayName: Silkka
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false   # Solo HTTPS del sistema: no hay que llenar papeles de exportación.
+        UILaunchScreen:
+          UIColorName: Fondo
+          UIImageName: Logo
+          UIImageRespectsSafeAreaInsets: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIUserInterfaceStyle: Dark
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIViewControllerBasedStatusBarAppearance: false
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        # Dominios de la app (máximo 10): con ellos el teléfono deja que la web guarde los partidos para usarlos sin señal.
+        # challenges.cloudflare.com es el anti-bots de Entrar y Crear cuenta: sin él no carga su recuadro.
+        WKAppBoundDomains: [silkkasports.com, www.silkkasports.com, challenges.cloudflare.com]
+        NSCameraUsageDescription: Silkka usa la cámara para escanear credenciales con código QR y tomar fotos de jugadores.
+        NSPhotoLibraryUsageDescription: Silkka abre tus fotos para elegir la foto de un jugador o de tu perfil.
+        NSPhotoLibraryAddUsageDescription: Silkka guarda en tus fotos las imágenes de la jornada que decidas descargar.
+        # Accesos rápidos al mantener presionado el icono.
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: partidos
+            UIApplicationShortcutItemTitle: Mis partidos
+            UIApplicationShortcutItemIconSymbolName: sportscourt
+          - UIApplicationShortcutItemType: credencial
+            UIApplicationShortcutItemTitle: Mi credencial
+            UIApplicationShortcutItemIconSymbolName: qrcode
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.silkkasports.app   # Definitivo: igual que en Android.
+        TARGETED_DEVICE_FAMILY: "1"   # Solo iPhone: así Apple no pide capturas de iPad.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: false
