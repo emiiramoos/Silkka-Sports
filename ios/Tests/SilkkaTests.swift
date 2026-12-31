@@ -69,6 +69,8 @@ final class SilkkaTests: XCTestCase {
           { id: "malo", title: "x", at: \(at), path: "https://otro.sitio" }] })
         """) as? [String: Bool]
         XCTAssertNotNil(reply?["on"])
+        let vibrates = try await js("return navigator.vibrate([70, 40, 70])") as? Bool
+        XCTAssertEqual(vibrates, true)
         XCTAssertEqual(MatchStore.matches.map(\.id), ["a", "b"])
         MatchStore.matches = []
     }

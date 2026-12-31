@@ -10,6 +10,11 @@
 
 ## Resultados reales registrados
 
+**2026-12-31, Claude (app de iPhone)**
+- Batería completa con la base limpia: unitarias 105 + 431, base de datos 456, E2E 60 de 60 (paso nuevo «L11», que hace el papel del iPhone). Tipos OK.
+- Publicada en los dos sitios; `revisar.mjs` en el definitivo: 25 de 25.
+- iPhone simulado en GitHub, primera vuelta: compila y pasan 4 de 6. Las otras dos fallaban porque la web publicada todavía no reconocía la app.
+
 **2026-12-30, Claude (paquete de Google Play)**
 - Batería completa con la base limpia: unitarias 105 + 430, base de datos 456, E2E 59 de 59 (paso nuevo «L10»). Tipos OK.
 - Emulador Android 15 en GitHub: la primera versión se cerraba al abrir porque faltaba declarar `ManageDataLauncherActivity`. Corregido; ahora abre `silkkasports.com` y se lee la pantalla de Entrar.

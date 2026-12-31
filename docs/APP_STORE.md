@@ -13,6 +13,7 @@ La app está armada y se prueba sola en un iPhone simulado. Falta la cuenta de A
 | Aviso una hora antes de cada partido, aunque no haya internet | Árbitros |
 | Widget «Próximo partido» en la pantalla de inicio y en la de bloqueo | Árbitros |
 | Brillo al máximo al mostrar la credencial, para que el QR se lea al sol | Jugadores |
+| Vibración al anotar y al leer un QR | Árbitros |
 | Mantener presionado el icono: Mis partidos, Mi credencial | Todos |
 | Guardar imágenes e imprimir con las hojas del iPhone | Organizadores |
 

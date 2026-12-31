@@ -14,6 +14,13 @@ final class WebViewController: UIViewController {
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "silkka")
+        // El iPhone no tiene `navigator.vibrate`: la web lo usa al anotar y al escanear, y aquí se vuelve vibración del teléfono.
+        configuration.userContentController.addUserScript(WKUserScript(source: """
+            navigator.vibrate = (pattern) => {
+              window.webkit.messageHandlers.silkka.postMessage({ type: "vibrate", pattern: [pattern].flat() }).catch(() => {});
+              return true;
+            };
+            """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let web = WKWebView(frame: .zero, configuration: configuration)
         web.navigationDelegate = self
         web.uiDelegate = self
@@ -105,8 +112,8 @@ final class WebViewController: UIViewController {
 
     private func failed(_ error: Error) {
         let error = error as NSError
-        // -999: otra navegación la reemplazó. 102: se volvió descarga o se abrió afuera.
-        if error.code == NSURLErrorCancelled || (error.domain == "WebKitErrorDomain" && error.code == 102) { return }
+        // Solo por falta de red; no cuando otra navegación la reemplazó o se volvió descarga.
+        guard error.domain == NSURLErrorDomain, error.code != NSURLErrorCancelled else { return }
         if let url = error.userInfo[NSURLErrorFailingURLErrorKey] as? URL, Self.isOwn(url) { lastTried = url }
         web.isHidden = true
         offline.isHidden = false
@@ -121,6 +128,14 @@ final class WebViewController: UIViewController {
             screen.brightness = previous
             previousBrightness = nil
         }
+    }
+
+    /// Una larga es error; varias, aviso o acierto; una corta, un toque.
+    private func vibrate(_ pattern: [Double]) {
+        guard let first = pattern.first, first > 0 else { return }
+        if first >= 150 { UINotificationFeedbackGenerator().notificationOccurred(pattern.count > 1 ? .warning : .error) }
+        else if pattern.count > 1 { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+        else { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
     }
 
     private func printPage() async {
@@ -152,6 +167,9 @@ extension WebViewController: WKScriptMessageHandlerWithReply {
             showsCredential = body["visible"] as? Bool ?? false
             credentialBrightness(showsCredential)
             return (nil, nil)
+        case "vibrate":
+            vibrate(body["pattern"] as? [Double] ?? [])
+            return (nil, nil)
         case "print":
             await printPage()
             return (nil, nil)
@@ -167,7 +185,7 @@ extension WebViewController: WKNavigationDelegate, WKDownloadDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let url = action.request.url else { return .cancel }
         if action.shouldPerformDownload { return .download }
-        if action.targetFrame?.isMainFrame == false || Self.isOwn(url) || url.scheme == "about" { return .allow }
+        if action.targetFrame?.isMainFrame == false || Self.isOwn(url) || ["about", "blob"].contains(url.scheme) { return .allow }
         openOutside(url)
         return .cancel
     }
@@ -183,7 +201,6 @@ extension WebViewController: WKNavigationDelegate, WKDownloadDelegate {
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { failed(error) }
-    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { failed(error) }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
 
     private func openOutside(_ url: URL) {
