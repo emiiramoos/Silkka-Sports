@@ -96,34 +96,37 @@ final class SilkkaTests: XCTestCase {
 
     /// Diagnóstico: el anti-bots con y sin las opciones de la app. La página deja su respuesta en el título,
     /// lo único que se puede leer de un navegador sin dominios propios. La llave del sitio es pública.
-    func test7AntiBots() async throws {
-        let page = """
-        <!doctype html><title>cargando</title><div id="caja"></div><script>
+    private func antiBots(_ name: String, _ configuration: WKWebViewConfiguration) async throws {
+        setbuf(stdout, nil)
+        let web = WKWebView(frame: controller.view.bounds, configuration: configuration)
+        controller.view.addSubview(web)
+        defer { web.removeFromSuperview() }
+        web.loadHTMLString("""
+        <!doctype html><title>cargando</title><meta name="viewport" content="width=device-width"><div id="caja"></div><script>
         const log = []; const say = (x) => { log.push(x); document.title = log.join(" "); };
-        addEventListener("message", (e) => { if (e.origin.includes("cloudflare") && e.data?.event) say(e.data.event); });
-        function listo() { turnstile.render("#caja", { sitekey: "0x4AAAAAAHIRig6_KioEJZdK", action: "login",
+        function listo() { say("cargo"); turnstile.render("#caja", { sitekey: "0x4AAAAAAHIRig6_KioEJZdK", action: "login",
           callback: () => say("PASO"), "error-callback": (c) => say("ERROR" + c), "before-interactive-callback": () => say("PIDE-TOQUE"), "timeout-callback": () => say("TIEMPO") }); }
         </script><script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=listo" async onerror="say('NO-CARGO')"></script>
-        """
-        let limited = WKWebViewConfiguration()
-        limited.limitsNavigationsToAppBoundDomains = true
-        let named = WKWebViewConfiguration()
-        named.limitsNavigationsToAppBoundDomains = true
-        named.applicationNameForUserAgent = "SilkkaiOS/1.0"
-        let tries = [("sin opciones", WKWebViewConfiguration()), ("con dominios", limited), ("con dominios y nombre", named)].map { name, configuration in
-            let web = WKWebView(frame: controller.view.bounds, configuration: configuration)
-            controller.view.addSubview(web)
-            web.loadHTMLString(page, baseURL: WebViewController.home)
-            return (name, web)
+        """, baseURL: WebViewController.home)
+        for _ in 0..<40 {
+            try await Task.sleep(for: .seconds(1))
+            if ["PASO", "ERROR", "PIDE-TOQUE", "NO-CARGO"].contains(where: { web.title?.contains($0) == true }) { break }
         }
-        try await Task.sleep(for: .seconds(40))
-        for (name, web) in tries {
-            print("SILKKA anti-bots \(name):", (web.title ?? "-").suffix(300))
-            web.removeFromSuperview()
-        }
-        try await go("/entrar", until: "window.turnstile")
-        try await Task.sleep(for: .seconds(25))
-        let real = try await js("return JSON.stringify({ paso: !!document.querySelector('[name=cf-turnstile-response]')?.value, agente: navigator.userAgent })") as? String
-        print("SILKKA anti-bots en Entrar:", real ?? "-")
+        print("SILKKA anti-bots \(name):", web.title ?? "-")
+    }
+
+    func test7AntiBotsSinOpciones() async throws { try await antiBots("sin opciones", WKWebViewConfiguration()) }
+
+    func test8AntiBotsConDominios() async throws {
+        let configuration = WKWebViewConfiguration()
+        configuration.limitsNavigationsToAppBoundDomains = true
+        try await antiBots("con dominios", configuration)
+    }
+
+    func test9AntiBotsComoLaApp() async throws {
+        let configuration = WKWebViewConfiguration()
+        configuration.limitsNavigationsToAppBoundDomains = true
+        configuration.applicationNameForUserAgent = "SilkkaiOS/1.0"
+        try await antiBots("como la app", configuration)
     }
 }
