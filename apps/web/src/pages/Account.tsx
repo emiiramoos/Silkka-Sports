@@ -5,7 +5,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 import { accountDestination, ROLE_LABELS, rolePath } from "@silkka/shared";
 import { Alert, Button, Card, Field } from "@silkka/ui";
 import { rememberedRegistration, registrationPath, clearInvitation, invitationPath, invitationToken, rememberedInvitation, rememberedTrial, trialPath, rememberedPlan, rememberInvitation } from "../lib/account-flow.ts";
-import { inPlayApp, openedAsApp, signedOutPath } from "../lib/install.ts";
+import { inStoreApp, openedAsApp, signedOutPath } from "../lib/install.ts";
 import { useSession } from "../lib/session.tsx";
 import { supabase } from "../lib/supabase.ts";
 import { must, useAsync } from "../lib/useAsync.ts";
@@ -207,7 +207,7 @@ export function MyAccount() {
       {row("/inicio?espacios=1", "Mis espacios")}
     </div>
 
-    <div className="settings-group">
+    {!inStoreApp() && <div className="settings-group">
       <h2 className="settings-group__title">Coach Pro</h2>
       <details>
         <summary className="settings-row"><span className="settings-row__text">Mis códigos para regalar</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></summary>
@@ -217,7 +217,7 @@ export function MyAccount() {
         <summary className="settings-row"><span className="settings-row__text">Tengo un código</span><ChevronRight className="settings-row__chev" size={18} aria-hidden /></summary>
         <div className="settings-panel"><RedeemCoachCode /></div>
       </details>
-    </div>
+    </div>}
 
     <div className="settings-group">
       <h2 className="settings-group__title">Privacidad y datos</h2>
@@ -235,7 +235,7 @@ export function MyAccount() {
         <span className="settings-row__text">Ayuda y soporte</span><ChevronRight className="settings-row__chev" size={18} aria-hidden />
       </button>
       {!openedAsApp() && row("/instalar", "Instalar app")}
-      {!inPlayApp() && row("/", "Sitio público de Silkka")}
+      {!inStoreApp() && row("/", "Sitio público de Silkka")}
     </div>
 
     <div className="settings-group">

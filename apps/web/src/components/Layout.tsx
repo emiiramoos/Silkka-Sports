@@ -17,13 +17,13 @@ import { LEAGUES_OPEN } from "../lib/site-sections.ts";
 import { BrandLoader } from "./BrandLoader.tsx";
 import { usePanelSplash } from "../lib/splash.ts";
 import { EMAILS } from "../lib/contact.ts";
-import { inPlayApp, openedAsApp, signedOutPath } from "../lib/install.ts";
+import { inStoreApp, openedAsApp, signedOutPath } from "../lib/install.ts";
 import { OfflineMatches, useOffline } from "./OfflineMatches.tsx";
 
 const preview = import.meta.env.VITE_PREVIEW === "1";
 
 const PUBLIC_LINKS: ReadonlyArray<readonly [string, string]> = [
-  ["/", "Inicio"], ["/como-funciona", "Cómo funciona"], ...(inPlayApp() ? [] : [["/precios", "Precios"] as const]),
+  ["/", "Inicio"], ["/como-funciona", "Cómo funciona"], ...(inStoreApp() ? [] : [["/precios", "Precios"] as const]),
   ...(LEAGUES_OPEN ? [["/ligas", "Ligas"] as const] : []), ["/tienda", "Tienda"], ["/player-plus", "Player Plus"], ["/nosotros", "Nosotros"], ["/contacto", "Contacto"],
 ];
 
@@ -256,7 +256,7 @@ export function Layout() {
       <div className="night-wrap">
         <div className="app-footer__grid">
           <div><span onClickCapture={(event) => { if (preview) { event.preventDefault(); nav("/"); } }}><Brand href="/" /></span><p>Gestión de ligas de fútbol.</p></div>
-          <nav aria-label="Producto"><strong>Producto</strong><PageLink to="/como-funciona">Cómo funciona</PageLink>{!inPlayApp() && <PageLink to="/precios">Precios</PageLink>}{LEAGUES_OPEN && <PageLink to="/ligas">Ligas</PageLink>}<PageLink to="/player-plus">Player Plus</PageLink><PageLink to="/instalar">Instalar app</PageLink></nav>
+          <nav aria-label="Producto"><strong>Producto</strong><PageLink to="/como-funciona">Cómo funciona</PageLink>{!inStoreApp() && <PageLink to="/precios">Precios</PageLink>}{LEAGUES_OPEN && <PageLink to="/ligas">Ligas</PageLink>}<PageLink to="/player-plus">Player Plus</PageLink><PageLink to="/instalar">Instalar app</PageLink></nav>
           <nav aria-label="Empresa"><strong>Empresa</strong><PageLink to="/nosotros">Nosotros</PageLink><PageLink to="/tienda">Tienda</PageLink></nav>
           <nav aria-label="Legal"><strong>Legal</strong>{Object.values(legalPages).map(({ path, label }) => <PageLink key={path} to={path}>{label}</PageLink>)}</nav>
           <nav aria-label="Contacto"><strong>Contacto</strong><PageLink to="/contacto">Escríbenos</PageLink>

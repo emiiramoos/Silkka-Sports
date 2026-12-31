@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { BadgeCheck, CalendarDays, Gift, MailCheck, Minus, Plus, Shirt, ShoppingBag, Sparkles, Trophy, Users } from "lucide-react";
 import { Alert, BrandMark, Button, Field } from "@silkka/ui";
+import { inStoreApp } from "../lib/install.ts";
 import { payOrRun, useBillingInfo } from "../lib/billing.ts";
 import { BillingNotice } from "../components/BillingNotice.tsx";
 import { TrialNotice } from "../components/TrialNotice.tsx";
@@ -160,13 +161,13 @@ function Setup({ initial, requested }: { initial: Awaited<ReturnType<typeof load
         <h1 tabIndex={-1} ref={title}>{closed ? closedTitles[step] ?? titles[step] : titles[step]}</h1>
         {step === 0 && <>
           <p className="signup-lead">Con tu primera licencia de Silkka Pro abres el panel. Después te damos la bienvenida y configuramos tu liga juntos.</p>
-          {closed && !billing.invite && !billing.loading && <Alert tone="warning">Por ahora Silkka abre por invitación. Si te mandamos un link, ábrelo de nuevo con esta cuenta. Si te invitamos por correo, revisa que entraste con ese mismo. Si no, <Link to="/contacto">escríbenos</Link> y activamos tu liga.</Alert>}
+          {closed && !billing.invite && !billing.loading && <Alert tone="warning">Por ahora Silkka abre por invitación. Si te mandamos un link, ábrelo de nuevo con esta cuenta. Si te invitamos por correo, revisa que entraste con ese mismo. {!inStoreApp() && <> Si no, <Link to="/contacto">escríbenos</Link> y activamos tu liga.</>}</Alert>}
           <div className="license-ticket">
             <div className="license-ticket__head"><span>Silkka Pro</span><b>Licencia de categoría</b></div>
             <ul>{included.map(([Icon, text]) => <li key={text}><Icon aria-hidden />{text}</li>)}</ul>
             {billing.invite ? <div className="license-ticket__price"><b>{billing.invite.categories}</b><span>{billing.invite.categories === 1 ? "categoría incluida" : "categorías incluidas"}<br />
               {billing.invite.credentials ? `y ${billing.invite.credentials} credenciales, sin costo` : "en tu invitación, sin costo"}{billing.invite.trial_days ? <><br />Prueba gratis de {billing.invite.trial_days} días</> : null}</span></div>
-              : <div className="license-ticket__price"><b>{price.amount}</b><span>MXN · pago único<br />dura lo que dura tu torneo</span></div>}
+              : !inStoreApp() && <div className="license-ticket__price"><b>{price.amount}</b><span>MXN · pago único<br />dura lo que dura tu torneo</span></div>}
           </div>
           <p className={`signup-mail${confirmed ? "" : " is-missing"}`}><MailCheck aria-hidden />
             {confirmed ? <span>Correo confirmado<b>{session?.user.email}</b></span> : "Confirma tu correo desde el enlace que te enviamos para continuar."}</p>

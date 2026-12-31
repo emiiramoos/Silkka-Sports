@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { type OrgRole } from "@silkka/shared";
+import { sendMatches } from "./native.ts";
 import { clearPhotoUrls } from "./player-photos.ts";
 import { supabase } from "./supabase.ts";
 
@@ -115,6 +116,7 @@ function LiveSessionProvider({ children }: { children: ReactNode }) {
       if (!s) setRecovery(false);
       if (event !== "INITIAL_SESSION" && activeUser === s?.user.id) return;
       clearPhotoUrls();
+      if (!s) void sendMatches([]); // Al cerrar sesión, el iPhone quita avisos y widget.
       activeUser = s?.user.id;
       setLoading(true);
       // Diferido para no bloquear el callback de auth.

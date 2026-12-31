@@ -11,6 +11,7 @@ import { friendlyError, supabase, type Tables } from "../lib/supabase.ts";
 import { useSession } from "../lib/session.tsx";
 import { MatchCheckin, type CheckinResult, type Registration, type RosterPlayer } from "../components/MatchCheckin.tsx";
 import { InstallNotice } from "../components/InstallNotice.tsx";
+import { MatchReminders } from "../components/MatchReminders.tsx";
 import { enqueueCheckin, isCurrentCredential, readLocal, writeLocal, type CheckinItem } from "../lib/credentials.ts";
 import { downloadRosterPhotos } from "../lib/roster-photos.ts";
 import { CHECKIN_OPENS_MINUTES, checkinReadiness, type Readiness } from "../lib/match-readiness.ts";
@@ -119,12 +120,15 @@ export function RefereeHome() {
   const shown = day ? scoped.filter((m) => m.scheduled_at && dayKey(new Date(m.scheduled_at), tzOf(m)) === day) : scoped;
   const pending = shown.filter((m) => m.status === "scheduled" || m.status === "in_progress");
   const finished = shown.filter((m) => !pending.includes(m));
+  const upcoming = all.filter((m) => m.status === "scheduled" && m.scheduled_at && Date.parse(m.scheduled_at) > Date.now())
+    .map((m) => ({ id: m.id, title: teamsOf(m), when: fmtDate(m.scheduled_at, tzOf(m)), place: field(m, "venue"), at: Date.parse(m.scheduled_at!), path: `/arbitro/partido/${m.id}` }));
   const pendingTotal = all.filter((m) => m.status === "scheduled" || m.status === "in_progress").length;
 
   return (
     <div className="sk-container sk-stack match-stage referee-home">
       <h1 style={{ margin: 0 }}>Mis partidos</h1>
       <InstallNotice />
+      {state.data && <MatchReminders matches={upcoming} />}
       {state.loading ? <BrandLoader /> : state.error ? <Alert tone="danger">{state.error}</Alert> : !all.length ? <EmptyState icon={<Flag size={28} aria-hidden />} title="No tienes partidos asignados" /> : <>
         <div className="ref-summary">
           <div className={`ref-summary__item${pendingTotal ? " is-featured" : ""}`}>

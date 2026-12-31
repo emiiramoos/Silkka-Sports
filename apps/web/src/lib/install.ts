@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { inIosApp } from "./native.ts";
 
 /** L9 · Silkka como app instalada en el celular o la computadora, sin tienda. */
 export type InstallPlatform = "android" | "ios" | "computer";
@@ -14,7 +15,7 @@ export const currentPlatform = () => installPlatform(navigator.userAgent, naviga
 
 /** true cuando Silkka se abrió desde su icono y no desde una pestaña del navegador. */
 export const openedAsApp = () => typeof window !== "undefined"
-  && (inPlayApp() || window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
+  && (inStoreApp() || window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
 
 /** Identificador de Silkka en Google Play. No se puede cambiar después de subirla. */
 export const PLAY_PACKAGE = "com.silkkasports.app";
@@ -33,8 +34,8 @@ if (typeof window !== "undefined") {
     else fromPlay = sessionStorage.getItem(PLAY_KEY) === "play";
   } catch { /* sin almacenamiento solo vale para esta carga */ }
 }
-/** true dentro de la app de Google Play, que no puede vender licencias ni credenciales por fuera de Google. */
-export const inPlayApp = () => fromPlay;
+/** true dentro de la app de Google Play o de la App Store: ninguna permite vender licencias ni credenciales por fuera de su cobro. */
+export const inStoreApp = () => fromPlay || inIosApp();
 
 /** Al cerrar sesión: en el navegador, al sitio; desde el icono, a Entrar. */
 export const signedOutPath = () => openedAsApp() ? "/entrar" : "/";

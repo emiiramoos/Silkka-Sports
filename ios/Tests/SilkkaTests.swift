@@ -1,0 +1,88 @@
+import UserNotifications
+import WebKit
+import XCTest
+@testable import Silkka
+
+/// Corre dentro de la app en el simulador y contra el sitio publicado.
+@MainActor
+final class SilkkaTests: XCTestCase {
+    private var controller: WebViewController {
+        let scene = UIApplication.shared.connectedScenes.first as! UIWindowScene
+        return scene.windows.first { $0.rootViewController is WebViewController }!.rootViewController as! WebViewController
+    }
+
+    private func js(_ code: String) async throws -> Any? {
+        try await controller.web.callAsyncJavaScript(code, contentWorld: .page)
+    }
+
+    /// Espera a que se cumpla una condición en la página y devuelve lo que se lee.
+    @discardableResult
+    private func wait(_ condition: String, seconds: Int = 40) async throws -> String {
+        for _ in 0..<seconds {
+            if (try? await js("return Boolean(\(condition))")) as? Bool == true { return try await text() }
+            try await Task.sleep(for: .seconds(1))
+        }
+        let seen = (try? await text()) ?? "nada"
+        XCTFail("No se cumplió: \(condition) | \(controller.web.url?.absoluteString ?? "-") | \(seen.prefix(300))")
+        throw CancellationError()
+    }
+
+    private func text() async throws -> String { try await js("return document.body.innerText") as? String ?? "" }
+
+    func test1AbreEnEntrarYRespetaLaFranjaDeLaHora() async throws {
+        try await wait("location.pathname === '/entrar' && document.querySelector('input[type=password]')")
+        let view = controller.view!
+        XCTAssertEqual(controller.web.frame.minY, view.safeAreaInsets.top, accuracy: 1)
+        XCTAssertGreaterThan(view.safeAreaInsets.top, 0)
+        // El anti-bots tiene que poder dibujarse: sin él nadie puede entrar.
+        try await wait("window.turnstile")
+        print("SILKKA pantalla:", try await text().replacingOccurrences(of: "\n", with: " | ").prefix(400))
+    }
+
+    func test2LaWebReconoceLaAppYNoVende() async throws {
+        controller.open("/precios")
+        try await wait("location.pathname === '/entrar'")
+        let instalar = try await js("return document.querySelectorAll('a[href=\"/precios\"]').length") as? Int
+        XCTAssertEqual(instalar, 0)
+    }
+
+    func test3GuardaLaPaginaParaAbrirSinSenal() async throws {
+        try await wait("navigator.serviceWorker")
+        let ready = try await js("return Boolean((await navigator.serviceWorker.ready).active)") as? Bool
+        XCTAssertEqual(ready, true)
+    }
+
+    func test4PartidosAvisosYWidget() async throws {
+        try await wait("window.webkit.messageHandlers.silkka")
+        let at = (Date.now.timeIntervalSince1970 + 7200) * 1000
+        let reply = try await js("""
+        return await window.webkit.messageHandlers.silkka.postMessage({ type: "matches", matches: [
+          { id: "b", title: "Halcones vs Leones", when: "mañana", place: "Cancha 2", at: \(at + 9_000_000), path: "/arbitro/partido/b" },
+          { id: "a", title: "Valle vs Sierra", when: "hoy", place: "Cancha 1", at: \(at), path: "/arbitro/partido/a" },
+          { id: "malo", title: "x", at: \(at), path: "https://otro.sitio" }] })
+        """) as? [String: Bool]
+        XCTAssertNotNil(reply?["on"])
+        XCTAssertEqual(MatchStore.matches.map(\.id), ["a", "b"])
+        MatchStore.matches = []
+    }
+
+    func test5ElAvisoSaleUnaHoraAntes() throws {
+        let now = Date.now
+        let match = { (id: String, hours: Double) in Match(id: id, title: "Valle vs Sierra", when: "hoy, 10:00 a.m.", place: "Cancha 1", at: now.addingTimeInterval(hours * 3600), path: "/arbitro/partido/\(id)") }
+        let requests = Reminders.requests(for: [match("pronto", 0.5), match("bien", 3)], now: now)
+        XCTAssertEqual(requests.map(\.identifier), ["bien"])
+        XCTAssertEqual(requests[0].content.body, "Valle vs Sierra · hoy, 10:00 a.m. · Cancha 1")
+        let fires = try XCTUnwrap((requests[0].trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate())
+        XCTAssertEqual(fires.timeIntervalSince(now), 7200, accuracy: 2)
+    }
+
+    func test6SoloAbreRutasPropias() {
+        XCTAssertTrue(WebViewController.isOwn(URL(string: "https://silkkasports.com/arbitro")!))
+        for other in ["http://silkkasports.com/", "https://silkkasports.com.otro.mx/", "https://otro.mx/silkkasports.com"] {
+            XCTAssertFalse(WebViewController.isOwn(URL(string: other)!))
+        }
+        let before = controller.web.url
+        controller.open("//otro.mx/arbitro")
+        XCTAssertEqual(controller.web.url?.host(), before?.host())
+    }
+}

@@ -1,5 +1,5 @@
 import type { CheckoutKind, Database, PaidOrder } from "@silkka/types";
-import { inPlayApp } from "./install.ts";
+import { inStoreApp } from "./install.ts";
 import { supabase } from "./supabase.ts";
 import { must, useAsync } from "./useAsync.ts";
 
@@ -27,7 +27,7 @@ async function billingInfo(): Promise<Functions["billing_info"]["Returns"]> {
 export function useBillingInfo() {
   const { data, loading, error, reload } = useAsync(billingInfo, []);
   // «invite»: compras en línea cerradas; Silkka activa cada liga con una invitación.
-  return { mode: data?.mode, closed: data?.mode === "invite" || inPlayApp(), invite: data?.invite ?? null, ready: !loading && !error && !!data?.ready, loading, reload };
+  return { mode: data?.mode, closed: data?.mode === "invite" || inStoreApp(), invite: data?.invite ?? null, ready: !loading && !error && !!data?.ready, loading, reload };
 }
 
 // Se consulta de nuevo al confirmar por si cambió el modo mientras el formulario estaba abierto.
@@ -37,8 +37,8 @@ export async function payOrRun<K extends CheckoutKind, T>(kind: K, params: Param
   // En «invite» la BD solo acepta lo que ya está incluido; una compra se rechaza con el motivo.
   if (info.mode !== "stripe_test") return run();
 
-  // Google Play no permite cobrar licencias ni credenciales con otro medio dentro de su app.
-  if (inPlayApp()) throw new Error(unavailable);
+  // Google y Apple no permiten cobrar licencias ni credenciales con otro medio dentro de su app.
+  if (inStoreApp()) throw new Error(unavailable);
   const args: Functions["create_checkout"]["Args"] = { p_kind: kind, p_params: params };
   const checkout = must(await supabase.rpc("create_checkout", args));
   if (checkout.status === "free") return run();

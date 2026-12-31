@@ -10,6 +10,7 @@ import { formatMXN } from "@silkka/shared";
 import { PlayerPhoto, SilkkaPass } from "../components/CredentialCard.tsx";
 import { MyHistory } from "../components/MyHistory.tsx";
 import { credentialDate, isCurrentCredential, readLocal, writeLocal } from "../lib/credentials.ts";
+import { inIosApp, printPage, showingCredential } from "../lib/native.ts";
 import { removePlayerPhoto, uploadPlayerPhoto } from "../lib/player-photos.ts";
 import { useSession } from "../lib/session.tsx";
 import { friendlyError, supabase } from "../lib/supabase.ts";
@@ -300,7 +301,7 @@ function PrintCard({ orgId, playerId }: { orgId: string; playerId: string }) {
       <SilkkaPass organization={player.organization} name={player.name} playerId={playerId} team={player.team}
         number={player.number} until={player.until} photo={player.photo}
         token={isCurrentCredential(player.until) ? player.token : null} />
-      <div className="credential-print__actions credential-print__command"><Button onClick={() => window.print()}>Imprimir o guardar como PDF</Button></div>
+      <div className="credential-print__actions credential-print__command"><Button onClick={() => void printPage()}>Imprimir o guardar como PDF</Button></div>
     </>}
   </div>;
 }
@@ -335,6 +336,12 @@ function PlayerCredential({ userId }: { userId: string }) {
   }, []);
   const rows = state.data?.rows.filter((row) => isCurrentCredential(row.valid_until)) ?? [];
   const player = rows.find((row) => row.player_id === selected) ?? rows[0];
+  const visible = !!player;
+  useEffect(() => {
+    if (!visible) return;
+    showingCredential(true);
+    return () => showingCredential(false);
+  }, [visible]);
   return <div className="sk-container section sk-stack credentials">
     <h1>Mi credencial</h1>
     {state.loading ? <BrandLoader /> : state.error ? <Alert tone="danger">{state.error}</Alert> : player ? <>
@@ -347,7 +354,7 @@ function PlayerCredential({ userId }: { userId: string }) {
       <SilkkaPass organization={player.organization_name} name={player.full_name ?? player.display_name} nickname={player.display_name}
         playerId={player.player_id} team={player.team_name} number={player.jersey_number} until={player.valid_until}
         photo={state.data?.cached ? null : player.photo_path} token={player.credential_token} />
-      <p className="credential-pass__hint">Sube el brillo de tu pantalla para que el árbitro pueda escanear el QR.</p>
+      {!inIosApp() && <p className="credential-pass__hint">Sube el brillo de tu pantalla para que el árbitro pueda escanear el QR.</p>}
     </> : <Alert>No tienes una credencial vigente. Consulta con tu organización.</Alert>}
     {!state.data?.cached && <MyHistory />}
   </div>;

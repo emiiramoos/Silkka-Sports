@@ -1,0 +1,51 @@
+# Compila la app de iPhone y la prueba en un simulador. Solo la sube a App Store Connect si se pide a mano
+# y ya están guardados los secretos de Apple (ver docs/APP_STORE.md).
+name: iPhone
+on:
+  push:
+    branches: ["claude/**", main]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+    inputs:
+      subir:
+        description: Subir a App Store Connect
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  probar:
+    if: ${{ !inputs.subir }}
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generar el proyecto
+        run: which xcodegen || brew install xcodegen; xcodegen generate --spec ios/project.yml
+      - name: Compilar y probar en un iPhone simulado
+        run: bash ios/probar.sh
+  subir:
+    if: ${{ inputs.subir }}
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+      KEY: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Revisar que estén los datos de Apple
+        run: |
+          for v in TEAM KEY_ID ISSUER KEY; do [ -n "${!v}" ] || { echo "::error::Falta el secreto para $v. Ver docs/APP_STORE.md"; exit 1; }; done
+          printf '%s' "$KEY" > "$RUNNER_TEMP/clave.p8"
+      - run: which xcodegen || brew install xcodegen; xcodegen generate --spec ios/project.yml
+      - name: Armar y subir
+        run: |
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/clave.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          xcodebuild archive -project ios/Silkka.xcodeproj -scheme Silkka -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Silkka.xcarchive" DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" "${auth[@]}"
+          /usr/libexec/PlistBuddy -c "Add :method string app-store-connect" -c "Add :destination string upload" -c "Add :teamID string $TEAM" "$RUNNER_TEMP/opciones.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Silkka.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/opciones.plist" "${auth[@]}"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/clave.p8"

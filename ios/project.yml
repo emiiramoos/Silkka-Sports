@@ -1,0 +1,82 @@
+# Silkka para iPhone. El proyecto de Xcode se genera con `xcodegen` en GitHub; no se guarda en el repositorio.
+name: Silkka
+options:
+  bundleIdPrefix: com.silkkasports
+  deploymentTarget: { iOS: "17.0" }
+  developmentLanguage: es
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1" # El flujo de subida lo cambia por el número de ejecución.
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  Silkka:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    dependencies: [{ target: SilkkaWidget }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.silkkasports.app # Definitivo: Apple no deja cambiarlo.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    entitlements:
+      path: App/Silkka.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.silkkasports.app]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Silkka
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es]
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: { UIColorName: Fondo, UIImageName: LaunchLogo }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIViewControllerBasedStatusBarAppearance: true
+        # Con esto la web puede guardar partidos para abrir sin señal (service worker).
+        WKAppBoundDomains: [silkkasports.com, www.silkkasports.com]
+        NSCameraUsageDescription: Para leer el código QR de las credenciales y tomar fotos de jugadores.
+        NSPhotoLibraryAddUsageDescription: Para guardar en tus fotos las imágenes de la jornada.
+        CFBundleURLTypes: [{ CFBundleURLName: com.silkkasports.app, CFBundleURLSchemes: [silkka-widget] }]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        UIApplicationShortcutItems:
+          - { UIApplicationShortcutItemType: /arbitro, UIApplicationShortcutItemTitle: Mis partidos, UIApplicationShortcutItemIconSymbolName: sportscourt }
+          - { UIApplicationShortcutItemType: /mi-credencial, UIApplicationShortcutItemTitle: Mi credencial, UIApplicationShortcutItemIconSymbolName: qrcode }
+  SilkkaWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared]
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: com.silkkasports.app.widget }
+    entitlements:
+      path: Widget/SilkkaWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.silkkasports.app]
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Silkka
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+  SilkkaTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies: [{ target: Silkka }]
+    settings:
+      base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: com.silkkasports.app.tests }
+schemes:
+  Silkka:
+    build: { targets: { Silkka: all } }
+    test: { targets: [SilkkaTests] }
+    archive: { config: Release }
