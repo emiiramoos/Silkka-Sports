@@ -1,5 +1,4 @@
 import UserNotifications
-import Vision
 import WebKit
 import XCTest
 @testable import Silkka
@@ -89,33 +88,37 @@ final class SilkkaTests: XCTestCase {
         XCTAssertEqual(controller.web.url?.host(), before?.host())
     }
 
-    /// Lee la pantalla como la vería una persona: sirve también donde no se puede preguntar a la página.
-    private func read(_ web: WKWebView) async throws -> String {
-        let image = try await web.takeSnapshot(configuration: nil)
-        let request = VNRecognizeTextRequest()
-        request.recognitionLanguages = ["es-ES"]
-        try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
-        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " | ")
-    }
-
-    /// Diagnóstico: el anti-bots dentro de la app contra un navegador sin nuestras opciones.
+    /// Diagnóstico: el anti-bots con y sin las opciones de la app. La página deja su respuesta en el título,
+    /// lo único que se puede leer de un navegador sin dominios propios. La llave del sitio es pública.
     func test7AntiBots() async throws {
+        let page = """
+        <!doctype html><title>cargando</title><div id="caja"></div><script>
+        const log = []; const say = (x) => { log.push(x); document.title = log.join(" "); };
+        addEventListener("message", (e) => { if (e.origin.includes("cloudflare") && e.data?.event) say(e.data.event); });
+        function listo() { turnstile.render("#caja", { sitekey: "0x4AAAAAAHIRig6_KioEJZdK", action: "login",
+          callback: () => say("PASO"), "error-callback": (c) => say("ERROR" + c), "before-interactive-callback": () => say("PIDE-TOQUE"), "timeout-callback": () => say("TIEMPO") }); }
+        </script><script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=listo" async onerror="say('NO-CARGO')"></script>
+        """
+        let limited = WKWebViewConfiguration()
+        limited.limitsNavigationsToAppBoundDomains = true
+        let named = WKWebViewConfiguration()
+        named.limitsNavigationsToAppBoundDomains = true
+        named.applicationNameForUserAgent = "SilkkaiOS/1.0"
+        let tries = [("sin opciones", WKWebViewConfiguration()), ("con dominios", limited), ("con dominios y nombre", named)].map { name, configuration in
+            let web = WKWebView(frame: controller.view.bounds, configuration: configuration)
+            controller.view.addSubview(web)
+            web.loadHTMLString(page, baseURL: WebViewController.home)
+            return (name, web)
+        }
+        try await Task.sleep(for: .seconds(40))
+        for (name, web) in tries {
+            print("SILKKA anti-bots \(name):", (web.title ?? "-").suffix(300))
+            web.removeFromSuperview()
+        }
         controller.open("/entrar")
         try await wait("window.turnstile")
-        _ = try await js("""
-        window.seen = [];
-        addEventListener("message", (e) => { if (e.origin.includes("cloudflare")) window.seen.push([e.data?.event, e.data?.code, e.data?.mode].filter(Boolean).join(":")); });
-        """)
-        let plain = WKWebView(frame: controller.web.frame)
-        controller.view.addSubview(plain)
-        plain.load(URLRequest(url: URL(string: "https://silkkasports.com/entrar")!))
-        controller.web.isHidden = false
-        try await Task.sleep(for: .seconds(45))
-        print("SILKKA sin opciones:", try await read(plain))
-        plain.removeFromSuperview()
-        try await Task.sleep(for: .seconds(15))
-        let seen = try await js("return JSON.stringify({ seen: window.seen.slice(0, 40), token: !!document.querySelector('[name=cf-turnstile-response]')?.value, agent: navigator.userAgent, frames: document.querySelectorAll('iframe').length })") as? String
-        print("SILKKA en la app:", try await read(controller.web))
-        print("SILKKA mensajes:", seen ?? "-")
+        try await Task.sleep(for: .seconds(25))
+        let real = try await js("return JSON.stringify({ paso: !!document.querySelector('[name=cf-turnstile-response]')?.value, agente: navigator.userAgent })") as? String
+        print("SILKKA anti-bots en Entrar:", real ?? "-")
     }
 }
