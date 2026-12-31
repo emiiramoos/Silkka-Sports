@@ -27,6 +27,13 @@ final class SilkkaTests: XCTestCase {
         throw CancellationError()
     }
 
+    /// Abre una ruta y espera a que sea otra página: sin la marca se revisaría la anterior.
+    private func go(_ path: String, until condition: String) async throws {
+        _ = try? await js("window.anterior = true")
+        controller.open(path)
+        try await wait("!window.anterior && (\(condition))")
+    }
+
     private func text() async throws -> String { try await js("return document.body.innerText") as? String ?? "" }
 
     func test1AbreEnEntrarYRespetaLaFranjaDeLaHora() async throws {
@@ -40,20 +47,19 @@ final class SilkkaTests: XCTestCase {
     }
 
     func test2LaWebReconoceLaAppYNoVende() async throws {
-        controller.open("/precios")
-        try await wait("location.pathname === '/entrar'")
+        try await go("/precios", until: "location.pathname === '/entrar'")
         let instalar = try await js("return document.querySelectorAll('a[href=\"/precios\"]').length") as? Int
         XCTAssertEqual(instalar, 0)
     }
 
     func test3GuardaLaPaginaParaAbrirSinSenal() async throws {
-        try await wait("navigator.serviceWorker")
-        let ready = try await js("return Boolean((await navigator.serviceWorker.ready).active)") as? Bool
-        XCTAssertEqual(ready, true)
+        try await go("/entrar", until: "navigator.serviceWorker.controller")
+        let saved = try await js("return (await Promise.all((await caches.keys()).map(async (key) => (await (await caches.open(key)).keys()).length))).reduce((a, b) => a + b, 0)") as? Int
+        XCTAssertGreaterThan(saved ?? 0, 5)
     }
 
     func test4PartidosAvisosYWidget() async throws {
-        try await wait("window.webkit.messageHandlers.silkka")
+        try await go("/entrar", until: "document.querySelector('input[type=password]')")
         let at = (Date.now.timeIntervalSince1970 + 7200) * 1000
         let reply = try await js("""
         return await window.webkit.messageHandlers.silkka.postMessage({ type: "matches", matches: [
@@ -115,8 +121,7 @@ final class SilkkaTests: XCTestCase {
             print("SILKKA anti-bots \(name):", (web.title ?? "-").suffix(300))
             web.removeFromSuperview()
         }
-        controller.open("/entrar")
-        try await wait("window.turnstile")
+        try await go("/entrar", until: "window.turnstile")
         try await Task.sleep(for: .seconds(25))
         let real = try await js("return JSON.stringify({ paso: !!document.querySelector('[name=cf-turnstile-response]')?.value, agente: navigator.userAgent })") as? String
         print("SILKKA anti-bots en Entrar:", real ?? "-")
