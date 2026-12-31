@@ -61,7 +61,7 @@ test("la app de Google Play se reconoce y su archivo de enlace coincide con el p
 test("la app de iPhone abre solo el dominio de Silkka y usa el mismo identificador que la de Android", () => {
   const project = readFileSync(new URL("../../../../ios/project.yml", import.meta.url), "utf8");
   expect(project).toContain(`PRODUCT_BUNDLE_IDENTIFIER: ${PLAY_PACKAGE} `);
-  expect(project).toContain("WKAppBoundDomains: [silkkasports.com, www.silkkasports.com]");
+  expect(project).toContain("WKAppBoundDomains: [silkkasports.com, www.silkkasports.com, challenges.cloudflare.com]");
   // Sin el puente del iPhone, el navegador sigue vendiendo.
   expect(inStoreApp()).toBe(false);
 });

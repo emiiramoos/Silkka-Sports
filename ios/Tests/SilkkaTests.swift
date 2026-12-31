@@ -1,4 +1,5 @@
 import UserNotifications
+import Vision
 import WebKit
 import XCTest
 @testable import Silkka
@@ -36,13 +37,6 @@ final class SilkkaTests: XCTestCase {
         XCTAssertGreaterThan(view.safeAreaInsets.top, 0)
         // El anti-bots tiene que poder dibujarse: sin él nadie puede entrar.
         try await wait("window.turnstile")
-        // Solo informativo: en un simulador el anti-bots puede pedir más comprobación que en un teléfono.
-        var answered = false
-        for _ in 0..<20 where !answered {
-            answered = try await js("return Boolean(document.querySelector('[name=cf-turnstile-response]')?.value)") as? Bool ?? false
-            try await Task.sleep(for: .seconds(1))
-        }
-        print("SILKKA anti-bots contestó:", answered)
         print("SILKKA pantalla:", try await text().replacingOccurrences(of: "\n", with: " | ").prefix(400))
     }
 
@@ -93,5 +87,35 @@ final class SilkkaTests: XCTestCase {
         let before = controller.web.url
         controller.open("//otro.mx/arbitro")
         XCTAssertEqual(controller.web.url?.host(), before?.host())
+    }
+
+    /// Lee la pantalla como la vería una persona: sirve también donde no se puede preguntar a la página.
+    private func read(_ web: WKWebView) async throws -> String {
+        let image = try await web.takeSnapshot(configuration: nil)
+        let request = VNRecognizeTextRequest()
+        request.recognitionLanguages = ["es-ES"]
+        try VNImageRequestHandler(cgImage: XCTUnwrap(image.cgImage)).perform([request])
+        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " | ")
+    }
+
+    /// Diagnóstico: el anti-bots dentro de la app contra un navegador sin nuestras opciones.
+    func test7AntiBots() async throws {
+        controller.open("/entrar")
+        try await wait("window.turnstile")
+        _ = try await js("""
+        window.seen = [];
+        addEventListener("message", (e) => { if (e.origin.includes("cloudflare")) window.seen.push([e.data?.event, e.data?.code, e.data?.mode].filter(Boolean).join(":")); });
+        """)
+        let plain = WKWebView(frame: controller.web.frame)
+        controller.view.addSubview(plain)
+        plain.load(URLRequest(url: URL(string: "https://silkkasports.com/entrar")!))
+        controller.web.isHidden = false
+        try await Task.sleep(for: .seconds(45))
+        print("SILKKA sin opciones:", try await read(plain))
+        plain.removeFromSuperview()
+        try await Task.sleep(for: .seconds(15))
+        let seen = try await js("return JSON.stringify({ seen: window.seen.slice(0, 40), token: !!document.querySelector('[name=cf-turnstile-response]')?.value, agent: navigator.userAgent, frames: document.querySelectorAll('iframe').length })") as? String
+        print("SILKKA en la app:", try await read(controller.web))
+        print("SILKKA mensajes:", seen ?? "-")
     }
 }

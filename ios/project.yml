@@ -38,7 +38,8 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIViewControllerBasedStatusBarAppearance: true
         # Con esto la web puede guardar partidos para abrir sin señal (service worker).
-        WKAppBoundDomains: [silkkasports.com, www.silkkasports.com]
+        # El tercero es el anti-bots de Entrar y Crear cuenta.
+        WKAppBoundDomains: [silkkasports.com, www.silkkasports.com, challenges.cloudflare.com]
         NSCameraUsageDescription: Para leer el código QR de las credenciales y tomar fotos de jugadores.
         NSPhotoLibraryAddUsageDescription: Para guardar en tus fotos las imágenes de la jornada.
         CFBundleURLTypes: [{ CFBundleURLName: com.silkkasports.app, CFBundleURLSchemes: [silkka-widget] }]
