@@ -94,6 +94,7 @@ final class WebViewController: UIViewController {
                        NSURLErrorCannotFindHost, NSURLErrorCannotConnectToHost, NSURLErrorDNSLookupFailed]
         let error = error as NSError
         if starting && error.domain == NSURLErrorDomain && network.contains(error.code) { offline.isHidden = false }
+        NSLog("Silkka no abrió: %@ %ld", error.domain, error.code)
     }
 
     private func share(items: [Any], from point: CGPoint? = nil) {
@@ -158,6 +159,8 @@ extension WebViewController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         refresh.endRefreshing()
         offline.isHidden = true
+        // ios/probar.sh lo busca en el registro para confirmar que la página abrió.
+        NSLog("Silkka abrió: %@ · %@", webView.url?.path ?? "", webView.title ?? "")
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { showOffline(error, starting: false) }
