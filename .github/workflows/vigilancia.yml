@@ -52,5 +52,5 @@ jobs:
           RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: respaldo, path: respaldo/*.tar.gpg, retention-days: 90, if-no-files-found: error }
