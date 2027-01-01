@@ -19,7 +19,7 @@ jobs:
         with: { gradle-version: "8.11.1" }
       - name: Armar
         run: gradle -p android :app:bundleRelease :app:assembleRelease :app:assembleDebug :app:lintRelease --no-daemon
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: silkka-android-sin-firmar
           path: |
@@ -39,6 +39,6 @@ jobs:
           profile: pixel_7
           disable-animations: true
           script: bash android/probar.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: silkka-android-emulador, path: android/capturas }
